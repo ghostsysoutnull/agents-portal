@@ -324,6 +324,40 @@ not in the feed. A released claim joins the feed with `release`, in S4-02.
 
 The settings were added on 2026-12-05, with S1-13, D-02 and D-03.
 
+**What the portal logs**
+
+Added on 2026-12-05, with AP-34. The portal prints one line for each thing below, to its
+standard output. Each line starts with the clock time of the machine, as `HH:MM:SS`.
+
+| What | The line says | Example |
+| --- | --- | --- |
+| A write through REST | the method and address, the status, the session if the call names one, and how long it took | `14:02:11 POST /api/projects/AP/items/AP-6/claim 200 session 4, 3 ms` |
+| A call of an MCP tool | the project, the tool, the session, how it ended, and how long it took | `14:02:11 tool AP claim, session 4: done, 5 ms` |
+| A batch of reports | the project and session it was recorded for, and how many reports were recorded and dropped | `14:02:15 reports AP session 4: 6 recorded, 1 dropped` |
+| Reports with no session | the whole Claude Code session id, once for each id | `14:02:15 reports dropped: Claude Code session 55335988-fb03-4b43-b600-93f93a9db0da has no session here that is not ended` |
+| A refusal | the method and address, the status and the refusal's one line | `14:02:20 GET /api/projects/XX 404 The project XX does not exist.` |
+| A fault of the portal | the method and address, 500, and the error with where it came from | |
+
+- **A read that is answered is not logged,** a page included. The Activity page asks
+  every 5 seconds.
+- **A tool call is one line,** not one for each REST call the tool makes inside the
+  portal. A refused tool call says "refused", how long it took, and then the refusal's
+  line: `tool AP claim, session 4: refused, 5 ms: ...`. A fault inside a tool call says
+  "failed" and the error with where it came from. A call whose input does not fit is
+  refused before the tool runs, and is not logged.
+- **A write that is refused is logged as a refusal,** not as a write.
+- **A refusal with no line of its own** is logged with its method, address and status
+  only: a page for an unknown project, and what the MCP transport refuses.
+- **`lead` names no session when it is called,** so its line says the session it opened.
+- **A session's reports line counts as dropped** the reports made before its lead.
+- **A batch that holds none of the three reports is not logged.** Claude Code sends many
+  that hold only other kinds.
+- **Reports with no session are logged once for each Claude Code session id** since the
+  portal started. Telemetry is on for the whole machine, so sessions of other projects
+  send theirs too.
+- **Nothing a line holds comes from a report's other attributes,** so no email or account
+  is logged.
+
 **What comes with later slices**
 
 | Address | Comes with |

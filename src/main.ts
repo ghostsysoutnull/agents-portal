@@ -6,6 +6,9 @@ import type { Hono } from "hono";
 import { buildApp } from "./api/app.ts";
 import type { PortalEnv } from "./api/portal-env.ts";
 import type { PortalRecord } from "./api/portal-record.ts";
+import { ReportLines } from "./api/report-lines.ts";
+import type { LogOutput } from "./logging/log-output.ts";
+import { Logger } from "./logging/logger.ts";
 import { McpEndpoint } from "./mcp/mcp-endpoint.ts";
 import { Pages } from "./pages/pages.ts";
 import { ActivityFeed } from "./record/activity-feed.ts";
@@ -57,32 +60,55 @@ export function assembleRecord(
 	};
 }
 
-// Also used by the tests, so that they call the portal the portal serves. The
-// pages show their times as clock times of the time zone given.
-export function assembleApp(
-	record: PortalRecord,
-	allowedHosts: readonly string[],
-	timeZone: string,
-): Hono<PortalEnv> {
+export type AppAssembly = {
+	readonly record: PortalRecord;
+	readonly allowedHosts: readonly string[];
+	readonly clock: Clock;
+	// The pages and the log lines show their times as clock times of this
+	// time zone.
+	readonly timeZone: string;
+	readonly output: LogOutput;
+};
+
+// Also used by the tests, so that they call the portal the portal serves.
+export function assembleApp({
+	record,
+	allowedHosts,
+	clock,
+	timeZone,
+	output,
+}: AppAssembly): Hono<PortalEnv> {
+	const logger = new Logger({ output, clock, timeZone });
 	return buildApp({
 		record,
 		allowedHosts,
-		buildMcpEndpoint: (api) => new McpEndpoint(api),
+		logger,
+		reportLines: new ReportLines(logger),
+		buildMcpEndpoint: (api) => new McpEndpoint(api, logger),
 		buildPages: (api) => new Pages(api, timeZone),
 	});
 }
 
+// The one place that prints the portal's log lines.
+const STANDARD_OUTPUT: LogOutput = { print: (line) => console.log(line) };
+
 function start(): void {
 	const settings = startingSettings();
 	mkdirSync(dirname(settings.databaseFile), { recursive: true });
+	const clock: Clock = { now: () => Temporal.Now.instant() };
 	const record = assembleRecord(
 		new DatabaseSync(settings.databaseFile),
-		{ now: () => Temporal.Now.instant() },
+		clock,
 		settings.silenceLimit,
 	);
 	const { port } = settings;
-	const allowedHosts = [`${HOSTNAME}:${port}`, `localhost:${port}`];
-	const app = assembleApp(record, allowedHosts, Temporal.Now.timeZoneId());
+	const app = assembleApp({
+		record,
+		allowedHosts: [`${HOSTNAME}:${port}`, `localhost:${port}`],
+		clock,
+		timeZone: Temporal.Now.timeZoneId(),
+		output: STANDARD_OUTPUT,
+	});
 	serve({ fetch: app.fetch, hostname: HOSTNAME, port }, () => {
 		console.log(startedLine(settings));
 	});

@@ -16,6 +16,7 @@ export function recordSignOfLife(
 	signsOfLife: SignsOfLife,
 	signOfLife: SignOfLife,
 ): void {
+	context.set("session", signOfLife.session);
 	const answer = signsOfLife.record(signOfLife);
 	if (answer.cameBack) {
 		const { cameBack: _cameBack, ...held } = answer;

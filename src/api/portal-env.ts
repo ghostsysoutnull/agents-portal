@@ -2,7 +2,11 @@ import type { Context } from "hono";
 import type { CameBack } from "./came-back.ts";
 
 export type PortalEnv = {
-	Variables: { cameBack: CameBack | undefined };
+	Variables: {
+		cameBack: CameBack | undefined;
+		// The session the call names, for the line the portal logs.
+		session: number | undefined;
+	};
 };
 
 // What a call carries in its address, by where it is made.

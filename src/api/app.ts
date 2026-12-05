@@ -1,6 +1,8 @@
 import { Hono } from "hono";
+import type { Logger } from "../logging/logger.ts";
 import { ActivityAddress } from "./activity-address.ts";
 import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
+import { logAtTheDoor } from "./door-log.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { ProjectAddresses } from "./project-addresses.ts";
@@ -9,6 +11,7 @@ import {
 	answerNoAddress,
 	answerRefusal,
 } from "./refusals.ts";
+import type { ReportLines } from "./report-lines.ts";
 import { SessionAddresses } from "./session-addresses.ts";
 import { recordSignOfLifeOnReads } from "./session-reads.ts";
 import { TelemetryAddress } from "./telemetry-address.ts";
@@ -28,6 +31,8 @@ export type AppSetup = {
 	readonly record: PortalRecord;
 	// Each as host and port, such as 127.0.0.1:4270.
 	readonly allowedHosts: readonly string[];
+	readonly logger: Logger;
+	readonly reportLines: ReportLines;
 	// The MCP tools call the REST API inside the process, so they are built
 	// over it.
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
@@ -40,6 +45,8 @@ export type AppSetup = {
 export function buildApp({
 	record,
 	allowedHosts,
+	logger,
+	reportLines,
 	buildMcpEndpoint,
 	buildPages,
 }: AppSetup): Hono<PortalEnv> {
@@ -48,6 +55,7 @@ export function buildApp({
 	const pages = buildPages(api);
 
 	const app = new Hono<PortalEnv>();
+	app.use(logAtTheDoor(logger));
 	app.use(requireOwnHost(allowedHosts));
 	app.use(requireJsonOnWrites);
 	app.route("/api", api);
@@ -55,7 +63,7 @@ export function buildApp({
 		mcp.serve(context.req.raw, context.req.param("project")),
 	);
 	app.all("/mcp/:project", answerMcpMethodNotAllowed);
-	new TelemetryAddress(record).addTo(app);
+	new TelemetryAddress(record, reportLines).addTo(app);
 	app.get("/projects/:project/activity", (context) =>
 		pages.serveActivity(context.req.param("project")),
 	);

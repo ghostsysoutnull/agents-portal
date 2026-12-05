@@ -25,18 +25,29 @@ export type Answer = {
 // and a clock that stands still until a test moves it.
 export class Portal {
 	readonly #app: Hono<PortalEnv>;
+	readonly #loggedLines: string[] = [];
 	#now = noon;
 
 	// A test may hold the database, to break it.
 	constructor(database = new DatabaseSync(":memory:")) {
-		const record = assembleRecord(database, {
-			now: () => this.#now,
+		const clock = { now: () => this.#now };
+		this.#app = assembleApp({
+			record: assembleRecord(database, clock),
+			allowedHosts: ["127.0.0.1:4270", "localhost:4270"],
+			clock,
+			timeZone: "UTC",
+			output: { print: (line) => this.#loggedLines.push(line) },
 		});
-		this.#app = assembleApp(
-			record,
-			["127.0.0.1:4270", "localhost:4270"],
-			"UTC",
-		);
+	}
+
+	// The lines the portal has logged so far, oldest first.
+	loggedLines(): readonly string[] {
+		return [...this.#loggedLines];
+	}
+
+	// Forgets the lines logged so far, such as those of a test's setup.
+	forgetLoggedLines(): void {
+		this.#loggedLines.length = 0;
 	}
 
 	// Moves the clock to so many minutes after noon.

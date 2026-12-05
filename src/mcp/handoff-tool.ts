@@ -4,6 +4,8 @@ import { cause, text, workItemId } from "../api/fields.ts";
 import { sessionField, type Tool } from "./tool.ts";
 import type { ToolAnswers } from "./tool-answers.ts";
 
+const NAME = "handoff";
+
 export class HandoffTool implements Tool {
 	addTo(server: McpServer, answers: ToolAnswers): void {
 		const inputSchema = {
@@ -21,13 +23,13 @@ export class HandoffTool implements Tool {
 				.describe("A note on each unfinished work item"),
 		};
 		server.registerTool(
-			"handoff",
+			NAME,
 			{
 				description: "Record done, left and learned, and end the session.",
 				inputSchema,
 			},
 			({ session, ...handoff }) =>
-				answers.answer(async (api) => {
+				answers.answer({ tool: NAME, session }, async (api) => {
 					await api.post(["sessions", String(session), "handoff"], handoff);
 					return `Session ${session} has handed off and ended.`;
 				}),

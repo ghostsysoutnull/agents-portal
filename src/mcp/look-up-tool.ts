@@ -5,6 +5,8 @@ import { sessionField, type Tool } from "./tool.ts";
 import type { ToolAnswers } from "./tool-answers.ts";
 import { writeDetail } from "./work-item-text.ts";
 
+const NAME = "look_up";
+
 export class LookUpTool implements Tool {
 	addTo(server: McpServer, answers: ToolAnswers): void {
 		const inputSchema = {
@@ -12,10 +14,10 @@ export class LookUpTool implements Tool {
 			item: workItemId.describe("Work item id"),
 		};
 		server.registerTool(
-			"look_up",
+			NAME,
 			{ description: "Read a work item's detail by id.", inputSchema },
 			({ session, item }) =>
-				answers.answer(async (api) =>
+				answers.answer({ tool: NAME, session }, async (api) =>
 					writeDetail(await api.get<WorkItemDetail>(["items", item], session)),
 				),
 		);

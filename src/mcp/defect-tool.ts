@@ -5,6 +5,8 @@ import type { WorkItemDetail } from "./answers.ts";
 import { sessionField, type Tool } from "./tool.ts";
 import type { ToolAnswers } from "./tool-answers.ts";
 
+const NAME = "defect";
+
 export class DefectTool implements Tool {
 	addTo(server: McpServer, answers: ToolAnswers): void {
 		const inputSchema = {
@@ -13,10 +15,10 @@ export class DefectTool implements Tool {
 			description: z.string(),
 		};
 		server.registerTool(
-			"defect",
+			NAME,
 			{ description: "File a defect without claiming it.", inputSchema },
 			(defect) =>
-				answers.answer(async (api) => {
+				answers.answer({ tool: NAME, session: defect.session }, async (api) => {
 					const { item } = await api.post<WorkItemDetail>(["items"], {
 						...defect,
 						kind: "defect",

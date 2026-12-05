@@ -1,3 +1,5 @@
+import { clockTimeOf } from "../clock-time.ts";
+
 // Writes the times of an answer for a human: as clock times of the given time
 // zone, and as how long before the answer they were.
 export class TimeText {
@@ -16,7 +18,7 @@ export class TimeText {
 		const zoned = Temporal.Instant.from(time).toZonedDateTimeISO(
 			this.#timeZone,
 		);
-		const clock = zoned.toPlainTime().toString({ smallestUnit: "second" });
+		const clock = clockTimeOf(zoned);
 		const day = zoned.toPlainDate();
 		return day.equals(this.#dayOfAnswer) ? clock : `${day} ${clock}`;
 	}

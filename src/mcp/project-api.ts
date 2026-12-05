@@ -1,5 +1,5 @@
 import type { CameBack } from "../api/came-back.ts";
-import type { Refusal } from "./answers.ts";
+import type { LeadAnswer, Refusal } from "./answers.ts";
 import { RefusalError } from "./refusal-error.ts";
 
 // The REST API, called inside the process. A fault of the portal itself is
@@ -9,11 +9,13 @@ export type RestApi = {
 };
 
 // The REST API of one project, as one tool call uses it. It keeps what the
-// calls tell a session that came back, so that the tool can pass it on.
+// calls tell a session that came back, so that the tool can pass it on, and
+// the session a lead opened, so that the call's line can name it.
 export class ProjectApi {
 	readonly #api: RestApi;
 	readonly #project: string;
 	#cameBack: CameBack | undefined;
+	#openedSession: number | undefined;
 
 	constructor(api: RestApi, project: string) {
 		this.#api = api;
@@ -40,8 +42,18 @@ export class ProjectApi {
 		});
 	}
 
+	async lead(lead: object): Promise<LeadAnswer> {
+		const answer = await this.post<LeadAnswer>(["lead"], lead);
+		this.#openedSession = answer.session;
+		return answer;
+	}
+
 	findCameBack(): CameBack | undefined {
 		return this.#cameBack;
+	}
+
+	findOpenedSession(): number | undefined {
+		return this.#openedSession;
 	}
 
 	#pathOf(pathSegments: readonly string[]): string {

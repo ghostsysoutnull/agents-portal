@@ -7,6 +7,8 @@ import { sessionField, type Tool } from "./tool.ts";
 import type { ToolAnswers } from "./tool-answers.ts";
 import { writeFinished } from "./work-item-text.ts";
 
+const NAME = "finish";
+
 type Finish = {
 	readonly session: number;
 	readonly closingNote?: string;
@@ -25,10 +27,10 @@ export class FinishTool implements Tool {
 				),
 		};
 		server.registerTool(
-			"finish",
+			NAME,
 			{ description: "Mark the work item you hold done.", inputSchema },
 			(finish) =>
-				answers.answer(async (api) =>
+				answers.answer({ tool: NAME, session: finish.session }, async (api) =>
 					writeFinished(await finishIn(api, finish)),
 				),
 		);

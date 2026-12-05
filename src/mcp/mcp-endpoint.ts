@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import type { Logger } from "../logging/logger.ts";
 import { ClaimTool } from "./claim-tool.ts";
 import { DefectTool } from "./defect-tool.ts";
 import { FinishTool } from "./finish-tool.ts";
@@ -25,9 +26,11 @@ const TOOLS: readonly Tool[] = [
 // answered by a server and a transport of its own, with no MCP session.
 export class McpEndpoint {
 	readonly #api: RestApi;
+	readonly #logger: Logger;
 
-	constructor(api: RestApi) {
+	constructor(api: RestApi, logger: Logger) {
 		this.#api = api;
+		this.#logger = logger;
 	}
 
 	async serve(request: Request, project: string): Promise<Response> {
@@ -47,7 +50,11 @@ export class McpEndpoint {
 
 	#buildServer(project: string): McpServer {
 		const server = new McpServer(SERVER_INFO);
-		const answers = new ToolAnswers(this.#api, project);
+		const answers = new ToolAnswers({
+			api: this.#api,
+			project,
+			logger: this.#logger,
+		});
 		for (const tool of TOOLS) {
 			tool.addTo(server, answers);
 		}
