@@ -34,10 +34,13 @@ portal:
    `POST /api/projects`, then `POST /api/projects/{project}/lead` with `agent` and
    `claudeCodeSessionId`. Claim a work item if the check needs one.
 3. Run Claude Code in an empty folder of the scratchpad, never in the repository, with
-   telemetry pointed at the second portal:
-   `CLAUDE_CODE_ENABLE_TELEMETRY=1 OTEL_LOGS_EXPORTER=otlp OTEL_EXPORTER_OTLP_PROTOCOL=http/json OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4271 claude -p "<a small task>" --session-id <id> --model haiku --output-format json`.
-   Add `--allowedTools` for what the task needs. A second turn of the same session is
-   `--resume <id>` in place of `--session-id <id>`.
+   its telemetry pointed at the second portal:
+   `claude -p "<a small task>" --session-id <id> --model haiku --output-format json --settings '{"env":{"OTEL_EXPORTER_OTLP_ENDPOINT":"http://127.0.0.1:4271"}}'`.
+   The address must be given with `--settings`. The human's own settings point telemetry
+   at the real portal, and they win over a variable set in the shell, so without
+   `--settings` the reports go to the real portal. Add `--allowedTools` for what the task
+   needs. A second turn of the same session is `--resume <id>` in place of
+   `--session-id <id>`.
 4. Wait 7 seconds after it ends: reports are sent about every 5 seconds.
 
 Keep the sessions small and on Haiku. The JSON that Claude Code prints has its own
