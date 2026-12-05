@@ -344,6 +344,23 @@ test("the history does not repeat the text of a note", async () => {
 	assert.doesNotMatch(history, /Only once/);
 });
 
+test("the history tells each edit by what it changed, without the work item and its values", async () => {
+	const portal = await portalWithTwoSessions();
+	const edit = "/projects/AP/items/AP-1/edit";
+	await portal.post(edit, { description: "Said once.", session: 1 });
+	await portal.post(edit, { kind: "feature", title: "Retitled" });
+	await portal.post(edit, { kind: "task", title: "Again", description: "" });
+
+	const page = await itemPage(portal);
+
+	const history = page.slice(page.indexOf("<h2>History</h2>"));
+	assert.match(
+		history,
+		/<td>session 1<\/td><td>changed the description<\/td>[\s\S]*<td>an API caller<\/td><td>changed the title and the kind<\/td>[\s\S]*<td>an API caller<\/td><td>changed the title, the description and the kind<\/td>/,
+	);
+	assert.doesNotMatch(history, /Said once|Retitled|Again/);
+});
+
 test("the page links to its Project page in its head, and not to the Activity page", async () => {
 	const portal = await portalWithTwoSessions();
 

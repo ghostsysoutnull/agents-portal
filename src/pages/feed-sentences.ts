@@ -1,4 +1,4 @@
-import type { FeedEntry } from "./activity-answer.ts";
+import type { EditedField, FeedEntry } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { workItemLink } from "./work-item-link.ts";
 
@@ -32,6 +32,8 @@ export class FeedSentences {
 				return this.#about("claimed", entry.item);
 			case "item-finished":
 				return this.#about("finished", entry.item);
+			case "item-edited":
+				return this.#about(changedText(entry.changed), entry.item, "of");
 			case "note-added":
 				return this.#about("added a note", entry.item, "to");
 			case "finding-recorded":
@@ -66,6 +68,15 @@ export class FeedSentences {
 	#name(item: string): Html | string {
 		return item === this.#ownItem ? item : workItemLink(this.#project, item);
 	}
+}
+
+// Such as "changed the title", "changed the title and the kind", or "changed
+// the title, the description and the kind".
+function changedText(changed: readonly EditedField[]): string {
+	const named = changed.map((field) => `the ${field}`);
+	const last = named.pop();
+	const before = named.length === 0 ? "" : `${named.join(", ")} and `;
+	return `changed ${before}${last}`;
 }
 
 // Such as "a developer sub-agent", "an Explore sub-agent", or "a sub-agent"

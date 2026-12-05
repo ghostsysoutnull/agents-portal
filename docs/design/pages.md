@@ -149,7 +149,7 @@ only page that updates itself.
 **What the feed lists**
 
 - a session took the lead, handed off, was found dead, or came back;
-- an item was created, claimed, released or finished, or got a note;
+- an item was created, claimed, released, finished or edited, or got a note;
 - a finding was recorded, rejected or withdrawn;
 - a defect was filed, or its cause was recorded;
 - a sub-agent started or finished.
@@ -258,6 +258,12 @@ first that does not update itself.
   the work item the page is about where it is the one acted on, such as "added a note".
   Where it is the cause of a defect it is named, without a link, and the defect is
   linked: "recorded AP-1 as the cause of AP-3".
+- **An edit,** added on 2026-12-05 with AP-41: its entry of the feed has `changed`, the
+  names of what the event holds, in the order `title`, `description`, `kind`. Its
+  sentence names them in that order: "changed the title of AP-7", "changed the title and
+  the kind of AP-7", "changed the title, the description and the kind of AP-7". On the
+  work item's own page it leaves the work item out: "changed the description". The
+  values before and after are not shown.
 - **Links:** each work item named under Cause and Defects caused links to its own Item
   page. The page links to its project's Activity page. On the Activity page, the work
   item a session holds and the work items named in the feed now link to their Item

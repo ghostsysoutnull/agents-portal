@@ -1,7 +1,8 @@
 # Build guidelines
 
 Status: agreed on 2026-12-04. Who reviews and who checks was changed on 2026-12-05, and
-the check of the lead's own rules and the shape of a closing note were added.
+the check of the lead's own rules and the shape of a closing note were added. How a work
+item is written was added on 2026-12-05, with AP-41.
 
 What the lead does to get a work item built, checked and reviewed. It follows the
 [build plan](plan.md). The work items are on the portal, in the project `AP`:
@@ -123,6 +124,25 @@ and whole batches of reports. It asks an agent or a command for the figures that
 built or fixed, with the commit; a design change, if any; the design check before the
 code; the rounds; what the tester saw, with figures; what was left out. The faults
 themselves are not listed in the note: since AP-36 they are findings on the work item.
+
+## How a work item is written
+
+Added on 2026-12-05, with AP-41. The human reads the work items on the portal, without the
+repository open. Until then most of them said only where to look, such as "Slice 2 of
+docs/build/plan.md: to build".
+
+- **The title says what the work item is,** in a human's words. An id of another list,
+  such as `S4-01`, is not a title and does not start one.
+- **The description stands alone.** It says what the work item does and what the human
+  gets from it, so that a reader who opens no file knows both.
+- **A defect's description says** what was seen, what should have happened, and what the
+  human gets from the fix.
+- **Where to read more comes last,** as an extra: the path of a design doc, or the id the
+  work item has in another list.
+- **This holds however the work item is made:** with `claim`, with `defect`, or through
+  REST.
+- **A work item that falls short is rewritten,** not left: `POST .../items/{item}/edit`
+  changes its title, description or kind. Done work items keep the words they had.
 
 ## The brief
 

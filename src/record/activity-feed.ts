@@ -1,4 +1,9 @@
-import type { RecordedEvent, WorkItemKind } from "./event.ts";
+import {
+	EDITABLE_FIELDS,
+	type EditableField,
+	type RecordedEvent,
+	type WorkItemKind,
+} from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
 import { RunReading } from "./run-reading.ts";
@@ -14,6 +19,7 @@ export type FeedWhat =
 	| "defect-filed"
 	| "item-claimed"
 	| "item-finished"
+	| "item-edited"
 	| "note-added"
 	| "cause-recorded"
 	| "finding-recorded"
@@ -29,6 +35,7 @@ export type FeedEntry = {
 	readonly session?: number;
 	readonly item?: string;
 	readonly cause?: string;
+	readonly changed?: readonly EditableField[];
 	readonly subAgentId?: string;
 	readonly subAgentType?: string;
 };
@@ -98,6 +105,8 @@ function entriesOf(event: RecordedEvent): FeedEntry[] {
 			return [itemEntry(event, event.kind)];
 		case "finding-recorded":
 			return isRecordedAsRejected(event) ? [] : [itemEntry(event, event.kind)];
+		case "item-edited":
+			return [{ ...itemEntry(event, event.kind), changed: changedBy(event) }];
 		case "cause-recorded":
 			return [{ ...itemEntry(event, event.kind), cause: event.details.cause }];
 		case "sub-agent-finished":
@@ -113,6 +122,13 @@ function isRecordedAsRejected(
 	event: Extract<RecordedEvent, { kind: "finding-recorded" }>,
 ): boolean {
 	return event.details.countsAgainst === undefined;
+}
+
+// In the order of the editable fields, whatever order the edit named them in.
+function changedBy(
+	event: Extract<RecordedEvent, { kind: "item-edited" }>,
+): EditableField[] {
+	return EDITABLE_FIELDS.filter((field) => field in event.details);
 }
 
 function whatCreated(kind: WorkItemKind): FeedWhat {

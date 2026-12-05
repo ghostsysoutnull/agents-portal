@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { costSection } from "../../src/pages/cost-section.ts";
 import { FindingsSection } from "../../src/pages/findings-section.ts";
+import { HistorySection } from "../../src/pages/history-section.ts";
 import type {
 	FindingAnswer,
 	PricedUsageTotal,
@@ -163,5 +164,23 @@ test("the time of a work item with runs is its working time, waiting and elapsed
 	assert.match(
 		page,
 		/<p>Working time: 13 min\. Waiting: 2 s\. Elapsed: 1 d 1 h\.<\/p>/,
+	);
+});
+
+test("the history names what an edit changed in the order title, description, kind, whatever order the event has", () => {
+	const section = new HistorySection(new TimeText("UTC", at), "AP", "AP-1");
+
+	const history = section.render([
+		{
+			at,
+			actor: { kind: "api" },
+			kind: "item-edited",
+			details: { kind: "task", description: "", item: "AP-1", title: "New" },
+		},
+	]);
+
+	assert.match(
+		history.toString(),
+		/changed the title, the description and the kind</,
 	);
 });

@@ -1,4 +1,4 @@
-import type { FeedEntry } from "./activity-answer.ts";
+import { EDITED_FIELDS, type FeedEntry } from "./activity-answer.ts";
 import { FeedSentences } from "./feed-sentences.ts";
 import { type Html, html } from "./html.ts";
 import type { HistoryEvent } from "./item-answer.ts";
@@ -49,6 +49,11 @@ function feedEntriesOf(event: HistoryEvent): FeedEntry[] {
 			return event.details.countsAgainst === undefined
 				? []
 				: [{ ...by, what: event.kind, item: event.details.item }];
+		case "item-edited": {
+			const { details } = event;
+			const changed = EDITED_FIELDS.filter((field) => field in details);
+			return [{ ...by, what: event.kind, item: details.item, changed }];
+		}
 		case "cause-recorded":
 			return [{ ...by, what: event.kind, ...event.details }];
 		default:

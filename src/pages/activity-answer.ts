@@ -64,6 +64,17 @@ type WorkItemEntry = {
 	readonly item: string;
 };
 
+// What an edit can change, in the order an edit's changes are named.
+export const EDITED_FIELDS = ["title", "description", "kind"] as const;
+
+export type EditedField = (typeof EDITED_FIELDS)[number];
+
+type EditEntry = {
+	readonly what: "item-edited";
+	readonly item: string;
+	readonly changed: readonly EditedField[];
+};
+
 type CauseEntry = {
 	readonly what: "cause-recorded";
 	readonly item: string;
@@ -87,6 +98,7 @@ export type FeedEntry = {
 } & (
 	| SessionEntry
 	| WorkItemEntry
+	| EditEntry
 	| CauseEntry
 	| SubAgentStartedEntry
 	| SubAgentFinishedEntry

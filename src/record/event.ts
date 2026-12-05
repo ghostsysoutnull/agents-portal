@@ -7,6 +7,22 @@ export const WORK_ITEM_KINDS = ["feature", "defect", "task"] as const;
 
 export type WorkItemKind = (typeof WORK_ITEM_KINDS)[number];
 
+// What an edit can change, in the order an edit's changes are named.
+export const EDITABLE_FIELDS = ["title", "description", "kind"] as const;
+
+export type EditableField = (typeof EDITABLE_FIELDS)[number];
+
+export type EditableValues = {
+	readonly title: string;
+	readonly description: string;
+	readonly kind: WorkItemKind;
+};
+
+// Of the editable values, those that differ from the ones the work item had.
+export type ItemEditedDetails = {
+	readonly item: string;
+} & Partial<EditableValues>;
+
 export type EventBody =
 	| {
 			readonly kind: "project-created";
@@ -39,6 +55,10 @@ export type EventBody =
 	| {
 			readonly kind: "item-finished";
 			readonly details: { readonly item: string };
+	  }
+	| {
+			readonly kind: "item-edited";
+			readonly details: ItemEditedDetails;
 	  }
 	| {
 			readonly kind: "cause-recorded";

@@ -1,4 +1,12 @@
-import type { Actor, NewEvent, RecordedEvent, WorkItemKind } from "./event.ts";
+import {
+	type Actor,
+	EDITABLE_FIELDS,
+	type EditableValues,
+	type ItemEditedDetails,
+	type NewEvent,
+	type RecordedEvent,
+	type WorkItemKind,
+} from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { Projects } from "./projects.ts";
@@ -16,6 +24,9 @@ export type WorkItem = {
 };
 
 export type DoneWorkItem = WorkItem & { readonly doneAt: Temporal.Instant };
+
+// Of the editable values, those the edit names.
+export type WorkItemEdit = { readonly item: string } & Partial<EditableValues>;
 
 export type NewWorkItem = {
 	readonly project: string;
@@ -67,6 +78,21 @@ export class WorkItems {
 		return { id: item, event };
 	}
 
+	// Records only the values that differ from the ones the work item has, and
+	// nothing when none does.
+	edit(edit: WorkItemEdit, actor: Actor): void {
+		const { item, ...values } = edit;
+		const differing = valuesThatDiffer(this.get(item), values);
+		if (Object.keys(differing).length > 0) {
+			this.#log.add({
+				project: projectKeyOf(item),
+				actor,
+				kind: "item-edited",
+				details: { item, ...differing },
+			});
+		}
+	}
+
 	getAll(projectKey: string): readonly WorkItem[] {
 		this.#projects.get(projectKey);
 		return workItemsIn(this.#log.getEvents(projectKey));
@@ -113,6 +139,18 @@ export class WorkItems {
 	}
 }
 
+function valuesThatDiffer(
+	workItem: WorkItem,
+	values: Partial<EditableValues>,
+): Partial<EditableValues> {
+	const differing = EDITABLE_FIELDS.filter(
+		(field) => values[field] !== undefined && values[field] !== workItem[field],
+	);
+	return Object.fromEntries(
+		differing.map((field) => [field, values[field]]),
+	) as Partial<EditableValues>;
+}
+
 // The work item the event marked done, as it is now.
 function doneBy(
 	event: RecordedEvent,
@@ -157,10 +195,26 @@ function applyEvent(
 	if (event.kind === "item-created") {
 		const { item, ...described } = event.details;
 		workItems.set(item, { id: item, ...described, status: "open" });
+	} else if (event.kind === "item-edited") {
+		applyEdit(workItems, event.details);
 	} else if (event.kind === "cause-recorded") {
 		recordCause(workItems, event.details);
 	} else if (changesStatus(event)) {
 		advanceStatus(workItems, event);
+	}
+}
+
+// Only a defect has a cause, so an edit that changes the kind clears it, for
+// good. The event holds the kind only when it changed.
+function applyEdit(
+	workItems: Map<string, WorkItem>,
+	{ item, ...values }: ItemEditedDetails,
+): void {
+	const workItem = workItems.get(item);
+	if (workItem) {
+		const { cause: _cause, ...withoutCause } = workItem;
+		const kept = values.kind === undefined ? workItem : withoutCause;
+		workItems.set(item, { ...kept, ...values });
 	}
 }
 

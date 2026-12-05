@@ -48,6 +48,19 @@ const NewFinish = z.object({
 	cause: cause.optional(),
 });
 
+const WorkItemEdit = z
+	.object({
+		title: text.optional(),
+		description: z.string().optional(),
+		kind: workItemKind.optional(),
+		session: sessionNumber.optional(),
+	})
+	.refine(
+		({ title, description, kind }) =>
+			[title, description, kind].some((value) => value !== undefined),
+		"an edit names at least one of title, description and kind",
+	);
+
 const NewNote = z.object({ text, session: sessionNumber.optional() });
 
 // The addresses of a project's work items.
@@ -65,6 +78,7 @@ export class WorkItemAddresses {
 		api.get(item, (context) => this.#get(context));
 		api.post(`${item}/claim`, (context) => this.#claim(context));
 		api.post(`${item}/finish`, (context) => this.#finish(context));
+		api.post(`${item}/edit`, (context) => this.#edit(context));
 		api.post(`${item}/note`, (context) => this.#addNote(context));
 	}
 
@@ -134,6 +148,14 @@ export class WorkItemAddresses {
 		recordSignOfLifeIfNamed(context, this.#record, finish.session);
 		const { id } = this.#getInProject(context);
 		this.#record.claims.finish({ item: id, ...finish });
+		return answer(context, { item: this.#record.workItems.get(id) });
+	}
+
+	async #edit(context: WorkItemContext): Promise<Response> {
+		const { session, ...values } = await readBody(context, WorkItemEdit);
+		recordSignOfLifeIfNamed(context, this.#record, session);
+		const { id } = this.#getInProject(context);
+		this.#record.workItems.edit({ item: id, ...values }, actorFor(session));
 		return answer(context, { item: this.#record.workItems.get(id) });
 	}
 

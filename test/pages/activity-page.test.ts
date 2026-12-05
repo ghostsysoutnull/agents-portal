@@ -146,6 +146,22 @@ test("the feed shows each thing that happened as a sentence, newest first, with 
 	);
 });
 
+test("the feed tells an edit by what it changed, with the work item linked", async () => {
+	const portal = await portalWithClaim();
+	await portal.post("/projects/AP/items/AP-1/edit", {
+		kind: "feature",
+		title: "A clearer title",
+		session: 1,
+	});
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		page,
+		/<td>1<\/td><td>changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td>/,
+	);
+});
+
 test("an empty project says there is no live session and nothing in the feed", async () => {
 	const portal = await portalWithProject();
 

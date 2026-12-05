@@ -249,6 +249,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../items` | `kind`, `title`, `description`, and `session` and `claim` if wanted | `item`, with its notes |
 | `POST .../items/{item}/claim` | `session` | `item`, with its notes |
 | `POST .../items/{item}/finish` | `session`, and `closingNote` and `cause` if any | `item` |
+| `POST .../items/{item}/edit` | Any of `title`, `description` and `kind`, at least one, and `session` if there is one | `item` |
 | `POST .../items/{item}/note` | `text`, and `session` if there is one | `item`, with its notes |
 | `POST .../items/{item}/finding` | `foundBy`, `text`, one of `countsAgainst` and `rejected`, and `foundByRun`, `countsAgainstRun` and `session` if any | `item`, with its notes and its findings, and `finding`: the one it recorded |
 | `POST .../items/{item}/findings/{number}/reject` and `.../withdraw` | `session` if there is one | `item`, with its notes and its findings |
@@ -257,6 +258,80 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 
 `itemsDone` is a list of `item`, with `cause` for a defect. `itemsLeft` is a list of
 `item` and `text`.
+
+**Editing a work item**
+
+Settled on 2026-12-05, with AP-41. The address was pulled forward from S4-02, so that the
+descriptions of the open work items could be rewritten. The `manage` tool still comes with
+S4-02: until then an edit is made through REST.
+
+*What the address takes*
+
+- **The body names what changes:** any of `title`, `description` and `kind`, and at least
+  one of them. What it does not name stays as it is.
+- **A title is text of at least one character,** as at creation, a description is any
+  text, the empty one included, and a kind is one of the three. Nothing is trimmed.
+- **A field the address does not know is ignored,** as in every other address. A body
+  that names none of the three is refused with 400, one that holds only unknown fields
+  included.
+- **A body that does not fit is refused before the sign of life,** as every malformed
+  write is. So is a body that names none of the three.
+- **`session` is taken or left,** as for a note: with it the session is recorded as who
+  did it and the call is its sign of life, without it an API caller is.
+- **A work item that does not exist** is refused with 404, as in every address of a work
+  item.
+- **A work item of any status can be edited,** a done one included, and one that another
+  session holds, as a note can be added to it. An edit does not reopen a work item, and
+  it changes no status, claim or note.
+
+*What it records*
+
+- **The event holds only what differs.** `item-edited` has the item and, of the three,
+  the values that differ from the ones the work item has now. A value differs when it is
+  not exactly the text the work item has. A value that is the same is left out.
+- **An edit in which nothing differs adds no `item-edited` event.** It is answered with
+  the work item, as any other edit, and is not a refusal. With a session named it is
+  still that session's sign of life, and it is logged as a write.
+
+*What an edit changes in what is read*
+
+- **The work item has its newest values wherever it is shown or counted:** in the lists,
+  the briefing, `look_up`, the pages, and the totals by kind of work. A finish judges the
+  kind the work item has when it is finished, by a handoff too.
+- **The time spent fixing defects goes by the kind a work item has now.** In the totals,
+  `defectWorkingMs` and `defectsWorkedOn` count the work items that are defects at the
+  time of the answer, with all the time worked on them. So the time on a task that was
+  changed into a defect is time spent on a defect, and the other way round.
+- **The feed and the history tell what happened,** so they are not rewritten: a creation
+  reads by the kind the work item was created with. A task that was later changed into a
+  defect still reads "created", not "filed the defect".
+- **Only a defect has a cause.** When an edit changes a defect into another kind, its
+  cause is cleared: the work item counts against no work item, is not among the defects
+  its cause item caused, and has no time it lived. An edit that does not change the kind
+  leaves the cause.
+- **The cause is cleared, not hidden.** A work item changed back into a defect has no
+  cause, until one is recorded again. Nothing records a cause on a done work item before
+  the `cause` address of S4-02, so until then it stays unknown.
+- **The `cause-recorded` event stays in the log,** and in the history of the work item
+  and of its cause item.
+- **Only the edited work item loses its cause.** A defect that caused another defect
+  stays that one's cause when it changes kind, and a work item changed into a defect
+  keeps the defects it caused.
+- **A work item changed into a defect** has no cause until one is recorded. When it was
+  found is still when it was created, so the totals of a period count it as found when
+  its creation is in the period.
+- **A reading that has an edit without its work item's creation leaves the edit out.**
+  The totals of a period read only the period's events for the defects found, and a work
+  item created before the period is none of them, whatever an edit in the period makes
+  of it.
+
+*Where an edit is shown*
+
+- **`history` on a work item's address has the event as it was recorded,** with the new
+  values. The Item page's History leaves the values out.
+- **The feed has an entry for an edit,** with what it changed and without the values:
+  "The `activity` address" below, and [the pages](pages.md), "Settled while building the
+  Item page".
 
 **What each read answers**
 
@@ -435,7 +510,7 @@ shows:
 - **`deadSessions`:** the sessions found dead since the last handoff, as the briefing
   has them.
 - **`feed`:** at most 50 entries, newest first. Each is `at`, `what`, and those of
-  `session`, `item`, `cause`, `subAgentId` and `subAgentType` that apply.
+  `session`, `item`, `cause`, `changed`, `subAgentId` and `subAgentType` that apply.
 
 | `what` | When | Also has |
 | --- | --- | --- |
@@ -447,6 +522,7 @@ shows:
 | `defect-filed` | a defect was filed | `item`, and `session` if one did it |
 | `item-claimed` | a session claimed a work item, or got it back | `session`, `item` |
 | `item-finished` | a work item was marked done | `item`, and `session` if one did it |
+| `item-edited` | a work item's title, description or kind was changed; added on 2026-12-05, with AP-41 | `item`, `changed`, and `session` if one did it |
 | `note-added` | a work item got a note | `item`, and `session` if one did it |
 | `cause-recorded` | a defect's cause was recorded | `item`, `cause`, and `session` if one did it |
 | `finding-recorded` | a fault was recorded on a work item | `item`, and `session` if one did it |
@@ -456,7 +532,9 @@ shows:
 | `sub-agent-finished` | Claude Code reported that a sub-agent ended; `at` is the report's own time | `session`, `subAgentId`, `subAgentType` |
 
 Of two entries of the same time, the one recorded later comes first. A note's text is
-not in the feed, and neither is a finding's. [Review findings](review-findings.md) has
+not in the feed, and neither is a finding's. `changed` is a list of the names of what
+an edit changed, of `title`, `description` and `kind` and in that order, whatever order
+the edit named them in. [Review findings](review-findings.md) has
 the rules of the three addresses, and what a finding is in an answer. A released claim
 joins the feed with `release`, in S4-02.
 
@@ -518,7 +596,7 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 | --- | --- |
 | The text filter on items, and `search` | S4-01 |
 | `totals` | Slice 2: AP-8, then AP-37 and AP-38 |
-| `edit`, `release` and `cause` | S4-02 |
+| `release` and `cause`, and the `manage` tool | S4-02. `edit` was built ahead, with AP-41 |
 | `order` | S4-03 |
 | The two `archive` addresses | S4-04 |
 | The claims a session held before, on one session | S3-05 |

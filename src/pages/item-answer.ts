@@ -76,6 +76,15 @@ type ItemEventBody =
 			};
 	  }
 	| {
+			readonly kind: "item-edited";
+			readonly details: {
+				readonly item: string;
+				readonly title?: string;
+				readonly description?: string;
+				readonly kind?: string;
+			};
+	  }
+	| {
 			readonly kind: "cause-recorded";
 			readonly details: { readonly item: string; readonly cause: string };
 	  };

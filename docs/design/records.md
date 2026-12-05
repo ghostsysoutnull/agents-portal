@@ -41,7 +41,7 @@ Each fact has one kind, so the state learns each fact from one place.
 | `item-claimed` | a session claims an item | item |
 | `item-released` | a claim is released by hand | item |
 | `item-finished` | an item is marked done | item |
-| `item-edited` | the title, description or kind changes | item, the new values |
+| `item-edited` | the title, description or kind changes | item, and of the three the new values that differ from the old ones |
 | `item-archived` | an item is archived | item |
 | `note-added` | a note is added to an item | item, text |
 | `cause-recorded` | a defect's cause is recorded or corrected | item, cause item |

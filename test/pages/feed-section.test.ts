@@ -26,6 +26,23 @@ const SENTENCES: ReadonlyArray<readonly [FeedEntry, string]> = [
 	[{ at, what: "defect-filed", item: "AP-9" }, "filed the defect AP-9"],
 	[{ at, session: 1, what: "item-claimed", item: "AP-7" }, "claimed AP-7"],
 	[{ at, what: "item-finished", item: "AP-7" }, "finished AP-7"],
+	[
+		{ at, what: "item-edited", item: "AP-7", changed: ["title"] },
+		"changed the title of AP-7",
+	],
+	[
+		{ at, what: "item-edited", item: "AP-7", changed: ["title", "kind"] },
+		"changed the title and the kind of AP-7",
+	],
+	[
+		{
+			at,
+			what: "item-edited",
+			item: "AP-7",
+			changed: ["title", "description", "kind"],
+		},
+		"changed the title, the description and the kind of AP-7",
+	],
 	[{ at, what: "note-added", item: "AP-7" }, "added a note to AP-7"],
 	[
 		{ at, what: "finding-recorded", item: "AP-7" },
