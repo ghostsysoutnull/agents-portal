@@ -54,8 +54,8 @@ for the doc and the docs it links to. Do not write a page by hand. The HTML sits
 | [docs/design/pages.md](docs/design/pages.md) | Design part 5: the six pages and what each shows (agreed) |
 | [docs/design/review-findings.md](docs/design/review-findings.md) | Design part 6: what a review finding is, how it is recorded, rework, and where it is shown (agreed) |
 | [docs/design/texts.md](docs/design/texts.md) | Design part 7: the shape of every text an agent writes on the portal: title, description, note, closing note, finding and handoff, and where the tools and the skills carry it |
-| [docs/design/epics-and-slices.md](docs/design/epics-and-slices.md) | Design part 8: what an epic and a slice are, how a slice is shown and closed, how they are recorded, and where they are shown (agreed) |
-| [docs/build/plan.md](docs/build/plan.md) | How the first version is built: decisions, what the machine has, dependencies, the four slices, the order of what is left and how each is checked (agreed) |
+| [docs/design/epics-and-slices.md](docs/design/epics-and-slices.md) | Design part 8: what an epic and a slice are, how a slice is checked and closed, how they are recorded, and where they are shown (agreed) |
+| [docs/build/plan.md](docs/build/plan.md) | How the first version is built: decisions, what the machine has, dependencies, the four slices, the order of what is left, the four slices that build epics and slices, and how each is checked (agreed) |
 | [docs/build/guidelines.md](docs/build/guidelines.md) | What the lead does at the start and the end of a session, and to get a work item built, checked and reviewed; which agent does which part: lead, developer, reviewer (agreed) |
 | [docs/running/running.md](docs/running/running.md) | How to start, stop and restart the portal, keep it running as a service, read its logs, run a second one to try things out, and what switches telemetry on |
 | [docs/build/progress.md](docs/build/progress.md) | Where the build's work items and handoffs are now, on the portal, and where git keeps the tracker and the handoffs from before |

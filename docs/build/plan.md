@@ -147,6 +147,31 @@ first. The slices keep what they build, and their work is taken in this order:
 Slices 2 and 3 are mixed by this, so the review of the whole of slice 2 comes when its
 last work item is done, not before the first page.
 
+### Epics and slices
+
+Agreed on 2026-12-05. [Epics and slices](../design/epics-and-slices.md) is built before
+step 5 above, the Activity page as a live dashboard: the human asked for it first.
+
+By that design's meaning, the four slices above are mostly epics: they group the work by
+what it is for, and two of them ended in nothing the human could see. They keep their
+names here, as the record of how the build was planned. The four below are slices in the
+design's meaning: each ends in something the human sees on a page.
+
+| Order | Slice | What is built | Done when |
+| --- | --- | --- | --- |
+| 1 | You see this build's slices on the Project page, each with its work items and how far it is | Slices in the record: create, edit, place a work item, set the order. The Project page's "Slices" section, and its open work listed under its slice. The Slice page. This build's own work items placed in slices. | The Project page lists this build's slices in order with their counts. A Slice page opens with its description and its work items. A work item's page names its slice. |
+| 2 | You see a slice checked and closed by an agent, and sessions led by slices | The close and the reopen. The briefing's lines. The tools' new fields. The `manage` tool (AP-25), with the actions for slices. | A new session's briefing names the slice under way. An agent closes slice 1 by itself, and its page shows the closing note and where to see each thing. |
+| 3 | You see what the work is for: epics on the Project page, and a page for each | Epics in the record. The Project page's "Epics" section. The Epic page. This build's work items placed in epics. | The Project page lists this build's epics with their counts. An Epic page opens. A work item's page names its epic. |
+| 4 | You read what a slice and an epic cost | The figures on the Slice page and the Epic page: tokens, money, time, defects caused, faults caught and rework. | A real slice of this build shows its sums, with "no data" counted and not shown as zero. |
+
+- **Slice 1 is built without slices on the portal,** since the portal has none yet. Its
+  slices are created and its work items placed through REST. From slice 2 on, the
+  portal's own slices lead the work.
+- **AP-49 is the scope and the design only.** Each slice above has work items of its
+  own, created when the slice before it is done. Slice 1's are AP-50 to AP-53.
+- **Each of these slices is checked as the design says:** the lead, or a tester it
+  starts, goes through what "Done when" lists on the running portal.
+
 ## How each slice is checked
 
 - **Automated tests** for the rules of the record: claims, statuses, dead sessions, how
