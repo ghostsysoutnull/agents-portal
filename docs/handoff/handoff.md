@@ -22,7 +22,8 @@ Date: 2026-12-05
 - S1-C2 needs a next session, and S1-C4 needs 30 real minutes of silence.
 - The `reviewer` has never run. Its first use is the end of slice 1. Look again at code
   intelligence for the agents then.
-- `main` was pushed on 2026-12-04. Every commit since is local. Push only when asked.
+- `main` was pushed on 2026-12-05, this handoff included, because the human asked. Push
+  only when asked.
 
 ## Learned
 
