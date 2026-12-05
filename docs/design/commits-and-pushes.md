@@ -105,7 +105,8 @@ not otherwise say where one state ends and the next begins.
 
 - **A commit names an id** when its message has it: the project's key, a hyphen and a
   number that does not start with 0, with no letter, digit or hyphen directly before it
-  and no letter or digit directly after it. The whole message is read, not only its first
+  and no letter or digit directly after it. The key is matched as it is written, in
+  capitals, and a letter is one of A to Z or a to z. The whole message is read, not only its first
   line. An id is taken once, in the order the ids appear.
 - **Whether an id is a work item is looked at when a page or an answer is made.** An id
   that is no work item of the project is left out.
@@ -176,8 +177,10 @@ No tool is added: an agent has nothing to do with commits on the portal.
 **What the portal refuses**
 
 - **A state that names a commit the portal lacks and the state does not bring,** as a
-  parent or as a branch's tip. The refusal says which commit. The script then sends
-  every commit that a branch has, and the portal keeps the ones it lacks.
+  parent or as a branch's tip. A parent that the state brings after the commit that
+  names it counts as not brought. The refusal says which commit. The script then sends
+  every commit that a branch has, once, and the portal keeps the ones it lacks. Refused
+  again, the script gives up until it next runs.
 - **Nothing is recorded from a refused state.**
 
 **What the other answers gain**
@@ -255,10 +258,115 @@ Each is written into its own doc with the work item that builds it:
 - **Capture:** "No hooks" is narrowed, and the script joins the pieces.
 - **The API and MCP surface:** the three addresses, what a project and a work item gain
   in answers, the feed's new lines, and setting up a repository: the agent puts the
-  script and the hook into the clone and runs the script once.
+  script and the hook into the clone and runs the script once. The list of what is
+  refused with 409 gains the missing commit. The rules "every call that names a session
+  records a sign of life first" and "a call that names an ended session is refused" gain
+  their exception: a state's body may hold a `session`, which is not read.
 - **The pages:** the Activity page's feed and its column "Who", the Project page's head
   and the Item page's section. "Who did something is 'session 6', or 'an API caller'"
   gains an author's name and an empty who.
+
+## The rules in full
+
+Each part is written by the lead before its work item is built, and checked by a
+reviewer before any code.
+
+### Commits and branches in the record (AP-63)
+
+**What a state is, in the body of `POST /projects/{project}/repository`**
+
+- **`commits`** is needed: a list, which may be empty. Each entry has:
+  - `id`, needed: text of 40 characters, each a digit or a letter from `a` to `f`;
+  - `parents`, needed: a list of such ids, which may be empty;
+  - `message`, needed: any text, the empty one included;
+  - `author`, needed: any text of at least one character;
+  - `at`, needed: a time written as ISO 8601 text with `Z` or an offset, such as
+    `2026-12-05T14:03:22Z`. It is kept as the same instant, written with `Z`, with a
+    fraction of a second cut off.
+- **`branches`** is needed: a list, which may be empty. Each entry has:
+  - `name`, needed: text of at least one character;
+  - `remote`: text of at least one character, or left out for a branch of the clone;
+  - `tip`, needed: an id as above.
+- **A body does not fit** when a needed field is missing or of another type, when an id
+  is not written so, when one id is twice in `commits`, or when two entries of
+  `branches` have the same `name` and the same `remote`. It is refused with 400, as any
+  body that does not fit, and before a missing commit is looked for.
+- **Whatever else the body holds is not read,** a `session` included. A state is no sign
+  of life of any session.
+- **An unknown project** is refused with 404, after a body that does not fit, as in
+  every write.
+
+**A commit that is missing**
+
+- **Every commit a state names must be held or brought.** A parent of an entry of
+  `commits` must be a commit the portal has, or an entry that comes earlier in
+  `commits`. A branch's `tip` must be a commit the portal has, or an entry of `commits`.
+- **Otherwise the state is refused with 409,** and the line "The portal lacks commit
+  {id}: send every commit that a branch has." The id is the first that is missing:
+  `commits` is gone through in its order and each entry's `parents` in theirs, then
+  `branches` in its order.
+- **An entry of `commits` that the portal has** is skipped, and its parents are not
+  looked at.
+- **Nothing is recorded from a refused state.**
+
+**What a state records**
+
+- **`commit-recorded`,** for each entry of `commits` that the portal lacks, in the order
+  of `commits`. Its details:
+  - `commit`, the id; `parents`; `author`; `at`;
+  - `message`, the first line of the message: the text before its first line break,
+    `\n` or `\r\n`, and the whole text when it has none;
+  - `names`, the ids its whole message names, as "A commit's work items and its session"
+    says, each once, in the order they appear: a list, which may be empty;
+  - `branch`, the first entry of `branches` that has the commit once the state is
+    taken, as `name` and, for a remote's branch, `remote`. It is left out when no entry
+    has it;
+  - `arrivedPushed`, which is `true` when an entry of `branches` with a `remote` has the
+    commit once the state is taken, and is left out otherwise.
+- **`branch-moved`,** after them, for each entry of `branches` that the portal does not
+  have or has at another tip, in the order of `branches`: `name`, `remote` when the
+  entry has one, and `tip`.
+- **`branch-moved` with no `tip`,** after those, for each branch the portal has and
+  `branches` lacks: the clone's branches first, in the order of their names, then the
+  remotes' branches in the order of their remotes and then of their names. Names are
+  compared as plain text, so "Z" comes before "a".
+- **A branch is one by its `name` and its `remote` together.** "main" of the clone and
+  "main" of "origin" are two branches.
+- **A branch that is gone and comes back** is new again: it gets a `branch-moved` with
+  its `tip`.
+- **All the events of one state are added together,** or none. A state that brings no
+  commit the portal lacks and moves no branch adds no event.
+- **The actor** of each event is a caller of the API.
+
+**What is worked out**
+
+- **A branch has a commit** as "What is kept" says, over the commits the portal has.
+- **A commit's state** is `pushed`, `not-pushed` or `on-no-branch`, by the table of "The
+  states of a commit", from where the branches stand now.
+- **The order of commits** is by `at`, and where two have one `at`, by the order they
+  were recorded. "Newest first" turns both around.
+
+**What the addresses answer**
+
+- **`GET /projects/{project}/repository`** answers 200 with:
+  - `branches`: each branch the portal has, with `name`, `remote` when it has one, and
+    `tip`. The clone's branches come first, in the order of their names, then the
+    remotes' in the order of their remotes and then of their names;
+  - `notPushed`: the ids of the commits that are not pushed, oldest first.
+- **`POST /projects/{project}/repository`** answers 200 with the same, as it is after
+  the state is taken.
+- **`GET /projects/{project}/commits`** answers 200 with `commits`, newest first. Each
+  has `id`, `message`, `author`, `at`, `branch` when it has one, as `name` and `remote`
+  as in the event, and `state`. AP-64 adds its work items and its session.
+- **A project with no commit** answers with empty lists.
+
+**In the code**
+
+- **The record gains `commits`,** with `takeState`, `getAll` and `getRepository`. A
+  state with a commit missing throws `CommitMissingError`, which carries the id.
+  `getAll` gives each commit's `names` too, which the address leaves to AP-64.
+- **Its tests are in `test/record/commits.test.ts`,** written by the lead before the
+  code.
 
 ## Left out
 
@@ -272,6 +380,7 @@ Each is written into its own doc with the work item that builds it:
 - **A clone that holds only the newest part of its history.** Its oldest commits have
   parents that the clone lacks, and the portal refuses them.
 - **When a commit was pushed,** on a work item's page. The feed has the push.
+- **A repository whose ids have 64 characters,** which git calls SHA-256.
 - **A link from a commit to its page on GitHub.**
 - **Commits in the briefing.** An agent reads them from git.
 
