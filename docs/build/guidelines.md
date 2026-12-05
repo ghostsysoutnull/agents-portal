@@ -180,9 +180,14 @@ For the docs:
 **Texts, before a reviewer reads them with no file open:**
 
 - **Every word is one the pages show,** or is explained where it stands. No word of the
-  code, such as "detail", "totals" or "address".
+  code, such as "detail", "totals" or "address", and no word of the agents' side, such
+  as "briefing" or "takes the lead".
+- **One thing has one name** through a text. Not "findings", "faults" and "what was found
+  wrong" for the same thing.
 - **Nothing is named by its place.** Not "the next work item" or "these four": its id and
   what it is.
+- **No number of another list.** "Slice 2" of the build plan is another slice on the
+  portal.
 - **Each id is followed by what it is,** one phrase for each id.
 - **A list entry is one sentence.**
 - **`You get:` says what the human gets and how things are today.** For a work item that
@@ -190,6 +195,14 @@ For the docs:
 - **Nothing is promised that a later work item delivers,** and nothing contradicts the
   work items beside it.
 - **`More:` holds only what an agent needs.**
+- **Each thing a slice promises is one a human can see on the running portal.** Not a
+  step of the work, and not what only an agent gets, such as the briefing or a search.
+- **Each thing promised can be checked as written:** it says which, where and how many.
+  Not "correctly", "as such", "each thing" or "three short lists".
+- **The title fits what the text holds now,** after work items moved in or out of it.
+
+The last three, the one on names and the one on numbers were added on 2026-12-05, from
+the 15 faults that came back on AP-53, this build grouped into slices.
 
 **Whether it works is read from the record.** At the end of a session the lead counts,
 for each work item it finished, the faults that count against `main`, and says in the
