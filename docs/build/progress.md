@@ -71,8 +71,10 @@ Done when:
 - [x] S1-C2 The next session's briefing shows that handoff. Session 2's did
 - [x] S1-C3 A second session is refused a claim that is held. Session 3 was refused `AP-2`,
   which session 2 holds
-- [ ] S1-C4 A session silent for 30 minutes is found dead, and comes back when it calls
-  again
+- [x] S1-C4 A session silent for 30 minutes is found dead, and comes back when it calls
+  again. Checked with a limit of 2 minutes, on a second portal with a record of its own
+  (S1-13). The 30 minutes themselves are checked by the automated tests, with a clock
+  that is passed in
 
 To test: nothing. S1-T1 and S1-T2 checked that the server could tell sessions apart by
 their connection. S1-D1 removed the need, so both are dropped.
@@ -139,3 +141,5 @@ Done when:
 | Id | What is wrong | Found on | Cause item | Status |
 | --- | --- | --- | --- | --- |
 | D-01 | A tool's answer to a session that came back said last, and in the present, that it holds its old work item again. That was wrong after a `finish`, a `handoff` or a claim on another work item. | 2026-12-05, by the reviewer | S1-10 | Fixed: the line comes first and says what happened before the call |
+| D-02 | `SILENCE_LIMIT_MINUTES` was taken while the data file was the real one. Another limit reads the real record's past differently, and what a session then does adds events that the 30 minutes cannot explain. | 2026-12-05, by the reviewer | S1-13 | Fixed: the portal refuses to start with a silence limit unless `DATABASE_FILE` names another file |
+| D-03 | A setting that is too large was taken at start and failed later: a port above 65535, and a silence limit so long that every read of a session threw. | 2026-12-05, by the reviewer | S1-13 | Fixed: `PORT` takes 1 to 65535 and `SILENCE_LIMIT_MINUTES` 1 to 1440, and the refusal names the variable |
