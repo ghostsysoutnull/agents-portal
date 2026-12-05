@@ -17,7 +17,12 @@ export const projectKey = z
 		"a key is 2 to 10 capital letters and digits, starting with a letter",
 	);
 
+// A number in an address, such as a finding's or a slice's, as text.
+export const WHOLE_NUMBER_FROM_ONE = /^[1-9][0-9]*$/;
+
 export const sessionNumber = z.int().positive();
+
+export const sliceNumber = z.int().positive();
 
 // As it comes in an address or a query: text.
 export const sessionNumberText = z.coerce.number().pipe(sessionNumber);

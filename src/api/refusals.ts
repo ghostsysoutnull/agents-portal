@@ -10,9 +10,11 @@ import { ProjectKeyTakenError } from "../record/project-key-taken-error.ts";
 import type { Projects } from "../record/projects.ts";
 import { SectionTooLongError } from "../record/section-too-long-error.ts";
 import { SessionEndedError } from "../record/session-ended-error.ts";
+import { SliceOrderDoesNotFitError } from "../record/slice-order-does-not-fit-error.ts";
 import { UnknownFindingError } from "../record/unknown-finding-error.ts";
 import { UnknownProjectError } from "../record/unknown-project-error.ts";
 import { UnknownSessionError } from "../record/unknown-session-error.ts";
+import { UnknownSliceError } from "../record/unknown-slice-error.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
 import { WorkItemDoneError } from "../record/work-item-done-error.ts";
 import { WorkItemHeldError } from "../record/work-item-held-error.ts";
@@ -42,11 +44,13 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[NotADefectError, INPUT_DOES_NOT_FIT],
 	[InvalidCauseError, INPUT_DOES_NOT_FIT],
 	[FindingDoesNotFitError, INPUT_DOES_NOT_FIT],
+	[SliceOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[HostNotAllowedError, HOST_NOT_ALLOWED],
 	[UnknownProjectError, DOES_NOT_EXIST],
 	[UnknownWorkItemError, DOES_NOT_EXIST],
 	[UnknownSessionError, DOES_NOT_EXIST],
 	[UnknownFindingError, DOES_NOT_EXIST],
+	[UnknownSliceError, DOES_NOT_EXIST],
 	[WorkItemHeldError, RULE_REFUSES],
 	[WorkItemDoneError, RULE_REFUSES],
 	[WorkItemNotHeldError, RULE_REFUSES],

@@ -16,6 +16,7 @@ import {
 import type { ReportLines } from "./report-lines.ts";
 import { SessionAddresses } from "./session-addresses.ts";
 import { recordSignOfLifeOnReads } from "./session-reads.ts";
+import { SliceAddresses } from "./slice-addresses.ts";
 import { TelemetryAddress } from "./telemetry-address.ts";
 import { TotalsAddress } from "./totals-address.ts";
 import { WorkItemAddresses } from "./work-item-addresses.ts";
@@ -91,6 +92,7 @@ function buildApi(record: PortalRecord): Hono<PortalEnv> {
 	new ProjectAddresses(record, new ProjectStanding(record)).addTo(api);
 	new WorkItemAddresses(record).addTo(api);
 	new FindingAddresses(record).addTo(api);
+	new SliceAddresses(record).addTo(api);
 	new SessionAddresses(record).addTo(api);
 	new ActivityAddress(record).addTo(api);
 	new TotalsAddress(record).addTo(api);

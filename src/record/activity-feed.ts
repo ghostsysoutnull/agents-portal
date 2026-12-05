@@ -2,6 +2,7 @@ import {
 	EDITABLE_FIELDS,
 	type EditableField,
 	type RecordedEvent,
+	SLICE_EDITABLE_FIELDS,
 	type WorkItemKind,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
@@ -9,6 +10,7 @@ import type { Projects } from "./projects.ts";
 import { RunReading } from "./run-reading.ts";
 import type { Run } from "./runs.ts";
 import { type DeathRule, SilenceReading } from "./silence-reading.ts";
+import type { SliceEvent } from "./slices.ts";
 
 export type FeedWhat =
 	| "session-took-lead"
@@ -25,6 +27,9 @@ export type FeedWhat =
 	| "finding-recorded"
 	| "finding-rejected"
 	| "finding-withdrawn"
+	| "slice-created"
+	| "slice-edited"
+	| "slices-ordered"
 	| "sub-agent-started"
 	| "sub-agent-finished";
 
@@ -35,6 +40,7 @@ export type FeedEntry = {
 	readonly session?: number;
 	readonly item?: string;
 	readonly cause?: string;
+	readonly slice?: number;
 	readonly changed?: readonly EditableField[];
 	readonly subAgentId?: string;
 	readonly subAgentType?: string;
@@ -106,9 +112,25 @@ function entriesOf(event: RecordedEvent): FeedEntry[] {
 		case "finding-recorded":
 			return isRecordedAsRejected(event) ? [] : [itemEntry(event, event.kind)];
 		case "item-edited":
-			return [{ ...itemEntry(event, event.kind), changed: changedBy(event) }];
+			return [
+				{
+					...itemEntry(event, event.kind),
+					changed: changedBy(EDITABLE_FIELDS, event.details),
+				},
+			];
 		case "cause-recorded":
 			return [{ ...itemEntry(event, event.kind), cause: event.details.cause }];
+		case "slice-created":
+			return [sliceEntry(event)];
+		case "slice-edited":
+			return [
+				{
+					...sliceEntry(event),
+					changed: changedBy(SLICE_EDITABLE_FIELDS, event.details),
+				},
+			];
+		case "slices-ordered":
+			return [sessionEntry(event, event.kind)];
 		case "sub-agent-finished":
 			return [subAgentFinishedEntry(event)];
 		default:
@@ -124,11 +146,13 @@ function isRecordedAsRejected(
 	return event.details.countsAgainst === undefined;
 }
 
-// In the order of the editable fields, whatever order the edit named them in.
-function changedBy(
-	event: Extract<RecordedEvent, { kind: "item-edited" }>,
-): EditableField[] {
-	return EDITABLE_FIELDS.filter((field) => field in event.details);
+// Of the fields given and in their order, those the edit's details hold,
+// whatever order the edit named them in.
+function changedBy<Field extends EditableField>(
+	fields: readonly Field[],
+	details: object,
+): Field[] {
+	return fields.filter((field) => field in details);
 }
 
 function whatCreated(kind: WorkItemKind): FeedWhat {
@@ -143,6 +167,10 @@ function sessionEntry(event: RecordedEvent, what: FeedWhat): FeedEntry {
 
 function itemEntry(event: ItemEvent, what: FeedWhat): FeedEntry {
 	return { ...sessionEntry(event, what), item: event.details.item };
+}
+
+function sliceEntry(event: SliceEvent): FeedEntry {
+	return { ...sessionEntry(event, event.kind), slice: event.details.slice };
 }
 
 // At the time Claude Code made the report, not when it arrived.

@@ -4,7 +4,8 @@ import { workItemLink } from "./work-item-link.ts";
 
 // Writes one plain sentence for each thing that happened, for the feed and for
 // a work item's history alike. Each work item it names links to its Item page,
-// except the one the page is about, which goes without saying.
+// except the one the page is about, which goes without saying. A slice is not
+// linked: it has no page yet.
 export class FeedSentences {
 	readonly #project: string;
 	readonly #ownItem: string | undefined;
@@ -48,6 +49,12 @@ export class FeedSentences {
 					entry.item,
 					"of",
 				);
+			case "slice-created":
+				return html`created slice ${entry.slice}`;
+			case "slice-edited":
+				return html`${changedText(entry.changed)} of slice ${entry.slice}`;
+			case "slices-ordered":
+				return html`put the slices in order`;
 			case "sub-agent-started":
 				return html`${aSubAgent(entry.subAgentType)} started`;
 			case "sub-agent-finished":

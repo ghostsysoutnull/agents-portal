@@ -4,7 +4,7 @@ import type { FindingNamed } from "../record/event.ts";
 import { UnknownFindingError } from "../record/unknown-finding-error.ts";
 import { actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
-import { sessionNumber } from "./fields.ts";
+import { sessionNumber, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
 import { readBody } from "./input.ts";
 import type { PortalEnv, WorkItemContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -26,8 +26,6 @@ const NewFinding = z.object({
 });
 
 const FindingChange = z.object({ session: sessionNumber.optional() });
-
-const WHOLE_NUMBER_FROM_ONE = /^[1-9][0-9]*$/;
 
 type FindingContext = Context<
 	PortalEnv,

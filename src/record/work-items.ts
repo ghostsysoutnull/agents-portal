@@ -11,6 +11,7 @@ import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { Projects } from "./projects.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
+import { valuesThatDiffer } from "./values-that-differ.ts";
 
 export type WorkItemStatus = "open" | "started" | "done";
 
@@ -82,7 +83,7 @@ export class WorkItems {
 	// nothing when none does.
 	edit(edit: WorkItemEdit, actor: Actor): void {
 		const { item, ...values } = edit;
-		const differing = valuesThatDiffer(this.get(item), values);
+		const differing = valuesThatDiffer(EDITABLE_FIELDS, this.get(item), values);
 		if (Object.keys(differing).length > 0) {
 			this.#log.add({
 				project: projectKeyOf(item),
@@ -137,18 +138,6 @@ export class WorkItems {
 			(workItem) => workItem.cause === id,
 		);
 	}
-}
-
-function valuesThatDiffer(
-	workItem: WorkItem,
-	values: Partial<EditableValues>,
-): Partial<EditableValues> {
-	const differing = EDITABLE_FIELDS.filter(
-		(field) => values[field] !== undefined && values[field] !== workItem[field],
-	);
-	return Object.fromEntries(
-		differing.map((field) => [field, values[field]]),
-	) as Partial<EditableValues>;
 }
 
 // The work item the event marked done, as it is now.

@@ -287,6 +287,110 @@ Each is written into its own doc with the work item that builds it:
 - **Build plan:** what it calls slices are mostly epics. It is put right when this is
   built, with this build's own work items grouped on the portal.
 
+## The rules in full
+
+Settled by the lead for the build, and checked by a reviewer before any code. Each block
+is written with the work item that builds it.
+
+### Slices in the record (AP-50)
+
+Settled on 2026-12-05. AP-50 gives a slice a number, a title, a description and a place
+in the order. A slice's work items and its state come with AP-51.
+
+**A slice**
+
+- **Its number** is counted within its project, from 1, in the order the slices were
+  created. It never changes, and no number is used twice.
+- **Its title** is text of at least one character with no line break, as a work item's
+  title is. **Its description** is any text, the empty one included. Nothing is trimmed.
+- **The portal checks no more of a text's shape.** That a title starts with "You", and
+  the parts of a description, are guidance, as for every text.
+
+**Creating a slice:** `POST /projects/{project}/slices`
+
+- **It takes** `title` and `description`, both needed, and `session` if there is one.
+- **It adds `slice-created`:** the slice's number as `slice`, the title and the
+  description.
+- **The new slice is last in the order.**
+- **It is answered** with the status that creating a work item has, and `slice`:
+  `number`, `title` and `description`.
+
+**Editing a slice:** `POST /projects/{project}/slices/{slice}/edit`
+
+- **The body names what changes:** `title`, `description` or both, and at least one of
+  them. What it does not name stays as it is.
+- **The event holds only what differs.** `slice-edited` has the slice's number and, of
+  the two, the values that differ from the ones the slice has now. A value differs when
+  it is not exactly the text the slice has.
+- **An edit in which nothing differs adds no event.** It is answered as any other edit,
+  and is not a refusal. With a session named it is still that session's sign of life.
+- **It is answered** with `slice`: `number`, `title` and `description`.
+
+**Setting the order:** `POST /projects/{project}/slice-order`
+
+- **It takes** `slices`, the numbers of the project's slices in the order wanted, and
+  `session` if there is one.
+- **The list names every slice of the project exactly once.** A list that leaves a slice
+  out, names one twice, or names a number the project has no slice of is refused with
+  400. An order given in part would leave the place of the other slices to a rule nobody
+  reads.
+- **The refusal's line names every number that does not fit,** of all three sorts at
+  once: "The order must name every slice of the project once. Left out: 2, 3. Named
+  twice: 1. Not a slice: 4." A sort with no number is left out of the line, and the
+  numbers of a sort are in rising order, each once. A number that is not a slice is
+  under "Not a slice" alone, however often it is named.
+- **It adds `slices-ordered`:** the numbers, in the order given, as `slices`.
+- **An order that is the one the slices have now adds no event,** and is answered as any
+  other. With a session named it is still that session's sign of life.
+- **Until an order is set, the slices are in the order of their numbers.** A slice
+  created after an order was set goes last.
+- **A project with no slices takes the empty list,** which changes nothing.
+- **It is answered** with `slices`, the project's slices in their order.
+
+**Reading**
+
+- **`GET /projects/{project}/slices`** answers `slices`: every slice of the project, in
+  their order. Each is `number`, `title` and `description`.
+- **`GET /projects/{project}/slices/{slice}`** answers `slice`: `number`, `title`,
+  `description`, and `history`.
+- **A slice's history is its own events,** oldest first: `slice-created` and
+  `slice-edited`, in the shape a work item's history has. `slices-ordered` names every
+  slice, so it is in no slice's history. It is in the feed.
+- **The answer of a write has no `history`.**
+
+**What is refused, and when**
+
+- **A project that does not exist** is refused with 404, as in every address.
+- **`{slice}` that is not a whole number from 1,** or that the project has no slice of,
+  is refused with 404, after the sign of life, as a finding's number is.
+- **In the record, the project is looked for first.** A slice of a project that does not
+  exist is an unknown project, and a number the project has no slice of is an unknown
+  slice.
+- **A body that does not fit** is refused with 400 before the sign of life, as every
+  malformed write is: a title that is empty or has a line break, a title or a
+  description that is missing at a creation, an edit that names neither of the two, and
+  `slices` that is not a list of whole numbers from 1.
+- **A list of numbers that does not name every slice once** is the record's rule: it is
+  refused with 400 after the sign of life, as a section that is too long is.
+- **`session` is taken or left,** as for an edit of a work item: with it the session is
+  recorded as who did it and the call is its sign of life, without it an API caller is.
+  A session the project does not have is refused with 404, and one that has ended with
+  409, as there.
+
+**In the feed**
+
+- **The `activity` feed gains three kinds of entry:** `slice-created` and `slice-edited`,
+  each with `slice`, the number, and `slices-ordered`. Each has `session` if one did it.
+- **A `slice-edited` entry has `changed`:** of `title` and `description`, the names of
+  what the event holds, in that order.
+- **Their sentences on the Activity page:** "created slice 3", "changed the title of
+  slice 3", "changed the description of slice 3", "changed the title and the description
+  of slice 3", and "put the slices in order".
+- **A slice is not linked** until the Slice page exists, with AP-52.
+
+**What AP-50 leaves as it is:** the briefing, a project's answer, a work item's answer,
+the Project page and the MCP tools.
+
 ## Tried on this build's own work
 
 The lead sorted this build's 49 work items on 2026-12-05, to see whether the rules hold

@@ -157,6 +157,9 @@ The addresses in the two tables below sit under `/api`: `GET /projects` is calle
 
 ### Reading
 
+The addresses of slices follow the rules in [epics and slices](epics-and-slices.md), "The
+rules in full".
+
 | Address | What it returns |
 | --- | --- |
 | `GET /projects` | All projects. |
@@ -171,6 +174,8 @@ The addresses in the two tables below sit under `/api`: `GET /projects` is calle
 | `GET /projects/{project}/totals` | Cost, time and defects, grouped by kind of work, model and effort. |
 | `GET /projects/{project}/events` | The log itself, from a given time. |
 | `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. |
+| `GET /projects/{project}/slices` | The project's slices, in their order. Added on 2026-12-05, with AP-50. |
+| `GET /projects/{project}/slices/{slice}` | One slice, with its history. Added on 2026-12-05, with AP-50. |
 
 ### Writing
 
@@ -191,6 +196,9 @@ The addresses in the two tables below sit under `/api`: `GET /projects` is calle
 | `POST /projects/{project}/items/{item}/findings/{number}/withdraw` | Withdraws a finding that was recorded by mistake. |
 | `POST /projects/{project}/items/{item}/cause` | Records or corrects a defect's cause. |
 | `POST /projects/{project}/items/{item}/archive` | Archives the item. |
+| `POST /projects/{project}/slices` | Creates a slice. Added on 2026-12-05, with AP-50, as the next two. |
+| `POST /projects/{project}/slices/{slice}/edit` | Changes a slice's title or description. |
+| `POST /projects/{project}/slice-order` | Sets the order of the project's slices. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 | `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
 

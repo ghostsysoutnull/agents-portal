@@ -23,6 +23,19 @@ export type ItemEditedDetails = {
 	readonly item: string;
 } & Partial<EditableValues>;
 
+// What an edit of a slice can change, in the order its changes are named.
+export const SLICE_EDITABLE_FIELDS = ["title", "description"] as const;
+
+export type SliceValues = {
+	readonly title: string;
+	readonly description: string;
+};
+
+// Of a slice's values, those that differ from the ones the slice had.
+export type SliceEditedDetails = {
+	readonly slice: number;
+} & Partial<SliceValues>;
+
 export type EventBody =
 	| {
 			readonly kind: "project-created";
@@ -79,6 +92,18 @@ export type EventBody =
 	| {
 			readonly kind: "finding-withdrawn";
 			readonly details: FindingNamed;
+	  }
+	| {
+			readonly kind: "slice-created";
+			readonly details: { readonly slice: number } & SliceValues;
+	  }
+	| {
+			readonly kind: "slice-edited";
+			readonly details: SliceEditedDetails;
+	  }
+	| {
+			readonly kind: "slices-ordered";
+			readonly details: { readonly slices: readonly number[] };
 	  }
 	| {
 			readonly kind: "handoff-recorded";

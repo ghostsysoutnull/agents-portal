@@ -151,6 +151,8 @@ only page that updates itself.
 - a session took the lead, handed off, was found dead, or came back;
 - an item was created, claimed, released, finished or edited, or got a note;
 - a finding was recorded, rejected or withdrawn;
+- a slice was created or edited, or the slices were put in order. Added on 2026-12-05,
+  with AP-50: [epics and slices](epics-and-slices.md) has the sentences;
 - a defect was filed, or its cause was recorded;
 - a sub-agent started or finished.
 

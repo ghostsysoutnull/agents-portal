@@ -81,6 +81,21 @@ type CauseEntry = {
 	readonly cause: string;
 };
 
+type SliceCreatedEntry = {
+	readonly what: "slice-created";
+	readonly slice: number;
+};
+
+type SliceEditedEntry = {
+	readonly what: "slice-edited";
+	readonly slice: number;
+	readonly changed: readonly EditedField[];
+};
+
+type SlicesOrderedEntry = {
+	readonly what: "slices-ordered";
+};
+
 type SubAgentStartedEntry = {
 	readonly what: "sub-agent-started";
 	readonly subAgentType?: string;
@@ -100,6 +115,9 @@ export type FeedEntry = {
 	| WorkItemEntry
 	| EditEntry
 	| CauseEntry
+	| SliceCreatedEntry
+	| SliceEditedEntry
+	| SlicesOrderedEntry
 	| SubAgentStartedEntry
 	| SubAgentFinishedEntry
 );

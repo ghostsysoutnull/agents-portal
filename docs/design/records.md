@@ -92,6 +92,16 @@ Review findings add three kinds. They were named on 2026-12-05, with AP-36.
 | `finding-rejected` | a finding is recorded as rejected, or a fault is rejected later | item, the finding's number |
 | `finding-withdrawn` | a finding recorded by mistake is withdrawn | item, the finding's number |
 
+Slices add three kinds. They were named on 2026-12-05, with AP-50.
+[Epics and slices](epics-and-slices.md) has their rules, and the kinds that come with the
+work items after it.
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `slice-created` | a slice is created | slice, title, description |
+| `slice-edited` | a slice's title or description changes | slice, and of the two the new values that differ from the old ones |
+| `slices-ordered` | the order of a project's slices is set | the slices, in order |
+
 ## What the events describe
 
 | Thing | What it is | What is kept about it |
@@ -105,6 +115,7 @@ Review findings add three kinds. They were named on 2026-12-05, with AP-36.
 | Handoff | What a session leaves for the next one. | What was done, what is left, what was learned. |
 | Note | A remark on a work item. | Its text, who wrote it and when. |
 | Defect | A work item of kind defect. | Besides the usual: when it was found, and which work item caused it. |
+| Slice | A group of work items that ends in something a human can see or do. | Its number within the project, title, description and place in the order of the project's slices. Added on 2026-12-05, with AP-50. |
 | Finding | A fault caught in a work item before it is done, or a report of one that was rejected. | Its number within the work item, who found it, whose work it counts against or that it was rejected, the run of each side when it was named, one line of text, and when. |
 
 ### Id of a work item

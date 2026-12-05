@@ -38,6 +38,10 @@ function task(title = "A task") {
 	return { project: "AP", kind: "task", title, description: "" } as const;
 }
 
+function slice(title = "You see it") {
+	return { project: "AP", title, description: "" } as const;
+}
+
 // The project AP with the task AP-1, created at noon by an API caller, and the
 // session 1, opened at minute 1 by the Claude Code session FIRST.
 function recordWithSession(): Setup {
@@ -340,6 +344,78 @@ test("a handoff is listed", () => {
 	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
 		at: "2026-12-04T12:04:00Z",
 		what: "session-handed-off",
+		session: 1,
+	});
+});
+
+test("a slice that is created is listed with its number", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+
+	record.slices.create(slice(), sessionOne);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "slice-created",
+		session: 1,
+		slice: 1,
+	});
+});
+
+test("a slice created by an API caller is listed with no session", () => {
+	const record = emptyRecord();
+
+	record.slices.create(slice(), api);
+
+	assert.deepEqual(record.activityFeed.getOf("AP").map(readable), [
+		{ at: "2026-12-04T12:00:00Z", what: "slice-created", slice: 1 },
+	]);
+});
+
+test("an edit of a slice is listed with what it changed, title before description", () => {
+	const record = recordWithSession();
+	record.slices.create(slice(), api);
+	record.atMinute(3);
+
+	record.slices.edit(
+		{ project: "AP", slice: 1, description: "Changed.", title: "You see more" },
+		sessionOne,
+	);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:03:00Z",
+		what: "slice-edited",
+		session: 1,
+		slice: 1,
+		changed: ["title", "description"],
+	});
+});
+
+test("an edit of a slice names only what differed", () => {
+	const record = emptyRecord();
+	record.slices.create(slice(), api);
+
+	record.slices.edit(
+		{ project: "AP", slice: 1, title: "You see it", description: "Changed." },
+		api,
+	);
+
+	assert.deepEqual(record.activityFeed.getOf("AP")[0]?.changed, [
+		"description",
+	]);
+});
+
+test("the slices put in order are listed, without the numbers", () => {
+	const record = recordWithSession();
+	record.slices.create(slice("You see one"), api);
+	record.slices.create(slice("You see two"), api);
+	record.atMinute(4);
+
+	record.slices.setOrder({ project: "AP", slices: [2, 1] }, sessionOne);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:04:00Z",
+		what: "slices-ordered",
 		session: 1,
 	});
 });

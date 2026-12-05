@@ -28,6 +28,7 @@ import { Runs } from "./record/runs.ts";
 import { Sessions } from "./record/sessions.ts";
 import { SignsOfLife } from "./record/signs-of-life.ts";
 import { DEFAULT_SILENCE_LIMIT, Silence } from "./record/silence.ts";
+import { Slices } from "./record/slices.ts";
 import { Times } from "./record/times.ts";
 import { ToolCalls } from "./record/tool-calls.ts";
 import { Totals } from "./record/totals.ts";
@@ -56,6 +57,7 @@ export function assembleRecord(
 		log,
 		projects,
 		workItems,
+		slices: new Slices(log, projects),
 		sessions,
 		claims,
 		handoffs,

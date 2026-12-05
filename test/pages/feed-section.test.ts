@@ -60,6 +60,20 @@ const SENTENCES: ReadonlyArray<readonly [FeedEntry, string]> = [
 		{ at, what: "cause-recorded", item: "AP-9", cause: "AP-7" },
 		"recorded AP-7 as the cause of AP-9",
 	],
+	[{ at, what: "slice-created", slice: 3 }, "created slice 3"],
+	[
+		{ at, what: "slice-edited", slice: 3, changed: ["title"] },
+		"changed the title of slice 3",
+	],
+	[
+		{ at, what: "slice-edited", slice: 3, changed: ["description"] },
+		"changed the description of slice 3",
+	],
+	[
+		{ at, what: "slice-edited", slice: 3, changed: ["title", "description"] },
+		"changed the title and the description of slice 3",
+	],
+	[{ at, what: "slices-ordered" }, "put the slices in order"],
 	[
 		{ at, session: 1, what: "sub-agent-started", subAgentType: "developer" },
 		"a developer sub-agent started",
@@ -104,4 +118,10 @@ test("each work item an entry names links to its Item page", () => {
 		feed.toString(),
 		/recorded <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> as the cause of <a href="\/projects\/AP\/items\/AP-9">AP-9<\/a>/,
 	);
+});
+
+test("a slice an entry names is not linked", () => {
+	const feed = feedSection().render([{ at, what: "slice-created", slice: 3 }]);
+
+	assert.match(feed.toString(), /<td>created slice 3<\/td>/);
 });
