@@ -122,6 +122,102 @@ The addresses in the two tables below sit under `/api`: `GET /projects` is calle
 | `POST /projects/{project}/items/{item}/archive` | Archives the item. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 
+### Settled while building
+
+Settled on 2026-12-05, with the REST addresses of slice 1.
+
+**Naming the session**
+
+- **A write** names its session in the body, as `session`. `claim` and `finish` need it.
+  Creating an item and adding a note take it or leave it: with it the session is recorded
+  as who did it, without it an API caller is.
+- **A read** may name its session in the query, as `?session=3`.
+- **A handoff** names its session in the address.
+
+**Signs of life**
+
+- **Every call that names a session records a sign of life first,** reads and refused
+  calls included. So a call that changes something adds a `session-seen` event too.
+- **A session that was taken for dead is told so.** The answer carries `cameBack`, on a
+  refusal too. It holds the work item the session held and whether it got the claim back.
+  It is empty when the session held nothing.
+- **A call that names an ended session is refused,** a read included.
+- **A write whose body does not fit is refused before the sign of life.**
+- **Reading a session by its address** is not a sign of life of it.
+
+**Projects, work items and sessions**
+
+- **A project's key** is 2 to 10 capital letters and digits, and starts with a letter.
+- **A work item named in an address belongs to the project in it.** One from another
+  project is answered as a work item that does not exist.
+- **Creating a work item and claiming it in one step** is `POST .../items` with
+  `claim: true` and the session. Both happen, or neither.
+- **A defect is filed without a cause.** Its cause comes at its finish.
+- **An item's history** is the events that name it, as the item or as the cause of a
+  defect.
+
+**Answers**
+
+- **Every answer is a JSON object.** A list sits under its name, such as `items`. Names
+  are the record's own, and a time is written as ISO 8601 text in UTC.
+- **A refusal** is `{ "refusal": "..." }`, with one line that says what is wrong and what
+  to do next.
+
+| Status | When |
+| --- | --- |
+| 200 | The call was done. |
+| 400 | The input does not fit: a field is missing or wrong, a section is too long, or a cause is missing, not allowed or not valid. |
+| 403 | The request's host is not the portal's own. |
+| 404 | The project, work item or session does not exist. For a project, the answer lists the projects that exist. |
+| 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, the session has ended, or the project's key is taken. |
+| 415 | A write that is not JSON. |
+
+**What each write takes and answers**
+
+| Address | Body | Answer |
+| --- | --- | --- |
+| `POST /projects` | `key`, `name` | `project` |
+| `POST .../lead` | `agent`, and `claudeCodeSessionId` if there is one | `session`, the number, and `briefing` |
+| `POST .../items` | `kind`, `title`, `description`, and `session` and `claim` if wanted | `item`, with its notes |
+| `POST .../items/{item}/claim` | `session` | `item`, with its notes |
+| `POST .../items/{item}/finish` | `session`, and `closingNote` and `cause` if any | `item` |
+| `POST .../items/{item}/note` | `text`, and `session` if there is one | `item`, with its notes |
+| `POST .../sessions/{session}/handoff` | `done`, `left`, `learned`, `itemsDone`, `itemsLeft` | `handoff` |
+
+`itemsDone` is a list of `item`, with `cause` for a defect. `itemsLeft` is a list of
+`item` and `text`.
+
+**What each read answers**
+
+| Address | Answer |
+| --- | --- |
+| `GET /projects` | `projects` |
+| `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done` |
+| `GET .../briefing` | `briefing` |
+| `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
+| `GET .../items/{item}` | `item`, `notes`, `history`, `defectsCaused`, and `cause` when it has one: the whole work item that caused it |
+| `GET .../sessions` | `sessions` |
+| `GET .../sessions/{session}` | `session`, with `item` when it holds one now and `handoff` when it has handed off |
+| `GET .../handoffs` | `handoffs`, newest first |
+| `GET .../events` | `events`, oldest first. All of them, or `?from=` a time. |
+
+**Where the portal listens**
+
+- **The port** is 4270. The environment variable `PORT` changes it.
+- **The data** is the file `data/portal.sqlite`.
+- **The request's host** must be `127.0.0.1` or `localhost`, with the portal's port.
+
+**What comes with later slices**
+
+| Address | Comes with |
+| --- | --- |
+| The text filter on items, and `search` | S4-01 |
+| `totals`, and cost and time on an item and a session | Slice 2 |
+| `edit`, `release` and `cause` | S4-02 |
+| `order` | S4-03 |
+| The two `archive` addresses | S4-04 |
+| The claims a session held before, on one session | S3-05 |
+
 ### Two more addresses
 
 - **Telemetry intake:** the address Claude Code's reports are sent to.

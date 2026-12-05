@@ -1,0 +1,155 @@
+import type { Hono } from "hono";
+import { z } from "zod";
+import { projectKeyOf } from "../record/project-key-of.ts";
+import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
+import type { WorkItem } from "../record/work-items.ts";
+import { actorFor } from "./actors.ts";
+import { answer, recordSignOfLife } from "./came-back.ts";
+import {
+	cause,
+	sessionNumber,
+	text,
+	workItemKind,
+	workItemStatus,
+} from "./fields.ts";
+import { readBody, readQuery } from "./input.ts";
+import type {
+	PortalEnv,
+	ProjectContext,
+	WorkItemContext,
+} from "./portal-env.ts";
+import type { PortalRecord } from "./portal-record.ts";
+
+const ItemsQuery = z.object({
+	kind: workItemKind.optional(),
+	status: workItemStatus.optional(),
+});
+
+const NewWorkItem = z
+	.object({
+		kind: workItemKind,
+		title: text,
+		description: z.string(),
+		session: sessionNumber.optional(),
+		claim: z.boolean().optional(),
+	})
+	.refine((body) => body.claim !== true || body.session !== undefined, {
+		message: "a claim needs the session that claims",
+		path: ["session"],
+	});
+
+const NewClaim = z.object({ session: sessionNumber });
+
+const NewFinish = z.object({
+	session: sessionNumber,
+	closingNote: text.optional(),
+	cause: cause.optional(),
+});
+
+const NewNote = z.object({ text, session: sessionNumber.optional() });
+
+// The addresses of a project's work items.
+export class WorkItemAddresses {
+	readonly #record: PortalRecord;
+
+	constructor(record: PortalRecord) {
+		this.#record = record;
+	}
+
+	addTo(api: Hono<PortalEnv>): void {
+		const item = "/projects/:project/items/:item";
+		api.get("/projects/:project/items", (context) => this.#getAll(context));
+		api.post("/projects/:project/items", (context) => this.#create(context));
+		api.get(item, (context) => this.#get(context));
+		api.post(`${item}/claim`, (context) => this.#claim(context));
+		api.post(`${item}/finish`, (context) => this.#finish(context));
+		api.post(`${item}/note`, (context) => this.#addNote(context));
+	}
+
+	#getAll(context: ProjectContext): Response {
+		const { kind, status } = readQuery(context, ItemsQuery);
+		const items = this.#record.workItems
+			.getAll(context.req.param("project"))
+			.filter((workItem) => kind === undefined || workItem.kind === kind)
+			.filter((workItem) => status === undefined || workItem.status === status);
+		return answer(context, { items });
+	}
+
+	async #create(context: ProjectContext): Promise<Response> {
+		const project = context.req.param("project");
+		const { session, claim, ...described } = await readBody(
+			context,
+			NewWorkItem,
+		);
+		if (session !== undefined) {
+			this.#recordSignOfLife(context, session);
+		}
+		const newWorkItem = { project, ...described };
+		const id =
+			claim === true && session !== undefined
+				? this.#record.claims.beginOnNewItem(newWorkItem, session)
+				: this.#record.workItems.create(newWorkItem, actorFor(session));
+		return this.#answerWithNotes(context, id);
+	}
+
+	#get(context: WorkItemContext): Response {
+		const workItem = this.#getInProject(context);
+		const { workItems, notes } = this.#record;
+		return answer(context, {
+			item: workItem,
+			notes: notes.getAll(workItem.id),
+			history: workItems.getHistory(workItem.id),
+			...(workItem.cause === undefined
+				? {}
+				: { cause: workItems.get(workItem.cause) }),
+			defectsCaused: workItems.getCausedBy(workItem.id),
+		});
+	}
+
+	async #claim(context: WorkItemContext): Promise<Response> {
+		const { session } = await readBody(context, NewClaim);
+		this.#recordSignOfLife(context, session);
+		const { id } = this.#getInProject(context);
+		this.#record.claims.begin({ item: id, session });
+		return this.#answerWithNotes(context, id);
+	}
+
+	async #finish(context: WorkItemContext): Promise<Response> {
+		const finish = await readBody(context, NewFinish);
+		this.#recordSignOfLife(context, finish.session);
+		const { id } = this.#getInProject(context);
+		this.#record.claims.finish({ item: id, ...finish });
+		return answer(context, { item: this.#record.workItems.get(id) });
+	}
+
+	async #addNote(context: WorkItemContext): Promise<Response> {
+		const { text, session } = await readBody(context, NewNote);
+		if (session !== undefined) {
+			this.#recordSignOfLife(context, session);
+		}
+		const { id } = this.#getInProject(context);
+		this.#record.notes.add({ item: id, text }, actorFor(session));
+		return this.#answerWithNotes(context, id);
+	}
+
+	#recordSignOfLife(context: ProjectContext, session: number): void {
+		const project = context.req.param("project");
+		recordSignOfLife(context, this.#record.signsOfLife, { project, session });
+	}
+
+	// The record finds a work item by its id alone, and the id names its own
+	// project: one of another project is answered as one that does not exist.
+	#getInProject(context: WorkItemContext): WorkItem {
+		const project = this.#record.projects.get(context.req.param("project"));
+		const item = context.req.param("item");
+		if (projectKeyOf(item) !== project.key) {
+			throw new UnknownWorkItemError(item);
+		}
+		return this.#record.workItems.get(item);
+	}
+
+	#answerWithNotes(context: ProjectContext, id: string): Response {
+		const item = this.#record.workItems.get(id);
+		return answer(context, { item, notes: this.#record.notes.getAll(id) });
+	}
+}

@@ -52,7 +52,8 @@ Built:
 - [x] S1-07 Handoff: three sections with a size limit; marks items done; ends the session;
   "left" is kept as a note on the unfinished item
 - [x] S1-08 Dead sessions: 30 minutes of silence, and coming back
-- [ ] S1-09 The REST addresses for all of the above
+- [x] S1-09 The REST addresses for all of the above. The addresses left to later items
+  are listed in the [API design](../design/api-and-mcp.md)
 - [ ] S1-10 The MCP tools `lead`, `claim`, `finish`, `defect`, `look_up` by id, `handoff`
 - [ ] S1-11 The portal's two skills and the MCP registration, with this repository
   registered
@@ -104,7 +105,7 @@ Built:
 - [ ] S3-02 Project page
 - [ ] S3-03 Quality page, with the three trend charts
 - [ ] S3-04 Item page
-- [ ] S3-05 Session page
+- [ ] S3-05 Session page, with the claims a session held before on its REST address
 
 Done when:
 
@@ -116,7 +117,7 @@ Done when:
 Built:
 
 - [ ] S4-01 Text search in `look_up` and REST
-- [ ] S4-02 The `manage` tool
+- [ ] S4-02 The `manage` tool, with the REST addresses `edit`, `release` and `cause`
 - [ ] S4-03 The order of open work
 - [ ] S4-04 Archiving
 - [ ] S4-05 The setup guide

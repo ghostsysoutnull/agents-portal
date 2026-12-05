@@ -79,6 +79,30 @@ export class WorkItems {
 		}
 		return workItem;
 	}
+
+	// The events that name the work item, as the item or as a defect's cause.
+	getHistory(id: string): readonly RecordedEvent[] {
+		this.get(id);
+		return this.#log
+			.getEvents(projectKeyOf(id))
+			.filter((event) => namesWorkItem(event, id));
+	}
+
+	// The defects whose cause is the work item now.
+	getCausedBy(id: string): readonly WorkItem[] {
+		this.get(id);
+		return this.getAll(projectKeyOf(id)).filter(
+			(workItem) => workItem.cause === id,
+		);
+	}
+}
+
+function namesWorkItem(event: RecordedEvent, id: string): boolean {
+	const { details } = event;
+	return (
+		("item" in details && details.item === id) ||
+		("cause" in details && details.cause === id)
+	);
 }
 
 function workItemsIn(events: readonly RecordedEvent[]): WorkItem[] {

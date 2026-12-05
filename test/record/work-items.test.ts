@@ -264,3 +264,122 @@ function withoutProject(workItem: typeof notes | typeof claims) {
 	const { project: _project, ...rest } = workItem;
 	return rest;
 }
+
+test("a work item's history is the events that name it, oldest first", () => {
+	const { log, workItems } = recordWithTwoProjects();
+	const id = workItems.create(notes, api);
+	claim(log, id);
+	finish(log, id);
+
+	const history = workItems.getHistory(id);
+
+	assert.deepEqual(
+		history.map((event) => event.kind),
+		["item-created", "item-claimed", "item-finished"],
+	);
+});
+
+test("a work item's history leaves out the events of other work items", () => {
+	const { log, workItems } = recordWithTwoProjects();
+	const id = workItems.create(notes, api);
+	const other = workItems.create(claims, api);
+	claim(log, other);
+
+	const history = workItems.getHistory(id);
+
+	assert.deepEqual(
+		history.map((event) => event.kind),
+		["item-created"],
+	);
+});
+
+test("a work item's history leaves out the events that name no work item", () => {
+	const { log, workItems } = recordWithTwoProjects();
+	const id = workItems.create(notes, api);
+	log.add({
+		project: "AP",
+		actor: session,
+		kind: "session-seen",
+		details: {},
+	});
+
+	const history = workItems.getHistory(id);
+
+	assert.deepEqual(
+		history.map((event) => event.kind),
+		["item-created"],
+	);
+});
+
+test("a work item's history has the event that names it as the cause of a defect", () => {
+	const { log, workItems } = recordWithTwoProjects();
+	const id = workItems.create(notes, api);
+	const defect = workItems.create({ ...claims, kind: "defect" }, api);
+	recordCause(log, defect, id);
+
+	const history = workItems.getHistory(id);
+
+	assert.deepEqual(
+		history.map((event) => event.kind),
+		["item-created", "cause-recorded"],
+	);
+});
+
+test("an event in a work item's history keeps who did it and when", () => {
+	const { log, workItems } = recordWithTwoProjects();
+	const id = workItems.create(notes, api);
+	claim(log, id);
+
+	const claimed = workItems.getHistory(id)[1];
+
+	assert.deepEqual(claimed?.actor, session);
+	assert.equal(claimed?.at.toString(), noon.toString());
+});
+
+test("the history of a work item that does not exist is refused", () => {
+	const { workItems } = recordWithTwoProjects();
+
+	assert.throws(() => workItems.getHistory("AP-1"), UnknownWorkItemError);
+});
+
+test("the defects a work item caused are the defects with it as their cause", () => {
+	const { log, workItems } = recordWithTwoProjects();
+	const id = workItems.create(notes, api);
+	const first = workItems.create({ ...claims, kind: "defect" }, api);
+	const second = workItems.create({ ...claims, kind: "defect" }, api);
+	recordCause(log, first, id);
+	recordCause(log, second, id);
+
+	const caused = workItems.getCausedBy(id);
+
+	assert.deepEqual(
+		caused.map((defect) => defect.id),
+		[first, second],
+	);
+});
+
+test("a work item that caused no defect has an empty list of them", () => {
+	const { workItems } = recordWithTwoProjects();
+	const id = workItems.create(notes, api);
+	workItems.create({ ...claims, kind: "defect" }, api);
+
+	assert.deepEqual(workItems.getCausedBy(id), []);
+});
+
+test("a defect whose cause was corrected is no longer caused by the first one", () => {
+	const { log, workItems } = recordWithTwoProjects();
+	const first = workItems.create(notes, api);
+	const second = workItems.create(notes, api);
+	const defect = workItems.create({ ...claims, kind: "defect" }, api);
+	recordCause(log, defect, first);
+
+	recordCause(log, defect, second);
+
+	assert.deepEqual(workItems.getCausedBy(first), []);
+});
+
+test("the defects caused by a work item that does not exist are refused", () => {
+	const { workItems } = recordWithTwoProjects();
+
+	assert.throws(() => workItems.getCausedBy("AP-1"), UnknownWorkItemError);
+});

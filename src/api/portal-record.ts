@@ -1,0 +1,22 @@
+import type { Briefings } from "../record/briefings.ts";
+import type { Claims } from "../record/claims.ts";
+import type { EventLog } from "../record/event-log.ts";
+import type { Handoffs } from "../record/handoffs.ts";
+import type { Notes } from "../record/notes.ts";
+import type { Projects } from "../record/projects.ts";
+import type { Sessions } from "../record/sessions.ts";
+import type { SignsOfLife } from "../record/signs-of-life.ts";
+import type { WorkItems } from "../record/work-items.ts";
+
+// The parts of the record the API calls.
+export type PortalRecord = {
+	readonly log: EventLog;
+	readonly projects: Projects;
+	readonly workItems: WorkItems;
+	readonly sessions: Sessions;
+	readonly claims: Claims;
+	readonly notes: Notes;
+	readonly handoffs: Handoffs;
+	readonly briefings: Briefings;
+	readonly signsOfLife: SignsOfLife;
+};

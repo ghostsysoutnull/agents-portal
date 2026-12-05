@@ -1,0 +1,87 @@
+import type { Context, ErrorHandler, NotFoundHandler } from "hono";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { CauseNotStatedError } from "../record/cause-not-stated-error.ts";
+import { InvalidCauseError } from "../record/invalid-cause-error.ts";
+import { NotADefectError } from "../record/not-a-defect-error.ts";
+import { ProjectKeyTakenError } from "../record/project-key-taken-error.ts";
+import type { Projects } from "../record/projects.ts";
+import { SectionTooLongError } from "../record/section-too-long-error.ts";
+import { SessionEndedError } from "../record/session-ended-error.ts";
+import { UnknownProjectError } from "../record/unknown-project-error.ts";
+import { UnknownSessionError } from "../record/unknown-session-error.ts";
+import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
+import { WorkItemDoneError } from "../record/work-item-done-error.ts";
+import { WorkItemHeldError } from "../record/work-item-held-error.ts";
+import { WorkItemNeverClaimedError } from "../record/work-item-never-claimed-error.ts";
+import { WorkItemNotHeldError } from "../record/work-item-not-held-error.ts";
+import { withCameBack } from "./came-back.ts";
+import { HostNotAllowedError } from "./host-not-allowed-error.ts";
+import { InvalidInputError } from "./invalid-input-error.ts";
+import { NotJsonError } from "./not-json-error.ts";
+import type { PortalEnv } from "./portal-env.ts";
+
+const INPUT_DOES_NOT_FIT = 400;
+const HOST_NOT_ALLOWED = 403;
+const DOES_NOT_EXIST = 404;
+const RULE_REFUSES = 409;
+const NOT_JSON = 415;
+
+type ErrorClass = abstract new (...args: never[]) => Error;
+
+const STATUS_OF_REFUSAL: ReadonlyArray<
+	readonly [ErrorClass, ContentfulStatusCode]
+> = [
+	[InvalidInputError, INPUT_DOES_NOT_FIT],
+	[SectionTooLongError, INPUT_DOES_NOT_FIT],
+	[CauseNotStatedError, INPUT_DOES_NOT_FIT],
+	[NotADefectError, INPUT_DOES_NOT_FIT],
+	[InvalidCauseError, INPUT_DOES_NOT_FIT],
+	[HostNotAllowedError, HOST_NOT_ALLOWED],
+	[UnknownProjectError, DOES_NOT_EXIST],
+	[UnknownWorkItemError, DOES_NOT_EXIST],
+	[UnknownSessionError, DOES_NOT_EXIST],
+	[WorkItemHeldError, RULE_REFUSES],
+	[WorkItemDoneError, RULE_REFUSES],
+	[WorkItemNotHeldError, RULE_REFUSES],
+	[WorkItemNeverClaimedError, RULE_REFUSES],
+	[SessionEndedError, RULE_REFUSES],
+	[ProjectKeyTakenError, RULE_REFUSES],
+	[NotJsonError, NOT_JSON],
+];
+
+// Turns a refusal of the record or of the door into its one-line answer. Any
+// other error is a fault of the portal, and is left to the server.
+export function answerRefusal(projects: Projects): ErrorHandler<PortalEnv> {
+	return (error, context) => {
+		const status = findStatusOfRefusal(error);
+		if (status === undefined) {
+			throw error;
+		}
+		const body = {
+			refusal: error.message,
+			...projectsIfUnknown(error, projects),
+		};
+		return context.json(withCameBack(context, body), status);
+	};
+}
+
+// A caller that named a project that does not exist is shown those that do.
+function projectsIfUnknown(error: Error, projects: Projects): object {
+	return error instanceof UnknownProjectError
+		? { projects: projects.getAll() }
+		: {};
+}
+
+export const answerNoAddress: NotFoundHandler = (context: Context) =>
+	context.json(
+		{
+			refusal: `There is no address ${context.req.method} ${context.req.path}: check the method and the path.`,
+		},
+		DOES_NOT_EXIST,
+	);
+
+function findStatusOfRefusal(error: Error): ContentfulStatusCode | undefined {
+	return STATUS_OF_REFUSAL.find(
+		([errorClass]) => error instanceof errorClass,
+	)?.[1];
+}
