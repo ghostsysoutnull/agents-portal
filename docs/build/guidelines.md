@@ -83,6 +83,28 @@ Before `/handoff`, which records the handoff on the portal and ends the session:
    runs in the human's terminal, say in "left" that it still runs the older code.
    [Running the portal](../running/running.md) has the commands. Added on 2026-12-05.
 
+## Talking to the human
+
+Added on 2026-12-05, with AP-69. In session 10 the human could not tell where the work
+stood, and said so four times: "speak clearly", "why can't you speak plainly", "can't you
+just give me what I need now". These rules are the lead's reading of that.
+
+- **The answer comes first, in one plain sentence:** "No. It is not done." Then what is
+  so, in a few lines.
+- **The lead decides what it can decide.** A question goes to the human only for what is
+  the human's: what to build, in which order, and what a page should show. A step that
+  every option contains is done, not asked about.
+- **A small fault is settled by the lead and told in one line,** once, when it is fixed.
+  It gets no question, and no place in three replies.
+- **What the human asked for and can see comes first.** A page's look asked for today is
+  built before a part of the record planned yesterday.
+- **Work that leaves the order of the slices is said to do so,** before it starts, with
+  what it pushes back.
+- **Where the work stands is said in the words of the Project page:** the slice, its
+  work items, and which of them are done.
+- **When the human asks for a thing now,** the lead gives what works now, says what it
+  is not, and files the lasting form as a work item.
+
 ## How one work item is built
 
 1. **The lead claims the work item** on the portal, then reads the design doc it needs.
