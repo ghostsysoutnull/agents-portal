@@ -112,6 +112,15 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 
 `look_up` by text and the `manage` tool come with S4-01 and S4-02.
 
+**The registration and the skills**
+
+- **The registration** is an entry named `agents-portal` in the repository's `.mcp.json`,
+  with the project's key at the end of its address. Its template is `templates/mcp.json`.
+- **The two skills** are kept as templates in `templates/skills/`, and are copied to a
+  repository's `.claude/skills/` at setup.
+- **`/lead` passes the Claude Code session id** that Claude Code writes into the skill's
+  text when it loads it.
+
 ## The skills
 
 Two skills live in the repository:
@@ -247,6 +256,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 
 **Where the portal listens**
 
+- **Starting it:** `bash tools/start-portal.sh`. It stays in its terminal until Ctrl+C.
 - **The port** is 4270. The environment variable `PORT` changes it.
 - **The data** is the file `data/portal.sqlite`.
 - **The request's host** must be `127.0.0.1` or `localhost`, with the portal's port.

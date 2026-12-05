@@ -55,8 +55,9 @@ Built:
 - [x] S1-09 The REST addresses for all of the above. The addresses left to later items
   are listed in the [API design](../design/api-and-mcp.md)
 - [x] S1-10 The MCP tools `lead`, `claim`, `finish`, `defect`, `look_up` by id, `handoff`
-- [ ] S1-11 The portal's two skills and the MCP registration, with this repository
-  registered
+- [x] S1-11 The portal's two skills and the MCP registration, with this repository
+  registered. The project is `AP`. This repository's own `/lead` and `/handoff` are
+  replaced by the portal's when the slice is done
 - [x] S1-12 Automated tests for the rules of the record, written first with each item
   above
 
@@ -96,6 +97,8 @@ To test:
 - [ ] S2-T2 Whether compaction changes the session id
 - [ ] S2-T3 Whether the last reports are sent when a session is killed
 - [ ] S2-T4 Whether a report's time marks the end of the request or tool run
+- [ ] S2-T5 Whether the session id that `/lead` passes is the one on the reports. Claude
+  Code's docs do not say, and `/clear` gives the reports a new one
 
 ## Slice 3: the pages
 

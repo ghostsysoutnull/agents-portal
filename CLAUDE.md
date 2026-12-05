@@ -31,7 +31,8 @@ says what it is and who it is for.
 
 Documentation is folder based: every `.md` file other than this one lives under `docs/`,
 in a folder per topic. The exceptions are skill files and sub-agent definitions, which
-Claude Code requires at `.claude/skills/<name>/SKILL.md` and `.claude/agents/<name>.md`.
+Claude Code requires at `.claude/skills/<name>/SKILL.md` and `.claude/agents/<name>.md`,
+and the skill templates under `templates/skills/`.
 This file is the index and holds nothing that a doc already says.
 When a doc is added, moved or removed, update the table in the same change.
 
