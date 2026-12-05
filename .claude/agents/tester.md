@@ -43,6 +43,11 @@ portal:
    `--session-id <id>`.
 4. Wait 7 seconds after it ends: reports are sent about every 5 seconds.
 
+When you add up a session's tokens, add the usage of its `runs` only. `unassigned` is a
+part of that usage, not beside it. Claude Code makes two requests before its first call
+of an MCP tool, one of them for ToolSearch, so they come before the lead and are not the
+session's.
+
 Keep the sessions small and on Haiku. The JSON that Claude Code prints has its own
 figures for the session, under `modelUsage`; for a resumed session they include the
 turns before.

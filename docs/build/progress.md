@@ -24,9 +24,14 @@ An agent reads the same through `/lead` and the `look_up` tool.
 
 - **Before the first slice, and slice 1:** done. All four checks of slice 1 passed on
   2026-12-05.
-- **Slice 2:** under way. Done since 2026-12-05: the telemetry intake (`AP-4`), runs and
-  usage (`AP-5`), the five facts about Claude Code (`AP-13` to `AP-17`), and the Activity
-  page (`AP-32`), which the plan builds ahead of the other pages.
+- **Slice 2:** under way. Done: the telemetry intake (`AP-4`), runs and usage (`AP-5`),
+  the five facts about Claude Code (`AP-13` to `AP-17`), the Activity page (`AP-32`),
+  working time and waiting (`AP-6`), the portal's own overhead (`AP-7`), the `totals`
+  address with its headline figures and rows (`AP-8`), and the defect of the late
+  reports (`AP-39`). Open: the rest of `totals` (`AP-37`, `AP-38`), "no data" stretches
+  (`AP-9`) and the checks on real use (`AP-10` to `AP-12`).
+- **`AP-36`,** review findings, was added to the scope on 2026-12-05. Its design comes
+  after slice 2 and before the Quality page.
 - **Slices 3 and 4:** open. The work items of slices 2 to 4 are `AP-4` to `AP-29`, and
   each carries its id of the tracker at the start of its title, such as `S2-01`.
 - **`AP-30`** holds the review points of slice 1 that were not acted on.

@@ -1,6 +1,7 @@
 # Build guidelines
 
-Status: agreed on 2026-12-04. Who reviews and who checks was changed on 2026-12-05.
+Status: agreed on 2026-12-04. Who reviews and who checks was changed on 2026-12-05, and
+the check of the lead's own rules and the shape of a closing note were added.
 
 What the lead does to get a work item built, checked and reviewed. It follows the
 [build plan](plan.md). The work items are on the portal, in the project `AP`:
@@ -84,26 +85,38 @@ Before `/handoff`, which records the handoff on the portal and ends the session:
 1. **The lead claims the work item** on the portal, then reads the design doc it needs.
 2. **For a work item in `src/record/`, the lead writes the failing tests first.** They
    follow the "Tests" rules in the developer's definition.
-3. **The lead writes the brief** and starts one developer.
-4. **The developer writes the code** until `npm test` passes, then reports.
-5. **The lead runs `npm test` itself.** The developer's report is not proof. It reads
+3. **A fresh reviewer checks the rules the lead settled alone,** before the tests are
+   final and before any code. The lead writes them into the design doc and gives the
+   reviewer that block, the design docs and the code that reads the same events. It asks
+   for contradictions, for rules two developers would build differently, and for missing
+   tests. Added on 2026-12-05: on AP-7 a rule of the lead's own was found wrong only
+   after the code was built, and on AP-8 and AP-39 this check found the gaps first.
+4. **The lead writes the brief** and starts one developer.
+5. **The developer writes the code** until `npm test` passes, then reports.
+6. **The lead runs `npm test` itself.** The developer's report is not proof. It reads
    the output cut down to the counts and the failures.
-6. **A fresh reviewer reads the whole diff,** not the lead. The lead gives it the work
+7. **A fresh reviewer reads the whole diff,** not the lead. The lead gives it the work
    item, the design docs and no opinion of the code, and checks each finding before
    acting on it.
-7. **A tester tries the work item on a second portal,** when its "done" can be seen on a
+8. **A tester tries the work item on a second portal,** when its "done" can be seen on a
    running portal. The lead says what should be seen.
-8. **What is wrong goes back to the same developer,** with the reason. The lead fixes
+9. **What is wrong goes back to the same developer,** with the reason. The lead fixes
    only what takes a few lines.
-9. **The lead commits, then calls `finish`** on the work item, only when it is done and
-   checked.
+10. **The lead commits, then calls `finish`** on the work item, only when it is done and
+    checked.
 
-Steps 5 to 7 were changed on 2026-12-05. Until then the lead read every diff and made
+Steps 6 to 8 were changed on 2026-12-05. Until then the lead read every diff and made
 every check on a second portal itself, and one session's context was full after six work
 items. The lead's context is for the briefs, the decisions and the human.
 
 **What the lead keeps out of its own context:** whole diffs, whole answers of the API,
 and whole batches of reports. It asks an agent or a command for the figures that matter.
+
+**The closing note of a work item** says, in this order and under these words: what was
+built or fixed, with the commit; a design change, if any; the design check before the
+code; the rounds, and for each fault who found it and whose work it counts against; what
+the tester saw, with figures; what was left out. Added on 2026-12-05: until review
+findings are recorded on the portal (AP-36), the notes are where they can be counted.
 
 ## The brief
 
@@ -126,7 +139,7 @@ item to the next:
 
 ## Review
 
-Each work item is reviewed before it is committed, as step 6 above says. Then, at the end
+Each work item is reviewed before it is committed, as step 7 above says. Then, at the end
 of each slice, before the human sees it:
 
 1. The lead starts a fresh reviewer with the slice's commits and the design docs. It does
