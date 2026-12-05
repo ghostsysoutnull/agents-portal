@@ -4,6 +4,7 @@ import type { EventLog } from "../record/event-log.ts";
 import type { Handoffs } from "../record/handoffs.ts";
 import type { Notes } from "../record/notes.ts";
 import type { Projects } from "../record/projects.ts";
+import type { Reports } from "../record/reports.ts";
 import type { Sessions } from "../record/sessions.ts";
 import type { SignsOfLife } from "../record/signs-of-life.ts";
 import type { WorkItems } from "../record/work-items.ts";
@@ -19,4 +20,5 @@ export type PortalRecord = {
 	readonly handoffs: Handoffs;
 	readonly briefings: Briefings;
 	readonly signsOfLife: SignsOfLife;
+	readonly reports: Reports;
 };

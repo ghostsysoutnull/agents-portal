@@ -59,7 +59,17 @@ of them, or none.
 
 An item's history is the events that name it.
 
-Cost and time capture adds kinds of its own. They are named when it is built.
+Cost and time capture adds kinds of its own. They were named on 2026-12-05, with the
+telemetry intake:
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `model-request-reported` | Claude Code reports a request to the model | when it was made, model, effort, tokens by kind, estimated cost, duration, and the sub-agent's id and type if one made it |
+| `tool-run-reported` | Claude Code reports a tool run | when it was made, tool, duration, size of input and of result in bytes, and the sub-agent's id if one made it |
+| `sub-agent-finished` | Claude Code reports that a sub-agent ended | when it was made, the sub-agent's id, its type and its model |
+
+Each is recorded as done by the session the report belongs to.
+[Capture](capture.md) says which session that is, and which reports are dropped.
 
 ## What the events describe
 

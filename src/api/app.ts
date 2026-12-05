@@ -10,6 +10,7 @@ import {
 } from "./refusals.ts";
 import { SessionAddresses } from "./session-addresses.ts";
 import { recordSignOfLifeOnReads } from "./session-reads.ts";
+import { TelemetryAddress } from "./telemetry-address.ts";
 import { WorkItemAddresses } from "./work-item-addresses.ts";
 
 // The MCP tools of a project, served over HTTP.
@@ -26,7 +27,8 @@ export type AppSetup = {
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
 };
 
-// The REST API under /api and the MCP tools under /mcp, behind one door.
+// The REST API under /api, the MCP tools under /mcp and the telemetry intake
+// at /v1/logs, behind one door.
 export function buildApp({
 	record,
 	allowedHosts,
@@ -43,6 +45,7 @@ export function buildApp({
 		mcp.serve(context.req.raw, context.req.param("project")),
 	);
 	app.all("/mcp/:project", answerMcpMethodNotAllowed);
+	new TelemetryAddress(record).addTo(app);
 	app.notFound(answerNoAddress);
 	app.onError(answerRefusal(record.projects));
 	return app;

@@ -290,7 +290,9 @@ The settings were added on 2026-12-05, with S1-13, D-02 and D-03.
 
 ### Two more addresses
 
-- **Telemetry intake:** the address Claude Code's reports are sent to.
+- **Telemetry intake:** the address Claude Code's reports are sent to. It is
+  `POST /v1/logs`, at the portal's root. [Capture](capture.md) says what it takes and
+  answers.
 - **Setup guide:** `GET /setup` returns a short plain-text guide for an agent.
 
 ## Setting up a repository

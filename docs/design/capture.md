@@ -109,6 +109,62 @@ zero.
 - **One address.** Claude Code sends telemetry to one place. If the human sends it
   elsewhere too, the portal has to forward it.
 
+## Settled while building
+
+Settled on 2026-12-05, with the intake (AP-4). The reports were read from a real session
+of Claude Code 2.1.337, with one sub-agent.
+
+**The intake**
+
+- **Its address is `POST /v1/logs`,** at the portal's root and not under `/api`. Claude
+  Code adds `/v1/logs` to the address it is given, so the setting
+  `OTEL_EXPORTER_OTLP_ENDPOINT` is `http://127.0.0.1:4270`.
+- **The same door as REST:** the host check and JSON only. Claude Code's reports pass
+  both.
+- **A batch of reports is answered with `{}` and 200,** whatever was dropped from it, so
+  that Claude Code never sends a batch twice. A body that is not a batch of reports is
+  refused with 400.
+- **The reports of a batch are recorded together:** all their events, or none. A dead
+  session's coming back is recorded before them, on its own, as on a call.
+
+**The reports**
+
+A batch is OTLP logs as JSON. Each report is one log record, and its attributes say what
+it is. Every report carries `session.id`, the Claude Code session id, and
+`event.timestamp`, when it was made.
+
+| Report | `event.name` | What the portal takes |
+| --- | --- | --- |
+| Model request | `api_request` | `model`, `effort`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_creation_tokens`, `cost_usd`, `duration_ms`. From a sub-agent, also `agent_id` and `agent.name`, its type. |
+| Tool run | `tool_result` | `tool_name`, `duration_ms`, `tool_input_size_bytes`, `tool_result_size_bytes`. From a sub-agent, also `agent_id`. |
+| Sub-agent finished | `subagent_completed` | `agent_id`, `agent_type`, `model`. |
+
+- **Every other report is dropped.** Claude Code sends many more kinds, such as prompts,
+  tool decisions and loaded plugins.
+- **A report that lacks something the portal takes is dropped,** and the rest of its
+  batch is kept. The effort and the sub-agent may be missing.
+- **Nothing else is kept.** Every report names the human, with their email and account.
+  The portal does not record them.
+- **A whole number may come as a number or as text,** since OTLP allows both. A tool
+  run's numbers come as text. The cost comes as a number.
+
+**Which session a report belongs to**
+
+- **The session opened last with the report's Claude Code session id,** in whichever
+  project. A second `/lead` in one Claude Code session opens a second session, and the
+  reports follow it.
+- **When that session has handed off, the report is dropped,** even if an older session
+  with the same id never did.
+- **A report made before its session took the lead is dropped.** The time is the
+  report's own. This drops the model request that asked for the `lead` call.
+- **A report of a live session is its own sign of life.** No `session-seen` is added.
+- **A report of a dead session brings it back,** as a call does: the session gets its
+  work item back when no other session took it.
+
+**The kinds of event** are in [the records](records.md): one for each of the three
+reports. The time an event is recorded is when the report arrived. The time the report
+was made is in its details, as `madeAt`.
+
 ## To test when building
 
 The Claude Code documentation does not settle these.

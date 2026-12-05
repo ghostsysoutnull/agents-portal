@@ -52,7 +52,49 @@ export type EventBody =
 				readonly left: string;
 				readonly learned: string;
 			};
+	  }
+	| {
+			readonly kind: "model-request-reported";
+			readonly details: ModelRequestDetails;
+	  }
+	| {
+			readonly kind: "tool-run-reported";
+			readonly details: ToolRunDetails;
+	  }
+	| {
+			readonly kind: "sub-agent-finished";
+			readonly details: SubAgentFinishedDetails;
 	  };
+
+// Each report's details hold when Claude Code made it, as ISO 8601 text in UTC.
+type Reported = { readonly madeAt: string };
+
+export type ModelRequestDetails = Reported & {
+	readonly model: string;
+	readonly effort?: string;
+	readonly inputTokens: number;
+	readonly outputTokens: number;
+	readonly cacheReadTokens: number;
+	readonly cacheCreationTokens: number;
+	readonly costUsd: number;
+	readonly durationMs: number;
+	readonly subAgentId?: string;
+	readonly subAgentType?: string;
+};
+
+export type ToolRunDetails = Reported & {
+	readonly tool: string;
+	readonly durationMs: number;
+	readonly inputBytes: number;
+	readonly resultBytes: number;
+	readonly subAgentId?: string;
+};
+
+export type SubAgentFinishedDetails = Reported & {
+	readonly subAgentId: string;
+	readonly subAgentType: string;
+	readonly model: string;
+};
 
 export type NewEvent = EventBody & {
 	readonly project: string;

@@ -45,6 +45,15 @@ export class Portal {
 		});
 	}
 
+	// As Claude Code sends its telemetry.
+	async postLogs(body: object): Promise<Answer> {
+		return this.request(`${ORIGIN}/v1/logs`, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify(body),
+		});
+	}
+
 	async request(url: string, init?: RequestInit): Promise<Answer> {
 		const response = await this.#app.request(url, init);
 		return { status: response.status, body: await response.json() };

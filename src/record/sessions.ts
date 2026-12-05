@@ -16,6 +16,11 @@ export type Session = {
 	readonly endedAt?: Temporal.Instant;
 };
 
+export type ProjectSession = {
+	readonly project: string;
+	readonly session: Session;
+};
+
 export type NewSession = {
 	readonly project: string;
 	readonly agent: string;
@@ -63,6 +68,22 @@ export class Sessions {
 			throw new UnknownSessionError(projectKey, number);
 		}
 		return session;
+	}
+
+	// In whichever project it was opened.
+	findLastOpenedBy(claudeCodeSessionId: string): ProjectSession | undefined {
+		const started = this.#log
+			.getAllEvents()
+			.findLast(
+				(event) =>
+					event.kind === "session-started" &&
+					event.details.claudeCodeSessionId === claudeCodeSessionId,
+			);
+		if (started === undefined || started.actor.kind !== "session") {
+			return undefined;
+		}
+		const { project } = started;
+		return { project, session: this.get(project, started.actor.session) };
 	}
 
 	// A session is found dead at this time if it shows no more signs of life.
