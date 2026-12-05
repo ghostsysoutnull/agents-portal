@@ -1,13 +1,13 @@
 // The paths of a project's REST addresses and of its pages. A page's address
 // is its REST address without /api, so both are built here.
+export function projectPath(project: string): string {
+	return `/projects/${encodeURIComponent(project)}`;
+}
+
 export function activityPath(project: string): string {
 	return `${projectPath(project)}/activity`;
 }
 
 export function itemPath(project: string, item: string): string {
 	return `${projectPath(project)}/items/${encodeURIComponent(item)}`;
-}
-
-function projectPath(project: string): string {
-	return `/projects/${encodeURIComponent(project)}`;
 }

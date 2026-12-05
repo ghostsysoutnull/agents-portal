@@ -21,6 +21,7 @@ import { Findings } from "./record/findings.ts";
 import { Handoffs } from "./record/handoffs.ts";
 import { Notes } from "./record/notes.ts";
 import { Projects } from "./record/projects.ts";
+import { RecentSessions } from "./record/recent-sessions.ts";
 import { Reports } from "./record/reports.ts";
 import { Rework } from "./record/rework.ts";
 import { Runs } from "./record/runs.ts";
@@ -65,6 +66,7 @@ export function assembleRecord(
 		signsOfLife,
 		reports: new Reports(log, sessions, signsOfLife),
 		runs,
+		recentSessions: new RecentSessions(log, sessions, silence),
 		times: new Times(log, silence),
 		rework: new Rework(log, silence),
 		toolCalls: new ToolCalls(log, sessions, runs),
@@ -138,7 +140,7 @@ function startingSettings(): Settings {
 }
 
 function startedLine({ port, databaseFile, silenceLimit }: Settings): string {
-	const listens = `The portal listens on http://${HOSTNAME}:${port}/api, /mcp/{project}, /v1/logs and the pages at /projects/{project}/activity and /projects/{project}/items/{item}`;
+	const listens = `The portal listens on http://${HOSTNAME}:${port}/api, /mcp/{project}, /v1/logs and the pages at /projects/{project}, /projects/{project}/activity and /projects/{project}/items/{item}`;
 	const silence =
 		Temporal.Duration.compare(silenceLimit, DEFAULT_SILENCE_LIMIT) !== 0
 			? `, silence limit ${silenceLimit.total("minutes")} minutes`

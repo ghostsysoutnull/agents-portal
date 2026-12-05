@@ -1,12 +1,12 @@
 import type { Context, Hono } from "hono";
 import { z } from "zod";
-import type { WorkItem } from "../record/work-items.ts";
 import { API_CALLER } from "./actors.ts";
 import { answer } from "./came-back.ts";
-import { instant, projectKey, text, WORK_ITEM_STATUSES } from "./fields.ts";
+import { instant, projectKey, text } from "./fields.ts";
 import { readBody, readQuery } from "./input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import type { ProjectStanding } from "./project-standing.ts";
 
 const NewProject = z.object({ key: projectKey, name: text });
 
@@ -17,13 +17,15 @@ const NewLead = z.object({
 
 const EventsQuery = z.object({ from: instant.optional() });
 
-// The addresses of a project as a whole: the project, its briefing, the lead,
-// its handoffs and its log.
+// The addresses of a project as a whole: the project and where it stands, its
+// briefing, the lead, its handoffs and its log.
 export class ProjectAddresses {
 	readonly #record: PortalRecord;
+	readonly #standing: ProjectStanding;
 
-	constructor(record: PortalRecord) {
+	constructor(record: PortalRecord, standing: ProjectStanding) {
 		this.#record = record;
+		this.#standing = standing;
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
@@ -53,8 +55,7 @@ export class ProjectAddresses {
 	#get(context: ProjectContext): Response {
 		const key = context.req.param("project");
 		const project = this.#record.projects.get(key);
-		const counts = countByStatus(this.#record.workItems.getAll(key));
-		return answer(context, { project, counts });
+		return answer(context, { project, ...this.#standing.getOf(key) });
 	}
 
 	#getBriefing(context: ProjectContext): Response {
@@ -86,13 +87,4 @@ export class ProjectAddresses {
 			);
 		return answer(context, { events });
 	}
-}
-
-function countByStatus(workItems: readonly WorkItem[]): object {
-	return Object.fromEntries(
-		WORK_ITEM_STATUSES.map((status) => [
-			status,
-			workItems.filter((workItem) => workItem.status === status).length,
-		]),
-	);
 }

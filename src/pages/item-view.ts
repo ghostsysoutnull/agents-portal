@@ -2,13 +2,13 @@ import { ClaimsSection } from "./claims-section.ts";
 import { costSection } from "./cost-section.ts";
 import { DefectSections } from "./defect-sections.ts";
 import { FindingsSection } from "./findings-section.ts";
+import { asOfLine, projectLinkLine } from "./head-lines.ts";
 import { HistorySection } from "./history-section.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
 import { itemTimeSection } from "./item-time-section.ts";
 import { NotesSection } from "./notes-section.ts";
 import { framedPage } from "./page-frame.ts";
-import { activityPath } from "./project-paths.ts";
 import { TimeText } from "./time-text.ts";
 
 // The Item page: everything about one work item, as of when it was loaded,
@@ -48,13 +48,13 @@ ${defectSections.renderDefectsCaused(answer.defectsCaused)}
 ${history.render(answer.history)}`;
 	}
 
-	// The id and the title, when it was loaded, the kind and the status, then
-	// the description.
+	// The link to its project, the id and the title, when it was loaded, the
+	// kind and the status, then the description.
 	#head(): Html {
 		const { asOf, item } = this.#answer;
-		return html`<p><a href="${activityPath(this.#project)}">${this.#project} Activity</a></p>
+		return html`${projectLinkLine(this.#project)}
 <h1>${item.id} ${item.title}</h1>
-<p class="muted">As of <span class="time">${this.#times.clockTime(asOf)}</span>. Reload to see it as it is now.</p>
+${asOfLine(this.#times, asOf)}
 <p>${item.kind}, ${item.status}</p>
 ${description(item.description)}`;
 	}

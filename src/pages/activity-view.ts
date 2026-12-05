@@ -1,5 +1,6 @@
 import type { ActivityAnswer } from "./activity-answer.ts";
 import { FeedSection } from "./feed-section.ts";
+import { projectLinkLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
 import { framedPage } from "./page-frame.ts";
 import { selfUpdate } from "./self-update.ts";
@@ -34,7 +35,8 @@ export class ActivityView {
 	#main(): Html {
 		const { asOf, sessions, deadSessions, feed } = this.#answer;
 		const sessionsSection = new SessionsSection(this.#times, this.#project);
-		return html`<h1>${this.#project} Activity</h1>
+		return html`${projectLinkLine(this.#project)}
+<h1>${this.#project} Activity</h1>
 <p class="muted">Updated at <span class="time">${this.#times.clockTime(asOf)}</span>. The page updates itself every ${UPDATE_INTERVAL.total("seconds")} seconds.</p>
 ${sessionsSection.renderLive(sessions)}
 ${sessionsSection.renderDead(deadSessions)}

@@ -7,6 +7,7 @@ import { FindingAddresses } from "./finding-addresses.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { ProjectAddresses } from "./project-addresses.ts";
+import { ProjectStanding } from "./project-standing.ts";
 import {
 	answerMcpMethodNotAllowed,
 	answerNoAddress,
@@ -26,6 +27,7 @@ export type McpEndpoint = {
 
 // The portal's pages, each served as a whole HTML document.
 export type ProjectPages = {
+	serveProject(project: string): Promise<Response>;
 	serveActivity(project: string): Promise<Response>;
 	serveItem(project: string, item: string): Promise<Response>;
 };
@@ -67,6 +69,9 @@ export function buildApp({
 	);
 	app.all("/mcp/:project", answerMcpMethodNotAllowed);
 	new TelemetryAddress(record, reportLines).addTo(app);
+	app.get("/projects/:project", (context) =>
+		pages.serveProject(context.req.param("project")),
+	);
 	app.get("/projects/:project/activity", (context) =>
 		pages.serveActivity(context.req.param("project")),
 	);
@@ -83,7 +88,7 @@ export function buildApp({
 function buildApi(record: PortalRecord): Hono<PortalEnv> {
 	const api = new Hono<PortalEnv>();
 	api.use("/projects/:project/*", recordSignOfLifeOnReads(record.signsOfLife));
-	new ProjectAddresses(record).addTo(api);
+	new ProjectAddresses(record, new ProjectStanding(record)).addTo(api);
 	new WorkItemAddresses(record).addTo(api);
 	new FindingAddresses(record).addTo(api);
 	new SessionAddresses(record).addTo(api);

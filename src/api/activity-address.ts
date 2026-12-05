@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
-import type { Claim } from "../record/claims.ts";
 import { answer } from "./came-back.ts";
+import { liveSessionsOf } from "./live-sessions.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { runOfSessionAnswer } from "./run-answers.ts";
@@ -31,26 +31,11 @@ export class ActivityAddress {
 
 	// Oldest first, each with its runs and the work item it holds.
 	#liveSessions(project: string) {
-		const claims = this.#record.claims.getHeld(project);
-		return this.#record.sessions
-			.getAll(project)
-			.filter(({ state }) => state === "live")
-			.map((session) => ({
-				session,
-				runs: this.#record.runs
-					.getOf(project, session.number)
-					.map(runOfSessionAnswer),
-				...this.#heldAnswer(
-					claims.find((claim) => claim.session === session.number),
-				),
-			}));
-	}
-
-	#heldAnswer(claim?: Claim): object {
-		if (claim === undefined) {
-			return {};
-		}
-		const item = this.#record.workItems.get(claim.item);
-		return { item, heldSince: claim.beganAt };
+		return liveSessionsOf(this.#record, project).map((live) => ({
+			...live,
+			runs: this.#record.runs
+				.getOf(project, live.session.number)
+				.map(runOfSessionAnswer),
+		}));
 	}
 }

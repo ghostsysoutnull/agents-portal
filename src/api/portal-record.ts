@@ -7,6 +7,7 @@ import type { Findings } from "../record/findings.ts";
 import type { Handoffs } from "../record/handoffs.ts";
 import type { Notes } from "../record/notes.ts";
 import type { Projects } from "../record/projects.ts";
+import type { RecentSessions } from "../record/recent-sessions.ts";
 import type { Reports } from "../record/reports.ts";
 import type { Rework } from "../record/rework.ts";
 import type { Runs } from "../record/runs.ts";
@@ -32,6 +33,7 @@ export type PortalRecord = {
 	readonly signsOfLife: SignsOfLife;
 	readonly reports: Reports;
 	readonly runs: Runs;
+	readonly recentSessions: RecentSessions;
 	readonly times: Times;
 	readonly rework: Rework;
 	readonly toolCalls: ToolCalls;

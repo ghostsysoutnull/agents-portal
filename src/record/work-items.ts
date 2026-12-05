@@ -15,6 +15,8 @@ export type WorkItem = {
 	readonly cause?: string;
 };
 
+export type DoneWorkItem = WorkItem & { readonly doneAt: Temporal.Instant };
+
 export type NewWorkItem = {
 	readonly project: string;
 	readonly kind: WorkItemKind;
@@ -80,6 +82,20 @@ export class WorkItems {
 		return workItem;
 	}
 
+	// Newest first: in the reverse of the order the log recorded them done, so
+	// those done at one moment are in the reverse of the order they were done.
+	getLastDone(projectKey: string, limit: number): readonly DoneWorkItem[] {
+		this.#projects.get(projectKey);
+		const events = this.#log.getEvents(projectKey);
+		const workItems = new Map(
+			workItemsIn(events).map((workItem) => [workItem.id, workItem]),
+		);
+		return events
+			.flatMap((event) => doneBy(event, workItems))
+			.reverse()
+			.slice(0, limit);
+	}
+
 	// The events that name the work item, as the item or as a defect's cause.
 	getHistory(id: string): readonly RecordedEvent[] {
 		this.get(id);
@@ -95,6 +111,18 @@ export class WorkItems {
 			(workItem) => workItem.cause === id,
 		);
 	}
+}
+
+// The work item the event marked done, as it is now.
+function doneBy(
+	event: RecordedEvent,
+	workItems: ReadonlyMap<string, WorkItem>,
+): DoneWorkItem[] {
+	if (event.kind !== "item-finished") {
+		return [];
+	}
+	const workItem = workItems.get(event.details.item);
+	return workItem === undefined ? [] : [{ ...workItem, doneAt: event.at }];
 }
 
 function namesWorkItem(event: RecordedEvent, id: string): boolean {

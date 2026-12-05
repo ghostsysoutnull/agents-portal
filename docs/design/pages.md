@@ -262,3 +262,39 @@ first that does not update itself.
   page. The page links to its project's Activity page. On the Activity page, the work
   item a session holds and the work items named in the feed now link to their Item
   pages. Sessions get their links with the Session page.
+
+**Settled while building the Project page**
+
+Settled on 2026-12-05, with AP-19. The rules of the Item page for who, money, a length of
+time and the line that says when the page was loaded hold here too.
+
+- **Its address** is `/projects/{project}`, made from `GET /projects/{project}` alone.
+  That address gains what the page shows:
+  [the API and MCP surface](api-and-mcp.md), "A project in answers".
+- **The head** is the project's name and key, the line that says when the page was
+  loaded, a link to the Activity page, and the counts: "12 open, 1 started, 31 done".
+- **The sections, in this order:** Now, Last handoff, Started, Open, Recently done,
+  Recent sessions. Each is always there, and one with nothing in it says so in one line.
+- **Search is left out** until the `search` address is built, with S4-01. The page does
+  not name it.
+- **Now** lists each live session, oldest first: "session 7", its agent, the work item
+  it holds and for how long, or "holds nothing", and its last sign of life as a clock
+  time and how long ago. Below them, the sessions found dead since the last handoff:
+  the session, its last sign of life, and the work item it held, if any.
+- **Last handoff:** its session, when, and Done, Left and Learned, each with its line
+  breaks kept. An empty one of the three reads "Nothing."
+- **Started:** every started work item: id, kind and title, and "held by session 7" or
+  "not held".
+- **Open:** every open work item, in the order of the briefing: id, kind and title.
+- **Recently done:** the last ten work items marked done, newest first: id, kind, title
+  and when it was marked done.
+- **Recent sessions:** the last twenty, newest first: the session, its agent, when it
+  started, how it ended, tokens, money and working time. How it ended reads "handed off
+  at 13:23:06", "found dead, last seen at 13:23:06", or "live". A session none of whose
+  runs reported, which has no `lastReportAt`, reads "no data" for its tokens, money and
+  working time.
+- **Links:** every work item the page lists links to its Item page. An id inside the
+  text of a handoff is text, and is not linked. The Item page and the Activity page now
+  link to the Project page, in their heads. The Item page's link to the Activity page
+  goes, on the page of an unknown work item too: the Project page has it. Sessions get
+  their links with the Session page.

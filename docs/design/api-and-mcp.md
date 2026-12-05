@@ -263,7 +263,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | Address | Answer |
 | --- | --- |
 | `GET /projects` | `projects` |
-| `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done` |
+| `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done`, and what the Project page shows: "A project in answers" below |
 | `GET .../briefing` | `briefing` |
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
 | `GET .../items/{item}` | `asOf`, `item`, `notes`, `findings`, `rework`, `claims`, `history`, `defectsCaused`, `runs`, `time`, and `cause` when it has one: the whole work item that caused it |
@@ -287,6 +287,31 @@ out.
   usage. `unassigned` is the totals of the session's usage that belongs to no work item.
 - **On a work item,** `runs` is the runs that worked on it, each with its `session` and
   with only its usage on this work item.
+
+**A project in answers**
+
+Added on 2026-12-05, with AP-19, for the Project page. `GET /projects/{project}` also
+answers:
+
+- **`asOf`,** the time of the answer.
+- **`sessions`,** the live sessions, oldest first: each is `session`, with `item` and
+  `heldSince` when it holds a work item. It is what `activity` answers, without the runs.
+- **`deadSessions`** and **`lastHandoff`,** as in the briefing. `lastHandoff` is left out
+  while there is none. A dead session's `item` is the briefing's short form, `id`, `kind`
+  and `title`, while a live session's is the whole work item, as on `activity`.
+- **`startedItems`,** every started work item: `id`, `kind` and `title`, and `heldBy`,
+  the session's number, when a session holds it.
+- **`openItems`,** every open work item, in the order of the briefing and not cut short:
+  `id`, `kind` and `title`.
+- **`recentlyDone`,** the last ten work items marked done, newest first: `id`, `kind`,
+  `title` and `doneAt`. They are in the reverse of the order the log recorded them
+  done, so two marked done at one moment, such as by one handoff, are in the reverse of
+  the order they were named.
+- **`recentSessions`,** the last twenty sessions, newest first by number: each is
+  `session`, `usage`, the totals by model and effort of all its runs, and `time`, as on
+  a session's own address, and `lastReportAt`, the time of the last report of any of
+  its runs, left out when none of them reported. Every session has its main run, so
+  that is how a session without telemetry is told.
 
 **Claims in answers**
 

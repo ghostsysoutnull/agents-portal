@@ -167,6 +167,14 @@ test("the page says when it was updated and that it updates itself", async () =>
 	);
 });
 
+test("the page links to its Project page in its head", async () => {
+	const portal = await portalWithProject();
+
+	const page = await activityPage(portal);
+
+	assert.match(page, /<p><a href="\/projects\/AP">AP<\/a><\/p>\n<h1>/);
+});
+
 test("the page's script asks again at the interval", async () => {
 	const portal = await portalWithProject();
 

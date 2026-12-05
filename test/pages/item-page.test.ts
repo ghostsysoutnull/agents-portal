@@ -344,12 +344,22 @@ test("the history does not repeat the text of a note", async () => {
 	assert.doesNotMatch(history, /Only once/);
 });
 
-test("the page links to its project's Activity page", async () => {
+test("the page links to its Project page in its head, and not to the Activity page", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const page = await itemPage(portal);
 
-	assert.match(page, /<a href="\/projects\/AP\/activity">AP Activity<\/a>/);
+	assert.match(page, /<p><a href="\/projects\/AP">AP<\/a><\/p>\n<h1>/);
+	assert.doesNotMatch(page, /\/projects\/AP\/activity/);
+});
+
+test("the page of a work item that does not exist links to the Project page, and not to the Activity page", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const page = await itemPage(portal, "AP-99");
+
+	assert.match(page, /<a href="\/projects\/AP">AP<\/a>/);
+	assert.doesNotMatch(page, /\/projects\/AP\/activity/);
 });
 
 test("a line of the history has its time, who, and the sentence", async () => {

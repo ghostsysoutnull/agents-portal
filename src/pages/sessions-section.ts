@@ -4,6 +4,7 @@ import type {
 	RunAnswer,
 	WorkItemAnswer,
 } from "./activity-answer.ts";
+import { DeadSessionsTable } from "./dead-sessions-table.ts";
 import { type Html, html } from "./html.ts";
 import { RunsTable } from "./runs-table.ts";
 import type { TimeText } from "./time-text.ts";
@@ -16,11 +17,13 @@ export class SessionsSection {
 	readonly #times: TimeText;
 	readonly #project: string;
 	readonly #runsTable: RunsTable;
+	readonly #deadSessionsTable: DeadSessionsTable;
 
 	constructor(times: TimeText, project: string) {
 		this.#times = times;
 		this.#project = project;
 		this.#runsTable = new RunsTable(times);
+		this.#deadSessionsTable = new DeadSessionsTable(times, project);
 	}
 
 	renderLive(sessions: readonly LiveSession[]): Html {
@@ -38,10 +41,7 @@ ${sessions.map((session) => this.#liveSession(session))}`;
 			return html``;
 		}
 		return html`<h2>Found dead since the last handoff</h2>
-<table>
-<thead><tr><th>Session</th><th>Work item it held</th><th>Last sign of life</th></tr></thead>
-<tbody>${sessions.map((session) => this.#deadSession(session))}</tbody>
-</table>`;
+${this.#deadSessionsTable.render(sessions)}`;
 	}
 
 	#liveSession({ session, runs, item, heldSince }: LiveSession): Html {
@@ -55,13 +55,6 @@ ${this.#runsTable.render(runs)}`;
 			return html`Holds no work item.`;
 		}
 		return html`Holds ${workItemLabel(this.#project, item)}, for ${this.#times.elapsedSince(heldSince)}.`;
-	}
-
-	#deadSession({ session, item, lastSignOfLife }: DeadSession): Html {
-		const held =
-			item === undefined ? "none" : workItemLabel(this.#project, item);
-		return html`<tr><td>${session}</td><td>${held}</td><td class="time">${this.#times.clockTime(lastSignOfLife)}, ${this.#times.ago(lastSignOfLife)}</td></tr>
-`;
 	}
 }
 

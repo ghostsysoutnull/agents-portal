@@ -1,10 +1,13 @@
 import type { ActivityAnswer } from "./activity-answer.ts";
 import { ActivityView } from "./activity-view.ts";
+import { projectLinkLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
 import { ItemView } from "./item-view.ts";
 import { framedPage } from "./page-frame.ts";
-import { activityPath, itemPath } from "./project-paths.ts";
+import type { ProjectAnswer } from "./project-answer.ts";
+import { activityPath, itemPath, projectPath } from "./project-paths.ts";
+import { ProjectView } from "./project-view.ts";
 
 // The REST API, called inside the process.
 export type RestApi = {
@@ -32,6 +35,18 @@ export class Pages {
 	constructor(api: RestApi, timeZone: string) {
 		this.#api = api;
 		this.#timeZone = timeZone;
+	}
+
+	async serveProject(project: string): Promise<Response> {
+		const read = await this.#read(projectPath(project));
+		if (!read.found) {
+			return pageResponse(unknownProjectPage(read.body.refusal), NOT_FOUND);
+		}
+		const answer = read.body as ProjectAnswer;
+		return pageResponse(
+			new ProjectView(answer, this.#timeZone).render(),
+			FOUND,
+		);
 	}
 
 	async serveActivity(project: string): Promise<Response> {
@@ -85,9 +100,9 @@ function unknownProjectPage(refusal: string): Html {
 function unknownWorkItemPage(project: string, item: string): Html {
 	return framedPage({
 		title: "No such work item",
-		main: html`<h1>No such work item</h1>
-<p>There is no work item ${item} in the project ${project}.</p>
-<p><a href="${activityPath(project)}">${project} Activity</a></p>`,
+		main: html`${projectLinkLine(project)}
+<h1>No such work item</h1>
+<p>There is no work item ${item} in the project ${project}.</p>`,
 	});
 }
 
