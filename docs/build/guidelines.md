@@ -76,7 +76,8 @@ Before `/handoff`, which records the handoff on the portal and ends the session:
 1. **Run the tests** and report the result as it is. Failing tests go into "left".
 2. **Update the docs table** in `CLAUDE.md` if a doc was added, moved or removed.
 3. **Commit locally** what is finished and not yet committed, under its work item's id.
-   What stays uncommitted goes into "left". Push only when the human asks.
+   What stays uncommitted goes into "left". Push what is committed, as "Commits" below
+   says.
 4. **Restart the portal** when `src/` changed and the portal runs as a service:
    `bash tools/portal-service.sh restart`. It does not pick up new code by itself. When it
    runs in the human's terminal, say in "left" that it still runs the older code.
@@ -105,8 +106,8 @@ Before `/handoff`, which records the handoff on the portal and ends the session:
    running portal. The lead says what should be seen.
 9. **What is wrong goes back to the same developer,** with the reason. The lead fixes
    only what takes a few lines.
-10. **The lead commits, then calls `finish`** on the work item, only when it is done and
-    checked.
+10. **The lead commits, pushes, then calls `finish`** on the work item, only when it is
+    done and checked.
 
 **Findings are recorded when they are found,** at steps 3, 7 and 8 alike, and when the
 human reports one. The lead checks each report, then records it with `finding` before
@@ -234,7 +235,11 @@ item to the next:
   The work items of slice 1 had ids of the tracker, such as `S1-03`.
 - The message ends with a line naming the developer's model, for example
   `Developer: sonnet`.
-- Only the lead commits. Nothing is pushed.
+- Only the lead commits.
+- **The lead pushes after each work item's commit,** to `origin`, on `main`. Changed on
+  2026-12-05, with AP-57, at the human's word: until then nothing was pushed unless the
+  human asked, and 13 commits had piled up on the machine. Only committed work is pushed,
+  and a work item is committed only once its checks pass.
 
 ## Review
 

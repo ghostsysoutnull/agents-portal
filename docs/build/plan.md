@@ -73,7 +73,8 @@ library. Any further dependency is named and agreed before it is added.
 
 ## Commits
 
-A local commit is made for each work item, once its checks pass. Nothing is pushed. The
+A local commit is made for each work item, once its checks pass, and pushed since
+2026-12-05. The
 [build guidelines](guidelines.md) say how the code is written, checked and reviewed.
 
 ## The slices
