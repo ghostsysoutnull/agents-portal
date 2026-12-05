@@ -22,7 +22,8 @@ Date: 2026-12-05
 - From the review, not acted on: `Claims` and `Handoffs` each build their own
   `FinishRules`; who holds a work item is looked up in three places; the API filters the
   log by time itself; `Claims.finish` alone refuses a dead session.
-- Nothing is pushed since `ab316dc`. Push only when asked.
+- `main` was pushed on 2026-12-05, this handoff included, because the human asked. Push
+  only when asked.
 
 ## Learned
 
