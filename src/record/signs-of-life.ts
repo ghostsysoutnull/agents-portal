@@ -30,6 +30,8 @@ export class SignsOfLife {
 		this.#claims = claims;
 	}
 
+	// Answers with what became of the session, because once the sign of life
+	// is recorded the log no longer shows that it was dead.
 	record({ project, session }: SignOfLife): SignOfLifeAnswer {
 		this.#sessions.requireNotEnded(project, session);
 		if (this.#sessions.get(project, session).state !== "dead") {

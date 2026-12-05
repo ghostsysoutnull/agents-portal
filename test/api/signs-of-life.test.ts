@@ -72,6 +72,31 @@ test("a call on a work item of another project is still a sign of life", async (
 	assert.deepEqual(await lastEventKinds(portal, 1), ["session-seen"]);
 });
 
+test("a write whose body is malformed is refused before the sign of life", async () => {
+	const portal = await portalWithTwoSessions();
+	const before = await eventKinds(portal, "AP");
+
+	const answer = await portal.post("/projects/AP/items/AP-1/note", {
+		text: "",
+		session: 1,
+	});
+
+	assert.equal(answer.status, 400);
+	assert.deepEqual(await eventKinds(portal, "AP"), before);
+});
+
+test("a write the record refuses for what it says is still a sign of life", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const answer = await portal.post("/projects/AP/sessions/1/handoff", {
+		...handoffSections(),
+		done: "x".repeat(1001),
+	});
+
+	assert.equal(answer.status, 400);
+	assert.deepEqual(await lastEventKinds(portal, 1), ["session-seen"]);
+});
+
 test("a read that names an ended session is refused", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/sessions/1/handoff", handoffSections());

@@ -106,8 +106,9 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
   without the defects it caused; `look_up` has them.
 - **A refusal** is REST's one line, marked as an error. For an unknown project it is
   followed by the keys of the projects that exist.
-- **A session that came back** gets one more line: that it was taken for dead, and whether
-  it holds its work item again.
+- **A session that came back** is told so in the first line: that it was taken for dead,
+  and whether it got its work item back before the call. The tool's own answer follows,
+  so a claim on another work item reads in the order things happened.
 - **`finish` by a session that holds nothing** is refused, and told to claim first.
 
 `look_up` by text and the `manage` tool come with S4-01 and S4-02.
@@ -195,7 +196,9 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
   refusal too. It holds the work item the session held and whether it got the claim back.
   It is empty when the session held nothing.
 - **A call that names an ended session is refused,** a read included.
-- **A write whose body does not fit is refused before the sign of life.**
+- **A write whose body is malformed is refused before the sign of life:** a field is
+  missing or of the wrong type, so the session is not yet known. What the record refuses
+  comes after it, a section that is too long and a cause that does not fit included.
 - **Reading a session by its address** is not a sign of life of it.
 
 **Projects, work items and sessions**
@@ -221,7 +224,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | 200 | The call was done. |
 | 400 | The input does not fit: a field is missing or wrong, a section is too long, or a cause is missing, not allowed or not valid. |
 | 403 | The request's host is not the portal's own. |
-| 404 | The project, work item or session does not exist. For a project, the answer lists the projects that exist. |
+| 404 | The project, work item or session does not exist, a cause that names no work item included. For a project, the answer lists the projects that exist. |
 | 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, the session has ended, or the project's key is taken. |
 | 415 | A write that is not JSON. |
 

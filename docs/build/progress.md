@@ -132,7 +132,6 @@ Done when:
 
 ## Defects
 
-None yet.
-
 | Id | What is wrong | Found on | Cause item | Status |
 | --- | --- | --- | --- | --- |
+| D-01 | A tool's answer to a session that came back said last, and in the present, that it holds its old work item again. That was wrong after a `finish`, a `handoff` or a claim on another work item. | 2026-12-05, by the reviewer | S1-10 | Fixed: the line comes first and says what happened before the call |

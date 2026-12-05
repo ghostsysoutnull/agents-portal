@@ -58,7 +58,7 @@ test("a dead session that calls finish gets its claim back first, and is told so
 	const answer = await new McpClient(portal).call("finish", { session: 1 });
 
 	assert.deepEqual(answer, {
-		text: "AP-1 is done.\nThis session was taken for dead and is live again: it holds AP-1 again.",
+		text: "This session was taken for dead and is live again. Before this call it got its claim on AP-1 back.\nAP-1 is done.",
 		isError: false,
 	});
 });
@@ -70,9 +70,23 @@ test("a dead session whose work item was taken is told so on its refusal", async
 	const answer = await new McpClient(portal).call("finish", { session: 1 });
 
 	assert.deepEqual(answer, {
-		text: "Session 1 holds no work item: claim one first.\nThis session was taken for dead and is live again: AP-1 was claimed by another session, so it no longer holds it.",
+		text: "This session was taken for dead and is live again. Another session took AP-1 meanwhile, so it no longer holds it.\nSession 1 holds no work item: claim one first.",
 		isError: true,
 	});
+});
+
+test("a dead session that claims another work item is told what it got back before what it holds now", async () => {
+	const portal = await portalWithSession1Dead();
+
+	const answer = await new McpClient(portal).call("claim", {
+		session: 1,
+		item: "AP-2",
+	});
+
+	assert.match(
+		answer.text,
+		/^This session was taken for dead and is live again\. Before this call it got its claim on AP-1 back\.\nAP-2 task, started: /,
+	);
 });
 
 test("a dead session that held nothing is told only that it came back", async () => {
@@ -86,7 +100,7 @@ test("a dead session that held nothing is told only that it came back", async ()
 
 	assert.match(
 		answer.text,
-		/\nThis session was taken for dead and is live again\.$/,
+		/^This session was taken for dead and is live again\.\nAP-1 task/,
 	);
 });
 

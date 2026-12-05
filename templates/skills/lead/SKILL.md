@@ -45,7 +45,7 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
   `AP-12: notes on work items`. It is how a faulty line of code leads back to the work
   item that caused it.
 - **If a tool says your session was taken for dead,** it was silent for 30 minutes. The
-  same line says whether you hold your work item again. If another session took it, stop
+  same line says whether it got its work item back. If another session took it, stop
   working on it and tell the human.
 - **If the tools are missing or fail to connect,** the portal is not running or its MCP
   server is not approved. Tell the human; do not go on without it.

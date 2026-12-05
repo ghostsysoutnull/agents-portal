@@ -8,8 +8,9 @@ export type WriteAnswer = (api: ProjectApi) => Promise<string>;
 
 type Written = { readonly text: string; readonly isError: boolean };
 
-// Turns what a tool writes into its answer: plain text, a refusal or a fault
-// marked as an error, and one more line for a session that came back.
+// Turns what a tool writes into its answer: plain text, or a refusal or a
+// fault marked as an error. A session that came back is told so first, since
+// it came back before the call did anything.
 export class ToolAnswers {
 	readonly #api: RestApi;
 	readonly #project: string;
@@ -24,7 +25,7 @@ export class ToolAnswers {
 		const { text, isError } = await write(writeAnswer, api);
 		const cameBack = api.findCameBack();
 		const lines =
-			cameBack === undefined ? [text] : [text, tellCameBack(cameBack)];
+			cameBack === undefined ? [text] : [tellCameBack(cameBack), text];
 		return {
 			content: [{ type: "text", text: lines.join("\n") }],
 			...(isError ? { isError } : {}),
@@ -52,11 +53,11 @@ function describeError(error: unknown): string {
 }
 
 function tellCameBack({ item, regained }: CameBack): string {
-	const takenForDead = "This session was taken for dead and is live again";
+	const takenForDead = "This session was taken for dead and is live again.";
 	if (item === undefined) {
-		return `${takenForDead}.`;
+		return takenForDead;
 	}
 	return regained
-		? `${takenForDead}: it holds ${item} again.`
-		: `${takenForDead}: ${item} was claimed by another session, so it no longer holds it.`;
+		? `${takenForDead} Before this call it got its claim on ${item} back.`
+		: `${takenForDead} Another session took ${item} meanwhile, so it no longer holds it.`;
 }
