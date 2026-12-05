@@ -81,6 +81,16 @@ type CauseEntry = {
 	readonly cause: string;
 };
 
+// The details of an item-placed event: a work item placed in a slice, moved
+// from one, or taken out of one. It has the slice placed in, the slice left,
+// or both.
+export type ItemPlacedDetails = { readonly item: string } & (
+	| { readonly slice: number; readonly from?: number }
+	| { readonly from: number }
+);
+
+type ItemPlacedEntry = { readonly what: "item-placed" } & ItemPlacedDetails;
+
 type SliceCreatedEntry = {
 	readonly what: "slice-created";
 	readonly slice: number;
@@ -115,6 +125,7 @@ export type FeedEntry = {
 	| WorkItemEntry
 	| EditEntry
 	| CauseEntry
+	| ItemPlacedEntry
 	| SliceCreatedEntry
 	| SliceEditedEntry
 	| SlicesOrderedEntry

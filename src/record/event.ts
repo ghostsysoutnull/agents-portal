@@ -36,6 +36,14 @@ export type SliceEditedDetails = {
 	readonly slice: number;
 } & Partial<SliceValues>;
 
+// The slice the work item is placed in, absent when it is taken out, and the
+// one it was in, absent when it was in none.
+export type ItemPlacedDetails = {
+	readonly item: string;
+	readonly slice?: number;
+	readonly from?: number;
+};
+
 export type EventBody =
 	| {
 			readonly kind: "project-created";
@@ -72,6 +80,10 @@ export type EventBody =
 	| {
 			readonly kind: "item-edited";
 			readonly details: ItemEditedDetails;
+	  }
+	| {
+			readonly kind: "item-placed";
+			readonly details: ItemPlacedDetails;
 	  }
 	| {
 			readonly kind: "cause-recorded";

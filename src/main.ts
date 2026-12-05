@@ -28,6 +28,7 @@ import { Runs } from "./record/runs.ts";
 import { Sessions } from "./record/sessions.ts";
 import { SignsOfLife } from "./record/signs-of-life.ts";
 import { DEFAULT_SILENCE_LIMIT, Silence } from "./record/silence.ts";
+import { SliceStandings } from "./record/slice-standings.ts";
 import { Slices } from "./record/slices.ts";
 import { Times } from "./record/times.ts";
 import { ToolCalls } from "./record/tool-calls.ts";
@@ -47,6 +48,7 @@ export function assembleRecord(
 	const silence = new Silence(silenceLimit);
 	const log = new EventLog(database, clock);
 	const projects = new Projects(log);
+	const slices = new Slices(log, projects);
 	const workItems = new WorkItems(log, projects);
 	const sessions = new Sessions(log, projects, silence);
 	const claims = new Claims(log, workItems, sessions);
@@ -57,7 +59,8 @@ export function assembleRecord(
 		log,
 		projects,
 		workItems,
-		slices: new Slices(log, projects),
+		slices,
+		sliceStandings: new SliceStandings(slices, workItems),
 		sessions,
 		claims,
 		handoffs,

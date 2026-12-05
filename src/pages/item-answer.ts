@@ -1,4 +1,5 @@
 import type {
+	ItemPlacedDetails,
 	RunAnswer,
 	UsageTotal,
 	WorkItemAnswer,
@@ -87,6 +88,10 @@ type ItemEventBody =
 	| {
 			readonly kind: "cause-recorded";
 			readonly details: { readonly item: string; readonly cause: string };
+	  }
+	| {
+			readonly kind: "item-placed";
+			readonly details: ItemPlacedDetails;
 	  };
 
 // The events of a work item's history are those that name it, as the item or

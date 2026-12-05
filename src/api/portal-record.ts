@@ -13,6 +13,7 @@ import type { Rework } from "../record/rework.ts";
 import type { Runs } from "../record/runs.ts";
 import type { Sessions } from "../record/sessions.ts";
 import type { SignsOfLife } from "../record/signs-of-life.ts";
+import type { SliceStandings } from "../record/slice-standings.ts";
 import type { Slices } from "../record/slices.ts";
 import type { Times } from "../record/times.ts";
 import type { ToolCalls } from "../record/tool-calls.ts";
@@ -25,6 +26,7 @@ export type PortalRecord = {
 	readonly projects: Projects;
 	readonly workItems: WorkItems;
 	readonly slices: Slices;
+	readonly sliceStandings: SliceStandings;
 	readonly sessions: Sessions;
 	readonly claims: Claims;
 	readonly notes: Notes;

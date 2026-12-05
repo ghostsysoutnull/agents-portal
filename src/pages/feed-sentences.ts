@@ -1,4 +1,8 @@
-import type { EditedField, FeedEntry } from "./activity-answer.ts";
+import type {
+	EditedField,
+	FeedEntry,
+	ItemPlacedDetails,
+} from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { workItemLink } from "./work-item-link.ts";
 
@@ -49,6 +53,8 @@ export class FeedSentences {
 					entry.item,
 					"of",
 				);
+			case "item-placed":
+				return this.#placed(entry);
 			case "slice-created":
 				return html`created slice ${entry.slice}`;
 			case "slice-edited":
@@ -70,6 +76,22 @@ export class FeedSentences {
 		const before =
 			preposition === undefined ? says : html`${says} ${preposition}`;
 		return html`${before} ${this.#name(item)}`;
+	}
+
+	// Such as "moved AP-7 from slice 2 to slice 3", or "moved it from slice 2
+	// to slice 3" on AP-7's own page.
+	#placed(placing: ItemPlacedDetails): Html {
+		const named =
+			placing.item === this.#ownItem
+				? "it"
+				: workItemLink(this.#project, placing.item);
+		if (!("slice" in placing)) {
+			return html`took ${named} out of slice ${placing.from}`;
+		}
+		if (placing.from === undefined) {
+			return html`placed ${named} in slice ${placing.slice}`;
+		}
+		return html`moved ${named} from slice ${placing.from} to slice ${placing.slice}`;
 	}
 
 	#name(item: string): Html | string {

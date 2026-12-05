@@ -199,6 +199,7 @@ rules in full".
 | `POST /projects/{project}/slices` | Creates a slice. Added on 2026-12-05, with AP-50, as the next two. |
 | `POST /projects/{project}/slices/{slice}/edit` | Changes a slice's title or description. |
 | `POST /projects/{project}/slice-order` | Sets the order of the project's slices. |
+| `POST /projects/{project}/items/{item}/place` | Places a work item in a slice, moves it, or takes it out. Added on 2026-12-05, with AP-51. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 | `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
 

@@ -1,6 +1,7 @@
 import type { Context, Hono } from "hono";
 import { z } from "zod";
-import type { SliceNamed } from "../record/slices.ts";
+import type { SliceStanding } from "../record/slice-standings.ts";
+import type { Slice, SliceNamed } from "../record/slices.ts";
 import { UnknownSliceError } from "../record/unknown-slice-error.ts";
 import { actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
@@ -62,7 +63,10 @@ export class SliceAddresses {
 	}
 
 	#getAll(context: ProjectContext): Response {
-		const slices = this.#record.slices.getAll(context.req.param("project"));
+		const project = context.req.param("project");
+		const slices = this.#record.slices
+			.getAll(project)
+			.map(({ number }) => this.#getWithState({ project, slice: number }));
 		return answer(context, { slices });
 	}
 
@@ -79,9 +83,14 @@ export class SliceAddresses {
 
 	#get(context: SliceContext): Response {
 		const named = this.#getNamed(context);
-		const { slices } = this.#record;
+		const { slices, sliceStandings } = this.#record;
+		const standing = sliceStandings.getOf(named);
 		return answer(context, {
-			slice: { ...slices.get(named), history: slices.getHistory(named) },
+			slice: {
+				...withState(slices.get(named), standing),
+				history: slices.getHistory(named),
+			},
+			items: standing.workItems,
 		});
 	}
 
@@ -113,6 +122,16 @@ export class SliceAddresses {
 	}
 
 	#answerWithSlice(context: ProjectContext, named: SliceNamed): Response {
-		return answer(context, { slice: this.#record.slices.get(named) });
+		return answer(context, { slice: this.#getWithState(named) });
 	}
+
+	#getWithState(named: SliceNamed): object {
+		const { slices, sliceStandings } = this.#record;
+		return withState(slices.get(named), sliceStandings.getOf(named));
+	}
+}
+
+// The slice, its state and the counts of its work items by status.
+function withState(slice: Slice, { state, counts }: SliceStanding): object {
+	return { ...slice, state, counts };
 }

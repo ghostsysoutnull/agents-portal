@@ -56,6 +56,8 @@ function feedEntriesOf(event: HistoryEvent): FeedEntry[] {
 		}
 		case "cause-recorded":
 			return [{ ...by, what: event.kind, ...event.details }];
+		case "item-placed":
+			return [{ ...by, what: event.kind, ...event.details }];
 		default:
 			return [{ ...by, what: event.kind, item: event.details.item }];
 	}

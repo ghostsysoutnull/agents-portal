@@ -71,7 +71,7 @@ export class Claims {
 			kind: "session",
 			session,
 		});
-		this.#log.addAll([created.event, claimEvent(created.id, session)]);
+		this.#log.addAll([...created.events, claimEvent(created.id, session)]);
 		return created.id;
 	}
 

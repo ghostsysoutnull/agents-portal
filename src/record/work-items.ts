@@ -3,6 +3,7 @@ import {
 	EDITABLE_FIELDS,
 	type EditableValues,
 	type ItemEditedDetails,
+	type ItemPlacedDetails,
 	type NewEvent,
 	type RecordedEvent,
 	type WorkItemKind,
@@ -10,6 +11,7 @@ import {
 import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { Projects } from "./projects.ts";
+import { getSliceIn, type SliceNamed } from "./slices.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
 import { valuesThatDiffer } from "./values-that-differ.ts";
 
@@ -22,6 +24,8 @@ export type WorkItem = {
 	readonly description: string;
 	readonly status: WorkItemStatus;
 	readonly cause?: string;
+	// The number of the slice it is in, absent when it is in none.
+	readonly slice?: number;
 };
 
 export type DoneWorkItem = WorkItem & { readonly doneAt: Temporal.Instant };
@@ -34,6 +38,19 @@ export type NewWorkItem = {
 	readonly kind: WorkItemKind;
 	readonly title: string;
 	readonly description: string;
+	readonly slice?: number;
+};
+
+// A work item and the slice of its project it is placed in.
+export type Placing = {
+	readonly item: string;
+	readonly slice: number;
+};
+
+// The events that create one work item, in the order they are added.
+export type DraftedCreation = {
+	readonly id: string;
+	readonly events: readonly NewEvent[];
 };
 
 const STATUS_AFTER = {
@@ -57,26 +74,48 @@ export class WorkItems {
 
 	// Answers with the id because the caller has no other way to learn it.
 	create(workItem: NewWorkItem, actor: Actor): string {
-		const { id, event } = this.draftCreation(workItem, actor);
-		this.#log.add(event);
+		const { id, events } = this.draftCreation(workItem, actor);
+		this.#log.addAll(events);
 		return id;
 	}
 
-	// For a caller that adds the event together with others, so that the rule
-	// for a new item's id stays here.
-	draftCreation(
-		workItem: NewWorkItem,
-		actor: Actor,
-	): { readonly id: string; readonly event: NewEvent } {
-		const { project, ...described } = workItem;
+	// For a caller that adds the events together with others, so that the rule
+	// for a new item's id stays here. A work item created in a slice is placed
+	// in it by an event of its own.
+	draftCreation(workItem: NewWorkItem, actor: Actor): DraftedCreation {
+		const { project, slice, ...described } = workItem;
 		const item = `${project}-${this.getAll(project).length + 1}`;
-		const event: NewEvent = {
+		const created: NewEvent = {
 			project,
 			actor,
 			kind: "item-created",
 			details: { item, ...described },
 		};
-		return { id: item, event };
+		if (slice === undefined) {
+			return { id: item, events: [created] };
+		}
+		this.#requireSlice({ project, slice });
+		return { id: item, events: [created, placedEvent({ item, slice }, actor)] };
+	}
+
+	// Records nothing when the work item is in that slice already.
+	place(placing: Placing, actor: Actor): void {
+		const workItem = this.get(placing.item);
+		this.#requireSlice({
+			project: projectKeyOf(workItem.id),
+			slice: placing.slice,
+		});
+		if (workItem.slice !== placing.slice) {
+			this.#log.add(placedEvent({ ...placing, from: workItem.slice }, actor));
+		}
+	}
+
+	// Records nothing when the work item is in no slice.
+	takeOutOfSlice(item: string, actor: Actor): void {
+		const from = this.get(item).slice;
+		if (from !== undefined) {
+			this.#log.add(placedEvent({ item, from }, actor));
+		}
 	}
 
 	// Records only the values that differ from the ones the work item has, and
@@ -92,6 +131,11 @@ export class WorkItems {
 				details: { item, ...differing },
 			});
 		}
+	}
+
+	// Refuses a slice the project does not have.
+	#requireSlice(named: SliceNamed): void {
+		getSliceIn(this.#log.getEvents(named.project), named);
 	}
 
 	getAll(projectKey: string): readonly WorkItem[] {
@@ -152,6 +196,23 @@ function doneBy(
 	return workItem === undefined ? [] : [{ ...workItem, doneAt: event.at }];
 }
 
+// No event holds an absent value as a field.
+function placedEvent(
+	{ item, slice, from }: ItemPlacedDetails,
+	actor: Actor,
+): NewEvent {
+	return {
+		project: projectKeyOf(item),
+		actor,
+		kind: "item-placed",
+		details: {
+			item,
+			...(slice === undefined ? {} : { slice }),
+			...(from === undefined ? {} : { from }),
+		},
+	};
+}
+
 function namesWorkItem(event: RecordedEvent, id: string): boolean {
 	const { details } = event;
 	return (
@@ -186,6 +247,8 @@ function applyEvent(
 		workItems.set(item, { id: item, ...described, status: "open" });
 	} else if (event.kind === "item-edited") {
 		applyEdit(workItems, event.details);
+	} else if (event.kind === "item-placed") {
+		applyPlacing(workItems, event.details);
 	} else if (event.kind === "cause-recorded") {
 		recordCause(workItems, event.details);
 	} else if (changesStatus(event)) {
@@ -204,6 +267,20 @@ function applyEdit(
 		const { cause: _cause, ...withoutCause } = workItem;
 		const kept = values.kind === undefined ? workItem : withoutCause;
 		workItems.set(item, { ...kept, ...values });
+	}
+}
+
+function applyPlacing(
+	workItems: Map<string, WorkItem>,
+	{ item, slice }: ItemPlacedDetails,
+): void {
+	const workItem = workItems.get(item);
+	if (workItem) {
+		const { slice: _slice, ...outOfSlice } = workItem;
+		workItems.set(
+			item,
+			slice === undefined ? outOfSlice : { ...workItem, slice },
+		);
 	}
 }
 

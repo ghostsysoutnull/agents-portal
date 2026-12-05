@@ -128,14 +128,16 @@ New kinds of event:
 | `slice-closed` | a slice is closed | slice, the closing note |
 | `slice-reopened` | a done slice is reopened | slice |
 
-Two kinds that exist gain details:
+Where a work item belongs has a kind of its own. Settled on 2026-12-05, with AP-51: the
+first plan was to put the slice into `item-created` and `item-edited`. One kind for the
+one fact follows [the records](records.md), an event then never holds a value that means
+"none", and a slice's history is the events that name it.
 
-- **`item-created`** gains the epic and the slice, when the work item is created in one.
-- **`item-edited`** gains the epic and the slice among the values that can differ. A
-  value of none takes the work item out.
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `item-placed` | a work item is placed in a slice, moved to another, or taken out | item; slice, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none |
 
-So where a work item belongs is learned as its title is: from its creation, then from
-its edits. Archiving an epic or a slice comes with AP-27, archiving.
+Archiving an epic or a slice comes with AP-27, archiving.
 
 ## The tools
 
@@ -177,9 +179,9 @@ Writing:
 | `POST /projects/{project}/slices/{slice}/close` | Closes it, with a closing note. |
 | `POST /projects/{project}/slices/{slice}/reopen` | Reopens a done slice. |
 | `POST /projects/{project}/slice-order` | Sets the order of the slices. |
+| `POST /projects/{project}/items/{item}/place` | Places a work item in a slice, moves it, or takes it out. |
 
-Addresses that exist gain fields: creating a work item and editing one take `epic` and
-`slice`; a work item's answer names both; the project's answer and the briefing carry
+Addresses that exist gain fields: creating a work item takes `epic` and `slice`; a work item's answer names both; the project's answer and the briefing carry
 what the next two sections say.
 
 ## The briefing
@@ -277,8 +279,8 @@ More: docs/design/pages.md, "4. Item".
 
 Each is written into its own doc with the work item that builds it:
 
-- **Records:** the seven kinds of event, the two that gain details, the epic and the
-  slice in "What the events describe", and "Order of open work".
+- **Records:** the kinds of event, the epic and the slice in "What the events describe",
+  and "Order of open work".
 - **Session exchange:** the briefing.
 - **API and MCP surface:** the tools' new fields and actions, and the addresses.
 - **Pages:** the Project, Item and Activity pages, and the two new pages.
@@ -390,6 +392,89 @@ in the order. A slice's work items and its state come with AP-51.
 
 **What AP-50 leaves as it is:** the briefing, a project's answer, a work item's answer,
 the Project page and the MCP tools.
+
+### A work item in a slice, and a slice's state (AP-51)
+
+Settled on 2026-12-05. A work item is in one slice of its own project, or in none. A new
+work item is in none, unless it is created in one.
+
+**Placing a work item:** `POST /projects/{project}/items/{item}/place`
+
+- **It takes** `slice`, which is needed: a whole number from 1, or `null` to take the
+  work item out of its slice. And `session` if there is one.
+- **It adds `item-placed`:** `item`; `slice`, the slice the work item is placed in, absent
+  when it is taken out; and `from`, the slice it was in, absent when it was in none.
+- **A placing in which nothing changes adds no event:** into the slice the work item is
+  in, or out of a slice when it is in none. It is answered as any other, and is not a
+  refusal. With a session named it is still that session's sign of life.
+- **Any work item can be placed,** of any status, a done one included, and one that
+  another session holds. A placing changes no status, no claim, no note and no text.
+- **It is answered** with 200 and `item`, the work item as an edit answers it.
+
+**Creating a work item in a slice:** `POST /projects/{project}/items`
+
+- **It takes `slice` too,** a whole number from 1, or it is left out. `null` does not fit
+  there.
+- **It adds `item-created`, then `item-placed`,** and then `item-claimed` when the call
+  claims, together: all of them, or none. `item-created` holds no slice.
+
+**In answers**
+
+- **A work item has `slice`,** the slice's number, wherever an answer holds a whole work
+  item, with its description and its status. A work item in no slice has no `slice`. The
+  items of the briefing and of a project's lists, which are `id`, `kind` and `title`,
+  stay as they are.
+- **`GET /projects/{project}/items/{item}`** also has `slice` beside `item`: `number` and
+  `title`. It is absent for a work item in no slice.
+- **A slice has `state` and `counts`** wherever an answer holds a slice: in `slices`, in
+  `slice`, and in the answers of the writes. `state` is `open`, `under-way` or
+  `to-be-checked`. `counts` is `open`, `started` and `done`, the numbers of its work
+  items of each status.
+- **`GET /projects/{project}/slices/{slice}`** also has `items` beside `slice`: its work
+  items, in the order of their numbers, each as a work item is in a list.
+- **A slice's history gains the placings that name it,** as `slice` or as `from`.
+- **A work item's history gains its placings.**
+
+**A slice's state**
+
+- **`open`:** none of its work items was started. A slice with no work items is open.
+- **`under-way`:** one of its work items is started or done, and one is not done.
+- **`to-be-checked`:** it has work items, and every one of them is done.
+- **It is read from the work items the slice has now.** A work item that was moved or
+  taken out counts where it is now.
+
+**What is refused, and when**
+
+- **A body that does not fit** is refused with 400 before the sign of life: at a
+  placing, `slice` that is missing or is neither a whole number from 1 nor `null`; at a
+  creation, `slice` that is not a whole number from 1, `null` included.
+- **A work item that does not exist** is refused with 404, as in every address of a work
+  item, and before the slice is looked for.
+- **A slice the work item's project does not have** is refused with 404, after the sign
+  of life. Nothing is recorded: at a creation no work item is created and none is
+  claimed.
+- **`session` is taken or left,** as for an edit of a work item. A session the project
+  does not have is refused with 404, and one that has ended with 409.
+- **The session is judged before the slice.** A creation that claims, by a session that
+  has ended and in a slice the project does not have, is refused with 409.
+
+**In the feed**
+
+- **The `activity` feed gains `item-placed`,** with `item`, `slice` when the work item was
+  placed in one, `from` when it was in one, and `session` if one did it.
+- **Its sentences on the Activity page:** "placed AP-7 in slice 3", "moved AP-7 from
+  slice 2 to slice 3" and "took AP-7 out of slice 2". The work item is linked, as
+  everywhere in the feed. The slices are not, until the Slice page exists.
+- **In the history on a work item's own page** the work item is named "it": "placed it
+  in slice 3", "moved it from slice 2 to slice 3" and "took it out of slice 2".
+- **A work item created in a slice has two entries,** its creation and its placing.
+
+**What AP-51 leaves as it is:** the briefing, the Project page and the MCP tools, whose
+texts do not name the slice yet. A project's answer changes only where it holds a whole
+work item, which gains `slice` as everywhere.
+
+**Left for the close of a slice:** a done slice will refuse a placing into it and out of
+it. Until a slice can be closed, any work item can be placed.
 
 ## Tried on this build's own work
 

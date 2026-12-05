@@ -102,25 +102,33 @@ export class Slices {
 	}
 
 	get(named: SliceNamed): Slice {
-		const slice = this.getAll(named.project).find(
-			(candidate) => candidate.number === named.slice,
-		);
-		if (!slice) {
-			throw new UnknownSliceError(named.project, named.slice);
-		}
-		return slice;
+		this.#projects.get(named.project);
+		return getSliceIn(this.#log.getEvents(named.project), named);
 	}
 
-	// Its creation and its edits, oldest first. An order names every slice, so
-	// it is in no slice's history.
+	// Its creation, its edits and the placings that name it as the slice placed
+	// in or the slice left, oldest first. An order names every slice, so it is
+	// in no slice's history.
 	getHistory(named: SliceNamed): readonly RecordedEvent[] {
 		this.get(named);
 		return this.#log
 			.getEvents(named.project)
-			.filter(
-				(event) => isSliceEvent(event) && event.details.slice === named.slice,
-			);
+			.filter((event) => namesSlice(event, named.slice));
 	}
+}
+
+// The slice as the events of its project tell it.
+export function getSliceIn(
+	events: readonly RecordedEvent[],
+	named: SliceNamed,
+): Slice {
+	const slice = slicesIn(events).find(
+		(candidate) => candidate.number === named.slice,
+	);
+	if (!slice) {
+		throw new UnknownSliceError(named.project, named.slice);
+	}
+	return slice;
 }
 
 function requireEverySliceOnce(
@@ -158,6 +166,13 @@ function isSameOrder(
 	wanted: readonly number[],
 ): boolean {
 	return current.every((number, place) => wanted[place] === number);
+}
+
+function namesSlice(event: RecordedEvent, slice: number): boolean {
+	if (event.kind === "item-placed") {
+		return event.details.slice === slice || event.details.from === slice;
+	}
+	return isSliceEvent(event) && event.details.slice === slice;
 }
 
 function isSliceEvent(event: RecordedEvent): event is SliceEvent {

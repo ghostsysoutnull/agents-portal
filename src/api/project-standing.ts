@@ -3,8 +3,7 @@ import {
 	openItemsOf,
 	toBriefingItem,
 } from "../record/briefings.ts";
-import type { WorkItem } from "../record/work-items.ts";
-import { WORK_ITEM_STATUSES } from "./fields.ts";
+import { countByStatus } from "../record/count-by-status.ts";
 import { liveSessionsOf } from "./live-sessions.ts";
 import type { PortalRecord } from "./portal-record.ts";
 
@@ -41,15 +40,6 @@ export class ProjectStanding {
 			),
 		};
 	}
-}
-
-function countByStatus(workItems: readonly WorkItem[]): object {
-	return Object.fromEntries(
-		WORK_ITEM_STATUSES.map((status) => [
-			status,
-			workItems.filter((workItem) => workItem.status === status).length,
-		]),
-	);
 }
 
 // Each with the session that holds it, if one does.

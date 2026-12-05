@@ -9,6 +9,7 @@ import { answer, recordSignOfLife } from "./came-back.ts";
 import {
 	cause,
 	sessionNumber,
+	sliceNumber,
 	text,
 	title,
 	workItemKind,
@@ -33,6 +34,7 @@ const NewWorkItem = z
 		kind: workItemKind,
 		title,
 		description: z.string(),
+		slice: sliceNumber.optional(),
 		session: sessionNumber.optional(),
 		claim: z.boolean().optional(),
 	})
@@ -62,6 +64,12 @@ const WorkItemEdit = z
 		"an edit names at least one of title, description and kind",
 	);
 
+// A slice of null takes the work item out of its slice.
+const Placing = z.object({
+	slice: sliceNumber.nullable(),
+	session: sessionNumber.optional(),
+});
+
 const NewNote = z.object({ text, session: sessionNumber.optional() });
 
 // The addresses of a project's work items.
@@ -80,6 +88,7 @@ export class WorkItemAddresses {
 		api.post(`${item}/claim`, (context) => this.#claim(context));
 		api.post(`${item}/finish`, (context) => this.#finish(context));
 		api.post(`${item}/edit`, (context) => this.#edit(context));
+		api.post(`${item}/place`, (context) => this.#place(context));
 		api.post(`${item}/note`, (context) => this.#addNote(context));
 	}
 
@@ -122,6 +131,7 @@ export class WorkItemAddresses {
 		return answer(context, {
 			asOf: log.now(),
 			item: workItem,
+			...this.#sliceOf(workItem),
 			notes: notes.getAll(workItem.id),
 			findings: findingModels.getFindingsOfWorkItem(workItem.id),
 			claims: claims.getOfWorkItem(workItem.id).map(claimAnswer),
@@ -149,7 +159,7 @@ export class WorkItemAddresses {
 		recordSignOfLifeIfNamed(context, this.#record, finish.session);
 		const { id } = this.#getInProject(context);
 		this.#record.claims.finish({ item: id, ...finish });
-		return answer(context, { item: this.#record.workItems.get(id) });
+		return this.#answerWithItem(context, id);
 	}
 
 	async #edit(context: WorkItemContext): Promise<Response> {
@@ -157,7 +167,20 @@ export class WorkItemAddresses {
 		recordSignOfLifeIfNamed(context, this.#record, session);
 		const { id } = this.#getInProject(context);
 		this.#record.workItems.edit({ item: id, ...values }, actorFor(session));
-		return answer(context, { item: this.#record.workItems.get(id) });
+		return this.#answerWithItem(context, id);
+	}
+
+	async #place(context: WorkItemContext): Promise<Response> {
+		const { slice, session } = await readBody(context, Placing);
+		recordSignOfLifeIfNamed(context, this.#record, session);
+		const { id } = this.#getInProject(context);
+		const actor = actorFor(session);
+		if (slice === null) {
+			this.#record.workItems.takeOutOfSlice(id, actor);
+		} else {
+			this.#record.workItems.place({ item: id, slice }, actor);
+		}
+		return this.#answerWithItem(context, id);
 	}
 
 	async #addNote(context: WorkItemContext): Promise<Response> {
@@ -170,6 +193,20 @@ export class WorkItemAddresses {
 
 	#getInProject(context: WorkItemContext): WorkItem {
 		return getWorkItemInProject(this.#record, context.req.param());
+	}
+
+	// The number and the title of the slice it is in, if it is in one.
+	#sliceOf({ id, slice }: WorkItem): object {
+		if (slice === undefined) {
+			return {};
+		}
+		const project = projectKeyOf(id);
+		const { number, title } = this.#record.slices.get({ project, slice });
+		return { slice: { number, title } };
+	}
+
+	#answerWithItem(context: ProjectContext, id: string): Response {
+		return answer(context, { item: this.#record.workItems.get(id) });
 	}
 
 	#answerWithNotes(context: ProjectContext, id: string): Response {

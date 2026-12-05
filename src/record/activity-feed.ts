@@ -22,6 +22,7 @@ export type FeedWhat =
 	| "item-claimed"
 	| "item-finished"
 	| "item-edited"
+	| "item-placed"
 	| "note-added"
 	| "cause-recorded"
 	| "finding-recorded"
@@ -41,6 +42,8 @@ export type FeedEntry = {
 	readonly item?: string;
 	readonly cause?: string;
 	readonly slice?: number;
+	// The slice a work item was placed from.
+	readonly from?: number;
 	readonly changed?: readonly EditableField[];
 	readonly subAgentId?: string;
 	readonly subAgentType?: string;
@@ -118,6 +121,8 @@ function entriesOf(event: RecordedEvent): FeedEntry[] {
 					changed: changedBy(EDITABLE_FIELDS, event.details),
 				},
 			];
+		case "item-placed":
+			return [{ ...sessionEntry(event, event.kind), ...event.details }];
 		case "cause-recorded":
 			return [{ ...itemEntry(event, event.kind), cause: event.details.cause }];
 		case "slice-created":

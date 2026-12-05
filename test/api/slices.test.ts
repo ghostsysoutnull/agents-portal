@@ -49,6 +49,12 @@ async function orderOf(portal: Portal): Promise<number[]> {
 
 const bySessionOne = { kind: "session", session: 1 };
 
+// How a slice with no work items stands.
+const standingWithNoWorkItems = {
+	state: "open",
+	counts: { open: 0, started: 0, done: 0 },
+};
+
 test("creating a slice answers with the slice and its number", async () => {
 	const portal = await portalWithTwoSessions();
 
@@ -57,7 +63,12 @@ test("creating a slice answers with the slice and its number", async () => {
 	assert.deepEqual(answer, {
 		status: 200,
 		body: {
-			slice: { number: 1, title: "You see it", description: "What." },
+			slice: {
+				number: 1,
+				title: "You see it",
+				description: "What.",
+				...standingWithNoWorkItems,
+			},
 		},
 	});
 });
@@ -122,6 +133,7 @@ test("the slices are read in their order", async () => {
 		number: 3,
 		title: "You see the third thing",
 		description: "",
+		...standingWithNoWorkItems,
 	});
 	assert.deepEqual(await orderOf(portal), [3, 1, 2]);
 });
@@ -207,6 +219,7 @@ test("an edit answers with the slice as it is now, without its history", async (
 				number: 2,
 				title: "You see the second thing",
 				description: "Changed.",
+				...standingWithNoWorkItems,
 			},
 		},
 	});
@@ -287,6 +300,28 @@ test("setting the order answers with the slices in their new order", async () =>
 	assert.deepEqual(
 		answer.body.slices.map((each: { number: number }) => each.number),
 		[3, 1, 2],
+	);
+});
+
+test("setting the order answers with the state and the counts of each slice", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post("/projects/AP/items/AP-1/place", { slice: 1 });
+
+	const answer = await portal.post(ORDER, { slices: [3, 1, 2] });
+
+	assert.deepEqual(
+		answer.body.slices.map(
+			({ number, state, counts }: Record<string, unknown>) => ({
+				number,
+				state,
+				counts,
+			}),
+		),
+		[
+			{ number: 3, ...standingWithNoWorkItems },
+			{ number: 1, state: "open", counts: { open: 1, started: 0, done: 0 } },
+			{ number: 2, ...standingWithNoWorkItems },
+		],
 	);
 });
 

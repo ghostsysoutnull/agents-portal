@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { ItemPlacedDetails } from "../../src/pages/activity-answer.ts";
 import { costSection } from "../../src/pages/cost-section.ts";
 import { FindingsSection } from "../../src/pages/findings-section.ts";
 import { HistorySection } from "../../src/pages/history-section.ts";
@@ -184,3 +185,22 @@ test("the history names what an edit changed in the order title, description, ki
 		/changed the title, the description and the kind</,
 	);
 });
+
+const PLACINGS_IN_HISTORY: ReadonlyArray<readonly [ItemPlacedDetails, string]> =
+	[
+		[{ item: "AP-1", slice: 3 }, "placed it in slice 3"],
+		[{ item: "AP-1", slice: 3, from: 2 }, "moved it from slice 2 to slice 3"],
+		[{ item: "AP-1", from: 2 }, "took it out of slice 2"],
+	];
+
+for (const [details, sentence] of PLACINGS_IN_HISTORY) {
+	test(`the history of a work item names it "it" in a placing: "${sentence}"`, () => {
+		const section = new HistorySection(new TimeText("UTC", at), "AP", "AP-1");
+
+		const history = section.render([
+			{ at, actor: { kind: "api" }, kind: "item-placed", details },
+		]);
+
+		assert.match(history.toString(), new RegExp(`<td>${sentence}</td>`));
+	});
+}

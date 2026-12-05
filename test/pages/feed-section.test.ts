@@ -60,6 +60,18 @@ const SENTENCES: ReadonlyArray<readonly [FeedEntry, string]> = [
 		{ at, what: "cause-recorded", item: "AP-9", cause: "AP-7" },
 		"recorded AP-7 as the cause of AP-9",
 	],
+	[
+		{ at, what: "item-placed", item: "AP-7", slice: 3 },
+		"placed AP-7 in slice 3",
+	],
+	[
+		{ at, what: "item-placed", item: "AP-7", slice: 3, from: 2 },
+		"moved AP-7 from slice 2 to slice 3",
+	],
+	[
+		{ at, what: "item-placed", item: "AP-7", from: 2 },
+		"took AP-7 out of slice 2",
+	],
 	[{ at, what: "slice-created", slice: 3 }, "created slice 3"],
 	[
 		{ at, what: "slice-edited", slice: 3, changed: ["title"] },
@@ -117,6 +129,17 @@ test("each work item an entry names links to its Item page", () => {
 	assert.match(
 		feed.toString(),
 		/recorded <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> as the cause of <a href="\/projects\/AP\/items\/AP-9">AP-9<\/a>/,
+	);
+});
+
+test("a placing links its work item and not its slices", () => {
+	const feed = feedSection().render([
+		{ at, what: "item-placed", item: "AP-7", slice: 3, from: 2 },
+	]);
+
+	assert.match(
+		feed.toString(),
+		/<td>moved <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> from slice 2 to slice 3<\/td>/,
 	);
 });
 
