@@ -186,6 +186,28 @@ Settled on 2026-12-05, with AP-5.
 - **Totals are by model and effort:** the number of requests, the tokens by kind and the
   estimated cost. Usage with no effort has a total of its own.
 
+**Time**
+
+Settled on 2026-12-05, with AP-6.
+
+- **A model request or a tool run was under way** from its report's time minus its
+  duration to its report's time.
+- **Working time is the time at least one of them was under way.** Stretches that overlap
+  are counted once: a sub-agent beside the main agent, and the Agent tool run that holds
+  a sub-agent's work.
+- **A run's working time** is the time its own requests and tool runs were under way.
+- **A session's working time** is the time any of its runs was working, from its lead on.
+  Work under way when the session took the lead counts from the lead.
+- **A work item's working time** is the working time of the sessions that held it, inside
+  their claims. Work under way when a claim began or ended is cut at that moment.
+- **Waiting** is the time inside the claims minus the working time inside them. A claim
+  that is still held is counted up to now. A claim that ended because its session fell
+  silent is counted up to the last sign of life.
+- **A session's unassigned working time** is its working time outside its claims.
+- **Elapsed time** is only there once the work item is done.
+- **A stretch with no reports inside a claim counts as waiting** until AP-9 tells "no
+  data" apart.
+
 ## Tested while building
 
 The Claude Code documentation does not settle these. They were tested on 2026-12-05, on

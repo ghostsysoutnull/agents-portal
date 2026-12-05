@@ -54,6 +54,7 @@ export class SessionAddresses {
 			session,
 			runs: runs.map(runOfSessionAnswer),
 			unassigned: unassignedAnswer(runs),
+			time: this.#record.times.getOfSession(project, session.number),
 			...(claim === undefined
 				? {}
 				: { item: this.#record.workItems.get(claim.item) }),

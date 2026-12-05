@@ -24,6 +24,7 @@ import { Runs } from "./record/runs.ts";
 import { Sessions } from "./record/sessions.ts";
 import { SignsOfLife } from "./record/signs-of-life.ts";
 import { DEFAULT_SILENCE_LIMIT, Silence } from "./record/silence.ts";
+import { Times } from "./record/times.ts";
 import { WorkItems } from "./record/work-items.ts";
 import { readSettings, type Settings } from "./settings.ts";
 
@@ -56,6 +57,7 @@ export function assembleRecord(
 		signsOfLife,
 		reports: new Reports(log, sessions, signsOfLife),
 		runs: new Runs(log, silence),
+		times: new Times(log, silence),
 		activityFeed: new ActivityFeed(log, projects, silence),
 	};
 }

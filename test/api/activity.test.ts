@@ -69,7 +69,7 @@ test("a live session is answered with its runs", async () => {
 					lastSignOfLife: "2026-12-04T12:00:00Z",
 					state: "live",
 				},
-				[{ startedAt: "2026-12-04T12:00:00Z", usage: [] }],
+				[{ startedAt: "2026-12-04T12:00:00Z", usage: [], workingMs: 0 }],
 			],
 		],
 	);

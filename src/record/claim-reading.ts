@@ -89,6 +89,12 @@ export class ClaimReading {
 		return [...this.#ended];
 	}
 
+	// The ended claims, then those still held, counted as ending at the time.
+	getAllUpTo(time: Temporal.Instant): readonly EndedClaim[] {
+		const held = this.getHeld().map((claim) => ({ ...claim, endedAt: time }));
+		return [...this.#ended, ...held];
+	}
+
 	#showSignOfLife(event: RecordedEvent): void {
 		const session = sessionShownBy(event);
 		if (session !== undefined) {

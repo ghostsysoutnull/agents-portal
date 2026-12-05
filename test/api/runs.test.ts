@@ -132,6 +132,7 @@ test("a sub-agent's run in an answer has its type and its times as text", async 
 		lastReportAt: "2026-12-05T16:11:16.285Z",
 		lastToolRun: { tool: "Bash", madeAt: "2026-12-05T16:11:15.196Z" },
 		finishedAt: "2026-12-05T16:11:16.296Z",
+		workingMs: 3038,
 	});
 });
 
@@ -141,7 +142,7 @@ test("a session with no reports answers its main run with no usage", async () =>
 	const { body } = await portal.get("/projects/AP/sessions/1");
 
 	assert.deepEqual(body.runs, [
-		{ startedAt: "2026-12-04T12:00:00Z", usage: [] },
+		{ startedAt: "2026-12-04T12:00:00Z", usage: [], workingMs: 0 },
 	]);
 });
 

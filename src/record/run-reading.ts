@@ -6,6 +6,10 @@ import type {
 	ToolRunDetails,
 } from "./event.ts";
 import type { Run, ToolRun, UsageEntry } from "./runs.ts";
+import { type Stretch, Stretches } from "./stretches.ts";
+
+// A run with the stretches its own model requests and tool runs were under way.
+export type RunAsRead = Run & { readonly underWay: readonly Stretch[] };
 
 // A claim with no end is held still.
 type ClaimHeld = Claim & { readonly endedAt?: Temporal.Instant };
@@ -24,6 +28,7 @@ type DraftRun = {
 	lastToolRun?: ToolRun;
 	finishedAt?: Temporal.Instant;
 	readonly usage: UsageEntry[];
+	readonly underWay: Stretch[];
 };
 
 // Works the runs of a project's sessions out from its events, read oldest
@@ -43,7 +48,12 @@ export class RunReading {
 		}
 		const { session } = event.actor;
 		if (event.kind === "session-started") {
-			this.#mainRuns.set(session, { session, startedAt: event.at, usage: [] });
+			this.#mainRuns.set(session, {
+				session,
+				startedAt: event.at,
+				usage: [],
+				underWay: [],
+			});
 		} else if (event.kind === "handoff-recorded") {
 			this.#finishMainRun(session, event.at);
 		} else if (event.kind === "model-request-reported") {
@@ -56,11 +66,13 @@ export class RunReading {
 	}
 
 	// Each session's main run, then its sub-agents' runs in the order they began.
-	getRuns(): readonly Run[] {
-		return [...this.#mainRuns.values()].flatMap((main) => [
-			main,
-			...this.#subAgentRunsOf(main.session),
-		]);
+	getRuns(): readonly RunAsRead[] {
+		return [...this.#mainRuns.values()]
+			.flatMap((main) => [main, ...this.#subAgentRunsOf(main.session)])
+			.map((run) => ({
+				...run,
+				workingMs: new Stretches(run.underWay).lengthMs(),
+			}));
 	}
 
 	#finishMainRun(session: number, at: Temporal.Instant): void {
@@ -71,21 +83,21 @@ export class RunReading {
 	}
 
 	#takeModelRequest(session: number, details: ModelRequestDetails): void {
-		const madeAt = Temporal.Instant.from(details.madeAt);
-		const run = this.#runOf(session, details, startOf(madeAt, details));
+		const underWay = underWayOf(details);
+		const run = this.#runOf(session, details, underWay.from);
 		if (run !== undefined) {
-			const item = this.#findItemHeld(session, madeAt);
-			run.usage.push(usageEntryOf(details, madeAt, item));
-			noteReport(run, madeAt);
+			const item = this.#findItemHeld(session, underWay.to);
+			run.usage.push(usageEntryOf(details, underWay.to, item));
+			noteWork(run, underWay);
 		}
 	}
 
 	#takeToolRun(session: number, details: ToolRunDetails): void {
-		const madeAt = Temporal.Instant.from(details.madeAt);
-		const run = this.#runOf(session, details, startOf(madeAt, details));
+		const underWay = underWayOf(details);
+		const run = this.#runOf(session, details, underWay.from);
 		if (run !== undefined) {
-			noteReport(run, madeAt);
-			noteToolRun(run, { tool: details.tool, madeAt });
+			noteWork(run, underWay);
+			noteToolRun(run, { tool: details.tool, madeAt: underWay.to });
 		}
 	}
 
@@ -117,6 +129,7 @@ export class RunReading {
 			subAgentId,
 			startedAt,
 			usage: [],
+			underWay: [],
 		};
 		if (run.subAgentType === undefined && subAgentType !== undefined) {
 			run.subAgentType = subAgentType;
@@ -140,12 +153,14 @@ export class RunReading {
 	}
 }
 
-// What a report describes started its duration before the report was made.
-function startOf(
-	madeAt: Temporal.Instant,
-	{ durationMs }: { readonly durationMs: number },
-): Temporal.Instant {
-	return madeAt.subtract({ milliseconds: durationMs });
+// What a report describes was under way for its duration, up to the moment
+// the report was made.
+function underWayOf(details: ModelRequestDetails | ToolRunDetails): Stretch {
+	const madeAt = Temporal.Instant.from(details.madeAt);
+	return {
+		from: madeAt.subtract({ milliseconds: details.durationMs }),
+		to: madeAt,
+	};
 }
 
 // From the moment the claim was recorded, up to the moment it ended.
@@ -155,6 +170,11 @@ function holdsAt(claim: ClaimHeld, time: Temporal.Instant): boolean {
 		(claim.endedAt === undefined ||
 			Temporal.Instant.compare(time, claim.endedAt) < 0)
 	);
+}
+
+function noteWork(run: DraftRun, underWay: Stretch): void {
+	run.underWay.push(underWay);
+	noteReport(run, underWay.to);
 }
 
 // Reports may arrive out of the order they were made in.

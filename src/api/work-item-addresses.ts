@@ -95,7 +95,7 @@ export class WorkItemAddresses {
 
 	#get(context: WorkItemContext): Response {
 		const workItem = this.#getInProject(context);
-		const { workItems, notes, runs } = this.#record;
+		const { workItems, notes, runs, times } = this.#record;
 		return answer(context, {
 			item: workItem,
 			notes: notes.getAll(workItem.id),
@@ -105,6 +105,7 @@ export class WorkItemAddresses {
 				: { cause: workItems.get(workItem.cause) }),
 			defectsCaused: workItems.getCausedBy(workItem.id),
 			runs: runs.getOfWorkItem(workItem.id).map(runOnWorkItemAnswer),
+			time: times.getOfWorkItem(workItem.id),
 		});
 	}
 

@@ -252,9 +252,9 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done` |
 | `GET .../briefing` | `briefing` |
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
-| `GET .../items/{item}` | `item`, `notes`, `history`, `defectsCaused`, `runs`, and `cause` when it has one: the whole work item that caused it |
+| `GET .../items/{item}` | `item`, `notes`, `history`, `defectsCaused`, `runs`, `time`, and `cause` when it has one: the whole work item that caused it |
 | `GET .../sessions` | `sessions` |
-| `GET .../sessions/{session}` | `session`, `runs` and `unassigned`, with `item` when it holds one now and `handoff` when it has handed off |
+| `GET .../sessions/{session}` | `session`, `runs`, `unassigned` and `time`, with `item` when it holds one now and `handoff` when it has handed off |
 | `GET .../handoffs` | `handoffs`, newest first |
 | `GET .../events` | `events`, oldest first. All of them, or `?from=` a time. |
 
@@ -273,6 +273,16 @@ out.
   usage. `unassigned` is the totals of the session's usage that belongs to no work item.
 - **On a work item,** `runs` is the runs that worked on it, each with its `session` and
   with only its usage on this work item.
+
+**Time in answers**
+
+Added on 2026-12-05, with AP-6. A length of time is a whole number of milliseconds, in a
+name that ends in `Ms`.
+
+- **A run** has `workingMs`. On a work item it is only the run's working time inside the
+  claims on that work item.
+- **A work item** has `time`: `workingMs`, `waitingMs`, and `elapsedMs` once it is done.
+- **A session** has `time`: `workingMs`, `waitingMs` and `unassignedWorkingMs`.
 
 **The `activity` address**
 
@@ -363,7 +373,7 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 | Address | Comes with |
 | --- | --- |
 | The text filter on items, and `search` | S4-01 |
-| `totals`, and time on an item and a session | Slice 2 |
+| `totals` | Slice 2 |
 | `edit`, `release` and `cause` | S4-02 |
 | `order` | S4-03 |
 | The two `archive` addresses | S4-04 |
