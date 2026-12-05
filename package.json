@@ -1,20 +1,26 @@
 {
-  "name": "agents-portal",
-  "version": "0.1.0",
-  "private": true,
-  "description": "A portal where AI agents and humans run software projects together.",
-  "type": "module",
-  "engines": {
-    "node": ">=26"
-  },
-  "scripts": {
-    "start": "node src/main.ts",
-    "test": "node --test \"test/**/*.test.ts\""
-  },
-  "dependencies": {
-    "@hono/node-server": "^2.1.11",
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "hono": "^4.13.23",
-    "zod": "^4.6.7"
-  }
+	"name": "agents-portal",
+	"version": "0.1.0",
+	"private": true,
+	"description": "A portal where AI agents and humans run software projects together.",
+	"type": "module",
+	"engines": {
+		"node": ">=26"
+	},
+	"scripts": {
+		"start": "node src/main.ts",
+		"test": "tsc && biome check && node --test \"test/**/*.test.ts\"",
+		"format": "biome check --write"
+	},
+	"dependencies": {
+		"@hono/node-server": "^2.1.11",
+		"@modelcontextprotocol/sdk": "^1.32.2",
+		"hono": "^4.13.23",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.10",
+		"@types/node": "^26.6.11",
+		"typescript": "^7.0.2"
+	}
 }

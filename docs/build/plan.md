@@ -63,8 +63,9 @@ Three, declared as the project's own:
 
 The MCP SDK already brings Hono and zod, so declaring them downloads nothing extra.
 
-Two more are for development only: the TypeScript compiler, which checks the types, and
-Biome, which formats and lints.
+Three more are for development only: the TypeScript compiler, which checks the types;
+Node's type definitions (`@types/node`), which the compiler needs to check any import
+from Node; and Biome, which formats and lints.
 
 Everything else comes from Node itself: SQLite and the test runner. The pages are plain
 HTML made on the server, and the three trend charts are drawn as SVG. There is no charting

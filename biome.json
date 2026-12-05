@@ -1,0 +1,55 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"files": {
+		"includes": [
+			"**/*.ts",
+			"**/*.json",
+			"!node_modules",
+			"!.claude",
+			"!data",
+			"!docs",
+			"!package-lock.json"
+		]
+	},
+	"formatter": { "enabled": true },
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"style": {
+				"useFilenamingConvention": {
+					"level": "error",
+					"options": { "filenameCases": ["kebab-case"] }
+				},
+				"noEnum": "error",
+				"noNamespace": "error",
+				"noParameterProperties": "error",
+				"noMagicNumbers": "error",
+				"noNestedTernary": "error",
+				"noNonNullAssertion": "error",
+				"noParameterAssign": "error"
+			},
+			"complexity": {
+				"useMaxParams": { "level": "error", "options": { "max": 3 } },
+				"noStaticOnlyClass": "error",
+				"noExcessiveCognitiveComplexity": "error"
+			},
+			"correctness": {
+				"noUnusedImports": "error",
+				"noUnusedVariables": "error",
+				"noUnusedPrivateClassMembers": "error",
+				"useImportExtensions": "error"
+			},
+			"suspicious": {
+				"noNestedPromises": "error",
+				"noVar": "error"
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["test/**"],
+			"linter": { "rules": { "style": { "noMagicNumbers": "off" } } }
+		}
+	]
+}
