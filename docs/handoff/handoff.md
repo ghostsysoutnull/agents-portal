@@ -15,14 +15,15 @@ Date: 2026-12-04
 ## Left
 
 - **Next:** S1-02, state worked out from the log. Ask the human before starting.
-- S1-02 names the kinds of event. `kind` is plain text until then.
+- S1-02 names the kinds of event. `kind` is plain text until then. Show the human the
+  list, and get it agreed, before the developer starts.
 - S1-09 serves events "from a given time". Times are stored as text with nine digits of
   a second, so comparing the text is enough.
-- **Open decision:** code intelligence for the agents. The lead's advice is not now, and
-  to look again at the end of slice 1. S1-01 took the developer one round of `npm test`.
+- **Decided:** no code intelligence for the agents now. Look again at the end of slice
+  1. S1-01 took the developer one round of `npm test`.
 - The `reviewer` sub-agent has never run. Its first use is the end of slice 1.
-- **`main` was pushed to `origin`** on 2026-12-04, because the human asked. Push only
-  when asked.
+- **`main` was pushed to `origin`** on 2026-12-04, because the human asked. One handoff
+  commit came after it. Push only when asked.
 
 ## Learned
 
