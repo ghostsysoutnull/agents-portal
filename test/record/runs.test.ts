@@ -79,7 +79,7 @@ function toolRun(
 	claudeCodeSessionId: string,
 	minute: number,
 	subAgentId?: string,
-): Report {
+): Extract<Report, { kind: "tool-run" }> {
 	return {
 		kind: "tool-run",
 		claudeCodeSessionId,
@@ -273,6 +273,37 @@ test("a run's last report is the last of its model requests and tool runs", () =
 	assert.deepEqual(
 		[textOf(main?.lastReportAt), textOf(explore?.lastReportAt)],
 		["2026-12-04T12:04:00Z", "2026-12-04T12:03:00Z"],
+	);
+});
+
+test("a run's last tool run is the last one reported, with its tool and when it ended", () => {
+	const record = recordWithSessions();
+	record.atMinute(5);
+
+	const [main] = runsAfter(record, [
+		{ ...toolRun(FIRST, 2), tool: "Read" },
+		toolRun(FIRST, 3),
+		modelRequest(FIRST, 4),
+	]);
+
+	assert.deepEqual(
+		main?.lastToolRun && {
+			...main.lastToolRun,
+			madeAt: textOf(main.lastToolRun.madeAt),
+		},
+		{ tool: "Bash", madeAt: "2026-12-04T12:03:00Z" },
+	);
+});
+
+test("a tool run of a sub-agent is its run's last tool run, not the main run's", () => {
+	const record = recordWithSessions();
+	record.atMinute(5);
+
+	const [main, explore] = runsAfter(record, [toolRun(FIRST, 3, "explore-1")]);
+
+	assert.deepEqual(
+		[main?.lastToolRun, explore?.lastToolRun?.tool],
+		[undefined, "Bash"],
 	);
 });
 

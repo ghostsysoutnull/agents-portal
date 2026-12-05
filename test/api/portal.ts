@@ -7,6 +7,13 @@ export const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 
 const ORIGIN = "http://127.0.0.1:4270";
 
+// A page the portal answered, read as text.
+export type Page = {
+	readonly status: number;
+	readonly contentType: string;
+	readonly text: string;
+};
+
 export type Answer = {
 	readonly status: number;
 	// The JSON the portal answered with, read loosely as a test reads it.
@@ -25,7 +32,11 @@ export class Portal {
 		const record = assembleRecord(database, {
 			now: () => this.#now,
 		});
-		this.#app = assembleApp(record, ["127.0.0.1:4270", "localhost:4270"]);
+		this.#app = assembleApp(
+			record,
+			["127.0.0.1:4270", "localhost:4270"],
+			"UTC",
+		);
 	}
 
 	// Moves the clock to so many minutes after noon.
@@ -52,6 +63,16 @@ export class Portal {
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify(body),
 		});
+	}
+
+	// A page, at its address without /api.
+	async getPage(path: string, origin = ORIGIN): Promise<Page> {
+		const response = await this.#app.request(`${origin}${path}`);
+		return {
+			status: response.status,
+			contentType: response.headers.get("content-type") ?? "",
+			text: await response.text(),
+		};
 	}
 
 	async request(url: string, init?: RequestInit): Promise<Answer> {

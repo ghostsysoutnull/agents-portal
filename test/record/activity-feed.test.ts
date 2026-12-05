@@ -1,0 +1,422 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import type { PortalRecord } from "../../src/api/portal-record.ts";
+import { assembleRecord } from "../../src/main.ts";
+import type { FeedEntry } from "../../src/record/activity-feed.ts";
+import type { Actor } from "../../src/record/event.ts";
+import type { Report } from "../../src/record/reports.ts";
+
+const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
+const api: Actor = { kind: "api" };
+const sessionOne: Actor = { kind: "session", session: 1 };
+
+const FIRST = "11111111-1111-4111-8111-111111111111";
+const EXPLORE = { subAgentId: "explore-1", subAgentType: "Explore" };
+
+type Setup = PortalRecord & {
+	// Moves the clock to so many minutes after noon.
+	readonly atMinute: (minutes: number) => void;
+};
+
+// The project AP, created at noon, with nothing in it.
+function emptyRecord(): Setup {
+	let now = noon;
+	const record = assembleRecord(new DatabaseSync(":memory:"), {
+		now: () => now,
+	});
+	record.projects.create({ key: "AP", name: "Agents Portal" }, api);
+	return {
+		...record,
+		atMinute: (minutes) => {
+			now = noon.add({ minutes });
+		},
+	};
+}
+
+function task(title = "A task") {
+	return { project: "AP", kind: "task", title, description: "" } as const;
+}
+
+// The project AP with the task AP-1, created at noon by an API caller, and the
+// session 1, opened at minute 1 by the Claude Code session FIRST.
+function recordWithSession(): Setup {
+	const record = emptyRecord();
+	record.workItems.create(task(), api);
+	record.atMinute(1);
+	record.sessions.open({
+		project: "AP",
+		agent: "Claude Code",
+		claudeCodeSessionId: FIRST,
+	});
+	return record;
+}
+
+// A model request that ended so many minutes after noon and took 30 seconds.
+function modelRequest(minute: number, more: object = {}): Report {
+	return {
+		kind: "model-request",
+		claudeCodeSessionId: FIRST,
+		madeAt: noon.add({ minutes: minute }),
+		model: "claude-sonnet-5-5",
+		effort: "medium",
+		inputTokens: 10,
+		outputTokens: 20,
+		cacheReadTokens: 30,
+		cacheCreationTokens: 40,
+		costUsd: 0.25,
+		durationMs: 30_000,
+		...more,
+	};
+}
+
+function toolRun(minute: number): Report {
+	return {
+		kind: "tool-run",
+		claudeCodeSessionId: FIRST,
+		madeAt: noon.add({ minutes: minute }),
+		tool: "Bash",
+		durationMs: 12_000,
+		inputBytes: 64,
+		resultBytes: 11,
+	};
+}
+
+function subAgentFinished(minute: number): Report {
+	return {
+		kind: "sub-agent-finished",
+		claudeCodeSessionId: FIRST,
+		madeAt: noon.add({ minutes: minute }),
+		...EXPLORE,
+		model: "claude-haiku-5-5",
+	};
+}
+
+function handoffBy(session: number) {
+	return {
+		project: "AP",
+		session,
+		done: "What was done.",
+		left: "What is left.",
+		learned: "What was learned.",
+		itemsDone: [],
+		itemsLeft: [],
+	};
+}
+
+// An entry as a test reads it: its time as text.
+function readable(entry: FeedEntry | undefined) {
+	return entry && { ...entry, at: entry.at.toString() };
+}
+
+// What the feed lists, newest first.
+function whatIn({ activityFeed }: Setup): string[] {
+	return activityFeed.getOf("AP").map((entry) => entry.what);
+}
+
+test("a project with nothing in it has an empty feed", () => {
+	const record = emptyRecord();
+
+	assert.deepEqual(record.activityFeed.getOf("AP"), []);
+});
+
+test("a session that takes the lead is listed", () => {
+	const record = emptyRecord();
+	record.atMinute(1);
+
+	record.sessions.open({ project: "AP", agent: "Claude Code" });
+
+	assert.deepEqual(record.activityFeed.getOf("AP").map(readable), [
+		{ at: "2026-12-04T12:01:00Z", what: "session-took-lead", session: 1 },
+	]);
+});
+
+test("a work item created by an API caller is listed with no session", () => {
+	const record = emptyRecord();
+
+	record.workItems.create(task(), api);
+
+	assert.deepEqual(record.activityFeed.getOf("AP").map(readable), [
+		{ at: "2026-12-04T12:00:00Z", what: "item-created", item: "AP-1" },
+	]);
+});
+
+test("a work item created by a session is listed with its session", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+
+	record.workItems.create(task("Another task"), sessionOne);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "item-created",
+		session: 1,
+		item: "AP-2",
+	});
+});
+
+test("a defect that is filed is listed as a defect", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+
+	record.workItems.create({ ...task("A fault"), kind: "defect" }, sessionOne);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "defect-filed",
+		session: 1,
+		item: "AP-2",
+	});
+});
+
+test("a claim is listed", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+
+	record.claims.begin({ item: "AP-1", session: 1 });
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "item-claimed",
+		session: 1,
+		item: "AP-1",
+	});
+});
+
+test("a finish is listed", () => {
+	const record = recordWithSession();
+	record.claims.begin({ item: "AP-1", session: 1 });
+	record.atMinute(3);
+
+	record.claims.finish({ item: "AP-1", session: 1 });
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:03:00Z",
+		what: "item-finished",
+		session: 1,
+		item: "AP-1",
+	});
+});
+
+test("a note is listed, without its text", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+
+	record.notes.add({ item: "AP-1", text: "A remark." }, sessionOne);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "note-added",
+		session: 1,
+		item: "AP-1",
+	});
+});
+
+test("a defect's cause is listed with the work item that caused it", () => {
+	const record = recordWithSession();
+	const defect = record.claims.beginOnNewItem(
+		{ ...task("A fault"), kind: "defect" },
+		1,
+	);
+	record.atMinute(3);
+
+	record.claims.finish({ item: defect, session: 1, cause: "AP-1" });
+
+	const causes = record.activityFeed
+		.getOf("AP")
+		.filter((entry) => entry.what === "cause-recorded");
+	assert.deepEqual(causes.map(readable), [
+		{
+			at: "2026-12-04T12:03:00Z",
+			what: "cause-recorded",
+			session: 1,
+			item: defect,
+			cause: "AP-1",
+		},
+	]);
+});
+
+test("a handoff is listed", () => {
+	const record = recordWithSession();
+	record.atMinute(4);
+
+	record.handoffs.record(handoffBy(1));
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:04:00Z",
+		what: "session-handed-off",
+		session: 1,
+	});
+});
+
+test("a sign of life is not listed", () => {
+	const record = recordWithSession();
+	const before = whatIn(record);
+	record.atMinute(2);
+
+	record.signsOfLife.record({ project: "AP", session: 1 });
+
+	assert.deepEqual(whatIn(record), before);
+});
+
+test("model requests and tool runs of the main agent are not listed", () => {
+	const record = recordWithSession();
+	const before = whatIn(record);
+	record.atMinute(5);
+
+	record.reports.take([modelRequest(3), toolRun(4)]);
+
+	assert.deepEqual(whatIn(record), before);
+});
+
+test("a sub-agent is listed as started when its first reported request started", () => {
+	const record = recordWithSession();
+	record.atMinute(5);
+
+	record.reports.take([modelRequest(4, EXPLORE)]);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:03:30Z",
+		what: "sub-agent-started",
+		session: 1,
+		...EXPLORE,
+	});
+});
+
+test("a sub-agent is listed as started once, however many reports it sends", () => {
+	const record = recordWithSession();
+	record.atMinute(5);
+
+	record.reports.take([modelRequest(3, EXPLORE), modelRequest(4, EXPLORE)]);
+
+	assert.equal(
+		whatIn(record).filter((what) => what === "sub-agent-started").length,
+		1,
+	);
+});
+
+test("a sub-agent is listed as finished when Claude Code reports that it ended", () => {
+	const record = recordWithSession();
+	record.atMinute(5);
+
+	record.reports.take([modelRequest(3, EXPLORE), subAgentFinished(4)]);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:04:00Z",
+		what: "sub-agent-finished",
+		session: 1,
+		...EXPLORE,
+	});
+});
+
+test("a session silent for less than 30 minutes is not listed as found dead", () => {
+	const record = recordWithSession();
+
+	record.atMinute(30);
+
+	assert.equal(whatIn(record).includes("session-found-dead"), false);
+});
+
+test("a session found dead is listed at the time it was taken for dead", () => {
+	const record = recordWithSession();
+
+	record.atMinute(40);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:31:00Z",
+		what: "session-found-dead",
+		session: 1,
+	});
+});
+
+test("a session that came back is listed, after the entry that found it dead", () => {
+	const record = recordWithSession();
+	record.atMinute(40);
+
+	record.signsOfLife.record({ project: "AP", session: 1 });
+
+	assert.deepEqual(record.activityFeed.getOf("AP").slice(0, 2).map(readable), [
+		{ at: "2026-12-04T12:40:00Z", what: "session-came-back", session: 1 },
+		{ at: "2026-12-04T12:31:00Z", what: "session-found-dead", session: 1 },
+	]);
+});
+
+test("a session that came back is found dead again when it falls silent again", () => {
+	const record = recordWithSession();
+	record.atMinute(40);
+	record.signsOfLife.record({ project: "AP", session: 1 });
+
+	record.atMinute(80);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T13:10:00Z",
+		what: "session-found-dead",
+		session: 1,
+	});
+});
+
+test("a session that handed off is never listed as found dead", () => {
+	const record = recordWithSession();
+	record.atMinute(4);
+	record.handoffs.record(handoffBy(1));
+
+	record.atMinute(90);
+
+	assert.equal(whatIn(record).includes("session-found-dead"), false);
+});
+
+test("the feed is newest first", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+	record.claims.begin({ item: "AP-1", session: 1 });
+	record.atMinute(3);
+	record.claims.finish({ item: "AP-1", session: 1 });
+
+	assert.deepEqual(whatIn(record), [
+		"item-finished",
+		"item-claimed",
+		"session-took-lead",
+		"item-created",
+	]);
+});
+
+test("of two entries of the same time, the one recorded later comes first", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+
+	record.claims.beginOnNewItem(task("Another task"), 1);
+
+	assert.deepEqual(whatIn(record).slice(0, 2), [
+		"item-claimed",
+		"item-created",
+	]);
+});
+
+// With no session, so that none is found dead while the notes are added.
+test("the feed holds the last 50 entries", () => {
+	const record = emptyRecord();
+	record.workItems.create(task(), api);
+	for (let minute = 2; minute < 62; minute++) {
+		record.atMinute(minute);
+		record.notes.add({ item: "AP-1", text: "A remark." }, api);
+	}
+
+	const feed = record.activityFeed.getOf("AP");
+
+	assert.deepEqual(
+		[feed.length, feed[0]?.at.toString(), feed[49]?.at.toString()],
+		[50, "2026-12-04T13:01:00Z", "2026-12-04T12:12:00Z"],
+	);
+});
+
+test("the feed of a project holds nothing of another project", () => {
+	const record = recordWithSession();
+	record.projects.create({ key: "XY", name: "Another project" }, api);
+
+	record.workItems.create({ ...task(), project: "XY" }, api);
+
+	assert.deepEqual(
+		record.activityFeed.getOf("XY").map((entry) => entry.item),
+		["XY-1"],
+	);
+});

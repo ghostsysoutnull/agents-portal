@@ -1,0 +1,176 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Portal, task } from "../api/portal.ts";
+import { FIXTURE_SESSION_ID, fixtureBatch } from "../telemetry/batches.ts";
+
+// Minutes after noon of 2026-12-04 to 16:10 of the next day, just before the
+// fixture batches were made, and to 16:12, just after.
+const MINUTE_BEFORE_FIXTURES = 28 * 60 + 10;
+const MINUTE_AFTER_FIXTURES = 28 * 60 + 12;
+
+async function portalWithProject(): Promise<Portal> {
+	const portal = new Portal();
+	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
+	return portal;
+}
+
+// The project AP with its task AP-1 of the title given, claimed by session 1,
+// which is led by the Claude Code session of the fixture batches.
+async function portalWithClaim(title = "The first task"): Promise<Portal> {
+	const portal = await portalWithProject();
+	await portal.post("/projects/AP/items", task(title));
+	await portal.post("/projects/AP/lead", {
+		agent: "Claude Code",
+		claudeCodeSessionId: FIXTURE_SESSION_ID,
+	});
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	return portal;
+}
+
+async function activityPage(portal: Portal): Promise<string> {
+	const { text } = await portal.getPage("/projects/AP/activity");
+	return text;
+}
+
+test("the Activity page is an HTML page", async () => {
+	const portal = await portalWithProject();
+
+	const page = await portal.getPage("/projects/AP/activity");
+
+	assert.deepEqual(
+		[page.status, page.contentType],
+		[200, "text/html; charset=utf-8"],
+	);
+});
+
+test("the Activity page is behind the same door as the REST API", async () => {
+	const portal = await portalWithProject();
+
+	const page = await portal.getPage(
+		"/projects/AP/activity",
+		"http://evil.example:4270",
+	);
+
+	assert.equal(page.status, 403);
+});
+
+test("the Activity page of a project that does not exist says so, as a page", async () => {
+	const portal = new Portal();
+
+	const page = await portal.getPage("/projects/NOPE/activity");
+
+	assert.equal(page.status, 404);
+	assert.equal(page.contentType, "text/html; charset=utf-8");
+	assert.match(page.text, /There is no project with the key NOPE/);
+});
+
+test("a value from the record arrives escaped", async () => {
+	const portal = await portalWithClaim(`<script>alert("x")</script> & co`);
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		page,
+		/&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; &amp; co/,
+	);
+	assert.doesNotMatch(page, /<script>alert/);
+});
+
+test("a live session shows the work item it holds and for how long", async () => {
+	const portal = await portalWithClaim();
+	portal.atMinute(4);
+
+	const page = await activityPage(portal);
+
+	assert.match(page, /Session 1 <span class="muted">Claude Code<\/span>/);
+	assert.match(
+		page,
+		/Holds <strong>AP-1<\/strong> <span class="muted">task<\/span> The first task, for 4 min\./,
+	);
+});
+
+test("a live session shows its main run and its sub-agent's finished run", async () => {
+	const portal = await portalWithProject();
+	portal.atMinute(MINUTE_BEFORE_FIXTURES);
+	await portal.post("/projects/AP/lead", {
+		agent: "Claude Code",
+		claudeCodeSessionId: FIXTURE_SESSION_ID,
+	});
+	portal.atMinute(MINUTE_AFTER_FIXTURES);
+	await portal.postLogs(fixtureBatch("first-batch"));
+	await portal.postLogs(fixtureBatch("second-batch"));
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		page,
+		/<tr><td>main agent<\/td><td class="time">16:10:00<\/td><td>running<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">42 s ago<\/td><td>Agent, 43 s ago<\/td><td class="number"><span title="[^"]*">53,943<\/span><\/td><\/tr>/,
+	);
+	assert.match(
+		page,
+		/<tr><td>Explore<\/td><td class="time">16:11:13<\/td><td>finished 16:11:16<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">43 s ago<\/td><td>Bash, 44 s ago<\/td><td class="number"><span title="[^"]*">33,070<\/span><\/td><\/tr>/,
+	);
+	assert.match(page, /Tokens so far: <span title="[^"]*">87,013<\/span>/);
+});
+
+test("a session with no reports reads no data", async () => {
+	const portal = await portalWithClaim();
+
+	const page = await activityPage(portal);
+
+	assert.match(page, /Tokens so far: no data\./);
+	assert.match(page, /<td class="muted" colspan="4">no data<\/td>/);
+});
+
+test("a dead session is listed as found dead, not as live", async () => {
+	const portal = await portalWithClaim();
+	portal.atMinute(40);
+
+	const page = await activityPage(portal);
+
+	assert.match(page, /No session is live\./);
+	assert.match(
+		page,
+		/<h2>Found dead since the last handoff<\/h2>[\s\S]*<td>1<\/td><td><strong>AP-1<\/strong>[^<]*<span class="muted">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>/,
+	);
+});
+
+test("the feed shows each thing that happened as a sentence, newest first", async () => {
+	const portal = await portalWithClaim();
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		page,
+		/<td>1<\/td><td>claimed AP-1<\/td>[\s\S]*<td>1<\/td><td>took the lead<\/td>[\s\S]*<td>an API caller<\/td><td>created AP-1<\/td>/,
+	);
+});
+
+test("an empty project says there is no live session and nothing in the feed", async () => {
+	const portal = await portalWithProject();
+
+	const page = await activityPage(portal);
+
+	assert.match(page, /No session is live\./);
+	assert.match(page, /Nothing has happened yet\./);
+	assert.doesNotMatch(page, /Found dead/);
+});
+
+test("the page says when it was updated and that it updates itself", async () => {
+	const portal = await portalWithProject();
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		page,
+		/Updated at <span class="time">12:00:00<\/span>\. The page updates itself every 5 seconds\./,
+	);
+});
+
+test("the page's script asks again at the interval", async () => {
+	const portal = await portalWithProject();
+
+	const page = await activityPage(portal);
+
+	assert.match(page, /const UPDATE_INTERVAL_MS = 5000;/);
+});

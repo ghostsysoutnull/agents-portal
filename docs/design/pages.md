@@ -174,3 +174,25 @@ its reports, and nothing watches it from outside.
   or is found dead. It happens when a session is killed.
 - **Without telemetry** the sessions and the feed still show what agents called. Runs
   read "no data".
+
+**Settled while building**
+
+Settled on 2026-12-05, with AP-32. The Activity page is the first page built, so the
+first four hold for every page.
+
+- **A page's address** is the REST address without `/api`: the Activity page is
+  `/projects/{project}/activity`. It stands behind the same door as REST.
+- **A page is made on the server,** from what its REST address answers, read inside the
+  portal with no second trip over the network. Everything that comes from the record is
+  escaped.
+- **Times are clock times of the machine the portal runs on.** "Ago" and "for" are counted
+  from the time of the answer.
+- **An unknown project** gets a page that says so, with 404.
+- **How the Activity page updates:** a few lines of script in the page ask the portal for
+  the page again every 5 seconds and put its new content in place. So the page asks for
+  the page, and the page is made from the API.
+- **Tokens are one figure,** the sum of the four kinds, with the kinds beside it on
+  demand.
+- **A run's model and effort** come from its usage. A run that used several lists each.
+- **A run with no report reads "no data".**
+- **Links to items and sessions** come with the pages they point to, in slice 3.

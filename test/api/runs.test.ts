@@ -130,6 +130,7 @@ test("a sub-agent's run in an answer has its type and its times as text", async 
 		subAgentType: "Explore",
 		startedAt: "2026-12-05T16:11:13.218Z",
 		lastReportAt: "2026-12-05T16:11:16.285Z",
+		lastToolRun: { tool: "Bash", madeAt: "2026-12-05T16:11:15.196Z" },
 		finishedAt: "2026-12-05T16:11:16.296Z",
 	});
 });

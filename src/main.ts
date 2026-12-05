@@ -7,6 +7,8 @@ import { buildApp } from "./api/app.ts";
 import type { PortalEnv } from "./api/portal-env.ts";
 import type { PortalRecord } from "./api/portal-record.ts";
 import { McpEndpoint } from "./mcp/mcp-endpoint.ts";
+import { Pages } from "./pages/pages.ts";
+import { ActivityFeed } from "./record/activity-feed.ts";
 import { Briefings } from "./record/briefings.ts";
 import { Claims } from "./record/claims.ts";
 import type { Clock } from "./record/clock.ts";
@@ -51,18 +53,22 @@ export function assembleRecord(
 		signsOfLife,
 		reports: new Reports(log, sessions, signsOfLife),
 		runs: new Runs(log, silence),
+		activityFeed: new ActivityFeed(log, projects, silence),
 	};
 }
 
-// Also used by the tests, so that they call the portal the portal serves.
+// Also used by the tests, so that they call the portal the portal serves. The
+// pages show their times as clock times of the time zone given.
 export function assembleApp(
 	record: PortalRecord,
 	allowedHosts: readonly string[],
+	timeZone: string,
 ): Hono<PortalEnv> {
 	return buildApp({
 		record,
 		allowedHosts,
 		buildMcpEndpoint: (api) => new McpEndpoint(api),
+		buildPages: (api) => new Pages(api, timeZone),
 	});
 }
 
@@ -76,7 +82,7 @@ function start(): void {
 	);
 	const { port } = settings;
 	const allowedHosts = [`${HOSTNAME}:${port}`, `localhost:${port}`];
-	const app = assembleApp(record, allowedHosts);
+	const app = assembleApp(record, allowedHosts, Temporal.Now.timeZoneId());
 	serve({ fetch: app.fetch, hostname: HOSTNAME, port }, () => {
 		console.log(startedLine(settings));
 	});
@@ -93,7 +99,7 @@ function startingSettings(): Settings {
 }
 
 function startedLine({ port, databaseFile, silenceLimit }: Settings): string {
-	const listens = `The portal listens on http://${HOSTNAME}:${port}/api, /mcp/{project} and /v1/logs`;
+	const listens = `The portal listens on http://${HOSTNAME}:${port}/api, /mcp/{project}, /v1/logs and the pages at /projects/{project}/activity`;
 	const silence =
 		Temporal.Duration.compare(silenceLimit, DEFAULT_SILENCE_LIMIT) !== 0
 			? `, silence limit ${silenceLimit.total("minutes")} minutes`

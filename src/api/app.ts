@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { ActivityAddress } from "./activity-address.ts";
 import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -18,6 +19,11 @@ export type McpEndpoint = {
 	serve(request: Request, project: string): Promise<Response>;
 };
 
+// The portal's pages, each served as a whole HTML document.
+export type ProjectPages = {
+	serveActivity(project: string): Promise<Response>;
+};
+
 export type AppSetup = {
 	readonly record: PortalRecord;
 	// Each as host and port, such as 127.0.0.1:4270.
@@ -25,17 +31,21 @@ export type AppSetup = {
 	// The MCP tools call the REST API inside the process, so they are built
 	// over it.
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
+	// The pages read the REST API inside the process too.
+	readonly buildPages: (api: Hono<PortalEnv>) => ProjectPages;
 };
 
-// The REST API under /api, the MCP tools under /mcp and the telemetry intake
-// at /v1/logs, behind one door.
+// The REST API under /api, the MCP tools under /mcp, the telemetry intake at
+// /v1/logs and the pages at the root, behind one door.
 export function buildApp({
 	record,
 	allowedHosts,
 	buildMcpEndpoint,
+	buildPages,
 }: AppSetup): Hono<PortalEnv> {
 	const api = buildApi(record);
 	const mcp = buildMcpEndpoint(api);
+	const pages = buildPages(api);
 
 	const app = new Hono<PortalEnv>();
 	app.use(requireOwnHost(allowedHosts));
@@ -46,6 +56,9 @@ export function buildApp({
 	);
 	app.all("/mcp/:project", answerMcpMethodNotAllowed);
 	new TelemetryAddress(record).addTo(app);
+	app.get("/projects/:project/activity", (context) =>
+		pages.serveActivity(context.req.param("project")),
+	);
 	app.notFound(answerNoAddress);
 	app.onError(answerRefusal(record.projects));
 	return app;
@@ -59,6 +72,7 @@ function buildApi(record: PortalRecord): Hono<PortalEnv> {
 	new ProjectAddresses(record).addTo(api);
 	new WorkItemAddresses(record).addTo(api);
 	new SessionAddresses(record).addTo(api);
+	new ActivityAddress(record).addTo(api);
 	api.notFound(answerNoAddress);
 	api.onError(answerRefusal(record.projects));
 	return api;

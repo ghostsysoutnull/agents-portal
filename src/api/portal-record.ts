@@ -1,3 +1,4 @@
+import type { ActivityFeed } from "../record/activity-feed.ts";
 import type { Briefings } from "../record/briefings.ts";
 import type { Claims } from "../record/claims.ts";
 import type { EventLog } from "../record/event-log.ts";
@@ -23,4 +24,5 @@ export type PortalRecord = {
 	readonly signsOfLife: SignsOfLife;
 	readonly reports: Reports;
 	readonly runs: Runs;
+	readonly activityFeed: ActivityFeed;
 };

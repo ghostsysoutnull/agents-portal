@@ -18,6 +18,12 @@ export type UsageEntry = {
 	readonly item?: string;
 };
 
+// The last tool run of a run: which tool, and when it ended.
+export type ToolRun = {
+	readonly tool: string;
+	readonly madeAt: Temporal.Instant;
+};
+
 // A session's main run has no sub-agent.
 export type Run = {
 	readonly session: number;
@@ -25,6 +31,7 @@ export type Run = {
 	readonly subAgentType?: string;
 	readonly startedAt: Temporal.Instant;
 	readonly lastReportAt?: Temporal.Instant;
+	readonly lastToolRun?: ToolRun;
 	readonly finishedAt?: Temporal.Instant;
 	readonly usage: readonly UsageEntry[];
 };

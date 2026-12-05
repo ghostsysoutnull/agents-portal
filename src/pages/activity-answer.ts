@@ -1,0 +1,97 @@
+// What GET /projects/{project}/activity answers, as the Activity page reads
+// it: times are text, and only the fields the page shows are named.
+
+export type UsageTotal = {
+	readonly model: string;
+	readonly effort?: string;
+	readonly inputTokens: number;
+	readonly outputTokens: number;
+	readonly cacheReadTokens: number;
+	readonly cacheCreationTokens: number;
+};
+
+export type RunAnswer = {
+	readonly subAgentId?: string;
+	readonly subAgentType?: string;
+	readonly startedAt: string;
+	readonly lastReportAt?: string;
+	readonly lastToolRun?: { readonly tool: string; readonly madeAt: string };
+	readonly finishedAt?: string;
+	readonly usage: readonly UsageTotal[];
+};
+
+export type WorkItemAnswer = {
+	readonly id: string;
+	readonly kind: string;
+	readonly title: string;
+};
+
+export type LiveSession = {
+	readonly session: {
+		readonly number: number;
+		readonly agent: string;
+		readonly lastSignOfLife: string;
+	};
+	readonly runs: readonly RunAnswer[];
+	readonly item?: WorkItemAnswer;
+	readonly heldSince?: string;
+};
+
+export type DeadSession = {
+	readonly session: number;
+	readonly lastSignOfLife: string;
+	readonly item?: WorkItemAnswer;
+};
+
+type SessionEntry = {
+	readonly what:
+		| "session-took-lead"
+		| "session-handed-off"
+		| "session-found-dead"
+		| "session-came-back";
+};
+
+type WorkItemEntry = {
+	readonly what:
+		| "item-created"
+		| "defect-filed"
+		| "item-claimed"
+		| "item-finished"
+		| "note-added";
+	readonly item: string;
+};
+
+type CauseEntry = {
+	readonly what: "cause-recorded";
+	readonly item: string;
+	readonly cause: string;
+};
+
+type SubAgentStartedEntry = {
+	readonly what: "sub-agent-started";
+	readonly subAgentType?: string;
+};
+
+type SubAgentFinishedEntry = {
+	readonly what: "sub-agent-finished";
+	readonly subAgentType: string;
+};
+
+// An entry with no session was made by an API caller.
+export type FeedEntry = {
+	readonly at: string;
+	readonly session?: number;
+} & (
+	| SessionEntry
+	| WorkItemEntry
+	| CauseEntry
+	| SubAgentStartedEntry
+	| SubAgentFinishedEntry
+);
+
+export type ActivityAnswer = {
+	readonly asOf: string;
+	readonly sessions: readonly LiveSession[];
+	readonly deadSessions: readonly DeadSession[];
+	readonly feed: readonly FeedEntry[];
+};

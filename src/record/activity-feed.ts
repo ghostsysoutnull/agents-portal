@@ -1,0 +1,145 @@
+import type { RecordedEvent, WorkItemKind } from "./event.ts";
+import type { EventLog } from "./event-log.ts";
+import type { Projects } from "./projects.ts";
+import { RunReading } from "./run-reading.ts";
+import type { Run } from "./runs.ts";
+import { type DeathRule, SilenceReading } from "./silence-reading.ts";
+
+export type FeedWhat =
+	| "session-took-lead"
+	| "session-handed-off"
+	| "session-found-dead"
+	| "session-came-back"
+	| "item-created"
+	| "defect-filed"
+	| "item-claimed"
+	| "item-finished"
+	| "note-added"
+	| "cause-recorded"
+	| "sub-agent-started"
+	| "sub-agent-finished";
+
+// A field that does not apply to an entry is absent.
+export type FeedEntry = {
+	readonly at: Temporal.Instant;
+	readonly what: FeedWhat;
+	readonly session?: number;
+	readonly item?: string;
+	readonly cause?: string;
+	readonly subAgentId?: string;
+	readonly subAgentType?: string;
+};
+
+const FEED_LENGTH = 50;
+
+type ItemEvent = Extract<RecordedEvent, { details: { item: string } }>;
+
+// Works a project's feed out from its events: what happened in it, one entry
+// for each thing, without model requests, tool runs and signs of life.
+export class ActivityFeed {
+	readonly #log: EventLog;
+	readonly #projects: Projects;
+	readonly #silence: DeathRule;
+
+	constructor(log: EventLog, projects: Projects, silence: DeathRule) {
+		this.#log = log;
+		this.#projects = projects;
+		this.#silence = silence;
+	}
+
+	// The last entries, newest first. Reversed before the sort, which is stable,
+	// so that of two entries of the same time the one recorded later comes first.
+	getOf(project: string): readonly FeedEntry[] {
+		this.#projects.get(project);
+		return this.#read(this.#log.getEvents(project))
+			.reverse()
+			.sort(newestFirst)
+			.slice(0, FEED_LENGTH);
+	}
+
+	// In the order they were recorded. A sub-agent's start is known only from
+	// its first report, which comes after anything else of that time.
+	#read(events: readonly RecordedEvent[]): FeedEntry[] {
+		const entries: FeedEntry[] = [];
+		const silenceReading = new SilenceReading(this.#silence, entries);
+		// Without the claims, since the feed needs no usage's work item.
+		const runReading = new RunReading([]);
+		for (const event of events) {
+			silenceReading.apply(event);
+			runReading.apply(event);
+			entries.push(...entriesOf(event));
+		}
+		silenceReading.findDeadAt(this.#log.now());
+		entries.push(...runReading.getRuns().flatMap(subAgentStartedEntries));
+		return entries;
+	}
+}
+
+function newestFirst(one: FeedEntry, other: FeedEntry): number {
+	return Temporal.Instant.compare(other.at, one.at);
+}
+
+function entriesOf(event: RecordedEvent): FeedEntry[] {
+	switch (event.kind) {
+		case "session-started":
+			return [sessionEntry(event, "session-took-lead")];
+		case "handoff-recorded":
+			return [sessionEntry(event, "session-handed-off")];
+		case "item-created":
+			return [itemEntry(event, whatCreated(event.details.kind))];
+		case "item-claimed":
+		case "item-finished":
+		case "note-added":
+			return [itemEntry(event, event.kind)];
+		case "cause-recorded":
+			return [{ ...itemEntry(event, event.kind), cause: event.details.cause }];
+		case "sub-agent-finished":
+			return [subAgentFinishedEntry(event)];
+		default:
+			return [];
+	}
+}
+
+function whatCreated(kind: WorkItemKind): FeedWhat {
+	return kind === "defect" ? "defect-filed" : "item-created";
+}
+
+function sessionEntry(event: RecordedEvent, what: FeedWhat): FeedEntry {
+	const { actor } = event;
+	const by = actor.kind === "session" ? { session: actor.session } : {};
+	return { at: event.at, what, ...by };
+}
+
+function itemEntry(event: ItemEvent, what: FeedWhat): FeedEntry {
+	return { ...sessionEntry(event, what), item: event.details.item };
+}
+
+// At the time Claude Code made the report, not when it arrived.
+function subAgentFinishedEntry(
+	event: Extract<RecordedEvent, { kind: "sub-agent-finished" }>,
+): FeedEntry {
+	const { madeAt, subAgentId, subAgentType } = event.details;
+	return {
+		...sessionEntry(event, "sub-agent-finished"),
+		at: Temporal.Instant.from(madeAt),
+		subAgentId,
+		subAgentType,
+	};
+}
+
+// A session's main run has no sub-agent, and so no entry.
+function subAgentStartedEntries(run: Run): FeedEntry[] {
+	const { session, subAgentId, subAgentType, startedAt } = run;
+	if (subAgentId === undefined) {
+		return [];
+	}
+	return [
+		{
+			at: startedAt,
+			what: "sub-agent-started",
+			session,
+			subAgentId,
+			...(subAgentType === undefined ? {} : { subAgentType }),
+		},
+	];
+}

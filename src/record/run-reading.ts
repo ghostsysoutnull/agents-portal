@@ -5,7 +5,7 @@ import type {
 	SubAgentFinishedDetails,
 	ToolRunDetails,
 } from "./event.ts";
-import type { Run, UsageEntry } from "./runs.ts";
+import type { Run, ToolRun, UsageEntry } from "./runs.ts";
 
 // A claim with no end is held still.
 type ClaimHeld = Claim & { readonly endedAt?: Temporal.Instant };
@@ -21,6 +21,7 @@ type DraftRun = {
 	subAgentType?: string;
 	readonly startedAt: Temporal.Instant;
 	lastReportAt?: Temporal.Instant;
+	lastToolRun?: ToolRun;
 	finishedAt?: Temporal.Instant;
 	readonly usage: UsageEntry[];
 };
@@ -84,6 +85,7 @@ export class RunReading {
 		const run = this.#runOf(session, details, startOf(madeAt, details));
 		if (run !== undefined) {
 			noteReport(run, madeAt);
+			noteToolRun(run, { tool: details.tool, madeAt });
 		}
 	}
 
@@ -155,13 +157,21 @@ function holdsAt(claim: ClaimHeld, time: Temporal.Instant): boolean {
 	);
 }
 
+// Reports may arrive out of the order they were made in.
 function noteReport(run: DraftRun, madeAt: Temporal.Instant): void {
-	if (
-		run.lastReportAt === undefined ||
-		Temporal.Instant.compare(run.lastReportAt, madeAt) < 0
-	) {
+	if (isLater(madeAt, run.lastReportAt)) {
 		run.lastReportAt = madeAt;
 	}
+}
+
+function noteToolRun(run: DraftRun, toolRun: ToolRun): void {
+	if (isLater(toolRun.madeAt, run.lastToolRun?.madeAt)) {
+		run.lastToolRun = toolRun;
+	}
+}
+
+function isLater(time: Temporal.Instant, than?: Temporal.Instant): boolean {
+	return than === undefined || Temporal.Instant.compare(than, time) < 0;
 }
 
 function usageEntryOf(

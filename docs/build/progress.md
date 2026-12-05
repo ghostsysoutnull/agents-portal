@@ -5,8 +5,9 @@ This file was the tracker until slice 1 was done.
 
 ## Where to look
 
-The portal must be running: `bash tools/start-portal.sh`. The pages come with slice 3.
-Until then:
+The portal must be running: `bash tools/start-portal.sh`. The Activity page shows what is
+happening now, and updates itself: `http://127.0.0.1:4270/projects/AP/activity`. The other
+five pages come with slice 3. Until then:
 
 | What | Address |
 | --- | --- |
@@ -22,6 +23,9 @@ An agent reads the same through `/lead` and the `look_up` tool.
 
 - **Before the first slice, and slice 1:** done. All four checks of slice 1 passed on
   2026-12-05.
+- **Slice 2:** the telemetry intake (`AP-4`), runs and usage (`AP-5`), the five facts
+  about Claude Code (`AP-13` to `AP-17`) and the Activity page (`AP-32`) are done, since
+  2026-12-05. The portal says what is still open.
 - **Slices 2, 3 and 4:** open, as the work items `AP-4` to `AP-29`. Each carries its id
   of the tracker at the start of its title, such as `S2-01`.
 - **`AP-30`** holds the review points of slice 1 that were not acted on.

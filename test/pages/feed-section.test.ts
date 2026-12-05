@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { FeedEntry } from "../../src/pages/activity-answer.ts";
+import { FeedSection } from "../../src/pages/feed-section.ts";
+import { TimeText } from "../../src/pages/time-text.ts";
+
+const at = "2026-12-04T12:00:00Z";
+
+function sentenceOf(entry: FeedEntry): string {
+	const feed = new FeedSection(new TimeText("UTC", at)).render([entry]);
+	const sentence = /<td>[^<]*<\/td><td>([^<]*)<\/td><\/tr>/.exec(
+		feed.toString(),
+	);
+	return sentence?.[1] ?? "";
+}
+
+const SENTENCES: ReadonlyArray<readonly [FeedEntry, string]> = [
+	[{ at, session: 1, what: "session-took-lead" }, "took the lead"],
+	[{ at, session: 1, what: "session-handed-off" }, "handed off"],
+	[{ at, session: 1, what: "session-found-dead" }, "was found dead"],
+	[{ at, session: 1, what: "session-came-back" }, "came back"],
+	[{ at, what: "item-created", item: "AP-7" }, "created AP-7"],
+	[{ at, what: "defect-filed", item: "AP-9" }, "filed the defect AP-9"],
+	[{ at, session: 1, what: "item-claimed", item: "AP-7" }, "claimed AP-7"],
+	[{ at, what: "item-finished", item: "AP-7" }, "finished AP-7"],
+	[{ at, what: "note-added", item: "AP-7" }, "added a note to AP-7"],
+	[
+		{ at, what: "cause-recorded", item: "AP-9", cause: "AP-7" },
+		"recorded AP-7 as the cause of AP-9",
+	],
+	[
+		{ at, session: 1, what: "sub-agent-started", subAgentType: "developer" },
+		"a developer sub-agent started",
+	],
+	[
+		{ at, session: 1, what: "sub-agent-started", subAgentType: "Explore" },
+		"an Explore sub-agent started",
+	],
+	[{ at, session: 1, what: "sub-agent-started" }, "a sub-agent started"],
+	[
+		{ at, session: 1, what: "sub-agent-finished", subAgentType: "Explore" },
+		"the Explore sub-agent finished",
+	],
+];
+
+for (const [entry, sentence] of SENTENCES) {
+	test(`a ${entry.what} entry reads "${sentence}"`, () => {
+		assert.equal(sentenceOf(entry), sentence);
+	});
+}
+
+test("an entry with no session says it came from an API caller", () => {
+	const feed = new FeedSection(new TimeText("UTC", at)).render([
+		{ at, what: "item-created", item: "AP-7" },
+	]);
+
+	assert.match(feed.toString(), /<td>an API caller<\/td>/);
+});
+
+test("an empty feed says nothing has happened", () => {
+	const feed = new FeedSection(new TimeText("UTC", at)).render([]);
+
+	assert.match(feed.toString(), /Nothing has happened yet\./);
+});

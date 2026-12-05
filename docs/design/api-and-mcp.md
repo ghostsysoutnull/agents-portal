@@ -263,8 +263,8 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 Added on 2026-12-05, with AP-5. [Capture](capture.md) says how runs and usage are worked
 out.
 
-- **A run** is `startedAt`, `usage`, and `lastReportAt` and `finishedAt` when it has
-  them. A sub-agent's run also has `subAgentId`, and `subAgentType` once it is known.
+- **A run** is `startedAt`, `usage`, and `lastReportAt`, `lastToolRun` and `finishedAt`
+  when it has them. `lastToolRun` is the `tool` and `madeAt`, when it ended. A sub-agent's run also has `subAgentId`, and `subAgentType` once it is known.
   The main run has neither.
 - **`usage` is a list of totals,** one for each model and effort: `model`, `effort` when
   there is one, `requests`, `inputTokens`, `outputTokens`, `cacheReadTokens`,
@@ -273,6 +273,38 @@ out.
   usage. `unassigned` is the totals of the session's usage that belongs to no work item.
 - **On a work item,** `runs` is the runs that worked on it, each with its `session` and
   with only its usage on this work item.
+
+**The `activity` address**
+
+Added on 2026-12-05, with AP-32. `GET .../activity` answers what the Activity page
+shows:
+
+- **`asOf`:** the time of the answer.
+- **`sessions`:** the live sessions, oldest first. Each is the `session`, its `runs` as
+  on a session's own address, and, when it holds a work item, the whole `item` and
+  `heldSince`.
+- **`deadSessions`:** the sessions found dead since the last handoff, as the briefing
+  has them.
+- **`feed`:** at most 50 entries, newest first. Each is `at`, `what`, and those of
+  `session`, `item`, `cause`, `subAgentId` and `subAgentType` that apply.
+
+| `what` | When | Also has |
+| --- | --- | --- |
+| `session-took-lead` | a session took the lead | `session` |
+| `session-handed-off` | a session handed off | `session` |
+| `session-found-dead` | a session had been silent for the limit; `at` is that moment | `session` |
+| `session-came-back` | a session taken for dead showed a sign of life | `session` |
+| `item-created` | a feature or a task was created | `item`, and `session` if one did it |
+| `defect-filed` | a defect was filed | `item`, and `session` if one did it |
+| `item-claimed` | a session claimed a work item, or got it back | `session`, `item` |
+| `item-finished` | a work item was marked done | `item`, and `session` if one did it |
+| `note-added` | a work item got a note | `item`, and `session` if one did it |
+| `cause-recorded` | a defect's cause was recorded | `item`, `cause`, and `session` if one did it |
+| `sub-agent-started` | a sub-agent's run started; `at` is when its first reported request or tool run started | `session`, `subAgentId`, and `subAgentType` once known |
+| `sub-agent-finished` | Claude Code reported that a sub-agent ended; `at` is the report's own time | `session`, `subAgentId`, `subAgentType` |
+
+Of two entries of the same time, the one recorded later comes first. A note's text is
+not in the feed. A released claim joins the feed with `release`, in S4-02.
 
 **Where the portal listens**
 
