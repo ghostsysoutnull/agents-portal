@@ -10,6 +10,7 @@ import type {
 	SessionContext,
 } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import { runOfSessionAnswer, unassignedAnswer } from "./run-answers.ts";
 
 const SessionParam = z.object({ session: sessionNumberText });
 
@@ -48,8 +49,11 @@ export class SessionAddresses {
 			.getHeld(project)
 			.find((held) => held.session === session.number);
 		const handoff = this.#findHandoff(project, session.number);
+		const runs = this.#record.runs.getOf(project, session.number);
 		return answer(context, {
 			session,
+			runs: runs.map(runOfSessionAnswer),
+			unassigned: unassignedAnswer(runs),
 			...(claim === undefined
 				? {}
 				: { item: this.#record.workItems.get(claim.item) }),

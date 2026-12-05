@@ -15,6 +15,7 @@ import { Handoffs } from "./record/handoffs.ts";
 import { Notes } from "./record/notes.ts";
 import { Projects } from "./record/projects.ts";
 import { Reports } from "./record/reports.ts";
+import { Runs } from "./record/runs.ts";
 import { Sessions } from "./record/sessions.ts";
 import { SignsOfLife } from "./record/signs-of-life.ts";
 import { DEFAULT_SILENCE_LIMIT, Silence } from "./record/silence.ts";
@@ -49,6 +50,7 @@ export function assembleRecord(
 		briefings: new Briefings({ workItems, claims, handoffs, sessions }),
 		signsOfLife,
 		reports: new Reports(log, sessions, signsOfLife),
+		runs: new Runs(log, silence),
 	};
 }
 

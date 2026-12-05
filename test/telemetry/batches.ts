@@ -52,3 +52,22 @@ export function toolResult(): Record<string, AttributeValue> {
 		tool_result_size_bytes: { stringValue: "11" },
 	};
 }
+
+// The attributes of a model request by the main agent, made at the time given.
+export function apiRequest(
+	madeAt: Temporal.Instant,
+): Record<string, AttributeValue> {
+	return {
+		"session.id": { stringValue: FIXTURE_SESSION_ID },
+		"event.name": { stringValue: "api_request" },
+		"event.timestamp": { stringValue: madeAt.toString() },
+		model: { stringValue: "claude-haiku-5-5" },
+		effort: { stringValue: "medium" },
+		input_tokens: { intValue: 10 },
+		output_tokens: { intValue: 20 },
+		cache_read_tokens: { intValue: 30 },
+		cache_creation_tokens: { intValue: 40 },
+		cost_usd: { doubleValue: 0.25 },
+		duration_ms: { intValue: 1000 },
+	};
+}

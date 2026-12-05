@@ -1,4 +1,8 @@
-import { ClaimReading, type LapsedClaim } from "./claim-reading.ts";
+import {
+	type ClaimReading,
+	type LapsedClaim,
+	readClaims,
+} from "./claim-reading.ts";
 import type { Actor, NewEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { FinishRules, finishingEvents } from "./finish-rules.ts";
@@ -111,12 +115,11 @@ export class Claims {
 	}
 
 	#read(projectKey: string): ClaimReading {
-		const reading = new ClaimReading(this.#sessions);
-		for (const event of this.#log.getEvents(projectKey)) {
-			reading.apply(event);
-		}
-		reading.expireSilentClaimsAt(this.#log.now());
-		return reading;
+		return readClaims(
+			this.#log.getEvents(projectKey),
+			this.#sessions,
+			this.#log.now(),
+		);
 	}
 
 	#requireHeldBy(session: number, item: string): void {

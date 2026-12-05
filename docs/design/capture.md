@@ -165,6 +165,27 @@ it is. Every report carries `session.id`, the Claude Code session id, and
 reports. The time an event is recorded is when the report arrived. The time the report
 was made is in its details, as `madeAt`.
 
+**Runs and usage**
+
+Settled on 2026-12-05, with AP-5.
+
+- **A session's main run** starts when the session takes the lead and finishes at its
+  handoff. It is there even when no report came.
+- **A sub-agent's run** begins with its first report, of any of the three kinds. It
+  starts when what that report describes started: the report's time minus its duration.
+  It finishes when Claude Code reports that the sub-agent ended.
+- **A sub-agent's type** comes from the first report that names it. A tool run names the
+  sub-agent's id only.
+- **A usage entry** is one model request: when it was made, model, effort, tokens by
+  kind and estimated cost.
+- **Its work item** is the one its session held at the time the report was made, not
+  when it arrived. A claim holds from the moment it was recorded to the moment it ended.
+  A claim that ended because its session fell silent ended at the last sign of life.
+- **So the model request that asks for the `claim` call is unassigned,** and the one
+  that asks for `finish` belongs to the work item.
+- **Totals are by model and effort:** the number of requests, the tokens by kind and the
+  estimated cost. Usage with no effort has a total of its own.
+
 ## Tested while building
 
 The Claude Code documentation does not settle these. They were tested on 2026-12-05, on

@@ -252,11 +252,27 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done` |
 | `GET .../briefing` | `briefing` |
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
-| `GET .../items/{item}` | `item`, `notes`, `history`, `defectsCaused`, and `cause` when it has one: the whole work item that caused it |
+| `GET .../items/{item}` | `item`, `notes`, `history`, `defectsCaused`, `runs`, and `cause` when it has one: the whole work item that caused it |
 | `GET .../sessions` | `sessions` |
-| `GET .../sessions/{session}` | `session`, with `item` when it holds one now and `handoff` when it has handed off |
+| `GET .../sessions/{session}` | `session`, `runs` and `unassigned`, with `item` when it holds one now and `handoff` when it has handed off |
 | `GET .../handoffs` | `handoffs`, newest first |
 | `GET .../events` | `events`, oldest first. All of them, or `?from=` a time. |
+
+**Runs and usage in answers**
+
+Added on 2026-12-05, with AP-5. [Capture](capture.md) says how runs and usage are worked
+out.
+
+- **A run** is `startedAt`, `usage`, and `lastReportAt` and `finishedAt` when it has
+  them. A sub-agent's run also has `subAgentId`, and `subAgentType` once it is known.
+  The main run has neither.
+- **`usage` is a list of totals,** one for each model and effort: `model`, `effort` when
+  there is one, `requests`, `inputTokens`, `outputTokens`, `cacheReadTokens`,
+  `cacheCreationTokens` and `costUsd`.
+- **On a session,** `runs` is the main run and then each sub-agent's run, with all their
+  usage. `unassigned` is the totals of the session's usage that belongs to no work item.
+- **On a work item,** `runs` is the runs that worked on it, each with its `session` and
+  with only its usage on this work item.
 
 **Where the portal listens**
 
@@ -281,7 +297,7 @@ The settings were added on 2026-12-05, with S1-13, D-02 and D-03.
 | Address | Comes with |
 | --- | --- |
 | The text filter on items, and `search` | S4-01 |
-| `totals`, and cost and time on an item and a session | Slice 2 |
+| `totals`, and time on an item and a session | Slice 2 |
 | `edit`, `release` and `cause` | S4-02 |
 | `order` | S4-03 |
 | The two `archive` addresses | S4-04 |

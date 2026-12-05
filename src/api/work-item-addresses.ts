@@ -19,6 +19,7 @@ import type {
 	WorkItemContext,
 } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import { runOnWorkItemAnswer } from "./run-answers.ts";
 
 const ItemsQuery = z.object({
 	kind: workItemKind.optional(),
@@ -94,7 +95,7 @@ export class WorkItemAddresses {
 
 	#get(context: WorkItemContext): Response {
 		const workItem = this.#getInProject(context);
-		const { workItems, notes } = this.#record;
+		const { workItems, notes, runs } = this.#record;
 		return answer(context, {
 			item: workItem,
 			notes: notes.getAll(workItem.id),
@@ -103,6 +104,7 @@ export class WorkItemAddresses {
 				? {}
 				: { cause: workItems.get(workItem.cause) }),
 			defectsCaused: workItems.getCausedBy(workItem.id),
+			runs: runs.getOfWorkItem(workItem.id).map(runOnWorkItemAnswer),
 		});
 	}
 
