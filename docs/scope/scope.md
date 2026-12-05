@@ -2,6 +2,7 @@
 
 Status: agreed on 2026-12-04. The view of what is happening now, in "Human views", was
 added and agreed on 2026-12-05.
+Review findings were added and agreed on 2026-12-05.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -29,6 +30,7 @@ Agreed on 2026-12-04.
 | Link to code | Agents put the work item's id in commit messages and pull request titles. The portal records nothing about them. |
 | Claims | An agent claims a work item before working on it. Other agents see the claim. A claim ends when its session dies. |
 | Defects | A defect is filed by an agent or through the API, and is linked to the work item that caused it. |
+| Review findings | A fault that review or a check on a running portal catches before a work item is done is recorded on that work item: who found it and whose work it counts against. It is not a defect. Faults caught are shown against the defects that escaped. The cost and time of the rework they cause are shown where the record can tell them. Added on 2026-12-05, and not designed yet: its design comes after slice 2 of the build and before the Quality page. |
 | Cost | Model, effort and tokens for each session and each sub-agent, captured without agent effort. |
 | Time | Elapsed time, agent working time and waiting, for each work item and each session. How long a defect lived before it was found. The share of time that goes to fixing defects. |
 | Overhead | The portal's own share of each session's tokens. |
