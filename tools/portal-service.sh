@@ -23,7 +23,8 @@
 
 set -eo pipefail
 
-SERVICE="${PORTAL_SERVICE:-agents-portal}"
+REAL_SERVICE=agents-portal
+SERVICE="${PORTAL_SERVICE:-$REAL_SERVICE}"
 DEFAULT_PORT=4270
 PORT="${PORT:-$DEFAULT_PORT}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -42,6 +43,17 @@ require_systemd() {
 
 require_installed() {
 	[ -f "$UNIT_FILE" ] || fail "the service is not installed; run: bash tools/portal-service.sh install"
+}
+
+# A worktree has no record of its own. The real service is installed from the
+# main folder only; a second portal, under a name of its own, from anywhere.
+refuse_real_service_in_worktree() {
+	local git_dir common_dir
+	git_dir="$(git -C "$ROOT" rev-parse --absolute-git-dir 2>/dev/null || true)"
+	common_dir="$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+	if [ "$git_dir" != "$common_dir" ] && [ "$SERVICE" = "$REAL_SERVICE" ]; then
+		fail "this folder is a worktree, and the real service runs the main folder; run this in $(dirname "$common_dir"), or give a second portal a name in PORTAL_SERVICE"
+	fi
 }
 
 port_is_taken() {
@@ -96,6 +108,7 @@ say_whether_it_answers() {
 }
 
 install() {
+	refuse_real_service_in_worktree
 	if ! systemctl --user is-active --quiet "$SERVICE" && port_is_taken; then
 		fail "port $PORT is taken, most likely by a portal in a terminal; stop that one with Ctrl+C and run this again"
 	fi

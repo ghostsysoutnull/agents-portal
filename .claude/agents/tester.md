@@ -16,10 +16,14 @@ questions in your report; do not ask the human.
 The real portal listens on port 4270 and keeps the real record in `data/portal.sqlite`.
 Do not write to it, and do not stop or restart it.
 
-- **Start a second portal** on another port with a data file of its own, in the
+- **Choose a free port first,** and use it wherever `<port>` stands below:
+  `python3 -c "import socket; s = socket.socket(); s.bind(('127.0.0.1', 0)); print(s.getsockname()[1])"`.
+  No port is fixed, because another session's tester may run at the same time.
+- **Start a second portal** on that port with a data file of its own, in the
   scratchpad folder the lead names:
-  `PORT=4271 DATABASE_FILE=<scratchpad>/trial.sqlite node src/main.ts`, in the background,
-  with nvm loaded: `export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"`.
+  `PORT=<port> DATABASE_FILE=<scratchpad>/trial.sqlite node src/main.ts`, in the
+  background, with nvm loaded: `export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"`.
+  It runs the code of the folder you are in.
 - **Stop it when you are done, by its process id.** Find the id with `ss -ltnp`. Never
   stop a process by matching its name: that can stop the real portal, or your own shell.
 - **Leave nothing behind:** no process, and no file outside the scratchpad.
@@ -35,7 +39,7 @@ portal:
    `claudeCodeSessionId`. Claim a work item if the check needs one.
 3. Run Claude Code in an empty folder of the scratchpad, never in the repository, with
    its telemetry pointed at the second portal:
-   `claude -p "<a small task>" --session-id <id> --model haiku --output-format json --settings '{"env":{"OTEL_EXPORTER_OTLP_ENDPOINT":"http://127.0.0.1:4271"}}'`.
+   `claude -p "<a small task>" --session-id <id> --model haiku --output-format json --settings '{"env":{"OTEL_EXPORTER_OTLP_ENDPOINT":"http://127.0.0.1:<port>"}}'`.
    The address must be given with `--settings`. The human's own settings point telemetry
    at the real portal, and they win over a variable set in the shell, so without
    `--settings` the reports go to the real portal. Add `--allowedTools` for what the task
