@@ -1,0 +1,73 @@
+# Running the portal
+
+Written on 2026-12-05, with AP-35.
+
+How to start and stop the portal, keep it running, and read what it logs. The portal is
+one process on `http://127.0.0.1:4270`. Its record is the file `data/portal.sqlite`, so
+stopping it loses nothing.
+
+## As a service
+
+The usual way. The portal runs as a service of your user, with no terminal to keep open.
+
+| To | Run |
+| --- | --- |
+| Make the service and start it, once | `bash tools/portal-service.sh install` |
+| Start it | `bash tools/portal-service.sh start` |
+| Stop it | `bash tools/portal-service.sh stop` |
+| Stop and start it, after the code changed | `bash tools/portal-service.sh restart` |
+| See whether it runs | `bash tools/portal-service.sh status` |
+| Read what it logs, and follow it | `bash tools/portal-service.sh logs` |
+| Remove the service | `bash tools/portal-service.sh uninstall` |
+
+`install` refuses when port 4270 is taken. Stop a portal that runs in a terminal first,
+with Ctrl+C.
+
+### What keeps it running
+
+- **It is started again when it fails,** after 2 seconds. Five failed starts within a
+  minute stop the retries; `status` then shows why.
+- **It starts with your Linux session,** without a command.
+- **On WSL it lives as long as WSL runs.** Windows stops WSL some time after its last
+  terminal closes, and the portal stops with it. It starts again with the next terminal.
+- **It does not pick up new code by itself.** Run `restart` after a change to `src/`.
+
+The service is a systemd user service named `agents-portal`. Its file is
+`~/.config/systemd/user/agents-portal.service`, written by `install`.
+
+## In a terminal
+
+`bash tools/start-portal.sh` starts the portal and keeps it in that terminal until
+Ctrl+C. Its log lines appear there. Stop the service first: both want port 4270.
+
+## What it logs
+
+One line for each write, each call of an MCP tool, each batch of reports, each refusal
+and each fault. A read that is answered is not logged. "What the portal logs" in
+[the API design](../design/api-and-mcp.md) has each kind of line with an example.
+
+## A second portal, to try things out
+
+Never try things out on the real record. A second portal has its own port and its own
+data file:
+
+```bash
+PORTAL_SERVICE=agents-portal-trial PORT=4271 DATABASE_FILE=/tmp/trial.sqlite \
+  bash tools/portal-service.sh install
+```
+
+Pass the same `PORTAL_SERVICE` to the other commands, and remove it with `uninstall`
+when you are done. "Where the portal listens" in
+[the API design](../design/api-and-mcp.md) has the portal's settings.
+
+## Telemetry
+
+Claude Code sends its reports to the portal when four settings are in
+`~/.claude/settings.json`. [Capture](../design/capture.md), "Switching it on", lists
+them. On this machine they were added on 2026-12-05, and the file as it was before is
+kept beside it as `settings.json.before-telemetry`.
+
+- **A session sends reports only if it started after the settings were added.**
+- **Every Claude Code session on the machine sends them,** whatever its project. The
+  portal drops the reports of sessions that never took the lead.
+- **While the portal is stopped, the reports are lost.** The sessions work as usual.

@@ -5,9 +5,10 @@ This file was the tracker until slice 1 was done.
 
 ## Where to look
 
-The portal must be running: `bash tools/start-portal.sh`. The Activity page shows what is
-happening now, and updates itself: `http://127.0.0.1:4270/projects/AP/activity`. The other
-five pages come with slice 3. Until then:
+The portal must be running: [running the portal](../running/running.md) says how. The
+Activity page shows what is happening now, and updates itself:
+`http://127.0.0.1:4270/projects/AP/activity`. The other five pages come with slice 3.
+Until then:
 
 | What | Address |
 | --- | --- |

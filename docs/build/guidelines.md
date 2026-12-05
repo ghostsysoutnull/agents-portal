@@ -72,6 +72,10 @@ Before `/handoff`, which records the handoff on the portal and ends the session:
 2. **Update the docs table** in `CLAUDE.md` if a doc was added, moved or removed.
 3. **Commit locally** what is finished and not yet committed, under its work item's id.
    What stays uncommitted goes into "left". Push only when the human asks.
+4. **Restart the portal** when `src/` changed and the portal runs as a service:
+   `bash tools/portal-service.sh restart`. It does not pick up new code by itself. When it
+   runs in the human's terminal, say in "left" that it still runs the older code.
+   [Running the portal](../running/running.md) has the commands. Added on 2026-12-05.
 
 ## How one work item is built
 
