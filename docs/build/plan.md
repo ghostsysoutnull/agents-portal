@@ -122,6 +122,31 @@ From this slice on, the work items of the build itself are kept in the portal.
 - **Done when:** an agent in a different repository sets that repository up from the
   setup guide alone, and takes the lead there.
 
+### The order of what is left
+
+Agreed on 2026-12-05. The portal recorded much more than it showed, and the human could
+not open a work item or see what the agents did to it. So what lets the human see comes
+first. The slices keep what they build, and their work is taken in this order:
+
+1. **Review findings:** the design was agreed on 2026-12-05. Then the real names of
+   sub-agents in the reports (AP-42), the recording of findings (AP-36), and rework with
+   the model of each side (AP-43). Their totals (AP-44) come with step 6.
+2. **The Item page (AP-21),** with the three checks on real use of slice 2 (AP-10 to
+   AP-12), since the page shows the numbers they check.
+3. **The Project page (AP-19).**
+4. **Descriptions that stand alone (AP-41):** the address that edits a work item, pulled
+   forward from slice 4, and the open work items rewritten so that the portal says what
+   each one is.
+5. **The Activity page, enhanced into a live dashboard (AP-40):** design with the human,
+   then build. Its place after the two pages is the lead's proposal, not yet agreed.
+6. **Quality, together:** the rest of the totals address (AP-37 and AP-38), then the
+   Quality page (AP-20).
+7. **The rest:** "no data" stretches (AP-9), the Projects page (AP-18), the Session page
+   (AP-22), the check of the pages (AP-23), and slice 4.
+
+Slices 2 and 3 are mixed by this, so the review of the whole of slice 2 comes when its
+last work item is done, not before the first page.
+
 ## How each slice is checked
 
 - **Automated tests** for the rules of the record: claims, statuses, dead sessions, how

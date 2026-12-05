@@ -39,17 +39,21 @@ Claude Code requires at `.claude/skills/<name>/SKILL.md` and `.claude/agents/<na
 and the skill templates under `templates/skills/`.
 This file is the index and holds nothing that a doc already says.
 When a doc is added, moved or removed, update the table in the same change.
+When the user asks for the HTML of a doc, make it with `python3 tools/md-to-html.py <path>`,
+for the doc and the docs it links to. Do not write a page by hand. The HTML sits beside the
+`.md` file and is not committed.
 
 | Doc | What it holds |
 | --- | --- |
 | [docs/vision/vision.md](docs/vision/vision.md) | What the portal is, who it is for, the problem, the two pillars and the principles (agreed) |
-| [docs/scope/scope.md](docs/scope/scope.md) | What the first version includes, what comes later and what stays out (agreed; review findings added on 2026-12-05, not designed yet) |
+| [docs/scope/scope.md](docs/scope/scope.md) | What the first version includes, what comes later and what stays out (agreed; review findings added on 2026-12-05) |
 | [docs/design/records.md](docs/design/records.md) | Design part 1: the event log, the kinds of event, the things recorded, claims, how cost, time and defects reach a work item (agreed) |
 | [docs/design/session-exchange.md](docs/design/session-exchange.md) | Design part 2: lead and the briefing, claiming and finishing items, handoff, dead sessions (agreed) |
 | [docs/design/capture.md](docs/design/capture.md) | Design part 3: the two skills, the MCP server and Claude Code telemetry; how reports become cost and time; no hooks (agreed) |
 | [docs/design/api-and-mcp.md](docs/design/api-and-mcp.md) | Design part 4: the seven MCP tools, the two skills, the REST addresses, notes, search, setting up a repository (agreed) |
 | [docs/design/pages.md](docs/design/pages.md) | Design part 5: the six pages and what each shows (agreed) |
-| [docs/build/plan.md](docs/build/plan.md) | How the first version is built: decisions, what the machine has, dependencies, the four slices and how each is checked (agreed) |
+| [docs/design/review-findings.md](docs/design/review-findings.md) | Design part 6: what a review finding is, how it is recorded, rework, and where it is shown (agreed) |
+| [docs/build/plan.md](docs/build/plan.md) | How the first version is built: decisions, what the machine has, dependencies, the four slices, the order of what is left and how each is checked (agreed) |
 | [docs/build/guidelines.md](docs/build/guidelines.md) | What the lead does at the start and the end of a session, and to get a work item built, checked and reviewed; which agent does which part: lead, developer, reviewer (agreed) |
 | [docs/running/running.md](docs/running/running.md) | How to start, stop and restart the portal, keep it running as a service, read its logs, run a second one to try things out, and what switches telemetry on |
 | [docs/build/progress.md](docs/build/progress.md) | Where the build's work items and handoffs are now, on the portal, and where git keeps the tracker and the handoffs from before |
