@@ -1,6 +1,7 @@
 # Design: the pages
 
-Status: agreed on 2026-12-04.
+Status: agreed on 2026-12-04. The sixth page, Activity, was added and agreed on
+2026-12-05.
 
 Part 5 of the design, and the last. It says which pages the first version has and what
 each one shows. It does not say how they look; that is decided when building. It builds
@@ -12,7 +13,8 @@ on [the records](records.md), [capture](capture.md) and
 - **Pages only show.** Nothing is created or changed from a page.
 - **Pages read from the REST API.** A page shows nothing that the API does not return.
 - **As of loading.** A page shows the state at the moment it was loaded, and says when
-  that was. Reloading refreshes it.
+  that was. Reloading refreshes it. The Activity page is the one exception: it updates
+  itself.
 - **Estimates are marked.** Money and the portal's overhead are estimates and are shown as
   such.
 - **Missing data is not zero.** A stretch without telemetry reads "no data".
@@ -21,7 +23,7 @@ on [the records](records.md), [capture](capture.md) and
 - **Everything links.** Each item, session and project named on a page links to its own
   page.
 
-## The five pages
+## The six pages
 
 ### 1. Projects
 
@@ -124,3 +126,51 @@ Everything about one session.
 - cost and time not assigned to any item;
 - the portal's own share of the session's tokens (estimate);
 - stretches with no data.
+
+### 6. Activity
+
+Agreed on 2026-12-05.
+
+What is happening in one project now. It is reached from the Project page, and it is the
+only page that updates itself.
+
+| Section | What it shows |
+| --- | --- |
+| Sessions | Each live session: which agent, the item it holds and for how long, its last sign of life, and its tokens so far. Sessions found dead since the last handoff. |
+| Runs | Under each live session, its runs: the main agent and each sub-agent. For each one: type, model and effort, when it started, whether it is still running or when it finished, when its last report came, its last tool run, and its tokens so far. |
+| Feed | The last 50 things that happened, newest first, each with its time and its session. |
+
+**What the feed lists**
+
+- a session took the lead, handed off, was found dead, or came back;
+- an item was created, claimed, released or finished, or got a note;
+- a defect was filed, or its cause was recorded;
+- a sub-agent started or finished.
+
+Single model requests and tool runs are not listed, so that the feed stays readable. They
+add up in the tokens and the last report of their run. A run's last tool run is shown as
+the tool's name and how long ago it ended, such as "Bash, 12 s ago": the reports say
+which tool ran and for how long, not what it did. Signs of life are not listed either.
+
+**How it updates**
+
+- **Every 5 seconds the page asks the API again.** Claude Code sends its reports about
+  every 5 seconds, so asking more often would show nothing sooner.
+- **It says when it last updated.** When the portal does not answer, it says so and keeps
+  what it showed.
+- **Nothing is pushed to the page.** The portal keeps no connection open.
+
+**What "live" cannot show**
+
+These follow from [capture](capture.md): the portal sees a session only by its calls and
+its reports, and nothing watches it from outside.
+
+- **A sub-agent's start shows late.** Its run begins with its first report, and that is
+  sent when its first request to the model ends.
+- **Whether a run is working at this moment is not known.** A report comes after the
+  request or tool run it describes. The page shows when the last report came.
+- **A sub-agent's item is its session's item.** A sub-agent claims nothing.
+- **A sub-agent that never reports its end** reads as running until its session hands off
+  or is found dead. It happens when a session is killed.
+- **Without telemetry** the sessions and the feed still show what agents called. Runs
+  read "no data".

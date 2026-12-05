@@ -48,7 +48,7 @@ Checked on 2026-12-04.
 | `src/api/` | The REST API. |
 | `src/mcp/` | The MCP tools, as a thin layer over the API. |
 | `src/telemetry/` | The telemetry intake. |
-| `src/pages/` | The five pages. |
+| `src/pages/` | The six pages. |
 | `templates/` | The two skills and the MCP registration that are written into a repository at setup. |
 | `test/` | Automated tests. |
 | `data/` | The SQLite file. Not kept in git. |
@@ -93,18 +93,24 @@ From this slice on, the work items of the build itself are kept in the portal.
 
 ### Slice 2: cost and time
 
-- **Built:** the telemetry intake; runs and usage; working time and waiting; the portal's
-  own overhead; the `totals` address; "no data" stretches.
+- **Built:** the telemetry intake; runs and usage; the Activity page and its `activity`
+  address; working time and waiting; the portal's own overhead; the `totals` address;
+  "no data" stretches.
+- **The Activity page is built here, ahead of the other pages,** right after runs and
+  usage. Agreed on 2026-12-05: it lets the human watch the rest of the slice being built
+  and checked. It is the work item `AP-32`.
 - **Done when:**
   - a real session's tokens appear by model and effort, and agree with Claude Code's own
     figures for that session;
   - a sub-agent's run appears apart from the main agent's;
+  - the Activity page shows, in a browser, a sub-agent of a real session starting and
+    finishing;
   - cost and time land on the item that was claimed at the time.
 - **Tested here:** the four facts listed at the end of [capture](../design/capture.md).
 
 ### Slice 3: the pages
 
-- **Built:** the five pages.
+- **Built:** the other five pages. The Activity page comes with slice 2.
 - **Done when:** each page shows this repository's own sessions and items correctly in a
   browser, including a stretch with no data and an item marked as mixed.
 

@@ -45,7 +45,7 @@ When a doc is added, moved or removed, update the table in the same change.
 | [docs/design/session-exchange.md](docs/design/session-exchange.md) | Design part 2: lead and the briefing, claiming and finishing items, handoff, dead sessions (agreed) |
 | [docs/design/capture.md](docs/design/capture.md) | Design part 3: the two skills, the MCP server and Claude Code telemetry; how reports become cost and time; no hooks (agreed) |
 | [docs/design/api-and-mcp.md](docs/design/api-and-mcp.md) | Design part 4: the seven MCP tools, the two skills, the REST addresses, notes, search, setting up a repository (agreed) |
-| [docs/design/pages.md](docs/design/pages.md) | Design part 5: the five pages and what each shows (agreed) |
+| [docs/design/pages.md](docs/design/pages.md) | Design part 5: the six pages and what each shows (agreed) |
 | [docs/build/plan.md](docs/build/plan.md) | How the first version is built: decisions, what the machine has, dependencies, the four slices and how each is checked (agreed) |
 | [docs/build/guidelines.md](docs/build/guidelines.md) | What the lead does at the start and the end of a session, and to get a work item built, checked and reviewed; which agent does which part: lead, developer, reviewer (agreed) |
 | [docs/build/progress.md](docs/build/progress.md) | Where the build's work items and handoffs are now, on the portal, and where git keeps the tracker and the handoffs from before |

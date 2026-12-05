@@ -1,6 +1,7 @@
 # Scope
 
-Status: agreed on 2026-12-04.
+Status: agreed on 2026-12-04. The view of what is happening now, in "Human views", was
+added and agreed on 2026-12-05.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -31,7 +32,7 @@ Agreed on 2026-12-04.
 | Cost | Model, effort and tokens for each session and each sub-agent, captured without agent effort. |
 | Time | Elapsed time, agent working time and waiting, for each work item and each session. How long a defect lived before it was found. The share of time that goes to fixing defects. |
 | Overhead | The portal's own share of each session's tokens. |
-| Human views | Pages that show: where a project stands, each defect with its cause, and cost, time and defects for each kind of work by model and effort. |
+| Human views | Pages that show: where a project stands, what is happening in it now, each defect with its cause, and cost, time and defects for each kind of work by model and effort. The page of what is happening now updates itself. |
 | Access | An MCP server for agents. A REST API that covers everything the pages show and everything agents do. |
 | Projects | Several projects in one flat list. |
 | Setup by agents | An agent creates a project and sets up its repository. The human's only steps belong to Claude Code: approving the repository's MCP server once, and switching telemetry on once per machine. Every other action in the portal is open to agents too. Rare actions such as setup add no weight to an ordinary session. |

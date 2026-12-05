@@ -157,6 +157,7 @@ The addresses in the two tables below sit under `/api`: `GET /projects` is calle
 | `GET /projects/{project}/search` | Text search over items, notes and handoffs. |
 | `GET /projects/{project}/totals` | Cost, time and defects, grouped by kind of work, model and effort. |
 | `GET /projects/{project}/events` | The log itself, from a given time. |
+| `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. |
 
 ### Writing
 
@@ -285,6 +286,7 @@ The settings were added on 2026-12-05, with S1-13, D-02 and D-03.
 | `order` | S4-03 |
 | The two `archive` addresses | S4-04 |
 | The claims a session held before, on one session | S3-05 |
+| `activity` | AP-32, the Activity page |
 
 ### Two more addresses
 

@@ -25,6 +25,8 @@ An agent reads the same through `/lead` and the `look_up` tool.
 - **Slices 2, 3 and 4:** open, as the work items `AP-4` to `AP-29`. Each carries its id
   of the tracker at the start of its title, such as `S2-01`.
 - **`AP-30`** holds the review points of slice 1 that were not acted on.
+- **`AP-32`** is the Activity page, added on 2026-12-05. It is built right after `AP-5`,
+  whatever its place in the list of open work.
 
 ## The tracker and the handoffs before the portal
 
