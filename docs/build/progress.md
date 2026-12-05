@@ -60,13 +60,17 @@ Built:
   replaced by the portal's when the slice is done
 - [x] S1-12 Automated tests for the rules of the record, written first with each item
   above
+- [x] S1-13 Two settings read at start, beside `PORT`: the silence limit, 30 minutes when
+  not set, and the data file. Added on 2026-12-05 so that S1-C4 runs in minutes, on a
+  second portal with a record of its own
 
 Done when:
 
-- [ ] S1-C1 A session in this repository takes the lead, claims an item, finishes it and
-  hands off
-- [ ] S1-C2 The next session's briefing shows that handoff
-- [ ] S1-C3 A second session is refused a claim that is held
+- [x] S1-C1 A session in this repository takes the lead, claims an item, finishes it and
+  hands off. Session 1 did it with `AP-1`
+- [x] S1-C2 The next session's briefing shows that handoff. Session 2's did
+- [x] S1-C3 A second session is refused a claim that is held. Session 3 was refused `AP-2`,
+  which session 2 holds
 - [ ] S1-C4 A session silent for 30 minutes is found dead, and comes back when it calls
   again
 

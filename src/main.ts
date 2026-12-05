@@ -1,8 +1,8 @@
 import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { serve } from "@hono/node-server";
 import type { Hono } from "hono";
-import { z } from "zod";
 import { buildApp } from "./api/app.ts";
 import type { PortalEnv } from "./api/portal-env.ts";
 import type { PortalRecord } from "./api/portal-record.ts";
@@ -16,25 +16,24 @@ import { Notes } from "./record/notes.ts";
 import { Projects } from "./record/projects.ts";
 import { Sessions } from "./record/sessions.ts";
 import { SignsOfLife } from "./record/signs-of-life.ts";
+import { DEFAULT_SILENCE_LIMIT, Silence } from "./record/silence.ts";
 import { WorkItems } from "./record/work-items.ts";
+import { readSettings, type Settings } from "./settings.ts";
 
-const DEFAULT_PORT = 4270;
 // Only this machine can reach the portal.
 const HOSTNAME = "127.0.0.1";
-const DATA_FOLDER = new URL("../data/", import.meta.url);
-const DATABASE_FILE = new URL("portal.sqlite", DATA_FOLDER);
-
-const Port = z.coerce.number().int().positive();
 
 // Also used by the tests, so that they run the record the portal runs.
 export function assembleRecord(
 	database: DatabaseSync,
 	clock: Clock,
+	silenceLimit: Temporal.Duration = DEFAULT_SILENCE_LIMIT,
 ): PortalRecord {
+	const silence = new Silence(silenceLimit);
 	const log = new EventLog(database, clock);
 	const projects = new Projects(log);
 	const workItems = new WorkItems(log, projects);
-	const sessions = new Sessions(log, projects);
+	const sessions = new Sessions(log, projects, silence);
 	const claims = new Claims(log, workItems, sessions);
 	const handoffs = new Handoffs({ log, workItems, sessions, claims });
 	return {
@@ -63,18 +62,38 @@ export function assembleApp(
 }
 
 function start(): void {
-	const port = Port.parse(process.env.PORT ?? DEFAULT_PORT);
-	mkdirSync(DATA_FOLDER, { recursive: true });
-	const record = assembleRecord(new DatabaseSync(DATABASE_FILE), {
-		now: () => Temporal.Now.instant(),
-	});
+	const settings = startingSettings();
+	mkdirSync(dirname(settings.databaseFile), { recursive: true });
+	const record = assembleRecord(
+		new DatabaseSync(settings.databaseFile),
+		{ now: () => Temporal.Now.instant() },
+		settings.silenceLimit,
+	);
+	const { port } = settings;
 	const allowedHosts = [`${HOSTNAME}:${port}`, `localhost:${port}`];
 	const app = assembleApp(record, allowedHosts);
 	serve({ fetch: app.fetch, hostname: HOSTNAME, port }, () => {
-		console.log(
-			`The portal listens on http://${HOSTNAME}:${port}/api and /mcp/{project}`,
-		);
+		console.log(startedLine(settings));
 	});
+}
+
+// A setting that does not fit stops the start with its one line.
+function startingSettings(): Settings {
+	try {
+		return readSettings(process.env);
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : String(error));
+		process.exit(1);
+	}
+}
+
+function startedLine({ port, databaseFile, silenceLimit }: Settings): string {
+	const listens = `The portal listens on http://${HOSTNAME}:${port}/api and /mcp/{project}`;
+	const silence =
+		Temporal.Duration.compare(silenceLimit, DEFAULT_SILENCE_LIMIT) !== 0
+			? `, silence limit ${silenceLimit.total("minutes")} minutes`
+			: "";
+	return `${listens}, data file ${databaseFile}${silence}`;
 }
 
 if (import.meta.main) {

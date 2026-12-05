@@ -111,7 +111,7 @@ export class Claims {
 	}
 
 	#read(projectKey: string): ClaimReading {
-		const reading = new ClaimReading();
+		const reading = new ClaimReading(this.#sessions);
 		for (const event of this.#log.getEvents(projectKey)) {
 			reading.apply(event);
 		}

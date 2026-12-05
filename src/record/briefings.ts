@@ -2,7 +2,6 @@ import type { Claims } from "./claims.ts";
 import type { WorkItemKind } from "./event.ts";
 import type { Handoff, Handoffs } from "./handoffs.ts";
 import type { Sessions } from "./sessions.ts";
-import { foundDeadAt } from "./silence.ts";
 import type { WorkItem, WorkItems } from "./work-items.ts";
 
 export type BriefingItem = {
@@ -83,7 +82,7 @@ export class Briefings {
 			.getAll(projectKey)
 			.filter(({ state }) => state === "dead")
 			.filter(({ lastSignOfLife }) =>
-				isAfterHandoff(foundDeadAt(lastSignOfLife), lastHandoff),
+				isAfterHandoff(this.#sessions.foundDeadAt(lastSignOfLife), lastHandoff),
 			)
 			.map(({ number, lastSignOfLife }) => {
 				const heldItem = lapsed.find(({ session }) => session === number)?.item;

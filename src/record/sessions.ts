@@ -2,7 +2,7 @@ import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
 import { SessionEndedError } from "./session-ended-error.ts";
-import { isSilentTooLong, sessionShownBy } from "./silence.ts";
+import { Silence, sessionShownBy } from "./silence.ts";
 import { UnknownSessionError } from "./unknown-session-error.ts";
 
 export type Session = {
@@ -25,10 +25,12 @@ export type NewSession = {
 export class Sessions {
 	readonly #log: EventLog;
 	readonly #projects: Projects;
+	readonly #silence: Silence;
 
-	constructor(log: EventLog, projects: Projects) {
+	constructor(log: EventLog, projects: Projects, silence = new Silence()) {
 		this.#log = log;
 		this.#projects = projects;
+		this.#silence = silence;
 	}
 
 	// Answers with the number because the caller has no other way to learn it.
@@ -46,7 +48,11 @@ export class Sessions {
 
 	getAll(projectKey: string): readonly Session[] {
 		this.#projects.get(projectKey);
-		return sessionsIn(this.#log.getEvents(projectKey), this.#log.now());
+		return sessionsIn(
+			this.#log.getEvents(projectKey),
+			this.#log.now(),
+			this.#silence,
+		);
 	}
 
 	get(projectKey: string, number: number): Session {
@@ -57,6 +63,18 @@ export class Sessions {
 			throw new UnknownSessionError(projectKey, number);
 		}
 		return session;
+	}
+
+	// A session is found dead at this time if it shows no more signs of life.
+	foundDeadAt(lastSignOfLife: Temporal.Instant): Temporal.Instant {
+		return this.#silence.foundDeadAt(lastSignOfLife);
+	}
+
+	isSilentTooLong(
+		lastSignOfLife: Temporal.Instant,
+		time: Temporal.Instant,
+	): boolean {
+		return this.#silence.isSilentTooLong(lastSignOfLife, time);
 	}
 
 	// A dead session is let through: whatever it adds is a sign of life.
@@ -70,11 +88,12 @@ export class Sessions {
 function sessionsIn(
 	events: readonly RecordedEvent[],
 	now: Temporal.Instant,
+	silence: Silence,
 ): Session[] {
 	const endings = endingsIn(events);
 	const signsOfLife = lastSignsOfLifeIn(events);
 	return events.flatMap((event) =>
-		toSessions(event, { endings, signsOfLife, now }),
+		toSessions(event, { endings, signsOfLife, now, silence }),
 	);
 }
 
@@ -107,6 +126,7 @@ type Reading = {
 	readonly endings: ReadonlyMap<number, Temporal.Instant>;
 	readonly signsOfLife: ReadonlyMap<number, Temporal.Instant>;
 	readonly now: Temporal.Instant;
+	readonly silence: Silence;
 };
 
 // The number is the one the event was recorded under, so that a session and
@@ -127,6 +147,8 @@ function toSessions(event: RecordedEvent, reading: Reading): Session[] {
 	if (endedAt !== undefined) {
 		return [{ ...session, state: "ended", endedAt }];
 	}
-	const state = isSilentTooLong(lastSignOfLife, reading.now) ? "dead" : "live";
+	const state = reading.silence.isSilentTooLong(lastSignOfLife, reading.now)
+		? "dead"
+		: "live";
 	return [{ ...session, state }];
 }

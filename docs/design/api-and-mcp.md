@@ -261,8 +261,13 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 
 - **Starting it:** `bash tools/start-portal.sh`. It stays in its terminal until Ctrl+C.
 - **The port** is 4270. The environment variable `PORT` changes it.
-- **The data** is the file `data/portal.sqlite`.
+- **The data** is the file `data/portal.sqlite`. `DATABASE_FILE` names another file.
 - **The request's host** must be `127.0.0.1` or `localhost`, with the portal's port.
+- **The silence limit** is 30 minutes. `SILENCE_LIMIT_MINUTES` changes it, for a check
+  that cannot wait. Never set it on the real record: dead sessions are worked out from the
+  log on every read, so a shorter limit reads the past differently too.
+- **To try the portal out,** start a second one with its own `PORT` and `DATABASE_FILE`.
+  The settings were added on 2026-12-05, with S1-13.
 
 **What comes with later slices**
 

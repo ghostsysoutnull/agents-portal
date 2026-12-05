@@ -1,6 +1,13 @@
 import type { Claim } from "./claims.ts";
 import type { RecordedEvent } from "./event.ts";
-import { isSilentTooLong, sessionShownBy } from "./silence.ts";
+import { sessionShownBy } from "./silence.ts";
+
+export type SilenceRule = {
+	isSilentTooLong(
+		lastSignOfLife: Temporal.Instant,
+		time: Temporal.Instant,
+	): boolean;
+};
 
 export type LapsedClaim = {
 	readonly session: number;
@@ -10,9 +17,14 @@ export type LapsedClaim = {
 // Works the claims out from the events, read oldest first and then up to a time.
 // It reads the events alone: a session that claimed need not exist.
 export class ClaimReading {
+	readonly #silence: SilenceRule;
 	readonly #held = new Map<number, Claim>();
 	readonly #lapsed = new Map<number, string>();
 	readonly #lastSignsOfLife = new Map<number, Temporal.Instant>();
+
+	constructor(silence: SilenceRule) {
+		this.#silence = silence;
+	}
 
 	apply(event: RecordedEvent): void {
 		this.expireSilentClaimsAt(event.at);
@@ -53,7 +65,8 @@ export class ClaimReading {
 	#isSilentTooLong(session: number, time: Temporal.Instant): boolean {
 		const lastSignOfLife = this.#lastSignsOfLife.get(session);
 		return (
-			lastSignOfLife !== undefined && isSilentTooLong(lastSignOfLife, time)
+			lastSignOfLife !== undefined &&
+			this.#silence.isSilentTooLong(lastSignOfLife, time)
 		);
 	}
 
