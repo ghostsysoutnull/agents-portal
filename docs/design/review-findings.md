@@ -239,10 +239,8 @@ fault" is a finding that is neither rejected nor withdrawn.
   whether it is a fault or rejected.
 - **`look_up`** lists the findings after the notes, one line each.
 
-**Seen in the real record on 2026-12-05,** and to be written into
-[capture](capture.md) as tested: a sub-agent that is sent back keeps its id, so its
-later reports join the same run. Three sub-agents had two reports of their end under one
-id.
+**A sub-agent that is sent back keeps its id,** so its later reports join the same run.
+[Capture](capture.md), "The names of sub-agents", has how it was seen.
 
 ## The questions, answered
 

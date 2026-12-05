@@ -62,10 +62,12 @@ when you are done. "Where the portal listens" in
 
 ## Telemetry
 
-Claude Code sends its reports to the portal when four settings are in
+Claude Code sends its reports to the portal when five settings are in
 `~/.claude/settings.json`. [Capture](../design/capture.md), "Switching it on", lists
-them. On this machine they were added on 2026-12-05, and the file as it was before is
-kept beside it as `settings.json.before-telemetry`.
+them. On this machine four were added on 2026-12-05, and the file as it was before is
+kept beside it as `settings.json.before-telemetry`. The fifth,
+`OTEL_LOG_TOOL_DETAILS`, was added later the same day: it makes the reports carry the
+real names of sub-agents, where they said `custom` before.
 
 - **A session sends reports only if it started after the settings were added.**
 - **Every Claude Code session on the machine sends them,** whatever its project. The

@@ -35,16 +35,22 @@ no tokens. Reports are batched and sent about every 5 seconds.
 
 ### Switching it on
 
-Four settings, once per machine, in the human's own Claude Code settings:
+Five settings, once per machine, in the human's own Claude Code settings:
 
 ```json
 "env": {
   "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
   "OTEL_LOGS_EXPORTER": "otlp",
   "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
-  "OTEL_EXPORTER_OTLP_ENDPOINT": "<the portal's address>"
+  "OTEL_EXPORTER_OTLP_ENDPOINT": "<the portal's address>",
+  "OTEL_LOG_TOOL_DETAILS": "1"
 }
 ```
+
+**The fifth setting gives the sub-agents their names.** Added on 2026-12-05, with AP-42
+and agreed by the human. Without it the portal still works, and shows every sub-agent
+that a repository defines as `custom`. "The names of sub-agents" below says what the
+setting sends.
 
 Claude Code ignores these in a repository's settings, so a repository cannot switch
 telemetry on. An agent can add them to the human's settings when the human allows it.
@@ -304,8 +310,31 @@ them down.
 
 - **Every MCP tool run is reported under the name `mcp_tool`,** with no server name.
   Seen on 2026-12-05, with AP-7. So a run's last tool run reads `mcp_tool` for any MCP
-  tool. With a fifth setting, `OTEL_LOG_TOOL_DETAILS=1`, the report names the server and
-  the tool, and carries the whole input of every tool run. The portal does not ask for
-  it.
+  tool. `OTEL_LOG_TOOL_DETAILS=1` does not change that name. It puts the server's and
+  the tool's names inside other attributes, which the portal does not read.
+
+**The names of sub-agents**
+
+Added on 2026-12-05, with AP-42. Tried on Claude Code 2.1.337, with the same small
+session run with the setting and without it.
+
+- **Without `OTEL_LOG_TOOL_DETAILS=1`, an agent that a repository defines is named
+  `custom`** on its model requests and on the report of its end. Agents built into
+  Claude Code keep their names. Claude Code's documentation says so, and that no other
+  setting changes it.
+- **With the setting, both reports carry the real name,** such as `checker`, and the
+  portal records it as the run's type with no change to its code.
+- **Nothing else the portal takes changes.** The same reports were recorded, 10 of 10,
+  with none dropped, and the overhead was worked out as before.
+- **What the setting adds to the reports:** the input of each tool run, such as a Bash
+  command or the prompt given to a sub-agent, cut by Claude Code to about 4,000
+  characters. The largest batch grew from 30,055 to 30,804 bytes.
+- **The portal keeps none of it.** It reads only the attributes it names, and the rest of
+  a report is dropped. The reports go to the portal's own address on the same machine.
+- **The human's prompts and the model's answers are not sent** with this setting. They
+  arrive as `<REDACTED>`, as before.
+- **A sub-agent that is sent back keeps its id,** so its later reports join the same run.
+  Seen in the real record on 2026-12-05: three sub-agents had two reports of their end
+  under one id. [Review findings](review-findings.md) rest on it for rework.
 
 The sub-agent identifiers on reports need Claude Code 2.1.310 or later.
