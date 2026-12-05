@@ -12,6 +12,9 @@ says what it is and who it is for.
   agreed.
 - **Names:** keep the words the docs already use, such as work item and slice. For
   anything new, use the usual word of the trade, such as developer. Do not make names up.
+- **Work items:** an id such as `AP-7` tells the user nothing. Each time a work item is
+  named to the user, say what it does and what the user gets from it. Never ask for a
+  go-ahead on an id or a title alone.
 - **Missing tools:** if a tool you try to use is not found, ask whether we can install it
   before going to a workaround.
 
