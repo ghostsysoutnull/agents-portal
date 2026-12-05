@@ -25,6 +25,10 @@ export type EventBody =
 	| {
 			readonly kind: "item-finished";
 			readonly details: { readonly item: string };
+	  }
+	| {
+			readonly kind: "note-added";
+			readonly details: { readonly item: string; readonly text: string };
 	  };
 
 export type NewEvent = EventBody & {

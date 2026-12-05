@@ -1,5 +1,6 @@
 import type { Actor, RecordedEvent, WorkItemKind } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { projectKeyOf } from "./project-key-of.ts";
 import type { Projects } from "./projects.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
 
@@ -58,8 +59,7 @@ export class WorkItems {
 	}
 
 	get(id: string): WorkItem {
-		const projectKey = id.slice(0, id.lastIndexOf("-"));
-		const workItem = workItemsIn(this.#log.getEvents(projectKey)).find(
+		const workItem = workItemsIn(this.#log.getEvents(projectKeyOf(id))).find(
 			(candidate) => candidate.id === id,
 		);
 		if (!workItem) {
