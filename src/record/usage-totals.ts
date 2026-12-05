@@ -1,14 +1,26 @@
 import type { UsageEntry } from "./runs.ts";
 
-export type UsageTotal = {
-	readonly model: string;
-	readonly effort?: string;
-	readonly requests: number;
+// The tokens by kind and the estimated cost of some usage.
+export type Spend = {
 	readonly inputTokens: number;
 	readonly outputTokens: number;
 	readonly cacheReadTokens: number;
 	readonly cacheCreationTokens: number;
 	readonly costUsd: number;
+};
+
+export type UsageTotal = Spend & {
+	readonly model: string;
+	readonly effort?: string;
+	readonly requests: number;
+};
+
+export const NO_SPEND: Spend = {
+	inputTokens: 0,
+	outputTokens: 0,
+	cacheReadTokens: 0,
+	cacheCreationTokens: 0,
+	costUsd: 0,
 };
 
 // One total for each model and effort, in the order they first appear. Usage
@@ -24,27 +36,43 @@ export function totalsByModelAndEffort(
 	return [...totals.values()];
 }
 
+// All four kinds.
+export function tokensOf(spend: Spend): number {
+	return (
+		spend.inputTokens +
+		spend.outputTokens +
+		spend.cacheReadTokens +
+		spend.cacheCreationTokens
+	);
+}
+
+export function spendOf(entries: readonly UsageEntry[]): Spend {
+	return entries.reduce(addedSpend, NO_SPEND);
+}
+
+export function addedSpend(spend: Spend, more: Spend): Spend {
+	return {
+		inputTokens: spend.inputTokens + more.inputTokens,
+		outputTokens: spend.outputTokens + more.outputTokens,
+		cacheReadTokens: spend.cacheReadTokens + more.cacheReadTokens,
+		cacheCreationTokens: spend.cacheCreationTokens + more.cacheCreationTokens,
+		costUsd: spend.costUsd + more.costUsd,
+	};
+}
+
 function noUsageOf({ model, effort }: UsageEntry): UsageTotal {
 	return {
 		model,
 		...(effort === undefined ? {} : { effort }),
 		requests: 0,
-		inputTokens: 0,
-		outputTokens: 0,
-		cacheReadTokens: 0,
-		cacheCreationTokens: 0,
-		costUsd: 0,
+		...NO_SPEND,
 	};
 }
 
 function added(total: UsageTotal, entry: UsageEntry): UsageTotal {
 	return {
 		...total,
+		...addedSpend(total, entry),
 		requests: total.requests + 1,
-		inputTokens: total.inputTokens + entry.inputTokens,
-		outputTokens: total.outputTokens + entry.outputTokens,
-		cacheReadTokens: total.cacheReadTokens + entry.cacheReadTokens,
-		cacheCreationTokens: total.cacheCreationTokens + entry.cacheCreationTokens,
-		costUsd: total.costUsd + entry.costUsd,
 	};
 }

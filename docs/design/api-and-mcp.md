@@ -302,6 +302,57 @@ Added on 2026-12-05, with AP-7. [Capture](capture.md) says how it is worked out.
   logged in a line of its own, after the call's line, such as
   `tool AP claim, session 4: not measured: ...` with the error and where it came from.
 
+**The `totals` address**
+
+Added on 2026-12-05, with AP-8. It answers what the Quality page of
+[the pages](pages.md) shows. AP-8 builds the period, the headline numbers and the rows by
+kind of work, model and effort. The rows for sub-agents and for defects come with AP-37,
+and the weekly trends with AP-38.
+
+- **The period:** `GET .../totals` answers for everything. `?days=7` and `?days=30`
+  answer for the last 7 or 30 days, counted as that many times 24 hours back from the
+  answer. Any other value is refused with 400.
+- **The answer** is `to`, the time of the answer, and `from` when the period has a start,
+  then `usage`, `unassigned`, `time`, `itemsDone`, `defectsFound`, `defectsWorkedOn`,
+  `overhead` and `rows`. What happened at the very time of `from` is in the period.
+- **Each headline figure falls in the period by its own time:**
+  - `usage` is the totals by model and effort of the model requests made in the period,
+    by every session of the project. `unassigned` is the part of it that belongs to no
+    work item.
+  - `time` is cut to the period: `workingMs`, the working time of each session, added up
+    over the sessions; `waitingMs`, the waiting inside all the claims;
+    `unassignedWorkingMs`, the working time outside any claim; and `defectWorkingMs`, the
+    working time inside the claims on work items of kind defect.
+  - `itemsDone` counts the work items marked done in the period.
+  - `defectsFound` counts the defects filed in the period, done or not.
+  - `defectsWorkedOn` counts the defects with working time inside a claim in the period.
+  - `overhead` is as on a session, for the calls recorded in the period. Its share is over
+    the tokens of `usage`.
+- **The share of time spent fixing defects** is `defectWorkingMs` over the working time
+  inside claims, which is `workingMs` minus `unassignedWorkingMs`. It is a share of
+  working time: waiting is left out. Its count is `defectsWorkedOn`.
+- **`rows` covers the work items marked done in the period,** each with its whole cost and
+  time, whenever they were spent. So the rows of a short period do not add up to its
+  headline figures.
+- **A work item's row** is its kind, and a model and an effort from the main runs' usage
+  on it. Sub-agents' usage does not choose the row. The model is the one that spent the
+  most tokens on it, of all four kinds, as [the pages](pages.md) say. The effort is the
+  one that model spent the most tokens at. On a tie, the one whose first request on the
+  work item was made earlier.
+- **A work item is mixed** when main runs of more than one model have usage on it. Several
+  efforts of one model do not make it mixed.
+- **A work item with no usage of a main run** is in a row with no model.
+- **A row** is `kind`, `model` and `effort` when it has them, `itemsDone`, `mixedItems`,
+  the four kinds of tokens and `costUsd` of all the usage on its work items, sub-agents
+  included, the sums `workingMs`, `waitingMs` and `elapsedMs` of their time, and
+  `defectsCaused`: the defects, filed at any time and done or not, whose cause is one of
+  its work items.
+- **The rows are ordered** by kind, as feature, defect, task, and within a kind as their
+  first work item was created.
+- **A work item's kind** is the one it has at the time of the answer. Whether an archived
+  work item still counts is settled with the archive addresses, S4-04.
+- **The log is read once for an answer,** not once for each work item or session.
+
 **The `activity` address**
 
 Added on 2026-12-05, with AP-32. `GET .../activity` answers what the Activity page
@@ -391,7 +442,7 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 | Address | Comes with |
 | --- | --- |
 | The text filter on items, and `search` | S4-01 |
-| `totals` | Slice 2 |
+| `totals` | Slice 2: AP-8, then AP-37 and AP-38 |
 | `edit`, `release` and `cause` | S4-02 |
 | `order` | S4-03 |
 | The two `archive` addresses | S4-04 |

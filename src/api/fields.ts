@@ -1,14 +1,8 @@
 import { z } from "zod";
-import type { WorkItemKind } from "../record/event.ts";
+import { WORK_ITEM_KINDS } from "../record/event.ts";
 import type { WorkItemStatus } from "../record/work-items.ts";
 
 // The fields more than one address checks.
-
-export const WORK_ITEM_KINDS = [
-	"feature",
-	"defect",
-	"task",
-] as const satisfies readonly WorkItemKind[];
 
 export const WORK_ITEM_STATUSES = [
 	"open",

@@ -6,26 +6,50 @@ import {
 import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { type RunAsRead, RunReading } from "./run-reading.ts";
-import { Stretches } from "./stretches.ts";
+import type { UsageEntry } from "./runs.ts";
+import { type Stretch, Stretches } from "./stretches.ts";
 
-// What a project's log shows of the work in it, read once, up to now.
+// What a project's log shows of the work in it, read once, up to a time.
 export type WorkReading = {
 	readonly events: readonly RecordedEvent[];
 	readonly runs: readonly RunAsRead[];
-	// Every claim; one still held is counted up to now.
 	readonly claims: readonly EndedClaim[];
 };
 
-// A report may arrive after the claim it was made in has ended, so the claims
-// are read to the end before any usage is given its work item.
+// The work under way of each run, and every claim; one still held is counted
+// up to the time of the reading. What the rules of time need.
+export type WorkAndClaims = {
+	readonly runs: readonly RunWork[];
+	readonly claims: readonly EndedClaim[];
+};
+
+// A run's own model requests and tool runs under way, from when it started.
+export type RunWork = Pick<RunAsRead, "session" | "startedAt" | "underWay">;
+
+// A period's events, usage, work and claims, cut to the period. Its runs keep
+// only their work, so that nothing of the whole log passes for the period's.
+export type PeriodReading = WorkAndClaims & {
+	readonly events: readonly RecordedEvent[];
+	readonly usage: readonly UsageEntry[];
+};
+
 export function readWork(
 	log: EventLog,
 	silence: SilenceRule,
 	project: string,
 ): WorkReading {
-	const events = log.getEvents(project);
-	const now = log.now();
-	const claims = readClaims(events, silence, now);
+	return readWorkUpTo(log.getEvents(project), silence, log.now());
+}
+
+// A report may arrive after the claim it was made in has ended, so the claims
+// are read to the end before any usage is given its work item. A claim still
+// held is counted up to the time.
+export function readWorkUpTo(
+	events: readonly RecordedEvent[],
+	silence: SilenceRule,
+	time: Temporal.Instant,
+): WorkReading {
+	const claims = readClaims(events, silence, time);
 	const runReading = new RunReading([
 		...claims.getEnded(),
 		...claims.getHeld(),
@@ -33,7 +57,63 @@ export function readWork(
 	for (const event of events) {
 		runReading.apply(event);
 	}
-	return { events, runs: runReading.getRuns(), claims: claims.getAllUpTo(now) };
+	return {
+		events,
+		runs: runReading.getRuns(),
+		claims: claims.getAllUpTo(time),
+	};
+}
+
+// The figures of a period: from its start on, that moment included, or
+// everything when it has no start. Only what was recorded, made, under way or
+// claimed in the period is in it.
+export function periodOf(
+	work: WorkReading,
+	from?: Temporal.Instant,
+): PeriodReading {
+	const { events, runs, claims } = work;
+	if (from === undefined) {
+		return { events, usage: runs.flatMap((run) => run.usage), runs, claims };
+	}
+	return {
+		events: events.filter((event) => !isBefore(event.at, from)),
+		usage: runs
+			.flatMap((run) => run.usage)
+			.filter((entry) => !isBefore(entry.madeAt, from)),
+		runs: runs.map((run) => runWorkSince(run, from)),
+		claims: claims.flatMap((claim) => claimSince(claim, from)),
+	};
+}
+
+function runWorkSince(run: RunWork, moment: Temporal.Instant): RunWork {
+	return {
+		session: run.session,
+		startedAt: run.startedAt,
+		underWay: run.underWay.flatMap((stretch) => stretchSince(stretch, moment)),
+	};
+}
+
+function claimSince(claim: EndedClaim, moment: Temporal.Instant): EndedClaim[] {
+	return stretchSince({ from: claim.beganAt, to: claim.endedAt }, moment).map(
+		({ from }) => ({ ...claim, beganAt: from }),
+	);
+}
+
+// None when the stretch ended before the moment.
+function stretchSince(stretch: Stretch, moment: Temporal.Instant): Stretch[] {
+	if (!isBefore(moment, stretch.to)) {
+		return [];
+	}
+	return [
+		{
+			from: isBefore(stretch.from, moment) ? moment : stretch.from,
+			to: stretch.to,
+		},
+	];
+}
+
+function isBefore(time: Temporal.Instant, other: Temporal.Instant): boolean {
+	return Temporal.Instant.compare(time, other) < 0;
 }
 
 // The time a session held a work item.

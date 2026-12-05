@@ -2,14 +2,15 @@ import type { SilenceRule } from "./claim-reading.ts";
 import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
-import type { RunAsRead } from "./run-reading.ts";
 import { Stretches } from "./stretches.ts";
 import { UnknownSessionError } from "./unknown-session-error.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
 import {
 	heldStretches,
+	type RunWork,
 	readWork,
 	stretchesOf,
+	type WorkAndClaims,
 	type WorkReading,
 } from "./work-reading.ts";
 
@@ -40,36 +41,47 @@ export class Times {
 	// The time of the sessions that held the work item, inside their claims.
 	getOfWorkItem(item: string): WorkItemTime {
 		const work = readWork(this.#log, this.#silence, projectKeyOf(item));
-		const createdAt = getCreatedAt(work.events, item);
-		const finishedAt = findFinishedAt(work.events, item);
-		const time = timeOnWorkItem(work, item);
-		return finishedAt === undefined
-			? time
-			: { ...time, elapsedMs: lengthOf(createdAt, finishedAt) };
+		return workItemTimeOf(work, item);
 	}
 
 	getOfSession(project: string, session: number): SessionTime {
-		const { runs, claims } = readWork(this.#log, this.#silence, project);
-		const sessionRuns = runsOf(runs, session);
-		if (sessionRuns.length === 0) {
+		const work = readWork(this.#log, this.#silence, project);
+		if (runsOf(work.runs, session).length === 0) {
 			throw new UnknownSessionError(project, session);
 		}
-		const working = workingOf(sessionRuns);
-		const inClaims = timeInside(
-			stretchesOf(claims.filter((claim) => claim.session === session)),
-			working,
-		);
-		const workingMs = working.lengthMs();
-		return {
-			workingMs,
-			waitingMs: inClaims.waitingMs,
-			unassignedWorkingMs: workingMs - inClaims.workingMs,
-		};
+		return sessionTimeOf(work, session);
 	}
 }
 
-function timeOnWorkItem(
-	{ runs, claims }: WorkReading,
+export function workItemTimeOf(work: WorkReading, item: string): WorkItemTime {
+	const createdAt = getCreatedAt(work.events, item);
+	const finishedAt = findFinishedAt(work.events, item);
+	const time = timeOnWorkItem(work, item);
+	return finishedAt === undefined
+		? time
+		: { ...time, elapsedMs: lengthOf(createdAt, finishedAt) };
+}
+
+export function sessionTimeOf(
+	{ runs, claims }: WorkAndClaims,
+	session: number,
+): SessionTime {
+	const working = workingOf(runsOf(runs, session));
+	const inClaims = timeInside(
+		stretchesOf(claims.filter((claim) => claim.session === session)),
+		working,
+	);
+	const workingMs = working.lengthMs();
+	return {
+		workingMs,
+		waitingMs: inClaims.waitingMs,
+		unassignedWorkingMs: workingMs - inClaims.workingMs,
+	};
+}
+
+// The time of the sessions that held the work item, inside their claims.
+export function timeOnWorkItem(
+	{ runs, claims }: WorkAndClaims,
 	item: string,
 ): ClaimedTime {
 	const holders = new Set(
@@ -85,13 +97,13 @@ function timeOnWorkItem(
 		.reduce(addedUp, { workingMs: 0, waitingMs: 0 });
 }
 
-function runsOf(runs: readonly RunAsRead[], session: number): RunAsRead[] {
+function runsOf(runs: readonly RunWork[], session: number): RunWork[] {
 	return runs.filter((run) => run.session === session);
 }
 
 // The time any of a session's runs was working, from its lead on. The main run
 // comes first and began with the lead.
-function workingOf(sessionRuns: readonly RunAsRead[]): Stretches {
+function workingOf(sessionRuns: readonly RunWork[]): Stretches {
 	const working = new Stretches(sessionRuns.flatMap((run) => run.underWay));
 	const [main] = sessionRuns;
 	return main === undefined ? working : working.startingAt(main.startedAt);

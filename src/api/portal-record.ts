@@ -11,6 +11,7 @@ import type { Sessions } from "../record/sessions.ts";
 import type { SignsOfLife } from "../record/signs-of-life.ts";
 import type { Times } from "../record/times.ts";
 import type { ToolCalls } from "../record/tool-calls.ts";
+import type { Totals } from "../record/totals.ts";
 import type { WorkItems } from "../record/work-items.ts";
 
 // The parts of the record the API calls.
@@ -28,5 +29,6 @@ export type PortalRecord = {
 	readonly runs: Runs;
 	readonly times: Times;
 	readonly toolCalls: ToolCalls;
+	readonly totals: Totals;
 	readonly activityFeed: ActivityFeed;
 };

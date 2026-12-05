@@ -71,11 +71,11 @@ test("a body that is not valid JSON is refused as input that does not fit", asyn
 test("an address the portal does not have is answered with a refusal", async () => {
 	const portal = new Portal();
 
-	const answer = await portal.get("/projects/AP/totals");
+	const answer = await portal.get("/projects/AP/nowhere");
 
 	assert.equal(answer.status, 404);
 	assert.match(
 		answer.body.refusal,
-		/no address GET \/api\/projects\/AP\/totals/,
+		/no address GET \/api\/projects\/AP\/nowhere/,
 	);
 });

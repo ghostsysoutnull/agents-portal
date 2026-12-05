@@ -1,7 +1,9 @@
 import type { RecordedEvent, ToolCallDetails } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
-import type { Run, Runs } from "./runs.ts";
+import type { Runs, UsageEntry } from "./runs.ts";
 import type { Sessions } from "./sessions.ts";
+import { sum } from "./sum.ts";
+import { tokensOf } from "./usage-totals.ts";
 
 // A fixed ratio: the portal does not count tokens itself.
 const BYTES_PER_TOKEN = 4;
@@ -49,34 +51,46 @@ export class ToolCalls {
 
 	getOverheadOf(project: string, session: number): Overhead {
 		this.#sessions.get(project, session);
-		const measured = measuredBy(this.#log.getEvents(project), session);
-		const overhead = overheadOf(measured);
-		const sessionTokens = tokensOf(this.#runs.getOf(project, session));
-		if (sessionTokens === 0) {
-			return overhead;
-		}
-		return {
-			...overhead,
-			estimatedShare: overhead.estimatedTokens / sessionTokens,
-		};
+		const measured = measuredIn(
+			this.#log.getEvents(project).filter((event) => isBy(event, session)),
+		);
+		const usage = this.#runs
+			.getOf(project, session)
+			.flatMap((run) => run.usage);
+		return overheadOf(measured, usage);
 	}
 }
 
-function measuredBy(
+function isBy(event: RecordedEvent, session: number): boolean {
+	return event.actor.kind === "session" && event.actor.session === session;
+}
+
+export function measuredIn(
 	events: readonly RecordedEvent[],
-	session: number,
 ): ToolCallDetails[] {
 	return events.flatMap((event) =>
-		event.kind === "tool-call-measured" &&
-		event.actor.kind === "session" &&
-		event.actor.session === session
-			? [event.details]
-			: [],
+		event.kind === "tool-call-measured" ? [event.details] : [],
 	);
 }
 
+// The share is over the tokens of the usage, when there are any.
+export function overheadOf(
+	measured: readonly ToolCallDetails[],
+	usage: readonly UsageEntry[],
+): Overhead {
+	const overhead = sizesOf(measured);
+	const usageTokens = sum(usage.map(tokensOf));
+	if (usageTokens === 0) {
+		return overhead;
+	}
+	return {
+		...overhead,
+		estimatedShare: overhead.estimatedTokens / usageTokens,
+	};
+}
+
 // The bytes are added up first, so that each call is not rounded on its own.
-function overheadOf(measured: readonly ToolCallDetails[]): Overhead {
+function sizesOf(measured: readonly ToolCallDetails[]): Overhead {
 	const inputBytes = sum(measured.map((call) => call.inputBytes));
 	const resultBytes = sum(measured.map((call) => call.resultBytes));
 	return {
@@ -85,23 +99,4 @@ function overheadOf(measured: readonly ToolCallDetails[]): Overhead {
 		resultBytes,
 		estimatedTokens: Math.ceil((inputBytes + resultBytes) / BYTES_PER_TOKEN),
 	};
-}
-
-// All four kinds, of all the session's runs.
-function tokensOf(runs: readonly Run[]): number {
-	return sum(
-		runs
-			.flatMap((run) => run.usage)
-			.map(
-				(entry) =>
-					entry.inputTokens +
-					entry.outputTokens +
-					entry.cacheReadTokens +
-					entry.cacheCreationTokens,
-			),
-	);
-}
-
-function sum(numbers: readonly number[]): number {
-	return numbers.reduce((total, number) => total + number, 0);
 }

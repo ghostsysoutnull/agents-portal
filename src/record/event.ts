@@ -2,7 +2,10 @@ export type Actor =
 	| { readonly kind: "session"; readonly session: number }
 	| { readonly kind: "api" };
 
-export type WorkItemKind = "feature" | "defect" | "task";
+// In the order the kinds are shown.
+export const WORK_ITEM_KINDS = ["feature", "defect", "task"] as const;
+
+export type WorkItemKind = (typeof WORK_ITEM_KINDS)[number];
 
 export type EventBody =
 	| {

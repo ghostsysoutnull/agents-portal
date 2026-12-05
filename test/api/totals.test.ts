@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+	apiRequest,
+	batchOf,
+	FIXTURE_SESSION_ID,
+} from "../telemetry/batches.ts";
+import { noon, Portal, task } from "./portal.ts";
+
+const MINUTE = 60_000;
+
+// A portal with the project AP and its session 1, opened at noon by the
+// Claude Code session of the fixture batches. The session claims the task
+// AP-1 at minute 1, reports a model request from minute 2 to 4, and marks
+// AP-1 done at minute 10.
+async function portalWithWorkDone(): Promise<Portal> {
+	const portal = new Portal();
+	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
+	await portal.post("/projects/AP/items", task("The first task"));
+	await portal.post("/projects/AP/lead", {
+		agent: "Claude Code",
+		claudeCodeSessionId: FIXTURE_SESSION_ID,
+	});
+	portal.atMinute(1);
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	portal.atMinute(10);
+	await portal.postLogs(
+		batchOf({
+			...apiRequest(noon.add({ minutes: 4 })),
+			duration_ms: { intValue: 2 * MINUTE },
+		}),
+	);
+	await portal.post("/projects/AP/items/AP-1/finish", { session: 1 });
+	return portal;
+}
+
+test("the totals of everything answer up to now, with no start", async () => {
+	const portal = await portalWithWorkDone();
+
+	const { status, body } = await portal.get("/projects/AP/totals");
+
+	assert.deepEqual(
+		[status, body.to, "from" in body],
+		[200, "2026-12-04T12:10:00Z", false],
+	);
+});
+
+test("the totals answer with the record's figures and rows", async () => {
+	const portal = await portalWithWorkDone();
+
+	const { body } = await portal.get("/projects/AP/totals");
+
+	assert.deepEqual(
+		[
+			body.usage.map((total: { requests: number }) => total.requests),
+			body.time.workingMs,
+			body.itemsDone,
+			body.rows.map((row: { kind: string; elapsedMs: number }) => [
+				row.kind,
+				row.elapsedMs,
+			]),
+		],
+		[[1], 2 * MINUTE, 1, [["task", 10 * MINUTE]]],
+	);
+});
+
+test("the totals of the last 7 days start 7 times 24 hours back", async () => {
+	const portal = await portalWithWorkDone();
+
+	const { body } = await portal.get("/projects/AP/totals?days=7");
+
+	assert.equal(body.from, "2026-11-27T12:10:00Z");
+});
+
+test("the totals of the last 30 days start 30 times 24 hours back", async () => {
+	const portal = await portalWithWorkDone();
+
+	const { body } = await portal.get("/projects/AP/totals?days=30");
+
+	assert.equal(body.from, "2026-11-04T12:10:00Z");
+});
+
+test("the totals of a period hold only what happened in it", async () => {
+	const portal = await portalWithWorkDone();
+	portal.atMinute(8 * 24 * 60);
+
+	const { body } = await portal.get("/projects/AP/totals?days=7");
+
+	assert.deepEqual([body.usage, body.itemsDone, body.rows], [[], 0, []]);
+});
+
+test("the totals of any other number of days are refused", async () => {
+	const portal = await portalWithWorkDone();
+
+	for (const days of ["14", "0", "seven", ""]) {
+		const answer = await portal.get(`/projects/AP/totals?days=${days}`);
+
+		assert.equal(answer.status, 400, `days=${days}`);
+		assert.match(answer.body.refusal, /"days"/);
+	}
+});
+
+test("the totals of a project that does not exist are not found", async () => {
+	const portal = await portalWithWorkDone();
+
+	const answer = await portal.get("/projects/XX/totals");
+
+	assert.deepEqual(
+		[answer.status, answer.body.projects],
+		[404, [{ key: "AP", name: "Agents Portal" }]],
+	);
+});

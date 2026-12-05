@@ -105,7 +105,8 @@ function namesWorkItem(event: RecordedEvent, id: string): boolean {
 	);
 }
 
-function workItemsIn(events: readonly RecordedEvent[]): WorkItem[] {
+// In the order they were created.
+export function workItemsIn(events: readonly RecordedEvent[]): WorkItem[] {
 	const workItems = new Map<string, WorkItem>();
 	for (const event of events) {
 		applyEvent(workItems, event);

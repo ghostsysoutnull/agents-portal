@@ -15,6 +15,7 @@ import type { ReportLines } from "./report-lines.ts";
 import { SessionAddresses } from "./session-addresses.ts";
 import { recordSignOfLifeOnReads } from "./session-reads.ts";
 import { TelemetryAddress } from "./telemetry-address.ts";
+import { TotalsAddress } from "./totals-address.ts";
 import { WorkItemAddresses } from "./work-item-addresses.ts";
 
 // The MCP tools of a project, served over HTTP.
@@ -81,6 +82,7 @@ function buildApi(record: PortalRecord): Hono<PortalEnv> {
 	new WorkItemAddresses(record).addTo(api);
 	new SessionAddresses(record).addTo(api);
 	new ActivityAddress(record).addTo(api);
+	new TotalsAddress(record).addTo(api);
 	api.notFound(answerNoAddress);
 	api.onError(answerRefusal(record.projects));
 	return api;
