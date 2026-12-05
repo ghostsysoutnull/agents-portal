@@ -87,7 +87,8 @@ Before `/handoff`, which records the handoff on the portal and ends the session:
 1. **The lead claims the work item** on the portal, then reads the design doc it needs.
 2. **For a work item in `src/record/`, the lead writes the failing tests first.** They
    follow the "Tests" rules in the developer's definition.
-3. **A fresh reviewer checks the rules the lead settled alone,** before the tests are
+3. **A fresh reviewer checks the rules the lead settled alone,** after the lead has gone
+   through "The lead's own check" below. The reviewer checks them before the tests are
    final and before any code. The lead writes them into the design doc and gives the
    reviewer that block, the design docs and the code that reads the same events. It asks
    for contradictions, for rules two developers would build differently, and for missing
@@ -138,6 +139,66 @@ An entry stays one sentence. The tester's other figures are not kept in the note
 The faults themselves are not listed in the note: since AP-36 they are findings on the
 work item. The shape was changed on 2026-12-05, with AP-46: until then the note was one
 paragraph.
+
+## The lead's own check
+
+Added on 2026-12-05, with AP-54, at the human's word: the findings are recorded so that
+they steer the work. On that day the record had 126 faults against the lead on eight
+work items and 19 against the developer. Nearly all of the lead's were caught before any
+code, and their count did not fall from one work item to the next: each session's lead
+made the same kinds again. These two lists are those kinds. The lead goes through one
+before it hands its rules or its texts to a reviewer.
+
+**Rules, before step 3 above.** For each address or tool:
+
+- **What it takes:** each field, whether it is needed, and what a missing one or one of
+  the wrong type gets.
+- **What it answers,** key by key, and its status as a number.
+- **Each refusal:** its status, whether it comes before or after the sign of life, which
+  comes first when two apply, and its line word for word when a test pins it.
+- **What "the same" and "differs" mean:** the exact text, with nothing trimmed.
+- **What it records when nothing changes.**
+- **Who may do it:** a work item of any status, a done one, one that another session
+  holds, and a session that is unknown or has ended.
+
+For each rule of the record, in the lead's tests:
+
+- **A test that fails without the rule.** A test that cannot fail is not one.
+- **The mirror case:** when the title alone is tested, the description alone is too.
+- **After each refusal, nothing changed:** the state, and the events.
+- **Two things at one moment,** a tie, the first and the last.
+- **The same number in another project.**
+- **The test file passes Biome and the type check** before it is handed over:
+  `npx biome check --write <file>`.
+
+For the docs:
+
+- **Every doc that states the changed thing changes with it:** the records, the API, the
+  pages, the texts, the skills and their examples.
+
+**Texts, before a reviewer reads them with no file open:**
+
+- **Every word is one the pages show,** or is explained where it stands. No word of the
+  code, such as "detail", "totals" or "address".
+- **Nothing is named by its place.** Not "the next work item" or "these four": its id and
+  what it is.
+- **Each id is followed by what it is,** one phrase for each id.
+- **A list entry is one sentence.**
+- **`You get:` says what the human gets and how things are today.** For a work item that
+  shows the human nothing by itself, it says so.
+- **Nothing is promised that a later work item delivers,** and nothing contradicts the
+  work items beside it.
+- **`More:` holds only what an agent needs.**
+
+**Whether it works is read from the record.** At the end of a session the lead counts,
+for each work item it finished, the faults that count against `main`, and says in the
+handoff's "learned" when the count does not fall. A kind of fault that comes back is
+added to these lists.
+
+**A reviewer's remark that is true and belongs to later work is not a rejected finding.**
+Rejected means the reviewer was wrong. Until the portal has an outcome of its own for
+such a remark, AP-56, it is written as a note on the work item it concerns, and is not
+recorded as a finding.
 
 ## How a work item is written
 
