@@ -1,4 +1,4 @@
-import type { Actor } from "./event.ts";
+import type { Actor, NewEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { WorkItems } from "./work-items.ts";
@@ -25,12 +25,7 @@ export class Notes {
 
 	add(note: NewNote, actor: Actor): void {
 		this.#workItems.get(note.item);
-		this.#log.add({
-			project: projectKeyOf(note.item),
-			actor,
-			kind: "note-added",
-			details: note,
-		});
+		this.#log.add(noteEvent(note, actor));
 	}
 
 	getAll(itemId: string): readonly Note[] {
@@ -42,4 +37,15 @@ export class Notes {
 				: [],
 		);
 	}
+}
+
+// For a caller that adds the event together with others, so that the shape of
+// a note's event stays here.
+export function noteEvent(note: NewNote, actor: Actor): NewEvent {
+	return {
+		project: projectKeyOf(note.item),
+		actor,
+		kind: "note-added",
+		details: note,
+	};
 }

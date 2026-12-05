@@ -12,6 +12,7 @@ export type WorkItem = {
 	readonly title: string;
 	readonly description: string;
 	readonly status: WorkItemStatus;
+	readonly cause?: string;
 };
 
 export type NewWorkItem = {
@@ -95,8 +96,20 @@ function applyEvent(
 	if (event.kind === "item-created") {
 		const { item, ...described } = event.details;
 		workItems.set(item, { id: item, ...described, status: "open" });
+	} else if (event.kind === "cause-recorded") {
+		recordCause(workItems, event.details);
 	} else if (changesStatus(event)) {
 		advanceStatus(workItems, event);
+	}
+}
+
+function recordCause(
+	workItems: Map<string, WorkItem>,
+	{ item, cause }: { readonly item: string; readonly cause: string },
+): void {
+	const workItem = workItems.get(item);
+	if (workItem) {
+		workItems.set(item, { ...workItem, cause });
 	}
 }
 

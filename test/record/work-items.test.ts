@@ -221,6 +221,45 @@ test("a second WorkItems on the same log reads what the first one created", () =
 	assert.equal(second.get("AP-1").title, "Notes on items");
 });
 
+test("a defect is read back with the work item recorded as its cause", () => {
+	const { log, workItems } = recordWithTwoProjects();
+	workItems.create(notes, api);
+	const defect = workItems.create({ ...claims, kind: "defect" }, api);
+
+	recordCause(log, defect, "AP-1");
+
+	assert.equal(workItems.get(defect).cause, "AP-1");
+});
+
+test("a defect with no cause recorded has none", () => {
+	const { workItems } = recordWithTwoProjects();
+
+	const defect = workItems.create({ ...claims, kind: "defect" }, api);
+
+	assert.equal("cause" in workItems.get(defect), false);
+});
+
+test("a cause recorded again replaces the one before", () => {
+	const { log, workItems } = recordWithTwoProjects();
+	workItems.create(notes, api);
+	workItems.create(notes, api);
+	const defect = workItems.create({ ...claims, kind: "defect" }, api);
+	recordCause(log, defect, "AP-1");
+
+	recordCause(log, defect, "AP-2");
+
+	assert.equal(workItems.get(defect).cause, "AP-2");
+});
+
+function recordCause(log: EventLog, item: string, cause: string): void {
+	log.add({
+		project: "AP",
+		actor: session,
+		kind: "cause-recorded",
+		details: { item, cause },
+	});
+}
+
 function withoutProject(workItem: typeof notes | typeof claims) {
 	const { project: _project, ...rest } = workItem;
 	return rest;

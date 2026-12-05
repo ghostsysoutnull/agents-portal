@@ -64,6 +64,8 @@ A new project's first briefing is empty: no handoff and no items.
   claim it in one step, since agents often find work in the middle of a session.
 - **Finishing an item** in the middle of a session is one call. It marks the item done and
   ends the claim. When the item is a defect, the same call carries its cause.
+- **The cause of a defect must be stated** at its finish: the item that caused it, or
+  "unknown" said outright. A finish that states neither is refused. Agreed on 2026-12-05.
 - **Leaving an item unfinished** needs no call. The claim ends when the session claims
   something else or hands off, and the item stays started.
 
