@@ -23,14 +23,15 @@ An agent reads the same through `/lead` and the `look_up` tool.
 
 - **Before the first slice, and slice 1:** done. All four checks of slice 1 passed on
   2026-12-05.
-- **Slice 2:** the telemetry intake (`AP-4`), runs and usage (`AP-5`), the five facts
-  about Claude Code (`AP-13` to `AP-17`) and the Activity page (`AP-32`) are done, since
-  2026-12-05. The portal says what is still open.
-- **Slices 2, 3 and 4:** open, as the work items `AP-4` to `AP-29`. Each carries its id
-  of the tracker at the start of its title, such as `S2-01`.
+- **Slice 2:** under way. Done since 2026-12-05: the telemetry intake (`AP-4`), runs and
+  usage (`AP-5`), the five facts about Claude Code (`AP-13` to `AP-17`), and the Activity
+  page (`AP-32`), which the plan builds ahead of the other pages.
+- **Slices 3 and 4:** open. The work items of slices 2 to 4 are `AP-4` to `AP-29`, and
+  each carries its id of the tracker at the start of its title, such as `S2-01`.
 - **`AP-30`** holds the review points of slice 1 that were not acted on.
-- **`AP-32`** is the Activity page, added on 2026-12-05. It is built right after `AP-5`,
-  whatever its place in the list of open work.
+- **`AP-33`** is about keeping reads fast as the log grows with reports.
+
+The portal says which work items are open now.
 
 ## The tracker and the handoffs before the portal
 
