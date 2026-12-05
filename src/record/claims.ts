@@ -1,4 +1,5 @@
-import type { Actor, NewEvent, RecordedEvent } from "./event.ts";
+import { ClaimReading, type LapsedClaim } from "./claim-reading.ts";
+import type { Actor, NewEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { FinishRules, finishingEvents } from "./finish-rules.ts";
 import { noteEvent } from "./notes.ts";
@@ -44,7 +45,7 @@ export class Claims {
 	begin({ item, session }: NewClaim): void {
 		const project = projectKeyOf(item);
 		const workItem = this.#workItems.get(item);
-		this.#sessions.getLive(project, session);
+		this.#sessions.requireNotEnded(project, session);
 		if (workItem.status === "done") {
 			throw new WorkItemDoneError(item);
 		}
@@ -58,7 +59,7 @@ export class Claims {
 
 	// Answers with the id because the caller has no other way to learn it.
 	beginOnNewItem(newWorkItem: NewWorkItem, session: number): string {
-		this.#sessions.getLive(newWorkItem.project, session);
+		this.#sessions.requireNotEnded(newWorkItem.project, session);
 		const created = this.#workItems.draftCreation(newWorkItem, {
 			kind: "session",
 			session,
@@ -70,7 +71,7 @@ export class Claims {
 	finish(finish: Finish): void {
 		const { item, session } = finish;
 		const workItem = this.#workItems.get(item);
-		this.#sessions.getLive(projectKeyOf(item), session);
+		this.#sessions.requireNotEnded(projectKeyOf(item), session);
 		this.#requireHeldBy(session, item);
 		this.#finishRules.requireCauseFit(workItem, finish.cause);
 		this.#log.addAll(finishEvents(finish));
@@ -79,7 +80,22 @@ export class Claims {
 	getHeld(projectKey: string): readonly Claim[] {
 		// Reading the work items is what refuses a project that does not exist.
 		this.#workItems.getAll(projectKey);
-		return claimsHeldAfter(this.#log.getEvents(projectKey));
+		return this.#read(projectKey).getHeld();
+	}
+
+	// The claims that ended because their session fell silent, for the sessions
+	// that have not shown a sign of life since.
+	getLapsed(projectKey: string): readonly LapsedClaim[] {
+		this.#workItems.getAll(projectKey);
+		return this.#read(projectKey).getLapsed();
+	}
+
+	// Free to claim: not done, and held by no session.
+	isFree(item: string): boolean {
+		return (
+			this.#workItems.get(item).status !== "done" &&
+			this.#findHolder(projectKeyOf(item), item) === undefined
+		);
 	}
 
 	hasClaimed(session: number, item: string): boolean {
@@ -94,6 +110,15 @@ export class Claims {
 			);
 	}
 
+	#read(projectKey: string): ClaimReading {
+		const reading = new ClaimReading();
+		for (const event of this.#log.getEvents(projectKey)) {
+			reading.apply(event);
+		}
+		reading.expireSilentClaimsAt(this.#log.now());
+		return reading;
+	}
+
 	#requireHeldBy(session: number, item: string): void {
 		if (this.#findHolder(projectKeyOf(item), item) !== session) {
 			throw new WorkItemNotHeldError(item, session);
@@ -105,7 +130,7 @@ export class Claims {
 	}
 }
 
-function claimEvent(item: string, session: number): NewEvent {
+export function claimEvent(item: string, session: number): NewEvent {
 	return {
 		project: projectKeyOf(item),
 		actor: { kind: "session", session },
@@ -122,45 +147,4 @@ function finishEvents(finish: Finish): NewEvent[] {
 			? []
 			: [noteEvent({ item, text: closingNote }, actor)];
 	return [...note, ...finishingEvents(finish)];
-}
-
-type ClaimsBySession = Map<number, Claim>;
-
-// Read from the events alone: the session that claimed need not exist.
-function claimsHeldAfter(events: readonly RecordedEvent[]): Claim[] {
-	const heldBySession: ClaimsBySession = new Map();
-	for (const event of events) {
-		if (event.kind === "item-claimed" && event.actor.kind === "session") {
-			recordClaim(heldBySession, event.actor.session, event);
-		} else if (event.kind === "item-finished") {
-			endClaimsOn(heldBySession, event.details.item);
-		} else if (
-			event.kind === "handoff-recorded" &&
-			event.actor.kind === "session"
-		) {
-			heldBySession.delete(event.actor.session);
-		}
-	}
-	return [...heldBySession.values()];
-}
-
-// A claim repeated on the item already held goes on as it was.
-function recordClaim(
-	heldBySession: ClaimsBySession,
-	session: number,
-	event: RecordedEvent & { kind: "item-claimed" },
-): void {
-	const { item } = event.details;
-	if (heldBySession.get(session)?.item !== item) {
-		heldBySession.delete(session);
-		heldBySession.set(session, { item, session, beganAt: event.at });
-	}
-}
-
-function endClaimsOn(heldBySession: ClaimsBySession, item: string): void {
-	for (const [session, claim] of heldBySession) {
-		if (claim.item === item) {
-			heldBySession.delete(session);
-		}
-	}
 }

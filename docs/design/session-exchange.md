@@ -24,6 +24,12 @@ returns the briefing.
 In Claude Code, the lead and the handoff are the skills `/lead` and `/handoff`. The lead
 also passes the Claude Code session id; [capture](capture.md) says why.
 
+Settled while building, on 2026-12-05:
+
+- **A session's number** is counted within its project, from 1.
+- **The agent's name is free text.** An agent other than Claude Code passes no Claude Code
+  session id.
+
 ### The briefing
 
 The briefing has a fixed shape and stays about one page long.
@@ -37,7 +43,8 @@ The briefing has a fixed shape and stays about one page long.
 | Open items | Kind and title of the first open items in the project's order of open work, and a count of the rest. |
 
 The briefing carries titles only. The full detail of one item is fetched with a separate
-call, and only when the agent needs it.
+call, and only when the agent needs it. Each item comes with its id. The open items shown
+are the first ten.
 
 The briefing carries only the last handoff. Lasting knowledge belongs in the repository's
 own docs, so the portal does not become a second place to keep it.
@@ -68,6 +75,15 @@ A new project's first briefing is empty: no handoff and no items.
   "unknown" said outright. A finish that states neither is refused. Agreed on 2026-12-05.
 - **Leaving an item unfinished** needs no call. The claim ends when the session claims
   something else or hands off, and the item stays started.
+
+Settled while building, on 2026-12-05:
+
+- **A claim on a done item is refused.** Done work is never reopened, so the refusal tells
+  the agent to file a defect.
+- **A session that claims the item it already holds** is not refused. Its claim goes on
+  as it was.
+- **Only the session that holds an item can finish it.**
+- **A defect's cause is another item of the same project.**
 
 ## Handing off
 
@@ -106,3 +122,15 @@ Agreed on 2026-12-05:
 - **Coming back:** a session taken for dead that calls again is alive again. If its item
   is still free it gets the claim back. If another session took the item, it is told so.
   A human who leaves a session open overnight is the common case.
+
+Agreed on 2026-12-05:
+
+- **A call that changes nothing else** is recorded as a `session-seen` event, so that it
+  counts as a sign of life.
+- **A session is dead at 30 minutes of silence,** not after.
+- **A claim got back begins when the session comes back.** It is a new `item-claimed`
+  event, so the silent stretch belongs to no claim.
+- **The briefing names a session found dead after the last handoff.** A session is found
+  dead 30 minutes after its last sign of life, and that moment is the one compared.
+- **A dead session is not refused.** It may claim, finish and hand off, and any of these
+  makes it live again.

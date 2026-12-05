@@ -51,12 +51,12 @@ Built:
 - [x] S1-06 Finish: closing note, and the cause when the item is a defect
 - [x] S1-07 Handoff: three sections with a size limit; marks items done; ends the session;
   "left" is kept as a note on the unfinished item
-- [ ] S1-08 Dead sessions: 30 minutes of silence, and coming back
+- [x] S1-08 Dead sessions: 30 minutes of silence, and coming back
 - [ ] S1-09 The REST addresses for all of the above
 - [ ] S1-10 The MCP tools `lead`, `claim`, `finish`, `defect`, `look_up` by id, `handoff`
 - [ ] S1-11 The portal's two skills and the MCP registration, with this repository
   registered
-- [ ] S1-12 Automated tests for the rules of the record, written first with each item
+- [x] S1-12 Automated tests for the rules of the record, written first with each item
   above
 
 Done when:

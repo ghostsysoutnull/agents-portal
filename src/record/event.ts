@@ -17,6 +17,10 @@ export type EventBody =
 			};
 	  }
 	| {
+			readonly kind: "session-seen";
+			readonly details: Record<string, never>;
+	  }
+	| {
 			readonly kind: "item-created";
 			readonly details: {
 				readonly item: string;

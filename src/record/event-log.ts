@@ -46,6 +46,10 @@ export class EventLog {
 		database.exec(CREATE_EVENT_TABLE);
 	}
 
+	now(): Temporal.Instant {
+		return this.#clock.now();
+	}
+
 	add(event: NewEvent): void {
 		this.#insert(event);
 	}

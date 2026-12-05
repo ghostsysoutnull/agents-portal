@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Actor } from "../../src/record/event.ts";
 import { EventLog } from "../../src/record/event-log.ts";
 import { Projects } from "../../src/record/projects.ts";
-import { Sessions } from "../../src/record/sessions.ts";
+import { type Session, Sessions } from "../../src/record/sessions.ts";
 import { UnknownProjectError } from "../../src/record/unknown-project-error.ts";
 import { UnknownSessionError } from "../../src/record/unknown-session-error.ts";
 
@@ -60,7 +60,7 @@ test("a session is read back with its number, its agent and its Claude Code sess
 
 	const number = sessions.open(lead);
 
-	const { startedAt: _startedAt, ...session } = sessions.get("AP", number);
+	const session = withoutTimes(sessions.get("AP", number));
 	assert.deepEqual(session, {
 		number: 1,
 		agent: "Claude Code",
@@ -74,7 +74,7 @@ test("a session of an agent other than Claude Code has no Claude Code session id
 
 	const number = sessions.open({ project: "AP", agent: "Another agent" });
 
-	const { startedAt: _startedAt, ...session } = sessions.get("AP", number);
+	const session = withoutTimes(sessions.get("AP", number));
 	assert.deepEqual(session, {
 		number: 1,
 		agent: "Another agent",
@@ -174,3 +174,8 @@ test("a second Sessions on the same log reads what the first one opened", () => 
 
 	assert.equal(second.get("AP", 1).agent, "Claude Code");
 });
+
+function withoutTimes(session: Session) {
+	const { startedAt: _startedAt, lastSignOfLife: _last, ...rest } = session;
+	return rest;
+}

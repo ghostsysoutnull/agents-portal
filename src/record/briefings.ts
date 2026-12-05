@@ -1,6 +1,8 @@
 import type { Claims } from "./claims.ts";
 import type { WorkItemKind } from "./event.ts";
 import type { Handoff, Handoffs } from "./handoffs.ts";
+import type { Sessions } from "./sessions.ts";
+import { foundDeadAt } from "./silence.ts";
 import type { WorkItem, WorkItems } from "./work-items.ts";
 
 export type BriefingItem = {
@@ -11,7 +13,22 @@ export type BriefingItem = {
 
 export type BriefingClaim = BriefingItem & { readonly heldBy: number };
 
+export type DeadSession = {
+	readonly session: number;
+	readonly lastSignOfLife: Temporal.Instant;
+	// Present when the session held a work item when it fell silent.
+	readonly item?: BriefingItem;
+};
+
+export type BriefingCollaborators = {
+	readonly workItems: WorkItems;
+	readonly claims: Claims;
+	readonly handoffs: Handoffs;
+	readonly sessions: Sessions;
+};
+
 export type Briefing = {
+	readonly deadSessions: readonly DeadSession[];
 	readonly claims: readonly BriefingClaim[];
 	readonly startedItems: readonly BriefingItem[];
 	readonly openItems: readonly BriefingItem[];
@@ -25,8 +42,15 @@ export class Briefings {
 	readonly #workItems: WorkItems;
 	readonly #claims: Claims;
 	readonly #handoffs: Handoffs;
+	readonly #sessions: Sessions;
 
-	constructor(workItems: WorkItems, claims: Claims, handoffs: Handoffs) {
+	constructor({
+		workItems,
+		claims,
+		handoffs,
+		sessions,
+	}: BriefingCollaborators) {
+		this.#sessions = sessions;
 		this.#workItems = workItems;
 		this.#claims = claims;
 		this.#handoffs = handoffs;
@@ -37,6 +61,7 @@ export class Briefings {
 		const lastHandoff = this.#handoffs.getAll(projectKey)[0];
 		const open = workItems.filter((item) => item.status === "open");
 		return {
+			deadSessions: this.#deadSessions(projectKey, lastHandoff),
 			claims: this.#claims.getHeld(projectKey).map((claim) => ({
 				...toBriefingItem(this.#workItems.get(claim.item)),
 				heldBy: claim.session,
@@ -49,6 +74,34 @@ export class Briefings {
 			...(lastHandoff === undefined ? {} : { lastHandoff }),
 		};
 	}
+
+	// Only the sessions found dead after the last handoff, which the agent that
+	// wrote it did not know of.
+	#deadSessions(projectKey: string, lastHandoff?: Handoff): DeadSession[] {
+		const lapsed = this.#claims.getLapsed(projectKey);
+		return this.#sessions
+			.getAll(projectKey)
+			.filter(({ state }) => state === "dead")
+			.filter(({ lastSignOfLife }) =>
+				isAfterHandoff(foundDeadAt(lastSignOfLife), lastHandoff),
+			)
+			.map(({ number, lastSignOfLife }) => {
+				const heldItem = lapsed.find(({ session }) => session === number)?.item;
+				return {
+					session: number,
+					lastSignOfLife,
+					...(heldItem === undefined
+						? {}
+						: { item: toBriefingItem(this.#workItems.get(heldItem)) }),
+				};
+			});
+	}
+}
+
+function isAfterHandoff(time: Temporal.Instant, handoff?: Handoff): boolean {
+	return (
+		handoff === undefined || Temporal.Instant.compare(time, handoff.at) > 0
+	);
 }
 
 function toBriefingItem({ id, kind, title }: WorkItem): BriefingItem {

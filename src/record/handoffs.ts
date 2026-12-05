@@ -70,7 +70,7 @@ export class Handoffs {
 
 	record(handoff: NewHandoff): void {
 		const { project, session } = handoff;
-		this.#sessions.getLive(project, session);
+		this.#sessions.requireNotEnded(project, session);
 		requireSectionsFit(handoff);
 		const finishings = this.#checkedFinishings(handoff);
 		const notes = this.#checkedNotes(handoff);

@@ -36,6 +36,7 @@ Each fact has one kind, so the state learns each fact from one place.
 | `project-created` | a project is created | name; the key is the event's project |
 | `project-archived` | a project is archived | none |
 | `session-started` | a session takes the lead | agent, Claude Code session id |
+| `session-seen` | a session makes a call that changes nothing else | none |
 | `item-created` | an item is created or a defect is filed | item, kind, title, description |
 | `item-claimed` | a session claims an item | item |
 | `item-released` | a claim is released by hand | item |

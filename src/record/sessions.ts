@@ -2,6 +2,7 @@ import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
 import { SessionEndedError } from "./session-ended-error.ts";
+import { isSilentTooLong, sessionShownBy } from "./silence.ts";
 import { UnknownSessionError } from "./unknown-session-error.ts";
 
 export type Session = {
@@ -9,7 +10,8 @@ export type Session = {
 	readonly agent: string;
 	readonly claudeCodeSessionId?: string;
 	readonly startedAt: Temporal.Instant;
-	readonly state: "live" | "ended";
+	readonly lastSignOfLife: Temporal.Instant;
+	readonly state: "live" | "dead" | "ended";
 	// Present only when the session has ended: the time of its handoff.
 	readonly endedAt?: Temporal.Instant;
 };
@@ -44,7 +46,7 @@ export class Sessions {
 
 	getAll(projectKey: string): readonly Session[] {
 		this.#projects.get(projectKey);
-		return sessionsIn(this.#log.getEvents(projectKey));
+		return sessionsIn(this.#log.getEvents(projectKey), this.#log.now());
 	}
 
 	get(projectKey: string, number: number): Session {
@@ -57,18 +59,23 @@ export class Sessions {
 		return session;
 	}
 
-	getLive(projectKey: string, number: number): Session {
-		const session = this.get(projectKey, number);
-		if (session.state === "ended") {
+	// A dead session is let through: whatever it adds is a sign of life.
+	requireNotEnded(projectKey: string, number: number): void {
+		if (this.get(projectKey, number).state === "ended") {
 			throw new SessionEndedError(projectKey, number);
 		}
-		return session;
 	}
 }
 
-function sessionsIn(events: readonly RecordedEvent[]): Session[] {
+function sessionsIn(
+	events: readonly RecordedEvent[],
+	now: Temporal.Instant,
+): Session[] {
 	const endings = endingsIn(events);
-	return events.flatMap((event) => toSessions(event, endings));
+	const signsOfLife = lastSignsOfLifeIn(events);
+	return events.flatMap((event) =>
+		toSessions(event, { endings, signsOfLife, now }),
+	);
 }
 
 function endingsIn(
@@ -83,21 +90,43 @@ function endingsIn(
 	return endings;
 }
 
+function lastSignsOfLifeIn(
+	events: readonly RecordedEvent[],
+): Map<number, Temporal.Instant> {
+	const signsOfLife = new Map<number, Temporal.Instant>();
+	for (const event of events) {
+		const session = sessionShownBy(event);
+		if (session !== undefined) {
+			signsOfLife.set(session, event.at);
+		}
+	}
+	return signsOfLife;
+}
+
+type Reading = {
+	readonly endings: ReadonlyMap<number, Temporal.Instant>;
+	readonly signsOfLife: ReadonlyMap<number, Temporal.Instant>;
+	readonly now: Temporal.Instant;
+};
+
 // The number is the one the event was recorded under, so that a session and
 // the events it did later always agree on it.
-function toSessions(
-	event: RecordedEvent,
-	endings: ReadonlyMap<number, Temporal.Instant>,
-): Session[] {
+function toSessions(event: RecordedEvent, reading: Reading): Session[] {
 	if (event.kind !== "session-started" || event.actor.kind !== "session") {
 		return [];
 	}
 	const number = event.actor.session;
-	const endedAt = endings.get(number);
-	const session = { number, ...event.details, startedAt: event.at };
-	return [
-		endedAt === undefined
-			? { ...session, state: "live" }
-			: { ...session, state: "ended", endedAt },
-	];
+	const endedAt = reading.endings.get(number);
+	const lastSignOfLife = reading.signsOfLife.get(number) ?? event.at;
+	const session = {
+		number,
+		...event.details,
+		startedAt: event.at,
+		lastSignOfLife,
+	};
+	if (endedAt !== undefined) {
+		return [{ ...session, state: "ended", endedAt }];
+	}
+	const state = isSilentTooLong(lastSignOfLife, reading.now) ? "dead" : "live";
+	return [{ ...session, state }];
 }

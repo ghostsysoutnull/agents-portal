@@ -34,7 +34,7 @@ function recordWithTwoProjects(): Setup {
 	return {
 		log,
 		workItems,
-		briefings: new Briefings(workItems, claims, handoffs),
+		briefings: new Briefings({ workItems, claims, handoffs, sessions }),
 	};
 }
 
@@ -87,6 +87,7 @@ test("a new project's briefing is empty", () => {
 	const { briefings } = recordWithTwoProjects();
 
 	assert.deepEqual(briefings.get("AP"), {
+		deadSessions: [],
 		claims: [],
 		startedItems: [],
 		openItems: [],
@@ -292,6 +293,7 @@ test("a briefing leaves out the items of other projects", () => {
 	createItems(workItems, 1);
 
 	assert.deepEqual(briefings.get("XY"), {
+		deadSessions: [],
 		claims: [],
 		startedItems: [],
 		openItems: [],

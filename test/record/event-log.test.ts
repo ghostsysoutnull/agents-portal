@@ -227,3 +227,12 @@ test("events are added again after a refusal", () => {
 	const kinds = log.getEvents("AP").map((event) => event.kind);
 	assert.deepEqual(kinds, ["item-created", "item-finished"]);
 });
+
+test("the log tells the time of its clock", () => {
+	const log = new EventLog(
+		new DatabaseSync(":memory:"),
+		clockAt(noon.add({ minutes: 5 })),
+	);
+
+	assert.equal(log.now().toString(), "2026-12-04T12:05:00Z");
+});
