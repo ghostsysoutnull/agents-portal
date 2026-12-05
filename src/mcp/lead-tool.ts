@@ -16,7 +16,7 @@ export class LeadTool implements Tool {
 			NAME,
 			{ description: "Open a session and read the briefing.", inputSchema },
 			(lead) =>
-				answers.answer({ tool: NAME }, async (api) =>
+				answers.answer({ tool: NAME, input: lead }, async (api) =>
 					writeBriefing(await api.lead(lead)),
 				),
 		);

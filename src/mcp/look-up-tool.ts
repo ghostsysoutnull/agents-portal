@@ -16,10 +16,16 @@ export class LookUpTool implements Tool {
 		server.registerTool(
 			NAME,
 			{ description: "Read a work item's detail by id.", inputSchema },
-			({ session, item }) =>
-				answers.answer({ tool: NAME, session }, async (api) =>
-					writeDetail(await api.get<WorkItemDetail>(["items", item], session)),
-				),
+			(lookUp) => {
+				const { session, item } = lookUp;
+				return answers.answer(
+					{ tool: NAME, session, input: lookUp },
+					async (api) =>
+						writeDetail(
+							await api.get<WorkItemDetail>(["items", item], session),
+						),
+				);
+			},
 		);
 	}
 }

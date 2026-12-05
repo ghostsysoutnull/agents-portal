@@ -80,9 +80,13 @@ telemetry on. An agent can add them to the human's settings when the human allow
 
 ## The portal's own overhead
 
-The tool run reports give the size of every portal call: its input and its result, in
-bytes. The portal converts bytes to tokens by a fixed ratio and shows the total as a share
-of the session's tokens.
+The portal measures every call of its MCP tools as it answers it: the size of the call's
+input and of its result, in bytes. It converts bytes to tokens by a fixed ratio and shows
+the total as a share of the session's tokens.
+
+Changed on 2026-12-05, with AP-7. Until then the sizes were to come from the tool run
+reports. Those cannot tell the portal's calls apart: Claude Code reports every MCP tool
+run under the name `mcp_tool`, whichever server it called.
 
 This is an estimate and it runs low. It leaves out the portal's tool definitions and the
 cost of the model re-reading its context after each call.
@@ -208,6 +212,35 @@ Settled on 2026-12-05, with AP-6.
 - **A stretch with no reports inside a claim counts as waiting** until AP-9 tells "no
   data" apart.
 
+**The portal's own overhead**
+
+Settled on 2026-12-05, with AP-7.
+
+- **Every call of an MCP tool that names or opens a session is measured,** one the
+  portal refuses included, since the agent reads the refusal. A call whose session does
+  not exist is not.
+- **A call whose input does not fit is not measured.** It is refused before the tool
+  runs, as it is not logged either.
+- **A call through REST is not measured.** REST is the door of humans, scripts and pages.
+- **The input** is the call's arguments as the tool receives them, as JSON: after the
+  check, so with what was left out filled in. **The result** is the text the tool
+  answers. Both are counted in bytes.
+- **Claude Code's own reports agree on the input,** byte for byte, on a real session. For
+  the result they give 27 bytes more, and one more for each line break: they count the
+  text as JSON, inside its wrapping. The portal counts the text the agent reads.
+- **The measure is recorded once the call is answered,** as an event of its own,
+  `tool-call-measured`, done by the session.
+- **It is not a sign of life,** alone among the events of a session. The call's own sign
+  of life comes before it. A call refused before its sign of life leaves a dead session
+  dead, so that its next call brings it back and tells it so.
+- **The handoff's own call is measured after the handoff.** It counts, and the session
+  stays ended.
+- **4 bytes make one token.** The estimate is the bytes of input and result together,
+  divided by 4 and rounded up.
+- **The share** is the estimated tokens over the session's tokens: all four kinds, of
+  all its runs. A session with no usage has no share, since its tokens are not known.
+- **Overhead is a session's.** It is not split over work items.
+
 ## Tested while building
 
 The Claude Code documentation does not settle these. They were tested on 2026-12-05, on
@@ -245,5 +278,11 @@ them down.
 - **An Agent tool run is not the sub-agent's working time.** When the sub-agent runs in
   the background, the tool run ends at once.
 - **Compaction has a report of its own,** `compaction`. The portal does not take it.
+
+- **Every MCP tool run is reported under the name `mcp_tool`,** with no server name.
+  Seen on 2026-12-05, with AP-7. So a run's last tool run reads `mcp_tool` for any MCP
+  tool. With a fifth setting, `OTEL_LOG_TOOL_DETAILS=1`, the report names the server and
+  the tool, and carries the whole input of every tool run. The portal does not ask for
+  it.
 
 The sub-agent identifiers on reports need Claude Code 2.1.310 or later.

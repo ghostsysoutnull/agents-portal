@@ -30,8 +30,9 @@ export class FinishTool implements Tool {
 			NAME,
 			{ description: "Mark the work item you hold done.", inputSchema },
 			(finish) =>
-				answers.answer({ tool: NAME, session: finish.session }, async (api) =>
-					writeFinished(await finishIn(api, finish)),
+				answers.answer(
+					{ tool: NAME, session: finish.session, input: finish },
+					async (api) => writeFinished(await finishIn(api, finish)),
 				),
 		);
 	}

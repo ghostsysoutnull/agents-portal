@@ -176,6 +176,7 @@ The addresses in the two tables below sit under `/api`: `GET /projects` is calle
 | `POST /projects/{project}/items/{item}/cause` | Records or corrects a defect's cause. |
 | `POST /projects/{project}/items/{item}/archive` | Archives the item. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
+| `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
 
 ### Settled while building
 
@@ -240,6 +241,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../items/{item}/finish` | `session`, and `closingNote` and `cause` if any | `item` |
 | `POST .../items/{item}/note` | `text`, and `session` if there is one | `item`, with its notes |
 | `POST .../sessions/{session}/handoff` | `done`, `left`, `learned`, `itemsDone`, `itemsLeft` | `handoff` |
+| `POST .../sessions/{session}/tool-call` | `tool`, `inputBytes`, `resultBytes` | `overhead` |
 
 `itemsDone` is a list of `item`, with `cause` for a defect. `itemsLeft` is a list of
 `item` and `text`.
@@ -254,7 +256,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
 | `GET .../items/{item}` | `item`, `notes`, `history`, `defectsCaused`, `runs`, `time`, and `cause` when it has one: the whole work item that caused it |
 | `GET .../sessions` | `sessions` |
-| `GET .../sessions/{session}` | `session`, `runs`, `unassigned` and `time`, with `item` when it holds one now and `handoff` when it has handed off |
+| `GET .../sessions/{session}` | `session`, `runs`, `unassigned`, `time` and `overhead`, with `item` when it holds one now and `handoff` when it has handed off |
 | `GET .../handoffs` | `handoffs`, newest first |
 | `GET .../events` | `events`, oldest first. All of them, or `?from=` a time. |
 
@@ -283,6 +285,22 @@ name that ends in `Ms`.
   claims on that work item.
 - **A work item** has `time`: `workingMs`, `waitingMs`, and `elapsedMs` once it is done.
 - **A session** has `time`: `workingMs`, `waitingMs` and `unassignedWorkingMs`.
+
+**The portal's own overhead in answers**
+
+Added on 2026-12-05, with AP-7. [Capture](capture.md) says how it is worked out.
+
+- **A session** has `overhead`: `calls`, `inputBytes`, `resultBytes`, `estimatedTokens`,
+  and `estimatedShare` when the session has usage. The share is a number from 0 up, where
+  1 is all of the session's tokens.
+- **Each MCP tool records its own call** with `POST .../sessions/{session}/tool-call`,
+  once it has its answer. The sizes are whole numbers, 0 or more.
+- **That write is not a sign of life, and is not refused for an ended session,** unlike
+  every other call that names one: the tool's own call came first, and the handoff's own
+  call is recorded after the handoff. It answers 404 for a session that does not exist.
+- **A measure that is refused or fails changes nothing in the tool's answer.** A fault is
+  logged in a line of its own, after the call's line, such as
+  `tool AP claim, session 4: not measured: ...` with the error and where it came from.
 
 **The `activity` address**
 

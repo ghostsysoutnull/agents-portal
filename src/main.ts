@@ -25,6 +25,7 @@ import { Sessions } from "./record/sessions.ts";
 import { SignsOfLife } from "./record/signs-of-life.ts";
 import { DEFAULT_SILENCE_LIMIT, Silence } from "./record/silence.ts";
 import { Times } from "./record/times.ts";
+import { ToolCalls } from "./record/tool-calls.ts";
 import { WorkItems } from "./record/work-items.ts";
 import { readSettings, type Settings } from "./settings.ts";
 
@@ -45,6 +46,7 @@ export function assembleRecord(
 	const claims = new Claims(log, workItems, sessions);
 	const handoffs = new Handoffs({ log, workItems, sessions, claims });
 	const signsOfLife = new SignsOfLife(log, sessions, claims);
+	const runs = new Runs(log, silence);
 	return {
 		log,
 		projects,
@@ -56,8 +58,9 @@ export function assembleRecord(
 		briefings: new Briefings({ workItems, claims, handoffs, sessions }),
 		signsOfLife,
 		reports: new Reports(log, sessions, signsOfLife),
-		runs: new Runs(log, silence),
+		runs,
 		times: new Times(log, silence),
+		toolCalls: new ToolCalls(log, sessions, runs),
 		activityFeed: new ActivityFeed(log, projects, silence),
 	};
 }

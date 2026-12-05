@@ -22,7 +22,16 @@ const NewHandoff = z.object({
 	itemsLeft: z.array(z.object({ item: workItemId, text })),
 });
 
-// The addresses of a project's sessions, and the handoff that ends one.
+const byteCount = z.int().nonnegative();
+
+const MeasuredToolCall = z.object({
+	tool: text,
+	inputBytes: byteCount,
+	resultBytes: byteCount,
+});
+
+// The addresses of a project's sessions, the handoff that ends one, and the
+// measure of its calls of the MCP tools.
 export class SessionAddresses {
 	readonly #record: PortalRecord;
 
@@ -35,6 +44,7 @@ export class SessionAddresses {
 		api.get("/projects/:project/sessions", (context) => this.#getAll(context));
 		api.get(session, (context) => this.#get(context));
 		api.post(`${session}/handoff`, (context) => this.#handOff(context));
+		api.post(`${session}/tool-call`, (context) => this.#measure(context));
 	}
 
 	#getAll(context: ProjectContext): Response {
@@ -55,6 +65,7 @@ export class SessionAddresses {
 			runs: runs.map(runOfSessionAnswer),
 			unassigned: unassignedAnswer(runs),
 			time: this.#record.times.getOfSession(project, session.number),
+			overhead: this.#record.toolCalls.getOverheadOf(project, session.number),
 			...(claim === undefined
 				? {}
 				: { item: this.#record.workItems.get(claim.item) }),
@@ -69,6 +80,18 @@ export class SessionAddresses {
 		recordSignOfLife(context, this.#record.signsOfLife, { project, session });
 		this.#record.handoffs.record({ project, session, ...handoff });
 		return answer(context, { handoff: this.#findHandoff(project, session) });
+	}
+
+	// Not a sign of life that refuses an ended session: the handoff's own tool
+	// call is measured after the handoff.
+	async #measure(context: SessionContext): Promise<Response> {
+		const project = context.req.param("project");
+		const session = sessionIn(context);
+		const measured = await readBody(context, MeasuredToolCall);
+		context.set("session", session);
+		this.#record.toolCalls.measure({ project, session, ...measured });
+		const overhead = this.#record.toolCalls.getOverheadOf(project, session);
+		return answer(context, { overhead });
 	}
 
 	#findHandoff(project: string, session: number): Handoff | undefined {

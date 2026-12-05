@@ -18,13 +18,16 @@ export class DefectTool implements Tool {
 			NAME,
 			{ description: "File a defect without claiming it.", inputSchema },
 			(defect) =>
-				answers.answer({ tool: NAME, session: defect.session }, async (api) => {
-					const { item } = await api.post<WorkItemDetail>(["items"], {
-						...defect,
-						kind: "defect",
-					});
-					return `Filed defect ${item.id}.`;
-				}),
+				answers.answer(
+					{ tool: NAME, session: defect.session, input: defect },
+					async (api) => {
+						const { item } = await api.post<WorkItemDetail>(["items"], {
+							...defect,
+							kind: "defect",
+						});
+						return `Filed defect ${item.id}.`;
+					},
+				),
 		);
 	}
 }

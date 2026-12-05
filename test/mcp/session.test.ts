@@ -47,8 +47,9 @@ test("a read by a tool is a sign of life of its session", async () => {
 
 	await new McpClient(portal).call("look_up", { session: 1, item: "AP-1" });
 
-	assert.deepEqual((await eventKinds(portal, "AP")).slice(-1), [
+	assert.deepEqual((await eventKinds(portal, "AP")).slice(-2), [
 		"session-seen",
+		"tool-call-measured",
 	]);
 });
 

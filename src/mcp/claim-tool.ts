@@ -35,8 +35,9 @@ export class ClaimTool implements Tool {
 				inputSchema,
 			},
 			(claim) =>
-				answers.answer({ tool: NAME, session: claim.session }, async (api) =>
-					writeDetail(await claimIn(api, claim)),
+				answers.answer(
+					{ tool: NAME, session: claim.session, input: claim },
+					async (api) => writeDetail(await claimIn(api, claim)),
 				),
 		);
 	}

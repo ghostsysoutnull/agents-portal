@@ -64,6 +64,10 @@ export type EventBody =
 	| {
 			readonly kind: "sub-agent-finished";
 			readonly details: SubAgentFinishedDetails;
+	  }
+	| {
+			readonly kind: "tool-call-measured";
+			readonly details: ToolCallDetails;
 	  };
 
 // Each report's details hold when Claude Code made it, as ISO 8601 text in UTC.
@@ -94,6 +98,14 @@ export type SubAgentFinishedDetails = Reported & {
 	readonly subAgentId: string;
 	readonly subAgentType: string;
 	readonly model: string;
+};
+
+// The sizes of one call of the portal's own MCP tools, as the portal measured
+// it while answering it.
+export type ToolCallDetails = {
+	readonly tool: string;
+	readonly inputBytes: number;
+	readonly resultBytes: number;
 };
 
 export type NewEvent = EventBody & {

@@ -28,11 +28,16 @@ export class HandoffTool implements Tool {
 				description: "Record done, left and learned, and end the session.",
 				inputSchema,
 			},
-			({ session, ...handoff }) =>
-				answers.answer({ tool: NAME, session }, async (api) => {
-					await api.post(["sessions", String(session), "handoff"], handoff);
-					return `Session ${session} has handed off and ended.`;
-				}),
+			(handoff) => {
+				const { session, ...sections } = handoff;
+				return answers.answer(
+					{ tool: NAME, session, input: handoff },
+					async (api) => {
+						await api.post(["sessions", String(session), "handoff"], sections);
+						return `Session ${session} has handed off and ended.`;
+					},
+				);
+			},
 		);
 	}
 }
