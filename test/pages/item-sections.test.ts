@@ -201,6 +201,25 @@ for (const [details, sentence] of PLACINGS_IN_HISTORY) {
 			{ at, actor: { kind: "api" }, kind: "item-placed", details },
 		]);
 
-		assert.match(history.toString(), new RegExp(`<td>${sentence}</td>`));
+		const withoutLinks = history.toString().replace(/<\/?a[^>]*>/g, "");
+		assert.match(withoutLinks, new RegExp(`<td>${sentence}</td>`));
 	});
 }
+
+test("the history of a work item links the slices of a placing", () => {
+	const section = new HistorySection(new TimeText("UTC", at), "AP", "AP-1");
+
+	const history = section.render([
+		{
+			at,
+			actor: { kind: "api" },
+			kind: "item-placed",
+			details: { item: "AP-1", slice: 3, from: 2 },
+		},
+	]);
+
+	assert.match(
+		history.toString(),
+		/<td>moved it from <a href="\/projects\/AP\/slices\/2">slice 2<\/a> to <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
+	);
+});

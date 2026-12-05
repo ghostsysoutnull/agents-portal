@@ -86,6 +86,7 @@ export class SliceAddresses {
 		const { slices, sliceStandings } = this.#record;
 		const standing = sliceStandings.getOf(named);
 		return answer(context, {
+			asOf: this.#record.log.now(),
 			slice: {
 				...withState(slices.get(named), standing),
 				history: slices.getHistory(named),

@@ -476,6 +476,94 @@ work item, which gains `slice` as everywhere.
 **Left for the close of a slice:** a done slice will refuse a placing into it and out of
 it. Until a slice can be closed, any work item can be placed.
 
+### The pages that show slices (AP-52)
+
+Settled on 2026-12-05. The rules of the Item page and the Project page in
+[the pages](pages.md) hold here too: who, a length of time, the line that says when the
+page was loaded, and a section with nothing in it saying so in one line.
+
+**What the answers gain**
+
+- **`GET /projects/{project}`** gains `slices`: the project's slices in their order, each
+  with `number`, `title`, `state` and `counts`, and no description.
+- **Each item of its `startedItems`, `openItems` and `recentlyDone`** gains `slice`, the
+  number, when the work item is in one. Their order does not change.
+- **`GET /projects/{project}/slices/{slice}`** gains `asOf`, as a work item's answer has.
+- **The briefing's answer and the MCP tools stay as they are.**
+
+**In words, on every page**
+
+- **A slice is named "slice 3",** and is a link to its page wherever a page names it:
+  in a row, in a heading and in every sentence. The one exception is the slice a Slice
+  page is about, which is not linked on its own page.
+- **Its state reads** "open", "under way" or "to be checked".
+- **How far it is reads** "2 of 5 work items done", and "no work items" for a slice that
+  has none. A slice with one work item reads "0 of 1 work item done" or "1 of 1 work
+  item done".
+
+**The Slice page**
+
+- **Its address** is `/projects/{project}/slices/{slice}`, made from
+  `GET /projects/{project}/slices/{slice}` alone. A slice the project does not have, or a
+  `{slice}` that is not a whole number from 1, gets a page that says so, with 404. An
+  unknown project is answered as on the other pages.
+- **The head** is, as on the Item page: the link to the Project page first, then
+  "Slice 3" and the title, then the line that says when the page was loaded, then the
+  state and how far it is, then the description with its line breaks kept. An empty
+  description reads "No description."
+- **The tab's title** is "Slice 3" and the slice's title, as the Item page's is the id
+  and the title.
+- **The page of a slice the project does not have** reads "Project AP has no slice 9.",
+  and links to the Project page, as the page of an unknown work item does.
+- **The sections, in this order:** the head, Work items, History. Each is always there.
+- **Work items:** one row for each, in the order of their numbers: the id, linked to its
+  Item page, the kind, the title and the status. With none: "No work items."
+- **History:** one line for each event of `history`, oldest first: the time, who, and a
+  sentence. The slice the page is about is "it", or is left out:
+  - "created the slice";
+  - "changed the title", "changed the description", "changed the title and the
+    description";
+  - "placed AP-7 in it", for a work item that was in no slice before;
+  - "moved AP-7 into it from slice 2";
+  - "moved AP-7 out of it to slice 4";
+  - "took AP-7 out of it".
+- **In those sentences** the work item links to its Item page and the other slice to its
+  Slice page.
+
+**The Project page**
+
+- **The sections, in this order:** Now, Last handoff, Slices, Started, Open, Recently
+  done, Recent sessions.
+- **Slices:** one row for each slice, in their order: "slice 3" linked, the title, the
+  state and how far it is. With none: "No slices."
+- **Started and Recently done:** a work item in a slice has ", in slice 3" at the end of
+  its row, after what the row has today, with "slice 3" linked. A work item in no slice
+  has nothing added.
+- **Open, in a project that has slices:** the open work is listed in groups. First one
+  group for each slice that has open work items, in the slices' order, under the heading
+  "Slice 3:" and the title, with "slice 3" linked. Then the open work items in no slice,
+  under the heading "In no slice: 4 work items", or "In no slice: 1 work item". Inside a
+  group the work items keep the order of `openItems`. A slice with no open work item has
+  no group, and "In no slice" is left out when every open work item is in a slice.
+- **With no open work item,** the section says so in the one line it has today, whether
+  the project has slices or not.
+- **Open, in a project with no slices,** is the one list it is today, with no heading.
+- **The head's counts** stay as they are.
+
+**The Item page**
+
+- **The head gains one line,** after the kind and the status: "In slice 3:" and the
+  slice's title, with "slice 3" linked. A work item in no slice reads "In no slice."
+
+**The Activity page**
+
+- **Every slice named in the feed is a link now,** in every sentence that names one:
+  those of a creation, of each edit, and of each placing, both slices of a move included.
+  So are the slices in the history on a work item's page.
+- **"Put the slices in order"** names no slice and has no link.
+
+**The line the portal prints when it starts** names the new page's address.
+
 ## Tried on this build's own work
 
 The lead sorted this build's 49 work items on 2026-12-05, to see whether the rules hold

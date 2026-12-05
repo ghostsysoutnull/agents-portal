@@ -4,6 +4,7 @@ import type {
 	WorkItemAnswer,
 } from "./activity-answer.ts";
 import type { PricedUsageTotal } from "./item-answer.ts";
+import type { SliceSummary } from "./slice-answer.ts";
 
 // What GET /projects/{project} answers, as the Project page reads it: times
 // are text, and only the fields the page shows are named.
@@ -18,10 +19,13 @@ export type HandoffAnswer = {
 	readonly at: string;
 };
 
-// Held by a session, or by none.
-export type StartedItem = WorkItemAnswer & { readonly heldBy?: number };
+// In a slice, by its number, or in none.
+export type ProjectWorkItem = WorkItemAnswer & { readonly slice?: number };
 
-export type DoneItem = WorkItemAnswer & { readonly doneAt: string };
+// Held by a session, or by none.
+export type StartedItem = ProjectWorkItem & { readonly heldBy?: number };
+
+export type DoneItem = ProjectWorkItem & { readonly doneAt: string };
 
 // An ended session has handed off at its end.
 export type SessionAnswer = {
@@ -53,8 +57,10 @@ export type ProjectAnswer = {
 	readonly sessions: readonly ProjectLiveSession[];
 	readonly deadSessions: readonly DeadSession[];
 	readonly lastHandoff?: HandoffAnswer;
+	// In their order.
+	readonly slices: readonly SliceSummary[];
 	readonly startedItems: readonly StartedItem[];
-	readonly openItems: readonly WorkItemAnswer[];
+	readonly openItems: readonly ProjectWorkItem[];
 	readonly recentlyDone: readonly DoneItem[];
 	readonly recentSessions: readonly RecentSession[];
 };

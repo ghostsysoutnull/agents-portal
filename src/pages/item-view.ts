@@ -2,13 +2,14 @@ import { ClaimsSection } from "./claims-section.ts";
 import { costSection } from "./cost-section.ts";
 import { DefectSections } from "./defect-sections.ts";
 import { FindingsSection } from "./findings-section.ts";
-import { asOfLine, projectLinkLine } from "./head-lines.ts";
+import { asOfLine, descriptionLine, projectLinkLine } from "./head-lines.ts";
 import { HistorySection } from "./history-section.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
 import { itemTimeSection } from "./item-time-section.ts";
 import { NotesSection } from "./notes-section.ts";
 import { framedPage } from "./page-frame.ts";
+import { sliceLink } from "./slice-text.ts";
 import { TimeText } from "./time-text.ts";
 
 // The Item page: everything about one work item, as of when it was loaded,
@@ -49,19 +50,23 @@ ${history.render(answer.history)}`;
 	}
 
 	// The link to its project, the id and the title, when it was loaded, the
-	// kind and the status, then the description.
+	// kind and the status, its slice, then the description.
 	#head(): Html {
 		const { asOf, item } = this.#answer;
 		return html`${projectLinkLine(this.#project)}
 <h1>${item.id} ${item.title}</h1>
 ${asOfLine(this.#times, asOf)}
 <p>${item.kind}, ${item.status}</p>
-${description(item.description)}`;
+${this.#sliceLine()}
+${descriptionLine(item.description)}`;
 	}
-}
 
-function description(text: string): Html {
-	return text === ""
-		? html`<p class="muted">No description.</p>`
-		: html`<p class="text">${text}</p>`;
+	// Such as "In slice 3: You see the thing", or "In no slice."
+	#sliceLine(): Html {
+		const { slice } = this.#answer;
+		if (slice === undefined) {
+			return html`<p>In no slice.</p>`;
+		}
+		return html`<p>In ${sliceLink(this.#project, slice.number)}: ${slice.title}</p>`;
+	}
 }

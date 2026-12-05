@@ -394,6 +394,11 @@ answers:
   and `title`, while a live session's is the whole work item, as on `activity`.
 - **`startedItems`,** every started work item: `id`, `kind` and `title`, and `heldBy`,
   the session's number, when a session holds it.
+- **`slices`,** added on 2026-12-05 with AP-52: the project's slices in their order, each
+  with `number`, `title`, `state` and `counts`. Each item of `startedItems`, `openItems`
+  and `recentlyDone` has `slice`, the number, when the work item is in one.
+  `GET /projects/{project}/slices/{slice}` has `asOf`.
+  [Epics and slices](epics-and-slices.md) has the rules.
 - **`openItems`,** every open work item, in the order of the briefing and not cut short:
   `id`, `kind` and `title`.
 - **`recentlyDone`,** the last ten work items marked done, newest first: `id`, `kind`,

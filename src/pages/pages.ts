@@ -6,8 +6,15 @@ import type { ItemAnswer } from "./item-answer.ts";
 import { ItemView } from "./item-view.ts";
 import { framedPage } from "./page-frame.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
-import { activityPath, itemPath, projectPath } from "./project-paths.ts";
+import {
+	activityPath,
+	itemPath,
+	projectPath,
+	slicePath,
+} from "./project-paths.ts";
 import { ProjectView } from "./project-view.ts";
+import type { SliceAnswer } from "./slice-answer.ts";
+import { SliceView } from "./slice-view.ts";
 
 // The REST API, called inside the process.
 export type RestApi = {
@@ -22,6 +29,13 @@ type Read =
 			readonly found: false;
 			readonly body: { readonly refusal: string; readonly projects?: unknown };
 	  };
+
+// How the page of one thing is made from its answer, and the page of a thing
+// the project does not have.
+type OneThingPage = {
+	readonly render: (body: unknown) => Html;
+	readonly renderUnknown: () => Html;
+};
 
 const FOUND = 200;
 const NOT_FOUND = 404;
@@ -60,17 +74,44 @@ export class Pages {
 	}
 
 	async serveItem(project: string, item: string): Promise<Response> {
-		const read = await this.#read(itemPath(project, item));
+		return this.#serveOneThing(itemPath(project, item), {
+			render: (body) =>
+				new ItemView(project, body as ItemAnswer, this.#timeZone).render(),
+			renderUnknown: () =>
+				unknownInProjectPage(project, {
+					thing: "work item",
+					line: `There is no work item ${item} in the project ${project}.`,
+				}),
+		});
+	}
+
+	async serveSlice(project: string, slice: string): Promise<Response> {
+		return this.#serveOneThing(slicePath(project, slice), {
+			render: (body) =>
+				new SliceView(project, body as SliceAnswer, this.#timeZone).render(),
+			renderUnknown: () =>
+				unknownInProjectPage(project, {
+					thing: "slice",
+					line: `Project ${project} has no slice ${slice}.`,
+				}),
+		});
+	}
+
+	// The page of one thing of a project. A refusal that lists the projects is
+	// of a project that does not exist; any other is of the thing.
+	async #serveOneThing(
+		path: string,
+		{ render, renderUnknown }: OneThingPage,
+	): Promise<Response> {
+		const read = await this.#read(path);
 		if (!read.found) {
 			const page =
 				read.body.projects === undefined
-					? unknownWorkItemPage(project, item)
+					? renderUnknown()
 					: unknownProjectPage(read.body.refusal);
 			return pageResponse(page, NOT_FOUND);
 		}
-		const answer = read.body as ItemAnswer;
-		const view = new ItemView(project, answer, this.#timeZone);
-		return pageResponse(view.render(), FOUND);
+		return pageResponse(render(read.body), FOUND);
 	}
 
 	// Any answer but found and not found is a fault of the portal.
@@ -97,12 +138,17 @@ function unknownProjectPage(refusal: string): Html {
 	});
 }
 
-function unknownWorkItemPage(project: string, item: string): Html {
+// The page of a thing the project does not have, such as a work item or a
+// slice: what it is, and the one line that says so.
+function unknownInProjectPage(
+	project: string,
+	{ thing, line }: { readonly thing: string; readonly line: string },
+): Html {
 	return framedPage({
-		title: "No such work item",
+		title: `No such ${thing}`,
 		main: html`${projectLinkLine(project)}
-<h1>No such work item</h1>
-<p>There is no work item ${item} in the project ${project}.</p>`,
+<h1>No such ${thing}</h1>
+<p>${line}</p>`,
 	});
 }
 

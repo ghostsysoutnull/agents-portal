@@ -6,6 +6,7 @@ import { framedPage } from "./page-frame.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
 import { activityPath } from "./project-paths.ts";
 import { RecentSessionsSection } from "./recent-sessions-section.ts";
+import { slicesSection } from "./slices-section.ts";
 import { TimeText } from "./time-text.ts";
 import { WorkItemLists } from "./work-item-lists.ts";
 
@@ -31,8 +32,9 @@ export class ProjectView {
 		return html`${this.#head()}
 ${new NowSection(this.#times, key).render(answer.sessions, answer.deadSessions)}
 ${new LastHandoffSection(this.#times).render(answer.lastHandoff)}
+${slicesSection(key, answer.slices)}
 ${lists.renderStarted(answer.startedItems)}
-${lists.renderOpen(answer.openItems)}
+${lists.renderOpen(answer.openItems, answer.slices)}
 ${lists.renderRecentlyDone(answer.recentlyDone)}
 ${new RecentSessionsSection(this.#times).render(answer.recentSessions)}`;
 	}

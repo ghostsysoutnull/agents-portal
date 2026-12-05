@@ -126,4 +126,6 @@ export type ItemAnswer = {
 	readonly runs: readonly RunOnWorkItem[];
 	readonly time: WorkItemTimeAnswer;
 	readonly cause?: WholeWorkItem;
+	// Absent for a work item in no slice.
+	readonly slice?: { readonly number: number; readonly title: string };
 };

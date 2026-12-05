@@ -170,6 +170,10 @@ design's meaning: each ends in something the human sees on a page.
   portal's own slices lead the work.
 - **AP-49 is the scope and the design only.** Each slice above has work items of its
   own, created when the slice before it is done. Slice 1's are AP-50 to AP-53.
+- **Commits and pushes on the pages (AP-58)** were asked for by the human on 2026-12-05.
+  Its scope and its design are settled with the human after slice 1 here, and before the
+  Activity page as a live dashboard (AP-40), whose design should know its lines. Where
+  its build goes among slices 2 to 4 is settled then.
 - **Each of these slices is checked as the design says:** the lead, or a tester it
   starts, goes through what "Done when" lists on the running portal.
 

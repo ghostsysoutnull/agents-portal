@@ -4,12 +4,13 @@ import type {
 	ItemPlacedDetails,
 } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
+import { sliceLink } from "./slice-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
 // Writes one plain sentence for each thing that happened, for the feed and for
 // a work item's history alike. Each work item it names links to its Item page,
-// except the one the page is about, which goes without saying. A slice is not
-// linked: it has no page yet.
+// except the one the page is about, which goes without saying, and each slice
+// to its Slice page.
 export class FeedSentences {
 	readonly #project: string;
 	readonly #ownItem: string | undefined;
@@ -56,9 +57,9 @@ export class FeedSentences {
 			case "item-placed":
 				return this.#placed(entry);
 			case "slice-created":
-				return html`created slice ${entry.slice}`;
+				return html`created ${this.#slice(entry.slice)}`;
 			case "slice-edited":
-				return html`${changedText(entry.changed)} of slice ${entry.slice}`;
+				return html`${changedText(entry.changed)} of ${this.#slice(entry.slice)}`;
 			case "slices-ordered":
 				return html`put the slices in order`;
 			case "sub-agent-started":
@@ -86,22 +87,26 @@ export class FeedSentences {
 				? "it"
 				: workItemLink(this.#project, placing.item);
 		if (!("slice" in placing)) {
-			return html`took ${named} out of slice ${placing.from}`;
+			return html`took ${named} out of ${this.#slice(placing.from)}`;
 		}
 		if (placing.from === undefined) {
-			return html`placed ${named} in slice ${placing.slice}`;
+			return html`placed ${named} in ${this.#slice(placing.slice)}`;
 		}
-		return html`moved ${named} from slice ${placing.from} to slice ${placing.slice}`;
+		return html`moved ${named} from ${this.#slice(placing.from)} to ${this.#slice(placing.slice)}`;
 	}
 
 	#name(item: string): Html | string {
 		return item === this.#ownItem ? item : workItemLink(this.#project, item);
 	}
+
+	#slice(slice: number): Html {
+		return sliceLink(this.#project, slice);
+	}
 }
 
 // Such as "changed the title", "changed the title and the kind", or "changed
 // the title, the description and the kind".
-function changedText(changed: readonly EditedField[]): string {
+export function changedText(changed: readonly EditedField[]): string {
 	const named = changed.map((field) => `the ${field}`);
 	const last = named.pop();
 	const before = named.length === 0 ? "" : `${named.join(", ")} and `;

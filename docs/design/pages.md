@@ -25,6 +25,10 @@ on [the records](records.md), [capture](capture.md) and
 
 ## The six pages
 
+A seventh, the Slice page, was added on 2026-12-05, with AP-52. What it shows, and what
+the Project, Item and Activity pages show of slices, is in
+[epics and slices](epics-and-slices.md), "The pages that show slices (AP-52)".
+
 ### 1. Projects
 
 The list of projects. For each one:
@@ -283,6 +287,8 @@ time and the line that says when the page was loaded hold here too.
   loaded, a link to the Activity page, and the counts: "12 open, 1 started, 31 done".
 - **The sections, in this order:** Now, Last handoff, Started, Open, Recently done,
   Recent sessions. Each is always there, and one with nothing in it says so in one line.
+  Since AP-52 a section "Slices" comes after Last handoff, and the open work is listed
+  under its slice.
 - **Search is left out** until the `search` address is built, with S4-01. The page does
   not name it.
 - **Now** lists each live session, oldest first: "session 7", its agent, the work item

@@ -12,3 +12,10 @@ export function asOfLine(times: TimeText, asOf: string): Html {
 export function projectLinkLine(project: string): Html {
 	return html`<p><a href="${projectPath(project)}">${project}</a></p>`;
 }
+
+// With its line breaks kept.
+export function descriptionLine(text: string): Html {
+	return text === ""
+		? html`<p class="muted">No description.</p>`
+		: html`<p class="text">${text}</p>`;
+}

@@ -1,0 +1,255 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Portal, portalWithTwoSessions, task } from "../api/portal.ts";
+
+const SLICES = "/projects/AP/slices";
+
+// The portal of portalWithTwoSessions, with the slices 1 and 2 of AP and the
+// open task AP-3 besides AP-1 and AP-2.
+async function portalWithTwoSlices(): Promise<Portal> {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items", task("The third task"));
+	for (const name of ["first", "second"]) {
+		await portal.post(SLICES, {
+			title: `You see the ${name} thing`,
+			description: "",
+		});
+	}
+	return portal;
+}
+
+async function place(portal: Portal, item: string, slice: number) {
+	await portal.post(`/projects/AP/items/${item}/place`, { slice });
+}
+
+async function page(portal: Portal, path = "/projects/AP"): Promise<string> {
+	const { text } = await portal.getPage(path);
+	return text;
+}
+
+// The part of the page from one heading of a section to the next.
+function sectionOf(text: string, heading: string): string {
+	const start = text.indexOf(`<h2>${heading}</h2>`);
+	const next = text.indexOf("<h2>", start + 1);
+	return text.slice(start, next === -1 ? undefined : next);
+}
+
+// The text of a section, without its markup.
+function wordsOf(text: string, heading: string): string {
+	return sectionOf(text, heading).replace(/<[^>]*>/g, "");
+}
+
+test("the section Slices comes after Last handoff and before Started", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const text = await page(portal);
+
+	assert.match(
+		text,
+		/<h2>Last handoff<\/h2>[\s\S]*<h2>Slices<\/h2>\n<p class="muted">No slices\.<\/p>\n<h2>Started<\/h2>/,
+	);
+});
+
+test("each slice is a row in their order: linked, its title, its state and how far it is", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-1", 1);
+	await portal.post("/projects/AP/slice-order", { slices: [2, 1] });
+
+	const text = await page(portal);
+
+	assert.match(
+		sectionOf(text, "Slices"),
+		/<li><strong><a href="\/projects\/AP\/slices\/2">slice 2<\/a><\/strong> You see the second thing, <span class="muted">open, no work items<\/span><\/li>\n<li><strong><a href="\/projects\/AP\/slices\/1">slice 1<\/a><\/strong> You see the first thing, <span class="muted">open, 0 of 1 work item done<\/span><\/li>/,
+	);
+});
+
+test("a started work item in a slice ends its row with its slice, linked", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-1", 2);
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+
+	const text = await page(portal);
+
+	assert.match(
+		sectionOf(text, "Started"),
+		/held by session 1, in <a href="\/projects\/AP\/slices\/2">slice 2<\/a><\/li>/,
+	);
+});
+
+test("a recently done work item in a slice ends its row with its slice", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-1", 2);
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	await portal.post("/projects/AP/items/AP-1/finish", { session: 1 });
+
+	const text = await page(portal);
+
+	assert.match(
+		wordsOf(text, "Recently done"),
+		/done at 12:00:00, in slice 2\n/,
+	);
+});
+
+test("a work item in no slice has nothing added to its row", async () => {
+	const portal = await portalWithTwoSlices();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+
+	const text = await page(portal);
+
+	assert.match(wordsOf(text, "Started"), /held by session 1\n/);
+});
+
+test("the open work is grouped under its slices in their order, then the work items in no slice", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-3", 1);
+	await place(portal, "AP-1", 2);
+	await portal.post("/projects/AP/slice-order", { slices: [2, 1] });
+
+	const text = await page(portal);
+
+	assert.match(
+		sectionOf(text, "Open"),
+		/<h3><a href="\/projects\/AP\/slices\/2">Slice 2<\/a>: You see the second thing<\/h3>\n<ul>.*AP-1[^\n]*\n<\/ul>\n<h3><a href="\/projects\/AP\/slices\/1">Slice 1<\/a>: You see the first thing<\/h3>\n<ul>.*AP-3[^\n]*\n<\/ul>\n<h3>In no slice: 1 work item<\/h3>\n<ul>.*AP-2/,
+	);
+});
+
+test("inside a group the work items keep their order", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-3", 1);
+	await place(portal, "AP-1", 1);
+
+	const text = await page(portal);
+
+	assert.match(sectionOf(text, "Open"), /Slice 1[\s\S]*AP-1[\s\S]*AP-3/);
+});
+
+test("the open work items in no slice are counted in their heading", async () => {
+	const portal = await portalWithTwoSlices();
+
+	const text = await page(portal);
+
+	assert.match(sectionOf(text, "Open"), /<h3>In no slice: 3 work items<\/h3>/);
+});
+
+test("a slice with no open work item has no group", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-1", 2);
+
+	const text = await page(portal);
+
+	assert.doesNotMatch(sectionOf(text, "Open"), /Slice 1/);
+});
+
+test("with every open work item in a slice, there is no group of those in no slice", async () => {
+	const portal = await portalWithTwoSlices();
+	for (const item of ["AP-1", "AP-2", "AP-3"]) {
+		await place(portal, item, 1);
+	}
+
+	const text = await page(portal);
+
+	assert.doesNotMatch(sectionOf(text, "Open"), /In no slice/);
+});
+
+test("with no open work item, a project with slices says so in one line", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post(SLICES, { title: "You see a thing", description: "" });
+	for (const item of ["AP-1", "AP-2"]) {
+		await portal.post(`/projects/AP/items/${item}/claim`, { session: 1 });
+	}
+
+	const text = await page(portal);
+
+	assert.match(
+		sectionOf(text, "Open"),
+		/^<h2>Open<\/h2>\n<p class="muted">No work item is open\.<\/p>/,
+	);
+});
+
+test("in a project with no slices the open work is one list with no heading", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const text = await page(portal);
+
+	assert.match(sectionOf(text, "Open"), /^<h2>Open<\/h2>\n<ul><li>/);
+});
+
+test("the Item page names the slice of its work item, linked, with its title", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-1", 2);
+
+	const text = await page(portal, "/projects/AP/items/AP-1");
+
+	assert.match(
+		text,
+		/<p>task, open<\/p>\n<p>In <a href="\/projects\/AP\/slices\/2">slice 2<\/a>: You see the second thing<\/p>/,
+	);
+});
+
+test("the Item page of a work item in no slice says so", async () => {
+	const portal = await portalWithTwoSlices();
+
+	const text = await page(portal, "/projects/AP/items/AP-1");
+
+	assert.match(text, /<p>task, open<\/p>\n<p>In no slice\.<\/p>/);
+});
+
+test("the Activity page links the slices of its feed", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-1", 2);
+
+	const text = await page(portal, "/projects/AP/activity");
+
+	assert.match(
+		text,
+		/placed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> in <a href="\/projects\/AP\/slices\/2">slice 2<\/a>/,
+	);
+});
+
+const MARKUP = `<script>"x"</script> & co`;
+const ESCAPED = "&lt;script&gt;&quot;x&quot;&lt;/script&gt; &amp; co";
+
+// The portal of portalWithTwoSlices, with slice 1 titled with markup and AP-1
+// placed in it.
+async function portalWithMarkupSlice(): Promise<Portal> {
+	const portal = await portalWithTwoSlices();
+	await portal.post(`${SLICES}/1/edit`, { title: MARKUP });
+	await place(portal, "AP-1", 1);
+	return portal;
+}
+
+test("a slice's title arrives escaped in the rows of Slices", async () => {
+	const portal = await portalWithMarkupSlice();
+
+	const text = await page(portal);
+
+	assert.ok(sectionOf(text, "Slices").includes(`</strong> ${ESCAPED},`));
+});
+
+test("a slice's title arrives escaped in the heading of its group of open work", async () => {
+	const portal = await portalWithMarkupSlice();
+
+	const text = await page(portal);
+
+	assert.ok(sectionOf(text, "Open").includes(`Slice 1</a>: ${ESCAPED}</h3>`));
+});
+
+test("a slice's title arrives escaped in the Item page's slice line", async () => {
+	const portal = await portalWithMarkupSlice();
+
+	const text = await page(portal, "/projects/AP/items/AP-1");
+
+	assert.ok(text.includes(`slice 1</a>: ${ESCAPED}</p>`));
+});
+
+test("no page that names a slice lets its title in as markup", async () => {
+	const portal = await portalWithMarkupSlice();
+
+	const pages = await Promise.all(
+		["/projects/AP", "/projects/AP/items/AP-1"].map((path) =>
+			page(portal, path),
+		),
+	);
+
+	assert.ok(pages.every((text) => !text.includes(`<script>"x"`)));
+});

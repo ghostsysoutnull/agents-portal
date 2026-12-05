@@ -132,19 +132,39 @@ test("each work item an entry names links to its Item page", () => {
 	);
 });
 
-test("a placing links its work item and not its slices", () => {
+test("a placing links its work item and both its slices", () => {
 	const feed = feedSection().render([
 		{ at, what: "item-placed", item: "AP-7", slice: 3, from: 2 },
 	]);
 
 	assert.match(
 		feed.toString(),
-		/<td>moved <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> from slice 2 to slice 3<\/td>/,
+		/<td>moved <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> from <a href="\/projects\/AP\/slices\/2">slice 2<\/a> to <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
 	);
 });
 
-test("a slice an entry names is not linked", () => {
+test("a slice an entry names links to its Slice page", () => {
 	const feed = feedSection().render([{ at, what: "slice-created", slice: 3 }]);
 
-	assert.match(feed.toString(), /<td>created slice 3<\/td>/);
+	assert.match(
+		feed.toString(),
+		/<td>created <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
+	);
+});
+
+test("an edit of a slice links the slice", () => {
+	const feed = feedSection().render([
+		{ at, what: "slice-edited", slice: 3, changed: ["title"] },
+	]);
+
+	assert.match(
+		feed.toString(),
+		/<td>changed the title of <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
+	);
+});
+
+test("putting the slices in order links nothing", () => {
+	const feed = feedSection().render([{ at, what: "slices-ordered" }]);
+
+	assert.match(feed.toString(), /<td>put the slices in order<\/td>/);
 });
