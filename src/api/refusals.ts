@@ -1,12 +1,16 @@
 import type { Context, ErrorHandler, Handler, NotFoundHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { CauseNotStatedError } from "../record/cause-not-stated-error.ts";
+import { FindingAlreadyRejectedError } from "../record/finding-already-rejected-error.ts";
+import { FindingDoesNotFitError } from "../record/finding-does-not-fit-error.ts";
+import { FindingWithdrawnError } from "../record/finding-withdrawn-error.ts";
 import { InvalidCauseError } from "../record/invalid-cause-error.ts";
 import { NotADefectError } from "../record/not-a-defect-error.ts";
 import { ProjectKeyTakenError } from "../record/project-key-taken-error.ts";
 import type { Projects } from "../record/projects.ts";
 import { SectionTooLongError } from "../record/section-too-long-error.ts";
 import { SessionEndedError } from "../record/session-ended-error.ts";
+import { UnknownFindingError } from "../record/unknown-finding-error.ts";
 import { UnknownProjectError } from "../record/unknown-project-error.ts";
 import { UnknownSessionError } from "../record/unknown-session-error.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
@@ -37,15 +41,19 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[CauseNotStatedError, INPUT_DOES_NOT_FIT],
 	[NotADefectError, INPUT_DOES_NOT_FIT],
 	[InvalidCauseError, INPUT_DOES_NOT_FIT],
+	[FindingDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[HostNotAllowedError, HOST_NOT_ALLOWED],
 	[UnknownProjectError, DOES_NOT_EXIST],
 	[UnknownWorkItemError, DOES_NOT_EXIST],
 	[UnknownSessionError, DOES_NOT_EXIST],
+	[UnknownFindingError, DOES_NOT_EXIST],
 	[WorkItemHeldError, RULE_REFUSES],
 	[WorkItemDoneError, RULE_REFUSES],
 	[WorkItemNotHeldError, RULE_REFUSES],
 	[WorkItemNeverClaimedError, RULE_REFUSES],
 	[SessionEndedError, RULE_REFUSES],
+	[FindingAlreadyRejectedError, RULE_REFUSES],
+	[FindingWithdrawnError, RULE_REFUSES],
 	[ProjectKeyTakenError, RULE_REFUSES],
 	[NotJsonError, NOT_JSON],
 ];

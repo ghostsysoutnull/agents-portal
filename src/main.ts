@@ -16,6 +16,7 @@ import { Briefings } from "./record/briefings.ts";
 import { Claims } from "./record/claims.ts";
 import type { Clock } from "./record/clock.ts";
 import { EventLog } from "./record/event-log.ts";
+import { Findings } from "./record/findings.ts";
 import { Handoffs } from "./record/handoffs.ts";
 import { Notes } from "./record/notes.ts";
 import { Projects } from "./record/projects.ts";
@@ -56,6 +57,7 @@ export function assembleRecord(
 		claims,
 		handoffs,
 		notes: new Notes(log, workItems),
+		findings: new Findings(log, workItems),
 		briefings: new Briefings({ workItems, claims, handoffs, sessions }),
 		signsOfLife,
 		reports: new Reports(log, sessions, signsOfLife),

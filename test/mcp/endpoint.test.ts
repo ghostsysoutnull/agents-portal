@@ -23,14 +23,14 @@ test("the project's address answers initialize with the portal's tools", async (
 	assert.ok("tools" in answer.body.result.capabilities);
 });
 
-test("the six tools of slice 1 are listed", async () => {
+test("the six tools of slice 1 and the finding tool are listed", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const answer = await new McpClient(portal).send({ method: "tools/list" });
 
 	assert.deepEqual(
 		answer.body.result.tools.map((tool: { name: string }) => tool.name),
-		["lead", "claim", "finish", "defect", "look_up", "handoff"],
+		["lead", "claim", "finish", "defect", "finding", "look_up", "handoff"],
 	);
 });
 

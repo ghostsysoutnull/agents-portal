@@ -1,4 +1,4 @@
-import type { NoteAnswer, WorkItemLine } from "./answers.ts";
+import type { FindingAnswer, NoteAnswer, WorkItemLine } from "./answers.ts";
 
 // The pieces every plain-text answer is written from.
 
@@ -20,4 +20,17 @@ export function writeNote({ text, actor }: NoteAnswer): string {
 	const author =
 		actor.kind === "session" ? `session ${actor.session}` : "API caller";
 	return `${author}: ${text}`;
+}
+
+// Such as: 1 fault, found by reviewer, counts against developer: A held claim
+// is not refused.
+export function writeFinding(finding: FindingAnswer): string {
+	const { number, foundBy, countsAgainst, text } = finding;
+	const against =
+		countsAgainst === undefined ? "" : `, counts against ${countsAgainst}`;
+	return `${number} ${writeOutcome(finding)}, found by ${foundBy}${against}: ${text}`;
+}
+
+export function writeOutcome({ rejected }: FindingAnswer): string {
+	return rejected === true ? "rejected" : "fault";
 }

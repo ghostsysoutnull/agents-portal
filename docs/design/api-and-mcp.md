@@ -31,7 +31,8 @@ Agents can use either door. A human, a script or the pages use REST.
 
 ## The MCP tools
 
-Seven tools: six for everyday work and one for rare changes.
+Eight tools: seven for everyday work and one for rare changes. `finding` was added on
+2026-12-05, with AP-36.
 
 | Tool | What it does | What it answers |
 | --- | --- | --- |
@@ -39,6 +40,7 @@ Seven tools: six for everyday work and one for rare changes.
 | `claim` | Claims an item by id, or creates a new item and claims it. | The item's detail with its notes, or a refusal naming the session that holds it. |
 | `finish` | Marks the held item done. Can carry a closing note. For a defect, carries the cause item. | A one-line confirmation. |
 | `defect` | Files a defect without claiming it. | The new item's id. |
+| `finding` | Records a finding on the held item: a fault that a review or a check caught, or a report of one that was rejected. | A one-line confirmation, with the finding's number. |
 | `look_up` | Returns one item's detail by id, or searches by text. | The detail, or a short capped list of matches. |
 | `handoff` | Records done, left and learned, marks the finished items done, and ends the session. | A one-line confirmation. |
 | `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
@@ -92,6 +94,7 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 | `claim` | `session`, and `item`, or else `kind`, `title` and `description` for a new one | `POST .../items/{item}/claim`, or `POST .../items` with `claim` |
 | `finish` | `session`, and `closingNote` and `cause` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finish` |
 | `defect` | `session`, `title`, `description` | `POST .../items` |
+| `finding` | `session`, `foundBy`, `text`, and one of `countsAgainst` and `rejected`, and `foundByRun` and `countsAgainstRun` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finding` |
 | `look_up` | `session`, `item` | `GET .../items/{item}` |
 | `handoff` | `session`, `done`, `left`, `learned`, and `itemsDone` and `itemsLeft` if any | `POST .../sessions/{session}/handoff` |
 
@@ -110,6 +113,10 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
   and whether it got its work item back before the call. The tool's own answer follows,
   so a claim on another work item reads in the order things happened.
 - **`finish` by a session that holds nothing** is refused, and told to claim first.
+  `finding` too.
+- **`finding`** answers the work item, the finding's number, and whether it is a fault or
+  rejected. `look_up` lists a work item's findings after its notes, one line each, and
+  `claim` leaves them out.
 
 `look_up` by text and the `manage` tool come with S4-01 and S4-02.
 
@@ -173,6 +180,9 @@ The addresses in the two tables below sit under `/api`: `GET /projects` is calle
 | `POST /projects/{project}/items/{item}/finish` | Marks the item done. |
 | `POST /projects/{project}/items/{item}/edit` | Changes the title, description or kind. |
 | `POST /projects/{project}/items/{item}/note` | Adds a note. |
+| `POST /projects/{project}/items/{item}/finding` | Records a finding. Added on 2026-12-05, with AP-36. |
+| `POST /projects/{project}/items/{item}/findings/{number}/reject` | Rejects a finding that was recorded as a fault. |
+| `POST /projects/{project}/items/{item}/findings/{number}/withdraw` | Withdraws a finding that was recorded by mistake. |
 | `POST /projects/{project}/items/{item}/cause` | Records or corrects a defect's cause. |
 | `POST /projects/{project}/items/{item}/archive` | Archives the item. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
@@ -240,6 +250,8 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../items/{item}/claim` | `session` | `item`, with its notes |
 | `POST .../items/{item}/finish` | `session`, and `closingNote` and `cause` if any | `item` |
 | `POST .../items/{item}/note` | `text`, and `session` if there is one | `item`, with its notes |
+| `POST .../items/{item}/finding` | `foundBy`, `text`, one of `countsAgainst` and `rejected`, and `foundByRun`, `countsAgainstRun` and `session` if any | `item`, with its notes and its findings, and `finding`: the one it recorded |
+| `POST .../items/{item}/findings/{number}/reject` and `.../withdraw` | `session` if there is one | `item`, with its notes and its findings |
 | `POST .../sessions/{session}/handoff` | `done`, `left`, `learned`, `itemsDone`, `itemsLeft` | `handoff` |
 | `POST .../sessions/{session}/tool-call` | `tool`, `inputBytes`, `resultBytes` | `overhead` |
 
@@ -254,7 +266,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done` |
 | `GET .../briefing` | `briefing` |
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
-| `GET .../items/{item}` | `item`, `notes`, `history`, `defectsCaused`, `runs`, `time`, and `cause` when it has one: the whole work item that caused it |
+| `GET .../items/{item}` | `item`, `notes`, `findings`, `history`, `defectsCaused`, `runs`, `time`, and `cause` when it has one: the whole work item that caused it |
 | `GET .../sessions` | `sessions` |
 | `GET .../sessions/{session}` | `session`, `runs`, `unassigned`, `time` and `overhead`, with `item` when it holds one now and `handoff` when it has handed off |
 | `GET .../handoffs` | `handoffs`, newest first |
@@ -379,11 +391,16 @@ shows:
 | `item-finished` | a work item was marked done | `item`, and `session` if one did it |
 | `note-added` | a work item got a note | `item`, and `session` if one did it |
 | `cause-recorded` | a defect's cause was recorded | `item`, `cause`, and `session` if one did it |
+| `finding-recorded` | a fault was recorded on a work item | `item`, and `session` if one did it |
+| `finding-rejected` | a finding was recorded as rejected, or a fault was rejected later | `item`, and `session` if one did it |
+| `finding-withdrawn` | a finding was withdrawn | `item`, and `session` if one did it |
 | `sub-agent-started` | a sub-agent's run started; `at` is when its first reported request or tool run started | `session`, `subAgentId`, and `subAgentType` once known |
 | `sub-agent-finished` | Claude Code reported that a sub-agent ended; `at` is the report's own time | `session`, `subAgentId`, `subAgentType` |
 
 Of two entries of the same time, the one recorded later comes first. A note's text is
-not in the feed. A released claim joins the feed with `release`, in S4-02.
+not in the feed, and neither is a finding's. [Review findings](review-findings.md) has
+the rules of the three addresses, and what a finding is in an answer. A released claim
+joins the feed with `release`, in S4-02.
 
 **Where the portal listens**
 

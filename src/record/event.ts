@@ -49,6 +49,18 @@ export type EventBody =
 			readonly details: { readonly item: string; readonly text: string };
 	  }
 	| {
+			readonly kind: "finding-recorded";
+			readonly details: FindingRecordedDetails;
+	  }
+	| {
+			readonly kind: "finding-rejected";
+			readonly details: FindingNamed;
+	  }
+	| {
+			readonly kind: "finding-withdrawn";
+			readonly details: FindingNamed;
+	  }
+	| {
 			readonly kind: "handoff-recorded";
 			readonly details: {
 				readonly done: string;
@@ -72,6 +84,23 @@ export type EventBody =
 			readonly kind: "tool-call-measured";
 			readonly details: ToolCallDetails;
 	  };
+
+// A finding recorded as rejected counts against nobody, so it has no
+// countsAgainst: its finding-rejected event is added with it.
+export type FindingRecordedDetails = {
+	readonly item: string;
+	readonly foundBy: string;
+	readonly text: string;
+	readonly countsAgainst?: string;
+	readonly foundByRun?: string;
+	readonly countsAgainstRun?: string;
+};
+
+// A finding is named by its number within its work item.
+export type FindingNamed = {
+	readonly item: string;
+	readonly number: number;
+};
 
 // Each report's details hold when Claude Code made it, as ISO 8601 text in UTC.
 type Reported = { readonly madeAt: string };

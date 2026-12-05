@@ -11,7 +11,7 @@ and time reach the right work item. Both depend on the portal knowing what you a
 working on, and the steps below are how it knows.
 
 The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `claim`,
-`finish`, `defect`, `look_up` and `handoff`.
+`finish`, `defect`, `finding`, `look_up` and `handoff`.
 
 ## Steps
 
@@ -41,6 +41,15 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
   the id of the work item that introduced the fault, or `unknown` when you cannot tell.
 - **A fault in done work that you are not fixing now** is filed with `defect`. Done work
   is never reopened.
+- **A fault that a review or a check finds in the work item you hold** is recorded with
+  `finding`, once you have checked that it is real and before the work goes back to be
+  fixed. Pass who found it as `foundBy`, whose work it was in as `countsAgainst`, and one
+  line of `text`. Each side is `human`, `main` for the session's main agent, or a
+  sub-agent's name such as `reviewer`. For a sub-agent, also pass the id Claude Code gave
+  you when you started it, as `foundByRun` or `countsAgainstRun`.
+- **A report that you checked and found not real** is recorded too, with `rejected` set
+  to true in place of `countsAgainst`. What an agent catches in its own work is not
+  recorded.
 - **Put the work item's id in commit messages and pull request titles,** for example
   `AP-12: notes on work items`. It is how a faulty line of code leads back to the work
   item that caused it.

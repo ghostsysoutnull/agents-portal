@@ -3,6 +3,7 @@ import type { Logger } from "../logging/logger.ts";
 import { ActivityAddress } from "./activity-address.ts";
 import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
 import { logAtTheDoor } from "./door-log.ts";
+import { FindingAddresses } from "./finding-addresses.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { ProjectAddresses } from "./project-addresses.ts";
@@ -80,6 +81,7 @@ function buildApi(record: PortalRecord): Hono<PortalEnv> {
 	api.use("/projects/:project/*", recordSignOfLifeOnReads(record.signsOfLife));
 	new ProjectAddresses(record).addTo(api);
 	new WorkItemAddresses(record).addTo(api);
+	new FindingAddresses(record).addTo(api);
 	new SessionAddresses(record).addTo(api);
 	new ActivityAddress(record).addTo(api);
 	new TotalsAddress(record).addTo(api);

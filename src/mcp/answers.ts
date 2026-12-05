@@ -20,6 +20,14 @@ export type NoteAnswer = {
 		| { readonly kind: "api" };
 };
 
+export type FindingAnswer = {
+	readonly number: number;
+	readonly foundBy: string;
+	readonly text: string;
+	readonly countsAgainst?: string;
+	readonly rejected?: true;
+};
+
 export type HandoffAnswer = {
 	readonly session: number;
 	readonly done: string;
@@ -47,12 +55,19 @@ export type LeadAnswer = {
 };
 
 // A work item with what the address answered about it: its notes always, and
-// its cause and the defects it caused when the address reads them.
+// its findings, its cause and the defects it caused when the address reads
+// them.
 export type WorkItemDetail = {
 	readonly item: WorkItemAnswer;
 	readonly notes: readonly NoteAnswer[];
+	readonly findings?: readonly FindingAnswer[];
 	readonly cause?: WorkItemAnswer;
 	readonly defectsCaused?: readonly WorkItemAnswer[];
+};
+
+// What recording a finding answers, with the finding it recorded.
+export type FindingRecordedAnswer = WorkItemDetail & {
+	readonly finding: FindingAnswer;
 };
 
 export type FinishAnswer = { readonly item: WorkItemAnswer };

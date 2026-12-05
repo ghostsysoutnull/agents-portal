@@ -67,7 +67,10 @@ the last 30 days, or everything.
 - defects found;
 - share of time spent fixing defects;
 - the portal's own share of tokens (estimate);
-- tokens and time not assigned to any item.
+- tokens and time not assigned to any item;
+- faults caught, the share caught, and rework, at least. Added on 2026-12-05, with
+  [review findings](review-findings.md), which also adds the two sections "Faults
+  caught" and "Finders" and puts the faults caught beside the defects in the trends.
 
 **By kind of work, model and effort**
 
@@ -107,6 +110,9 @@ Everything about one work item.
 
 - title, kind, status and description;
 - notes, oldest first;
+- findings, oldest first: when, who found it, the text, and whose work it counts against
+  or "rejected"; and the work item's rework, at least. Added on 2026-12-05, with
+  [review findings](review-findings.md);
 - claims: which session held it, and when;
 - elapsed time, working time and waiting;
 - cost, with the full mix: each run that worked on it, main agent or sub-agent, with its
@@ -144,6 +150,7 @@ only page that updates itself.
 
 - a session took the lead, handed off, was found dead, or came back;
 - an item was created, claimed, released or finished, or got a note;
+- a finding was recorded, rejected or withdrawn;
 - a defect was filed, or its cause was recorded;
 - a sub-agent started or finished.
 

@@ -57,6 +57,8 @@ of them, or none.
 - **A handoff** adds `handoff-recorded`, an `item-finished` for each item it marks done,
   and a `note-added` for each unfinished item that "left" speaks of.
 
+- **A finding recorded as rejected** adds `finding-recorded` and `finding-rejected`.
+
 An item's history is the events that name it.
 
 Cost and time capture adds kinds of its own. They were named on 2026-12-05, with the
@@ -81,6 +83,15 @@ It is recorded as done by the session that made the call. It is the one event of
 session that is not a sign of life, until the session hands off: after its handoff no
 event is. [Capture](capture.md) says why.
 
+Review findings add three kinds. They were named on 2026-12-05, with AP-36.
+[Review findings](review-findings.md) has their rules.
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `finding-recorded` | a finding is recorded on a work item | item, found by, text, and what it counts against and the two runs when given |
+| `finding-rejected` | a finding is recorded as rejected, or a fault is rejected later | item, the finding's number |
+| `finding-withdrawn` | a finding recorded by mistake is withdrawn | item, the finding's number |
+
 ## What the events describe
 
 | Thing | What it is | What is kept about it |
@@ -94,6 +105,7 @@ event is. [Capture](capture.md) says why.
 | Handoff | What a session leaves for the next one. | What was done, what is left, what was learned. |
 | Note | A remark on a work item. | Its text, who wrote it and when. |
 | Defect | A work item of kind defect. | Besides the usual: when it was found, and which work item caused it. |
+| Finding | A fault caught in a work item before it is done, or a report of one that was rejected. | Its number within the work item, who found it, whose work it counts against or that it was rejected, the run of each side when it was named, one line of text, and when. |
 
 ### Id of a work item
 
@@ -120,7 +132,7 @@ decides which items a briefing shows first.
 - A project has many work items and many sessions.
 - A session has one main run, any number of sub-agent runs, and at most one handoff.
 - A run has many usage entries.
-- A work item has any number of notes.
+- A work item has any number of notes, and any number of findings.
 - A claim joins one session to one work item for a stretch of time.
 - A defect points to the work item that caused it, or to none while the cause is unknown.
 

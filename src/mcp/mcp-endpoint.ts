@@ -3,6 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import type { Logger } from "../logging/logger.ts";
 import { ClaimTool } from "./claim-tool.ts";
 import { DefectTool } from "./defect-tool.ts";
+import { FindingTool } from "./finding-tool.ts";
 import { FinishTool } from "./finish-tool.ts";
 import { HandoffTool } from "./handoff-tool.ts";
 import { LeadTool } from "./lead-tool.ts";
@@ -18,6 +19,7 @@ const TOOLS: readonly Tool[] = [
 	new ClaimTool(),
 	new FinishTool(),
 	new DefectTool(),
+	new FindingTool(),
 	new LookUpTool(),
 	new HandoffTool(),
 ];

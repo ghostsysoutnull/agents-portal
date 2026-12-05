@@ -25,6 +25,18 @@ const SENTENCES: ReadonlyArray<readonly [FeedEntry, string]> = [
 	[{ at, what: "item-finished", item: "AP-7" }, "finished AP-7"],
 	[{ at, what: "note-added", item: "AP-7" }, "added a note to AP-7"],
 	[
+		{ at, what: "finding-recorded", item: "AP-7" },
+		"recorded a finding on AP-7",
+	],
+	[
+		{ at, what: "finding-rejected", item: "AP-7" },
+		"rejected a finding on AP-7",
+	],
+	[
+		{ at, what: "finding-withdrawn", item: "AP-7" },
+		"withdrew a finding on AP-7",
+	],
+	[
 		{ at, what: "cause-recorded", item: "AP-9", cause: "AP-7" },
 		"recorded AP-7 as the cause of AP-9",
 	],

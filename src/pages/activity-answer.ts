@@ -57,7 +57,10 @@ type WorkItemEntry = {
 		| "defect-filed"
 		| "item-claimed"
 		| "item-finished"
-		| "note-added";
+		| "note-added"
+		| "finding-recorded"
+		| "finding-rejected"
+		| "finding-withdrawn";
 	readonly item: string;
 };
 

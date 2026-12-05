@@ -212,6 +212,101 @@ test("a note is listed, without its text", () => {
 	});
 });
 
+// A fault on AP-1 that a reviewer found in a developer's work.
+function fault() {
+	return {
+		item: "AP-1",
+		foundBy: "reviewer",
+		countsAgainst: "developer",
+		text: "A held claim is not refused.",
+	};
+}
+
+test("a fault that is recorded is listed, without its text", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+
+	record.findings.record(fault(), sessionOne);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "finding-recorded",
+		session: 1,
+		item: "AP-1",
+	});
+});
+
+test("a finding recorded by an API caller is listed with no session", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+
+	record.findings.record(fault(), api);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "finding-recorded",
+		item: "AP-1",
+	});
+});
+
+test("a finding recorded as rejected is one entry, as rejected", () => {
+	const record = recordWithSession();
+	const before = whatIn(record);
+	record.atMinute(2);
+
+	record.findings.record(
+		{ item: "AP-1", foundBy: "reviewer", rejected: true, text: "Not real." },
+		sessionOne,
+	);
+
+	assert.deepEqual(whatIn(record), ["finding-rejected", ...before]);
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "finding-rejected",
+		session: 1,
+		item: "AP-1",
+	});
+});
+
+test("a fault that is rejected later is listed again, as rejected", () => {
+	const record = recordWithSession();
+	record.findings.record(fault(), sessionOne);
+	record.atMinute(4);
+
+	record.findings.reject({ item: "AP-1", number: 1 }, sessionOne);
+
+	const [rejected, recorded] = record.activityFeed.getOf("AP").map(readable);
+	assert.deepEqual(
+		[rejected, recorded?.what],
+		[
+			{
+				at: "2026-12-04T12:04:00Z",
+				what: "finding-rejected",
+				session: 1,
+				item: "AP-1",
+			},
+			"finding-recorded",
+		],
+	);
+});
+
+test("a finding that is withdrawn is listed, and stays listed as recorded", () => {
+	const record = recordWithSession();
+	record.findings.record(fault(), sessionOne);
+	record.atMinute(4);
+
+	record.findings.withdraw({ item: "AP-1", number: 1 }, api);
+
+	const [withdrawn, recorded] = record.activityFeed.getOf("AP").map(readable);
+	assert.deepEqual(
+		[withdrawn, recorded?.what],
+		[
+			{ at: "2026-12-04T12:04:00Z", what: "finding-withdrawn", item: "AP-1" },
+			"finding-recorded",
+		],
+	);
+});
+
 test("a defect's cause is listed with the work item that caused it", () => {
 	const record = recordWithSession();
 	const defect = record.claims.beginOnNewItem(

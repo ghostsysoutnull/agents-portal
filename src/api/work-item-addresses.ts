@@ -82,9 +82,7 @@ export class WorkItemAddresses {
 			context,
 			NewWorkItem,
 		);
-		if (session !== undefined) {
-			this.#recordSignOfLife(context, session);
-		}
+		recordSignOfLifeIfNamed(context, this.#record, session);
 		const newWorkItem = { project, ...described };
 		const id =
 			claim === true && session !== undefined
@@ -95,10 +93,11 @@ export class WorkItemAddresses {
 
 	#get(context: WorkItemContext): Response {
 		const workItem = this.#getInProject(context);
-		const { workItems, notes, runs, times } = this.#record;
+		const { workItems, notes, findings, runs, times } = this.#record;
 		return answer(context, {
 			item: workItem,
 			notes: notes.getAll(workItem.id),
+			findings: findings.getAll(workItem.id),
 			history: workItems.getHistory(workItem.id),
 			...(workItem.cause === undefined
 				? {}
@@ -111,7 +110,7 @@ export class WorkItemAddresses {
 
 	async #claim(context: WorkItemContext): Promise<Response> {
 		const { session } = await readBody(context, NewClaim);
-		this.#recordSignOfLife(context, session);
+		recordSignOfLifeIfNamed(context, this.#record, session);
 		const { id } = this.#getInProject(context);
 		this.#record.claims.begin({ item: id, session });
 		return this.#answerWithNotes(context, id);
@@ -119,7 +118,7 @@ export class WorkItemAddresses {
 
 	async #finish(context: WorkItemContext): Promise<Response> {
 		const finish = await readBody(context, NewFinish);
-		this.#recordSignOfLife(context, finish.session);
+		recordSignOfLifeIfNamed(context, this.#record, finish.session);
 		const { id } = this.#getInProject(context);
 		this.#record.claims.finish({ item: id, ...finish });
 		return answer(context, { item: this.#record.workItems.get(id) });
@@ -127,32 +126,49 @@ export class WorkItemAddresses {
 
 	async #addNote(context: WorkItemContext): Promise<Response> {
 		const { text, session } = await readBody(context, NewNote);
-		if (session !== undefined) {
-			this.#recordSignOfLife(context, session);
-		}
+		recordSignOfLifeIfNamed(context, this.#record, session);
 		const { id } = this.#getInProject(context);
 		this.#record.notes.add({ item: id, text }, actorFor(session));
 		return this.#answerWithNotes(context, id);
 	}
 
-	#recordSignOfLife(context: ProjectContext, session: number): void {
-		const project = context.req.param("project");
-		recordSignOfLife(context, this.#record.signsOfLife, { project, session });
-	}
-
-	// The record finds a work item by its id alone, and the id names its own
-	// project: one of another project is answered as one that does not exist.
 	#getInProject(context: WorkItemContext): WorkItem {
-		const project = this.#record.projects.get(context.req.param("project"));
-		const item = context.req.param("item");
-		if (projectKeyOf(item) !== project.key) {
-			throw new UnknownWorkItemError(item);
-		}
-		return this.#record.workItems.get(item);
+		return getWorkItemInProject(this.#record, context.req.param());
 	}
 
 	#answerWithNotes(context: ProjectContext, id: string): Response {
 		const item = this.#record.workItems.get(id);
 		return answer(context, { item, notes: this.#record.notes.getAll(id) });
+	}
+}
+
+// A work item as an address names it: by its project and its id.
+export type WorkItemParams = {
+	readonly project: string;
+	readonly item: string;
+};
+
+// The record finds a work item by its id alone, and the id names its own
+// project: one of another project is answered as one that does not exist.
+export function getWorkItemInProject(
+	record: PortalRecord,
+	{ project, item }: WorkItemParams,
+): WorkItem {
+	const { key } = record.projects.get(project);
+	if (projectKeyOf(item) !== key) {
+		throw new UnknownWorkItemError(item);
+	}
+	return record.workItems.get(item);
+}
+
+// A call that names no session gives no sign of life.
+export function recordSignOfLifeIfNamed(
+	context: ProjectContext,
+	record: PortalRecord,
+	session: number | undefined,
+): void {
+	if (session !== undefined) {
+		const project = context.req.param("project");
+		recordSignOfLife(context, record.signsOfLife, { project, session });
 	}
 }

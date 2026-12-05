@@ -48,6 +48,12 @@ function feedSentence(entry: FeedEntry): string {
 			return `finished ${entry.item}`;
 		case "note-added":
 			return `added a note to ${entry.item}`;
+		case "finding-recorded":
+			return `recorded a finding on ${entry.item}`;
+		case "finding-rejected":
+			return `rejected a finding on ${entry.item}`;
+		case "finding-withdrawn":
+			return `withdrew a finding on ${entry.item}`;
 		case "cause-recorded":
 			return `recorded ${entry.cause} as the cause of ${entry.item}`;
 		case "sub-agent-started":

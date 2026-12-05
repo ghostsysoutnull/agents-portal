@@ -1,5 +1,10 @@
 import type { CameBack } from "../api/came-back.ts";
-import type { LeadAnswer, Refusal } from "./answers.ts";
+import type {
+	LeadAnswer,
+	Refusal,
+	SessionAnswer,
+	WorkItemAnswer,
+} from "./answers.ts";
 import { RefusalError } from "./refusal-error.ts";
 
 // The REST API, called inside the process. A fault of the portal itself is
@@ -46,6 +51,20 @@ export class ProjectApi {
 		const answer = await this.post<LeadAnswer>(["lead"], lead);
 		this.#openedSession = answer.session;
 		return answer;
+	}
+
+	// The work item the session holds. A session that holds none is refused.
+	async getHeld(session: number): Promise<WorkItemAnswer> {
+		const { item } = await this.get<SessionAnswer>(
+			["sessions", String(session)],
+			session,
+		);
+		if (item === undefined) {
+			throw new RefusalError({
+				refusal: `Session ${session} holds no work item: claim one first.`,
+			});
+		}
+		return item;
 	}
 
 	findCameBack(): CameBack | undefined {

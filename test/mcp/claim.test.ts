@@ -78,3 +78,19 @@ test("a claimed defect shows that no cause is recorded yet", async () => {
 
 	assert.match(answer.text, /\nCause: none recorded$/);
 });
+
+test("a claim leaves the work item's findings out", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items/AP-1/finding", {
+		foundBy: "human",
+		countsAgainst: "main",
+		text: "The brief is missing a rule.",
+	});
+
+	const answer = await new McpClient(portal).call("claim", {
+		session: 1,
+		item: "AP-1",
+	});
+
+	assert.doesNotMatch(answer.text, /Findings|brief/);
+});

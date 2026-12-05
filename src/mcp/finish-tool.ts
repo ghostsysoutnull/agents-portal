@@ -1,8 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { cause, text } from "../api/fields.ts";
-import type { FinishAnswer, SessionAnswer, WorkItemAnswer } from "./answers.ts";
+import type { FinishAnswer, WorkItemAnswer } from "./answers.ts";
 import type { ProjectApi } from "./project-api.ts";
-import { RefusalError } from "./refusal-error.ts";
 import { sessionField, type Tool } from "./tool.ts";
 import type { ToolAnswers } from "./tool-answers.ts";
 import { writeFinished } from "./work-item-text.ts";
@@ -42,26 +41,10 @@ async function finishIn(
 	api: ProjectApi,
 	finish: Finish,
 ): Promise<WorkItemAnswer> {
-	const held = await getHeld(api, finish.session);
+	const held = await api.getHeld(finish.session);
 	const { item } = await api.post<FinishAnswer>(
 		["items", held.id, "finish"],
 		finish,
 	);
-	return item;
-}
-
-async function getHeld(
-	api: ProjectApi,
-	session: number,
-): Promise<WorkItemAnswer> {
-	const { item } = await api.get<SessionAnswer>(
-		["sessions", String(session)],
-		session,
-	);
-	if (item === undefined) {
-		throw new RefusalError({
-			refusal: `Session ${session} holds no work item: claim one first.`,
-		});
-	}
 	return item;
 }

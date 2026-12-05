@@ -28,6 +28,7 @@ test("look_up answers with a work item's detail and the defects it caused", asyn
 			"AP-1 task, open: The first task",
 			"Description: none",
 			"Notes: none",
+			"Findings: none",
 			"Defects caused:",
 			"- AP-3 defect: A defect",
 		].join("\n"),
@@ -61,6 +62,7 @@ test("look_up of a defect names its cause", async () => {
 			"Description: none",
 			"Notes:",
 			"- session 1: Fixed.",
+			"Findings: none",
 			"Cause: AP-1 task: The first task",
 			"Defects caused: none",
 		].join("\n"),
@@ -77,4 +79,36 @@ test("look_up of a work item of another project is refused", async () => {
 
 	assert.equal(answer.isError, true);
 	assert.match(answer.text, /XY-1/);
+});
+
+test("look_up lists the findings after the notes, one line each", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items/AP-1/finding", {
+		foundBy: "reviewer",
+		countsAgainst: "developer",
+		text: "A held claim is not refused.",
+	});
+	await portal.post("/projects/AP/items/AP-1/finding", {
+		foundBy: "tester",
+		rejected: true,
+		text: "Not real.",
+	});
+
+	const answer = await new McpClient(portal).call("look_up", {
+		session: 1,
+		item: "AP-1",
+	});
+
+	assert.equal(
+		answer.text,
+		[
+			"AP-1 task, open: The first task",
+			"Description: none",
+			"Notes: none",
+			"Findings:",
+			"- 1 fault, found by reviewer, counts against developer: A held claim is not refused.",
+			"- 2 rejected, found by tester: Not real.",
+			"Defects caused: none",
+		].join("\n"),
+	);
 });

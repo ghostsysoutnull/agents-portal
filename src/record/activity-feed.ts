@@ -16,6 +16,9 @@ export type FeedWhat =
 	| "item-finished"
 	| "note-added"
 	| "cause-recorded"
+	| "finding-recorded"
+	| "finding-rejected"
+	| "finding-withdrawn"
 	| "sub-agent-started"
 	| "sub-agent-finished";
 
@@ -90,7 +93,11 @@ function entriesOf(event: RecordedEvent): FeedEntry[] {
 		case "item-claimed":
 		case "item-finished":
 		case "note-added":
+		case "finding-rejected":
+		case "finding-withdrawn":
 			return [itemEntry(event, event.kind)];
+		case "finding-recorded":
+			return isRecordedAsRejected(event) ? [] : [itemEntry(event, event.kind)];
 		case "cause-recorded":
 			return [{ ...itemEntry(event, event.kind), cause: event.details.cause }];
 		case "sub-agent-finished":
@@ -98,6 +105,14 @@ function entriesOf(event: RecordedEvent): FeedEntry[] {
 		default:
 			return [];
 	}
+}
+
+// Its finding-rejected event, added with it, is its one entry. A fault always
+// counts against someone.
+function isRecordedAsRejected(
+	event: Extract<RecordedEvent, { kind: "finding-recorded" }>,
+): boolean {
+	return event.details.countsAgainst === undefined;
 }
 
 function whatCreated(kind: WorkItemKind): FeedWhat {

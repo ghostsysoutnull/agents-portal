@@ -105,6 +105,13 @@ Before `/handoff`, which records the handoff on the portal and ends the session:
 10. **The lead commits, then calls `finish`** on the work item, only when it is done and
     checked.
 
+**Findings are recorded when they are found,** at steps 3, 7 and 8 alike, and when the
+human reports one. The lead checks each report, then records it with `finding` before
+anything goes back to be fixed: a fault with who found it and whose work it counts
+against, and a report that does not hold as rejected. The time of the record is where
+rework is counted from. Added on 2026-12-05, with AP-36.
+[Review findings](../design/review-findings.md) has the rules.
+
 Steps 6 to 8 were changed on 2026-12-05. Until then the lead read every diff and made
 every check on a second portal itself, and one session's context was full after six work
 items. The lead's context is for the briefs, the decisions and the human.
@@ -114,9 +121,8 @@ and whole batches of reports. It asks an agent or a command for the figures that
 
 **The closing note of a work item** says, in this order and under these words: what was
 built or fixed, with the commit; a design change, if any; the design check before the
-code; the rounds, and for each fault who found it and whose work it counts against; what
-the tester saw, with figures; what was left out. Added on 2026-12-05: until review
-findings are recorded on the portal (AP-36), the notes are where they can be counted.
+code; the rounds; what the tester saw, with figures; what was left out. The faults
+themselves are not listed in the note: since AP-36 they are findings on the work item.
 
 ## The brief
 

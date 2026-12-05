@@ -152,6 +152,8 @@ fault" is a finding that is neither rejected nor withdrawn.
 - **Every other rule above** is the record's: it is refused with 400 after the sign of
   life, as a section that is too long is.
 - **A done work item** refuses a new finding with 409. The line says to file a defect.
+  It is refused before the finding's fields are judged, so that nobody mends a finding
+  that cannot be recorded.
 - **An open work item takes a finding.** A human may find a fault in what a lead wrote
   for it before anyone claims it. It has no rework.
 - **Through the MCP tool,** a session that holds no work item is refused with 409, and
@@ -216,7 +218,9 @@ fault" is a finding that is neither rejected nor withdrawn.
   the history, `foundBy`, `text`, and `countsAgainst` or `rejected: true`, with
   `foundByRun` and `countsAgainstRun` when it has them. It gains `rework`: `usage`, the
   totals by model and effort, and `workingMs`.
-- **The three writes answer** `item`, with its notes and its findings.
+- **The three writes answer** `item`, with its notes and its findings. Recording also
+  answers `finding`, the one it recorded, so that a caller reads its number and does not
+  work it out.
 - **`totals`** gains `faultsCaught` and `findingsRejected`, each counted by the time of
   the finding, and `rework`, worked out on the whole record first and then cut to the
   period as usage and time are.
