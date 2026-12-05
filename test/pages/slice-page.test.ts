@@ -293,3 +293,12 @@ test("a slice's number that is markup gets the page of an unknown slice, escaped
 		[404, true, false],
 	);
 });
+
+test("the history writes no titles after the work items it names", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
+
+	const page = await slicePage(portal);
+
+	assert.doesNotMatch(sectionOf(page, "History"), /\(|The first task/);
+});

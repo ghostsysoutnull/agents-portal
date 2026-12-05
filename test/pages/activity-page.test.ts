@@ -142,7 +142,7 @@ test("the feed shows each thing that happened as a sentence, newest first, with 
 
 	assert.match(
 		page,
-		/<td>1<\/td><td>claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td>[\s\S]*<td>1<\/td><td>took the lead<\/td>[\s\S]*<td>an API caller<\/td><td>created <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td>/,
+		/<td>1<\/td><td>claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>[\s\S]*<td>1<\/td><td>took the lead<\/td>[\s\S]*<td>an API caller<\/td><td>created <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>/,
 	);
 });
 
@@ -158,7 +158,7 @@ test("the feed tells an edit by what it changed, with the work item linked", asy
 
 	assert.match(
 		page,
-		/<td>1<\/td><td>changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td>/,
+		/<td>1<\/td><td>changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
 	);
 });
 
@@ -197,4 +197,18 @@ test("the page's script asks again at the interval", async () => {
 	const page = await activityPage(portal);
 
 	assert.match(page, /const UPDATE_INTERVAL_MS = 5000;/);
+});
+
+test("the feed names a work item by the title it has now, in its entries from before the title was edited", async () => {
+	const portal = await portalWithClaim();
+	await portal.post("/projects/AP/items/AP-1/edit", {
+		title: "A clearer title",
+	});
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		page,
+		/<td>claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
+	);
 });

@@ -218,7 +218,7 @@ test("the Activity page links the slices of its feed", async () => {
 
 	assert.match(
 		text,
-		/placed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> in <a href="\/projects\/AP\/slices\/2">slice 2<\/a>/,
+		/placed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span> in <a href="\/projects\/AP\/slices\/2">slice 2<\/a>/,
 	);
 });
 

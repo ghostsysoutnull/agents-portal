@@ -274,6 +274,7 @@ test("the activity's feed has the edit with what it changed", async () => {
 		what: "item-edited",
 		session: 1,
 		item: "AP-1",
+		itemTitle: "The first task",
 		changed: ["description", "kind"],
 	});
 });

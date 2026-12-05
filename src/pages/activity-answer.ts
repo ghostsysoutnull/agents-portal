@@ -53,7 +53,14 @@ type SessionEntry = {
 		| "session-came-back";
 };
 
-type WorkItemEntry = {
+// A work item an entry names, with the title it has now. The feed's entries
+// have the title; those of a work item's history have none.
+export type NamedWorkItem = {
+	readonly item: string;
+	readonly itemTitle?: string;
+};
+
+type WorkItemEntry = NamedWorkItem & {
 	readonly what:
 		| "item-created"
 		| "defect-filed"
@@ -63,7 +70,6 @@ type WorkItemEntry = {
 		| "finding-recorded"
 		| "finding-rejected"
 		| "finding-withdrawn";
-	readonly item: string;
 };
 
 // What an edit can change, in the order an edit's changes are named.
@@ -71,16 +77,15 @@ export const EDITED_FIELDS = ["title", "description", "kind"] as const;
 
 export type EditedField = (typeof EDITED_FIELDS)[number];
 
-type EditEntry = {
+type EditEntry = NamedWorkItem & {
 	readonly what: "item-edited";
-	readonly item: string;
 	readonly changed: readonly EditedField[];
 };
 
-type CauseEntry = {
+type CauseEntry = NamedWorkItem & {
 	readonly what: "cause-recorded";
-	readonly item: string;
 	readonly cause: string;
+	readonly causeTitle?: string;
 };
 
 // The details of an item-placed event: a work item placed in a slice, moved
@@ -91,7 +96,8 @@ export type ItemPlacedDetails = { readonly item: string } & (
 	| { readonly from: number }
 );
 
-type ItemPlacedEntry = { readonly what: "item-placed" } & ItemPlacedDetails;
+type ItemPlacedEntry = { readonly what: "item-placed" } & ItemPlacedDetails &
+	NamedWorkItem;
 
 type SliceCreatedEntry = {
 	readonly what: "slice-created";

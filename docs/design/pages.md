@@ -368,3 +368,19 @@ Each section shows what it showed before. Only the form changes.
 - **A link to a slice in a row has the slice's title** as the text shown under the
   pointer.
 - **A section with nothing in it** says so in one line, as before.
+
+**Titles in the feed**
+
+Settled on 2026-12-05, with AP-67, at the human's word: a line such as "claimed AP-63"
+tells a human nothing.
+
+- **In the Activity page's feed, a work item's title follows its id** wherever a sentence
+  names a work item with a link. The title is in round brackets and muted, after the
+  link: "claimed AP-63 (The portal records a repository's commits)".
+- **A sentence that names two work items** has both titles: "recorded AP-1 (…) as the
+  cause of AP-3 (…)".
+- **The title is the one the work item has now,** from the entry's `itemTitle` and
+  `causeTitle`.
+- **The histories on a work item's page and on a slice's page stay as they are.** Their
+  entries hold no titles, and a sentence written from an entry with no title has no
+  brackets.

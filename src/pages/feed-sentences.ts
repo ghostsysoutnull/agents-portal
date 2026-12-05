@@ -2,6 +2,7 @@ import type {
 	EditedField,
 	FeedEntry,
 	ItemPlacedDetails,
+	NamedWorkItem,
 } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { sliceLink } from "./slice-text.ts";
@@ -10,7 +11,8 @@ import { workItemLink } from "./work-item-link.ts";
 // Writes one plain sentence for each thing that happened, for the feed and for
 // a work item's history alike. Each work item it names links to its Item page,
 // except the one the page is about, which goes without saying, and each slice
-// to its Slice page.
+// to its Slice page. A work item's title, when the entry has it, follows its
+// link.
 export class FeedSentences {
 	readonly #project: string;
 	readonly #ownItem: string | undefined;
@@ -31,27 +33,27 @@ export class FeedSentences {
 			case "session-came-back":
 				return html`came back`;
 			case "item-created":
-				return this.#about("created", entry.item);
+				return this.#about("created", entry);
 			case "defect-filed":
-				return this.#about("filed the defect", entry.item);
+				return this.#about("filed the defect", entry);
 			case "item-claimed":
-				return this.#about("claimed", entry.item);
+				return this.#about("claimed", entry);
 			case "item-finished":
-				return this.#about("finished", entry.item);
+				return this.#about("finished", entry);
 			case "item-edited":
-				return this.#about(changedText(entry.changed), entry.item, "of");
+				return this.#about(changedText(entry.changed), entry, "of");
 			case "note-added":
-				return this.#about("added a note", entry.item, "to");
+				return this.#about("added a note", entry, "to");
 			case "finding-recorded":
-				return this.#about("recorded a finding", entry.item, "on");
+				return this.#about("recorded a finding", entry, "on");
 			case "finding-rejected":
-				return this.#about("rejected a finding", entry.item, "on");
+				return this.#about("rejected a finding", entry, "on");
 			case "finding-withdrawn":
-				return this.#about("withdrew a finding", entry.item, "on");
+				return this.#about("withdrew a finding", entry, "on");
 			case "cause-recorded":
 				return this.#about(
-					html`recorded ${this.#name(entry.cause)} as the cause`,
-					entry.item,
+					html`recorded ${this.#name(entry.cause, entry.causeTitle)} as the cause`,
+					entry,
 					"of",
 				);
 			case "item-placed":
@@ -70,22 +72,26 @@ export class FeedSentences {
 	}
 
 	// Such as "added a note to AP-7", or "added a note" on AP-7's own page.
-	#about(says: Html | string, item: string, preposition?: string): Html {
-		if (item === this.#ownItem) {
+	#about(
+		says: Html | string,
+		named: NamedWorkItem,
+		preposition?: string,
+	): Html {
+		if (named.item === this.#ownItem) {
 			return html`${says}`;
 		}
 		const before =
 			preposition === undefined ? says : html`${says} ${preposition}`;
-		return html`${before} ${this.#name(item)}`;
+		return html`${before} ${this.#name(named.item, named.itemTitle)}`;
 	}
 
 	// Such as "moved AP-7 from slice 2 to slice 3", or "moved it from slice 2
 	// to slice 3" on AP-7's own page.
-	#placed(placing: ItemPlacedDetails): Html {
+	#placed(placing: ItemPlacedDetails & NamedWorkItem): Html {
 		const named =
 			placing.item === this.#ownItem
 				? "it"
-				: workItemLink(this.#project, placing.item);
+				: this.#link(placing.item, placing.itemTitle);
 		if (!("slice" in placing)) {
 			return html`took ${named} out of ${this.#slice(placing.from)}`;
 		}
@@ -95,8 +101,17 @@ export class FeedSentences {
 		return html`moved ${named} from ${this.#slice(placing.from)} to ${this.#slice(placing.slice)}`;
 	}
 
-	#name(item: string): Html | string {
-		return item === this.#ownItem ? item : workItemLink(this.#project, item);
+	#name(item: string, title?: string): Html | string {
+		return item === this.#ownItem ? item : this.#link(item, title);
+	}
+
+	// Such as "AP-7 (The portal records commits)", or "AP-7" with no title.
+	#link(item: string, title?: string): Html {
+		const link = workItemLink(this.#project, item);
+		if (title === undefined) {
+			return link;
+		}
+		return html`${link} <span class="muted">(${title})</span>`;
 	}
 
 	#slice(slice: number): Html {

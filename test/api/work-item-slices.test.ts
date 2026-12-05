@@ -409,8 +409,28 @@ test("the activity's feed has the placings, with the slice placed in and the sli
 
 	const at = "2026-12-04T12:00:00Z";
 	assert.deepEqual(body.feed.slice(0, 3), [
-		{ at, what: "item-placed", item: "AP-1", from: 3 },
-		{ at, what: "item-placed", item: "AP-1", slice: 3, from: 2 },
-		{ at, what: "item-placed", item: "AP-1", slice: 2, session: 1 },
+		{
+			at,
+			what: "item-placed",
+			item: "AP-1",
+			itemTitle: "The first task",
+			from: 3,
+		},
+		{
+			at,
+			what: "item-placed",
+			item: "AP-1",
+			itemTitle: "The first task",
+			slice: 3,
+			from: 2,
+		},
+		{
+			at,
+			what: "item-placed",
+			item: "AP-1",
+			itemTitle: "The first task",
+			slice: 2,
+			session: 1,
+		},
 	]);
 });

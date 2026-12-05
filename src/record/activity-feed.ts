@@ -11,6 +11,7 @@ import { RunReading } from "./run-reading.ts";
 import type { Run } from "./runs.ts";
 import { type DeathRule, SilenceReading } from "./silence-reading.ts";
 import type { SliceEvent } from "./slices.ts";
+import { workItemsIn } from "./work-items.ts";
 
 export type FeedWhat =
 	| "session-took-lead"
@@ -40,7 +41,10 @@ export type FeedEntry = {
 	readonly what: FeedWhat;
 	readonly session?: number;
 	readonly item?: string;
+	// The title the work item has now, not the one it had then.
+	readonly itemTitle?: string;
 	readonly cause?: string;
+	readonly causeTitle?: string;
 	readonly slice?: number;
 	// The slice a work item was placed from.
 	readonly from?: number;
@@ -70,10 +74,13 @@ export class ActivityFeed {
 	// so that of two entries of the same time the one recorded later comes first.
 	getOf(project: string): readonly FeedEntry[] {
 		this.#projects.get(project);
-		return this.#read(this.#log.getEvents(project))
+		const events = this.#log.getEvents(project);
+		const titles = titlesIn(events);
+		return this.#read(events)
 			.reverse()
 			.sort(newestFirst)
-			.slice(0, FEED_LENGTH);
+			.slice(0, FEED_LENGTH)
+			.map((entry) => withTitles(entry, titles));
 	}
 
 	// In the order they were recorded. A sub-agent's start is known only from
@@ -92,6 +99,34 @@ export class ActivityFeed {
 		entries.push(...runReading.getRuns().flatMap(subAgentStartedEntries));
 		return entries;
 	}
+}
+
+// The title each work item of the events has now, by its id.
+function titlesIn(
+	events: readonly RecordedEvent[],
+): ReadonlyMap<string, string> {
+	return new Map(workItemsIn(events).map(({ id, title }) => [id, title]));
+}
+
+function withTitles(
+	entry: FeedEntry,
+	titles: ReadonlyMap<string, string>,
+): FeedEntry {
+	return {
+		...entry,
+		...titleOf("itemTitle", entry.item, titles),
+		...titleOf("causeTitle", entry.cause, titles),
+	};
+}
+
+// Nothing for an entry that names no such work item.
+function titleOf(
+	key: "itemTitle" | "causeTitle",
+	item: string | undefined,
+	titles: ReadonlyMap<string, string>,
+): Partial<Record<typeof key, string>> {
+	const title = item === undefined ? undefined : titles.get(item);
+	return title === undefined ? {} : { [key]: title };
 }
 
 function newestFirst(one: FeedEntry, other: FeedEntry): number {

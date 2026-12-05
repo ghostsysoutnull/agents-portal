@@ -138,9 +138,15 @@ test("the feed is answered newest first, with its times as text", async () => {
 			what: "item-claimed",
 			session: 1,
 			item: "AP-1",
+			itemTitle: "The first task",
 		},
 		{ at: "2026-12-04T12:00:00Z", what: "session-took-lead", session: 1 },
-		{ at: "2026-12-04T12:00:00Z", what: "item-created", item: "AP-1" },
+		{
+			at: "2026-12-04T12:00:00Z",
+			what: "item-created",
+			item: "AP-1",
+			itemTitle: "The first task",
+		},
 	]);
 });
 
@@ -187,4 +193,55 @@ test("reading the activity is no sign of life of a session", async () => {
 
 	const { body } = await portal.get("/projects/AP/sessions/1");
 	assert.equal(body.session.state, "dead");
+});
+
+test("a feed entry names its work item by the title it has now", async () => {
+	const portal = await portalWithLead();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	await portal.post("/projects/AP/items/AP-1/edit", { title: "A new title" });
+
+	const { body } = await portal.get("/projects/AP/activity");
+
+	const claimed = body.feed.find(
+		(entry: { what: string }) => entry.what === "item-claimed",
+	);
+	assert.equal(claimed.itemTitle, "A new title");
+});
+
+test("a cause in the feed is answered with the titles of both work items", async () => {
+	const portal = await portalWithLead();
+	await portal.post("/projects/AP/items", {
+		kind: "defect",
+		title: "A fault",
+		description: "",
+		session: 1,
+		claim: true,
+	});
+	await portal.post("/projects/AP/items/AP-2/finish", {
+		session: 1,
+		cause: "AP-1",
+	});
+
+	const { body } = await portal.get("/projects/AP/activity");
+
+	const cause = body.feed.find(
+		(entry: { what: string }) => entry.what === "cause-recorded",
+	);
+	assert.deepEqual(
+		[cause.itemTitle, cause.causeTitle],
+		["A fault", "The first task"],
+	);
+});
+
+test("a work item of another project with the same number lends the feed no title", async () => {
+	const portal = await portalWithTask();
+	await portal.post("/projects", { key: "XY", name: "Another project" });
+	await portal.post("/projects/XY/items", task("A task of XY"));
+
+	const { body } = await portal.get("/projects/AP/activity");
+
+	assert.deepEqual(
+		body.feed.map((entry: { itemTitle: string }) => entry.itemTitle),
+		["The first task"],
+	);
 });

@@ -509,6 +509,7 @@ test("the feed lists an edit with what it changed, in the order title, descripti
 			what: "item-edited",
 			session: 2,
 			item: "AP-1",
+			itemTitle: "New",
 			changed: ["title", "description", "kind"],
 		},
 	]);
@@ -550,6 +551,7 @@ test("the feed's entry of an edit by an API caller names no session", () => {
 			at: "2026-12-04T12:00:00Z",
 			what: "item-edited",
 			item: "AP-2",
+			itemTitle: "The feature",
 			changed: ["description"],
 		},
 	]);

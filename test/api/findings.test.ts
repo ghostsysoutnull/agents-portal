@@ -349,5 +349,6 @@ test("the activity feed lists a finding with its work item and its session", asy
 		what: "finding-recorded",
 		session: 1,
 		item: "AP-1",
+		itemTitle: "The first task",
 	});
 });

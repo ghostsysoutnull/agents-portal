@@ -435,3 +435,12 @@ test("on a defect, Cause sits between Cost and Defects caused", async () => {
 		/<h2>Cost<\/h2>[\s\S]*<h2>Cause<\/h2>[\s\S]*<h2>Defects caused<\/h2>[\s\S]*<h2>History<\/h2>/,
 	);
 });
+
+test("the history writes no titles after the work items it names", async () => {
+	const portal = await portalWithDefectOfFirstTask();
+
+	const page = await itemPage(portal);
+
+	const history = page.slice(page.indexOf("<h2>History</h2>"));
+	assert.doesNotMatch(history, /\(|A fault in AP-1/);
+});

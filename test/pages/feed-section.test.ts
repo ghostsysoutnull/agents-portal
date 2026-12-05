@@ -168,3 +168,54 @@ test("putting the slices in order links nothing", () => {
 
 	assert.match(feed.toString(), /<td>put the slices in order<\/td>/);
 });
+
+test("a work item's title follows its link, in round brackets and muted", () => {
+	const feed = feedSection().render([
+		{ at, what: "item-claimed", item: "AP-7", itemTitle: "Commits recorded" },
+	]);
+
+	assert.match(
+		feed.toString(),
+		/<td>claimed <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> <span class="muted">\(Commits recorded\)<\/span><\/td>/,
+	);
+});
+
+test("a cause's sentence has the titles of both its work items", () => {
+	const entry: FeedEntry = {
+		at,
+		what: "cause-recorded",
+		item: "AP-9",
+		itemTitle: "A fault",
+		cause: "AP-7",
+		causeTitle: "Commits recorded",
+	};
+
+	assert.equal(
+		sentenceOf(entry),
+		"recorded AP-7 (Commits recorded) as the cause of AP-9 (A fault)",
+	);
+});
+
+test("a placing has its work item's title", () => {
+	const entry: FeedEntry = {
+		at,
+		what: "item-placed",
+		item: "AP-7",
+		itemTitle: "Commits recorded",
+		slice: 3,
+		from: 2,
+	};
+
+	assert.equal(
+		sentenceOf(entry),
+		"moved AP-7 (Commits recorded) from slice 2 to slice 3",
+	);
+});
+
+test("a work item's title is escaped", () => {
+	const feed = feedSection().render([
+		{ at, what: "item-created", item: "AP-7", itemTitle: `<b> "bold"` },
+	]);
+
+	assert.match(feed.toString(), /\(&lt;b&gt; &quot;bold&quot;\)/);
+});

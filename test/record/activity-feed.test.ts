@@ -141,7 +141,12 @@ test("a work item created by an API caller is listed with no session", () => {
 	record.workItems.create(task(), api);
 
 	assert.deepEqual(record.activityFeed.getOf("AP").map(readable), [
-		{ at: "2026-12-04T12:00:00Z", what: "item-created", item: "AP-1" },
+		{
+			at: "2026-12-04T12:00:00Z",
+			what: "item-created",
+			item: "AP-1",
+			itemTitle: "A task",
+		},
 	]);
 });
 
@@ -156,6 +161,7 @@ test("a work item created by a session is listed with its session", () => {
 		what: "item-created",
 		session: 1,
 		item: "AP-2",
+		itemTitle: "Another task",
 	});
 });
 
@@ -170,6 +176,7 @@ test("a defect that is filed is listed as a defect", () => {
 		what: "defect-filed",
 		session: 1,
 		item: "AP-2",
+		itemTitle: "A fault",
 	});
 });
 
@@ -184,6 +191,7 @@ test("a claim is listed", () => {
 		what: "item-claimed",
 		session: 1,
 		item: "AP-1",
+		itemTitle: "A task",
 	});
 });
 
@@ -199,6 +207,7 @@ test("a finish is listed", () => {
 		what: "item-finished",
 		session: 1,
 		item: "AP-1",
+		itemTitle: "A task",
 	});
 });
 
@@ -213,6 +222,7 @@ test("a note is listed, without its text", () => {
 		what: "note-added",
 		session: 1,
 		item: "AP-1",
+		itemTitle: "A task",
 	});
 });
 
@@ -237,6 +247,7 @@ test("a fault that is recorded is listed, without its text", () => {
 		what: "finding-recorded",
 		session: 1,
 		item: "AP-1",
+		itemTitle: "A task",
 	});
 });
 
@@ -250,6 +261,7 @@ test("a finding recorded by an API caller is listed with no session", () => {
 		at: "2026-12-04T12:02:00Z",
 		what: "finding-recorded",
 		item: "AP-1",
+		itemTitle: "A task",
 	});
 });
 
@@ -269,6 +281,7 @@ test("a finding recorded as rejected is one entry, as rejected", () => {
 		what: "finding-rejected",
 		session: 1,
 		item: "AP-1",
+		itemTitle: "A task",
 	});
 });
 
@@ -288,6 +301,7 @@ test("a fault that is rejected later is listed again, as rejected", () => {
 				what: "finding-rejected",
 				session: 1,
 				item: "AP-1",
+				itemTitle: "A task",
 			},
 			"finding-recorded",
 		],
@@ -305,7 +319,12 @@ test("a finding that is withdrawn is listed, and stays listed as recorded", () =
 	assert.deepEqual(
 		[withdrawn, recorded?.what],
 		[
-			{ at: "2026-12-04T12:04:00Z", what: "finding-withdrawn", item: "AP-1" },
+			{
+				at: "2026-12-04T12:04:00Z",
+				what: "finding-withdrawn",
+				item: "AP-1",
+				itemTitle: "A task",
+			},
 			"finding-recorded",
 		],
 	);
@@ -330,7 +349,9 @@ test("a defect's cause is listed with the work item that caused it", () => {
 			what: "cause-recorded",
 			session: 1,
 			item: defect,
+			itemTitle: "A fault",
 			cause: "AP-1",
+			causeTitle: "A task",
 		},
 	]);
 });
@@ -589,5 +610,36 @@ test("the feed of a project holds nothing of another project", () => {
 	assert.deepEqual(
 		record.activityFeed.getOf("XY").map((entry) => entry.item),
 		["XY-1"],
+	);
+});
+
+test("an entry names its work item by the title it has now, not the one it had then", () => {
+	const record = recordWithSession();
+	record.claims.begin({ item: "AP-1", session: 1 });
+
+	record.workItems.edit({ item: "AP-1", title: "A better title" }, api);
+
+	const titles = record.activityFeed
+		.getOf("AP")
+		.flatMap((entry) => (entry.item === undefined ? [] : [entry.itemTitle]));
+	assert.deepEqual(titles, [
+		"A better title",
+		"A better title",
+		"A better title",
+	]);
+});
+
+test("a work item of another project with the same number lends it no title", () => {
+	const record = recordWithSession();
+	record.projects.create({ key: "XY", name: "Another project" }, api);
+
+	record.workItems.create(
+		{ ...task("Another project's task"), project: "XY" },
+		api,
+	);
+
+	assert.deepEqual(
+		record.activityFeed.getOf("XY").map((entry) => entry.itemTitle),
+		["Another project's task"],
 	);
 });

@@ -534,6 +534,9 @@ shows:
   has them.
 - **`feed`:** at most 50 entries, newest first. Each is `at`, `what`, and those of
   `session`, `item`, `cause`, `changed`, `subAgentId` and `subAgentType` that apply.
+  An entry with `item` has `itemTitle` too, and one with `cause` has `causeTitle`: the
+  work item's title as it is now, not as it was when the entry happened. Added on
+  2026-12-05, with AP-67.
 
 | `what` | When | Also has |
 | --- | --- | --- |

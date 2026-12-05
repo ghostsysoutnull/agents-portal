@@ -185,7 +185,13 @@ test("the feed has a placing with its work item, the slice placed in and who did
 	setup.workItems.place({ item: "AP-1", slice: 2 }, sessionOne);
 
 	assert.deepEqual(placingsInFeed(setup), [
-		{ what: "item-placed", item: "AP-1", slice: 2, session: 1 },
+		{
+			what: "item-placed",
+			item: "AP-1",
+			itemTitle: "A task",
+			slice: 2,
+			session: 1,
+		},
 	]);
 });
 
@@ -197,9 +203,15 @@ test("the feed has a move with the slice left, and a taking out without a slice 
 	setup.workItems.takeOutOfSlice("AP-1", api);
 
 	assert.deepEqual(placingsInFeed(setup), [
-		{ what: "item-placed", item: "AP-1", from: 3 },
-		{ what: "item-placed", item: "AP-1", slice: 3, from: 2 },
-		{ what: "item-placed", item: "AP-1", slice: 2 },
+		{ what: "item-placed", item: "AP-1", itemTitle: "A task", from: 3 },
+		{
+			what: "item-placed",
+			item: "AP-1",
+			itemTitle: "A task",
+			slice: 3,
+			from: 2,
+		},
+		{ what: "item-placed", item: "AP-1", itemTitle: "A task", slice: 2 },
 	]);
 });
 
