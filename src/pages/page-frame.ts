@@ -21,6 +21,7 @@ table { border-collapse:collapse; margin:.5em 0 1em; width:100%; font-size:.9rem
 th,td { border:1px solid var(--line); padding:.25em .6em; text-align:left; vertical-align:top; }
 th { background:var(--tint); font-weight:600; }
 tbody tr:hover { background:var(--tint); }
+.group-heading td { background:var(--tint); font-weight:600; }
 .mark { display:inline-block; border:1px solid currentColor; border-radius:.6em;
   padding:0 .45em; font-size:.8rem; line-height:1.4; white-space:nowrap; }
 .figures { display:flex; gap:2.5rem; margin:.8em 0; }

@@ -1,10 +1,12 @@
 import type { RunAnswer, UsageTotal } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
+import { runningMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
 
-// The runs of a session, one row each, in the order the answer has them.
+// The runs of a session, one row each, in the order the answer has them:
+// those running in a table, and the finished ones folded under their count.
 export class RunsTable {
 	readonly #times: TimeText;
 
@@ -12,7 +14,26 @@ export class RunsTable {
 		this.#times = times;
 	}
 
-	render(runs: readonly RunAnswer[]): Html {
+	render(session: number, runs: readonly RunAnswer[]): Html {
+		const running = runs.filter(isRunning);
+		const finished = runs.filter((run) => !isRunning(run));
+		return html`${running.length === 0 ? "" : this.#table(running)}
+${this.#finishedFold(session, finished)}`;
+	}
+
+	// Its id stays the same from one update of the page to the next, so that
+	// the update can keep it open. With no finished run there is no fold.
+	#finishedFold(session: number, finished: readonly RunAnswer[]): Html {
+		if (finished.length === 0) {
+			return html``;
+		}
+		return html`<details id="finished-runs-of-session-${session}">
+<summary>${finishedCountText(finished.length)}</summary>
+${this.#table(finished)}
+</details>`;
+	}
+
+	#table(runs: readonly RunAnswer[]): Html {
 		return html`<table>
 <thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th></tr></thead>
 <tbody>${runs.map((run) => this.#row(run))}</tbody>
@@ -24,9 +45,9 @@ export class RunsTable {
 `;
 	}
 
-	#state({ finishedAt }: RunAnswer): string {
+	#state({ finishedAt }: RunAnswer): Html | string {
 		return finishedAt === undefined
-			? "running"
+			? runningMark()
 			: `finished ${this.#times.clockTime(finishedAt)}`;
 	}
 
@@ -46,6 +67,15 @@ export class RunsTable {
 			? "none"
 			: `${lastToolRun.tool}, ${this.#times.ago(lastToolRun.madeAt)}`;
 	}
+}
+
+function isRunning(run: RunAnswer): boolean {
+	return run.finishedAt === undefined;
+}
+
+// Such as "9 finished runs", or "1 finished run".
+function finishedCountText(count: number): string {
+	return count === 1 ? "1 finished run" : `${count} finished runs`;
 }
 
 function runName({ subAgentId, subAgentType }: RunAnswer): string {

@@ -223,3 +223,30 @@ test("the history of a work item links the slices of a placing", () => {
 		/<td>moved it from <a href="\/projects\/AP\/slices\/2">slice 2<\/a> to <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
 	);
 });
+
+test("the history of a work item has no mark for what happened and no heading of a group", () => {
+	const section = new HistorySection(new TimeText("UTC", at), "AP", "AP-1");
+
+	const history = section.render([
+		{
+			at,
+			actor: { kind: "session", session: 1 },
+			kind: "item-claimed",
+			details: { item: "AP-1" },
+		},
+		{
+			at,
+			actor: { kind: "session", session: 1 },
+			kind: "item-finished",
+			details: { item: "AP-1" },
+		},
+	]);
+
+	assert.deepEqual(
+		[...history.toString().matchAll(/<td>([a-z ]+)<\/td><\/tr>/g)].map(
+			([, sentence]) => sentence,
+		),
+		["claimed", "finished"],
+	);
+	assert.doesNotMatch(history.toString(), /class="mark|group-heading/);
+});

@@ -108,9 +108,14 @@ function handoffBy(session: number) {
 	};
 }
 
-// An entry as a test reads it: its time as text.
+// An entry as a test reads it: its times as text.
 function readable(entry: FeedEntry | undefined) {
-	return entry && { ...entry, at: entry.at.toString() };
+	if (entry === undefined) {
+		return undefined;
+	}
+	const { startedAt } = entry;
+	const start = startedAt === undefined ? {} : { startedAt: `${startedAt}` };
+	return { ...entry, at: entry.at.toString(), ...start };
 }
 
 // What the feed lists, newest first.
@@ -487,7 +492,7 @@ test("a sub-agent is listed as started once, however many reports it sends", () 
 	);
 });
 
-test("a sub-agent is listed as finished when Claude Code reports that it ended", () => {
+test("a sub-agent is listed as finished when Claude Code reports that it ended, with its start", () => {
 	const record = recordWithSession();
 	record.atMinute(5);
 
@@ -498,7 +503,56 @@ test("a sub-agent is listed as finished when Claude Code reports that it ended",
 		what: "sub-agent-finished",
 		session: 1,
 		...EXPLORE,
+		startedAt: "2026-12-04T12:02:30Z",
 	});
+});
+
+test("a sub-agent that finished is not listed as started", () => {
+	const record = recordWithSession();
+	record.atMinute(5);
+
+	record.reports.take([modelRequest(3, EXPLORE), subAgentFinished(4)]);
+
+	assert.deepEqual(whatIn(record), [
+		"sub-agent-finished",
+		"session-took-lead",
+		"item-created",
+	]);
+});
+
+test("a sub-agent whose start is not known is listed as finished, with no start", () => {
+	const record = recordWithSession();
+	record.atMinute(5);
+
+	record.reports.take([subAgentFinished(4)]);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:04:00Z",
+		what: "sub-agent-finished",
+		session: 1,
+		...EXPLORE,
+	});
+	assert.equal(whatIn(record).includes("sub-agent-started"), false);
+});
+
+test("a sub-agent that finished leaves the start of one still running listed", () => {
+	const record = recordWithSession();
+	record.atMinute(5);
+	const other = { subAgentId: "explore-2", subAgentType: "Explore" };
+
+	record.reports.take([
+		modelRequest(3, EXPLORE),
+		modelRequest(3, other),
+		subAgentFinished(4),
+	]);
+
+	assert.deepEqual(
+		record.activityFeed
+			.getOf("AP")
+			.filter((entry) => entry.what === "sub-agent-started")
+			.map((entry) => entry.subAgentId),
+		["explore-2"],
+	);
 });
 
 test("a session silent for less than 30 minutes is not listed as found dead", () => {
@@ -599,6 +653,24 @@ test("the feed holds the last 50 entries", () => {
 		[feed.length, feed[0]?.at.toString(), feed[49]?.at.toString()],
 		[50, "2026-12-04T13:01:00Z", "2026-12-04T12:12:00Z"],
 	);
+});
+
+test("the feed's 50 entries are counted after the starts of finished sub-agents are left out", () => {
+	const record = recordWithSession();
+	record.atMinute(5);
+	const finishedSubAgents = Array.from({ length: 30 }, (_, index) => ({
+		subAgentId: `explore-${index}`,
+		subAgentType: "Explore",
+	}));
+
+	record.reports.take(
+		finishedSubAgents.flatMap((subAgent) => [
+			modelRequest(3, subAgent),
+			{ ...subAgentFinished(4), ...subAgent },
+		]),
+	);
+
+	assert.equal(record.activityFeed.getOf("AP").length, 32);
 });
 
 test("the feed of a project holds nothing of another project", () => {

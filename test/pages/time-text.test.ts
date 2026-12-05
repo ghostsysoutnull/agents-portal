@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ActivityView } from "../../src/pages/activity-view.ts";
+import { lengthBetween } from "../../src/pages/length-text.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
 
 const asOf = "2026-12-04T12:00:00Z";
@@ -74,10 +75,15 @@ test("a length is cut to whole seconds, never rounded up", () => {
 });
 
 test("a length between two times is written as every length is", () => {
-	const times = new TimeText("UTC", asOf);
-
 	assert.equal(
-		times.lengthBetween("2026-12-04T09:00:00Z", "2026-12-04T11:05:30Z"),
+		lengthBetween("2026-12-04T09:00:00Z", "2026-12-04T11:05:30Z"),
 		"2 h 5 min",
+	);
+});
+
+test("a length that ends before it starts is no time", () => {
+	assert.equal(
+		lengthBetween("2026-12-04T09:00:03Z", "2026-12-04T09:00:00Z"),
+		"0 s",
 	);
 });

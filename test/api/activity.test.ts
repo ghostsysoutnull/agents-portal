@@ -150,7 +150,7 @@ test("the feed is answered newest first, with its times as text", async () => {
 	]);
 });
 
-test("a sub-agent reported by Claude Code is answered as a run and in the feed", async () => {
+test("a sub-agent reported by Claude Code is answered as a run, and in the feed as one entry with its start", async () => {
 	const portal = await portalWithLead();
 	await portal.postLogs(fixtureBatch("first-batch"));
 	await portal.postLogs(fixtureBatch("second-batch"));
@@ -172,13 +172,7 @@ test("a sub-agent reported by Claude Code is answered as a run and in the feed",
 					session: 1,
 					subAgentId: FIXTURE_SUB_AGENT,
 					subAgentType: "Explore",
-				},
-				{
-					at: "2026-12-05T16:11:13.218Z",
-					what: "sub-agent-started",
-					session: 1,
-					subAgentId: FIXTURE_SUB_AGENT,
-					subAgentType: "Explore",
+					startedAt: "2026-12-05T16:11:13.218Z",
 				},
 			],
 		],

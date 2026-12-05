@@ -384,3 +384,53 @@ tells a human nothing.
 - **The histories on a work item's page and on a slice's page stay as they are.** Their
   entries hold no titles, and a sentence written from an entry with no title has no
   brackets.
+
+**The Activity page at a glance**
+
+Settled on 2026-12-05, with AP-68. The human chose four changes out of six that the lead
+proposed: every line looked the same, a title was repeated on each line, and the table of
+runs listed every sub-agent a session ever started.
+
+*Lines grouped by work item*
+
+- **A group is two or more lines that follow one another in the feed and have the same
+  `item`.** A line with no `item`, such as a sub-agent's, ends a group. So does a line of
+  another work item.
+- **A group has a heading row** across the three columns: the work item's id, linked, and
+  its title, as plain text. The lines under it are written as on the work item's own page, without the
+  work item: "claimed", "added a note", "recorded a finding", "finished". A cause is
+  still named, with its title: "recorded AP-1 (…) as the cause".
+- **A line alone stays as it is,** with the id and the title in its sentence.
+
+*A mark for what happened*
+
+- **Each line's sentence starts with a mark,** a word in a colour, as "The look" says:
+
+  | What happened | Word | Colour |
+  | --- | --- | --- |
+  | A work item was finished | done | green |
+  | A work item was claimed | claimed | amber |
+  | A defect was filed, or its cause recorded | defect | red |
+  | A finding was recorded, rejected or withdrawn | finding | red |
+  | A sub-agent started or ran | sub-agent | blue |
+  | Anything of a session: it took the lead, handed off, was found dead, came back | session | grey |
+  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order | change | grey |
+
+*Runs*
+
+- **Under a session, the runs that are running are listed as before,** and each has the
+  mark "running", green, in the column "Running or finished".
+- **The finished runs are folded** under one line with their count, such as "9 finished
+  runs" or "1 finished run", and open at a click as the same table. With none, there is
+  no fold.
+- **A fold that the human opened stays open** when the page updates itself.
+
+*One line for a sub-agent*
+
+- **A sub-agent that has finished has one line,** at the time it finished: "the reviewer
+  sub-agent ran for 43 s", or "ran for 1 min", by the rule for a length of time on every
+  page. Its line for the start is no longer in the feed. When its start is not known,
+  the line reads "the reviewer sub-agent finished", as before.
+- **A sub-agent that is still running** keeps its line for the start.
+- **The feed's 50 lines are counted after this,** so a finished sub-agent takes one of
+  them, not two.

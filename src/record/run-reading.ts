@@ -123,7 +123,7 @@ export class RunReading {
 		if (subAgentId === undefined || !this.#mainRuns.has(session)) {
 			return this.#mainRuns.get(session);
 		}
-		const key = `${session} ${subAgentId}`;
+		const key = subAgentKey({ session, subAgentId });
 		const run = this.#subAgentRuns.get(key) ?? {
 			session,
 			subAgentId,
@@ -212,4 +212,15 @@ function usageEntryOf(
 		costUsd,
 		...(item === undefined ? {} : { item }),
 	};
+}
+
+// A sub-agent's id is its own within its session.
+export function subAgentKey({
+	session,
+	subAgentId,
+}: {
+	readonly session?: number;
+	readonly subAgentId?: string;
+}): string {
+	return `${session} ${subAgentId}`;
 }

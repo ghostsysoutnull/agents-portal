@@ -1,5 +1,6 @@
 import { type Html, html } from "./html.ts";
 import type { ClaimAnswer } from "./item-answer.ts";
+import { lengthBetween } from "./length-text.ts";
 import type { TimeText } from "./time-text.ts";
 
 // The claims a work item was held under, oldest first. A claim still held is
@@ -29,7 +30,7 @@ export class ClaimsSection {
 			return html`<tr><td>${session}</td><td class="time">${from}</td><td>still held</td><td class="time">${this.#times.elapsedSince(beganAt)}</td></tr>
 `;
 		}
-		return html`<tr><td>${session}</td><td class="time">${from}</td><td class="time">${this.#times.clockTime(endedAt)}</td><td class="time">${this.#times.lengthBetween(beganAt, endedAt)}</td></tr>
+		return html`<tr><td>${session}</td><td class="time">${from}</td><td class="time">${this.#times.clockTime(endedAt)}</td><td class="time">${lengthBetween(beganAt, endedAt)}</td></tr>
 `;
 	}
 }

@@ -1,4 +1,4 @@
-import type { WorkItemKind } from "./activity-answer.ts";
+import type { FeedEntry, WorkItemKind } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import type { WorkItemStatus } from "./item-answer.ts";
 import type { SessionAnswer } from "./project-answer.ts";
@@ -35,6 +35,37 @@ const SESSION_END_MARKS: Readonly<Record<SessionAnswer["state"], Mark>> = {
 	dead: { word: "found dead", colour: "red" },
 };
 
+const DEFECT: Mark = { word: "defect", colour: "red" };
+const FINDING: Mark = { word: "finding", colour: "red" };
+const SUB_AGENT: Mark = { word: "sub-agent", colour: "blue" };
+const SESSION: Mark = { word: "session", colour: "grey" };
+const CHANGE: Mark = { word: "change", colour: "grey" };
+
+const WHAT_HAPPENED_MARKS: Readonly<Record<FeedEntry["what"], Mark>> = {
+	"item-finished": { word: "done", colour: "green" },
+	"item-claimed": { word: "claimed", colour: "amber" },
+	"defect-filed": DEFECT,
+	"cause-recorded": DEFECT,
+	"finding-recorded": FINDING,
+	"finding-rejected": FINDING,
+	"finding-withdrawn": FINDING,
+	"sub-agent-started": SUB_AGENT,
+	"sub-agent-finished": SUB_AGENT,
+	"session-took-lead": SESSION,
+	"session-handed-off": SESSION,
+	"session-found-dead": SESSION,
+	"session-came-back": SESSION,
+	"item-created": CHANGE,
+	"item-edited": CHANGE,
+	"item-placed": CHANGE,
+	"note-added": CHANGE,
+	"slice-created": CHANGE,
+	"slice-edited": CHANGE,
+	"slices-ordered": CHANGE,
+};
+
+const RUNNING: Mark = { word: "running", colour: "green" };
+
 export function kindMark(kind: WorkItemKind): Html {
 	return markOf({ word: kind, colour: KIND_COLOURS[kind] });
 }
@@ -50,6 +81,16 @@ export function sliceStateMark(state: SliceState): Html {
 // How a session ended: live, handed off or found dead.
 export function sessionEndMark(state: SessionAnswer["state"]): Html {
 	return markOf(SESSION_END_MARKS[state]);
+}
+
+// What happened, at the start of a line of the feed.
+export function whatHappenedMark(what: FeedEntry["what"]): Html {
+	return markOf(WHAT_HAPPENED_MARKS[what]);
+}
+
+// A run that has not finished.
+export function runningMark(): Html {
+	return markOf(RUNNING);
 }
 
 // A count of work items of one status, as a large number over the status, in

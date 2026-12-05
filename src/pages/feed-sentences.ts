@@ -3,8 +3,10 @@ import type {
 	FeedEntry,
 	ItemPlacedDetails,
 	NamedWorkItem,
+	SubAgentFinishedEntry,
 } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
+import { lengthBetween } from "./length-text.ts";
 import { sliceLink } from "./slice-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
@@ -67,7 +69,7 @@ export class FeedSentences {
 			case "sub-agent-started":
 				return html`${aSubAgent(entry.subAgentType)} started`;
 			case "sub-agent-finished":
-				return html`the ${entry.subAgentType} sub-agent finished`;
+				return html`${subAgentFinishedText(entry)}`;
 		}
 	}
 
@@ -126,6 +128,20 @@ export function changedText(changed: readonly EditedField[]): string {
 	const last = named.pop();
 	const before = named.length === 0 ? "" : `${named.join(", ")} and `;
 	return `changed ${before}${last}`;
+}
+
+// Such as "the reviewer sub-agent ran for 1 min 28 s", or "the reviewer
+// sub-agent finished" when its start is not known.
+function subAgentFinishedText({
+	at,
+	startedAt,
+	subAgentType,
+}: SubAgentFinishedEntry & Pick<FeedEntry, "at">): string {
+	const subAgent = `the ${subAgentType} sub-agent`;
+	if (startedAt === undefined) {
+		return `${subAgent} finished`;
+	}
+	return `${subAgent} ran for ${lengthBetween(startedAt, at)}`;
 }
 
 // Such as "a developer sub-agent", "an Explore sub-agent", or "a sub-agent"

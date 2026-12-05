@@ -547,6 +547,9 @@ shows:
   An entry with `item` has `itemTitle` too, and one with `cause` has `causeTitle`: the
   work item's title as it is now, not as it was when the entry happened. Added on
   2026-12-05, with AP-67.
+  The entry of a sub-agent that finished has `startedAt` too, when its start is known,
+  and the entry of that sub-agent's start is left out of the feed. The 50 entries are
+  counted after that. Added on 2026-12-05, with AP-68.
 
 | `what` | When | Also has |
 | --- | --- | --- |

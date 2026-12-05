@@ -7,7 +7,7 @@ import {
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
-import { RunReading } from "./run-reading.ts";
+import { RunReading, subAgentKey } from "./run-reading.ts";
 import type { Run } from "./runs.ts";
 import { type DeathRule, SilenceReading } from "./silence-reading.ts";
 import type { SliceEvent } from "./slices.ts";
@@ -51,6 +51,8 @@ export type FeedEntry = {
 	readonly changed?: readonly EditableField[];
 	readonly subAgentId?: string;
 	readonly subAgentType?: string;
+	// When a finished sub-agent started, when its start is known.
+	readonly startedAt?: Temporal.Instant;
 };
 
 const FEED_LENGTH = 50;
@@ -70,14 +72,15 @@ export class ActivityFeed {
 		this.#silence = silence;
 	}
 
-	// The last entries, newest first. Reversed before the sort, which is stable,
-	// so that of two entries of the same time the one recorded later comes first.
+	// The last entries, newest first, counted after a finished sub-agent's start
+	// is left out. Reversed before the sort, which is stable, so that of two
+	// entries of the same time the one recorded later comes first.
 	getOf(project: string): readonly FeedEntry[] {
 		this.#projects.get(project);
 		const events = this.#log.getEvents(project);
 		const titles = titlesIn(events);
 		return this.#read(events)
-			.reverse()
+			.toReversed()
 			.sort(newestFirst)
 			.slice(0, FEED_LENGTH)
 			.map((entry) => withTitles(entry, titles));
@@ -85,7 +88,7 @@ export class ActivityFeed {
 
 	// In the order they were recorded. A sub-agent's start is known only from
 	// its first report, which comes after anything else of that time.
-	#read(events: readonly RecordedEvent[]): FeedEntry[] {
+	#read(events: readonly RecordedEvent[]): readonly FeedEntry[] {
 		const entries: FeedEntry[] = [];
 		const silenceReading = new SilenceReading(this.#silence, entries);
 		// Without the claims, since the feed needs no usage's work item.
@@ -96,9 +99,45 @@ export class ActivityFeed {
 			entries.push(...entriesOf(event));
 		}
 		silenceReading.findDeadAt(this.#log.now());
-		entries.push(...runReading.getRuns().flatMap(subAgentStartedEntries));
-		return entries;
+		return withSubAgentRuns(entries, runReading.getRuns());
 	}
+}
+
+// A sub-agent that finished has one entry, its finish, with its start when
+// that is known. One still running has the entry of its start.
+function withSubAgentRuns(
+	entries: readonly FeedEntry[],
+	runs: readonly Run[],
+): readonly FeedEntry[] {
+	const finished = new Set(entries.filter(isSubAgentFinish).map(subAgentKey));
+	const startsKnown = new Map(
+		runs.filter(hasReported).map((run) => [subAgentKey(run), run.startedAt]),
+	);
+	const unfinished = runs.filter((run) => !finished.has(subAgentKey(run)));
+	return [
+		...entries.map((entry) => withStartOf(entry, startsKnown)),
+		...unfinished.flatMap(subAgentStartedEntries),
+	];
+}
+
+function isSubAgentFinish(entry: FeedEntry): boolean {
+	return entry.what === "sub-agent-finished";
+}
+
+// A run whose only report is its end starts, as the runs read it, when it
+// ended: its true start is not known.
+function hasReported(run: Run): boolean {
+	return run.lastReportAt !== undefined;
+}
+
+function withStartOf(
+	entry: FeedEntry,
+	startsKnown: ReadonlyMap<string, Temporal.Instant>,
+): FeedEntry {
+	const startedAt = isSubAgentFinish(entry)
+		? startsKnown.get(subAgentKey(entry))
+		: undefined;
+	return startedAt === undefined ? entry : { ...entry, startedAt };
 }
 
 // The title each work item of the events has now, by its id.

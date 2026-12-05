@@ -119,9 +119,11 @@ type SubAgentStartedEntry = {
 	readonly subAgentType?: string;
 };
 
-type SubAgentFinishedEntry = {
+export type SubAgentFinishedEntry = {
 	readonly what: "sub-agent-finished";
 	readonly subAgentType: string;
+	// When its start is known.
+	readonly startedAt?: string;
 };
 
 // An entry with no session was made by an API caller.

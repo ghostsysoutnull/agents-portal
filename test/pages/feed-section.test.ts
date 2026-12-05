@@ -10,10 +10,14 @@ function feedSection(): FeedSection {
 	return new FeedSection(new TimeText("UTC", at), "AP");
 }
 
-// The sentence of the entry's row, as it reads without its links.
+// The sentence of the entry's row, after its mark, as it reads without its
+// links.
 function sentenceOf(entry: FeedEntry): string {
 	const feed = feedSection().render([entry]);
-	const sentence = /<td>[^<]*<\/td><td>(.*)<\/td><\/tr>/.exec(feed.toString());
+	const sentence =
+		/<td>[^<]*<\/td><td><span class="mark [a-z]+">[a-z-]+<\/span> (.*)<\/td><\/tr>/.exec(
+			feed.toString(),
+		);
 	return (sentence?.[1] ?? "").replace(/<[^>]*>/g, "");
 }
 
@@ -139,7 +143,7 @@ test("a placing links its work item and both its slices", () => {
 
 	assert.match(
 		feed.toString(),
-		/<td>moved <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> from <a href="\/projects\/AP\/slices\/2">slice 2<\/a> to <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
+		/<td><span class="mark grey">change<\/span> moved <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> from <a href="\/projects\/AP\/slices\/2">slice 2<\/a> to <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
 	);
 });
 
@@ -148,7 +152,7 @@ test("a slice an entry names links to its Slice page", () => {
 
 	assert.match(
 		feed.toString(),
-		/<td>created <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
+		/<td><span class="mark grey">change<\/span> created <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
 	);
 });
 
@@ -159,14 +163,17 @@ test("an edit of a slice links the slice", () => {
 
 	assert.match(
 		feed.toString(),
-		/<td>changed the title of <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
+		/<td><span class="mark grey">change<\/span> changed the title of <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
 	);
 });
 
 test("putting the slices in order links nothing", () => {
 	const feed = feedSection().render([{ at, what: "slices-ordered" }]);
 
-	assert.match(feed.toString(), /<td>put the slices in order<\/td>/);
+	assert.match(
+		feed.toString(),
+		/<td><span class="mark grey">change<\/span> put the slices in order<\/td>/,
+	);
 });
 
 test("a work item's title follows its link, in round brackets and muted", () => {
@@ -176,7 +183,7 @@ test("a work item's title follows its link, in round brackets and muted", () => 
 
 	assert.match(
 		feed.toString(),
-		/<td>claimed <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> <span class="muted">\(Commits recorded\)<\/span><\/td>/,
+		/<td><span class="mark amber">claimed<\/span> claimed <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> <span class="muted">\(Commits recorded\)<\/span><\/td>/,
 	);
 });
 
@@ -218,4 +225,200 @@ test("a work item's title is escaped", () => {
 	]);
 
 	assert.match(feed.toString(), /\(&lt;b&gt; &quot;bold&quot;\)/);
+});
+
+const MARKS: ReadonlyArray<readonly [FeedEntry, string]> = [
+	[{ at, what: "item-finished", item: "AP-7" }, 'green">done'],
+	[{ at, session: 1, what: "item-claimed", item: "AP-7" }, 'amber">claimed'],
+	[{ at, what: "defect-filed", item: "AP-9" }, 'red">defect'],
+	[{ at, what: "cause-recorded", item: "AP-9", cause: "AP-7" }, 'red">defect'],
+	[{ at, what: "finding-recorded", item: "AP-7" }, 'red">finding'],
+	[{ at, what: "finding-rejected", item: "AP-7" }, 'red">finding'],
+	[{ at, what: "finding-withdrawn", item: "AP-7" }, 'red">finding'],
+	[{ at, session: 1, what: "sub-agent-started" }, 'blue">sub-agent'],
+	[
+		{ at, session: 1, what: "sub-agent-finished", subAgentType: "Explore" },
+		'blue">sub-agent',
+	],
+	[{ at, session: 1, what: "session-took-lead" }, 'grey">session'],
+	[{ at, session: 1, what: "session-handed-off" }, 'grey">session'],
+	[{ at, session: 1, what: "session-found-dead" }, 'grey">session'],
+	[{ at, session: 1, what: "session-came-back" }, 'grey">session'],
+	[{ at, what: "item-created", item: "AP-7" }, 'grey">change'],
+	[
+		{ at, what: "item-edited", item: "AP-7", changed: ["title"] },
+		'grey">change',
+	],
+	[{ at, what: "item-placed", item: "AP-7", slice: 3 }, 'grey">change'],
+	[{ at, what: "note-added", item: "AP-7" }, 'grey">change'],
+	[{ at, what: "slice-created", slice: 3 }, 'grey">change'],
+	[{ at, what: "slice-edited", slice: 3, changed: ["title"] }, 'grey">change'],
+	[{ at, what: "slices-ordered" }, 'grey">change'],
+];
+
+for (const [entry, mark] of MARKS) {
+	test(`a ${entry.what} line starts with the mark ${mark.replace('">', " ")}`, () => {
+		const feed = feedSection().render([entry]);
+
+		assert.match(
+			feed.toString(),
+			new RegExp(`<td><span class="mark ${mark}</span> `),
+		);
+	});
+}
+
+// A length of time is written as on every page: minutes without seconds.
+test("a finished sub-agent whose start is known reads how long it ran", () => {
+	const entry: FeedEntry = {
+		at: "2026-12-04T12:01:28.900Z",
+		session: 1,
+		what: "sub-agent-finished",
+		subAgentType: "reviewer",
+		startedAt: "2026-12-04T12:00:00Z",
+	};
+
+	assert.equal(sentenceOf(entry), "the reviewer sub-agent ran for 1 min");
+});
+
+// The rows of the feed's body, each as it reads without its marks and links.
+function rowsOf(feed: readonly FeedEntry[]): string[] {
+	const body = /<tbody>([\s\S]*)<\/tbody>/.exec(
+		feedSection().render(feed).toString(),
+	);
+	return (body?.[1] ?? "")
+		.split("</tr>")
+		.filter((row) => row.trim() !== "")
+		.map((row) =>
+			row
+				.replace(/<span class="mark [^"]*">[^<]*<\/span> /, "")
+				.replace(/<\/td><td[^>]*>/g, " | ")
+				.replace(/<[^>]*>/g, "")
+				.trim(),
+		);
+}
+
+const claimed: FeedEntry = {
+	at,
+	session: 1,
+	what: "item-claimed",
+	item: "AP-7",
+	itemTitle: "Commits recorded",
+};
+const noteAdded: FeedEntry = {
+	at,
+	session: 1,
+	what: "note-added",
+	item: "AP-7",
+	itemTitle: "Commits recorded",
+};
+
+test("two lines of one work item stand under a heading with its id and title, and leave it out", () => {
+	assert.deepEqual(rowsOf([noteAdded, claimed]), [
+		"AP-7 Commits recorded",
+		"12:00:00 | 1 | added a note",
+		"12:00:00 | 1 | claimed",
+	]);
+});
+
+test("a group's heading spans the three columns and links its work item", () => {
+	const feed = feedSection().render([noteAdded, claimed]).toString();
+
+	assert.match(
+		feed,
+		/<tr class="group-heading"><td colspan="3"><a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> Commits recorded<\/td><\/tr>/,
+	);
+});
+
+test("a line alone keeps its work item in its sentence, under no heading", () => {
+	assert.deepEqual(rowsOf([claimed]), [
+		"12:00:00 | 1 | claimed AP-7 (Commits recorded)",
+	]);
+});
+
+test("a line with no work item ends a group", () => {
+	const tookLead: FeedEntry = { at, session: 1, what: "session-took-lead" };
+
+	assert.deepEqual(rowsOf([noteAdded, tookLead, claimed]), [
+		"12:00:00 | 1 | added a note to AP-7 (Commits recorded)",
+		"12:00:00 | 1 | took the lead",
+		"12:00:00 | 1 | claimed AP-7 (Commits recorded)",
+	]);
+});
+
+test("a line of another work item ends a group", () => {
+	const otherCreated: FeedEntry = {
+		at,
+		what: "item-created",
+		item: "AP-8",
+		itemTitle: "Branches recorded",
+	};
+
+	assert.deepEqual(rowsOf([noteAdded, claimed, otherCreated]), [
+		"AP-7 Commits recorded",
+		"12:00:00 | 1 | added a note",
+		"12:00:00 | 1 | claimed",
+		"12:00:00 | an API caller | created AP-8 (Branches recorded)",
+	]);
+});
+
+test("a cause inside a group is named with its title", () => {
+	const filed: FeedEntry = {
+		at,
+		what: "defect-filed",
+		item: "AP-9",
+		itemTitle: "A fault",
+	};
+	const cause: FeedEntry = {
+		at,
+		what: "cause-recorded",
+		item: "AP-9",
+		itemTitle: "A fault",
+		cause: "AP-7",
+		causeTitle: "Commits recorded",
+	};
+
+	assert.deepEqual(rowsOf([cause, filed]), [
+		"AP-9 A fault",
+		"12:00:00 | an API caller | recorded AP-7 (Commits recorded) as the cause",
+		"12:00:00 | an API caller | filed the defect",
+	]);
+});
+
+test("a placing inside a group names its work item as it", () => {
+	const placed: FeedEntry = {
+		at,
+		what: "item-placed",
+		item: "AP-7",
+		itemTitle: "Commits recorded",
+		slice: 3,
+	};
+
+	assert.deepEqual(rowsOf([placed, claimed]).slice(1, 2), [
+		"12:00:00 | an API caller | placed it in slice 3",
+	]);
+});
+
+test("a finished sub-agent's length is cut to whole seconds", () => {
+	const entry: FeedEntry = {
+		at: "2026-12-04T12:00:28.900Z",
+		session: 1,
+		what: "sub-agent-finished",
+		subAgentType: "reviewer",
+		startedAt: "2026-12-04T12:00:00Z",
+	};
+
+	assert.equal(sentenceOf(entry), "the reviewer sub-agent ran for 28 s");
+});
+
+test("a group's heading has its work item's title escaped", () => {
+	const title = `<b> "bold"`;
+	const feed = feedSection().render([
+		{ ...noteAdded, itemTitle: title },
+		{ ...claimed, itemTitle: title },
+	]);
+
+	assert.match(
+		feed.toString(),
+		/<td colspan="3"><a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> &lt;b&gt; &quot;bold&quot;<\/td>/,
+	);
 });

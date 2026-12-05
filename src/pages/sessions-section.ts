@@ -47,7 +47,7 @@ ${this.#deadSessionsTable.render(sessions)}`;
 	#liveSession({ session, runs, item, heldSince }: LiveSession): Html {
 		return html`<h3>Session ${session.number} <span class="muted">${session.agent}</span></h3>
 <p>${this.#held(item, heldSince)} Last sign of life ${this.#times.ago(session.lastSignOfLife)}. Tokens so far: ${sessionTokens(runs)}.</p>
-${this.#runsTable.render(runs)}`;
+${this.#runsTable.render(session.number, runs)}`;
 	}
 
 	#held(item?: WorkItemAnswer, heldSince?: string): Html {

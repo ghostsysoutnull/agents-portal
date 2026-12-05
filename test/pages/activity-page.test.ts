@@ -27,6 +27,21 @@ async function portalWithClaim(title = "The first task"): Promise<Portal> {
 	return portal;
 }
 
+// The project AP, led by the Claude Code session of the fixture batches,
+// whose Explore sub-agent ran from 16:11:13 to 16:11:16.
+async function portalWithFinishedSubAgent(): Promise<Portal> {
+	const portal = await portalWithProject();
+	portal.atMinute(MINUTE_BEFORE_FIXTURES);
+	await portal.post("/projects/AP/lead", {
+		agent: "Claude Code",
+		claudeCodeSessionId: FIXTURE_SESSION_ID,
+	});
+	portal.atMinute(MINUTE_AFTER_FIXTURES);
+	await portal.postLogs(fixtureBatch("first-batch"));
+	await portal.postLogs(fixtureBatch("second-batch"));
+	return portal;
+}
+
 async function activityPage(portal: Portal): Promise<string> {
 	const { text } = await portal.getPage("/projects/AP/activity");
 	return text;
@@ -90,21 +105,13 @@ test("a live session shows the work item it holds, linked to its Item page, and 
 });
 
 test("a live session shows its main run and its sub-agent's finished run", async () => {
-	const portal = await portalWithProject();
-	portal.atMinute(MINUTE_BEFORE_FIXTURES);
-	await portal.post("/projects/AP/lead", {
-		agent: "Claude Code",
-		claudeCodeSessionId: FIXTURE_SESSION_ID,
-	});
-	portal.atMinute(MINUTE_AFTER_FIXTURES);
-	await portal.postLogs(fixtureBatch("first-batch"));
-	await portal.postLogs(fixtureBatch("second-batch"));
+	const portal = await portalWithFinishedSubAgent();
 
 	const page = await activityPage(portal);
 
 	assert.match(
 		page,
-		/<tr><td>main agent<\/td><td class="time">16:10:00<\/td><td>running<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">42 s ago<\/td><td>Agent, 43 s ago<\/td><td class="number"><span title="[^"]*">53,943<\/span><\/td><\/tr>/,
+		/<tr><td>main agent<\/td><td class="time">16:10:00<\/td><td><span class="mark green">running<\/span><\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">42 s ago<\/td><td>Agent, 43 s ago<\/td><td class="number"><span title="[^"]*">53,943<\/span><\/td><\/tr>/,
 	);
 	assert.match(
 		page,
@@ -142,11 +149,11 @@ test("the feed shows each thing that happened as a sentence, newest first, with 
 
 	assert.match(
 		page,
-		/<td>1<\/td><td>claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>[\s\S]*<td>1<\/td><td>took the lead<\/td>[\s\S]*<td>an API caller<\/td><td>created <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>/,
+		/<td>1<\/td><td><span class="mark amber">claimed<\/span> claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>[\s\S]*<td>1<\/td><td><span class="mark grey">session<\/span> took the lead<\/td>[\s\S]*<td>an API caller<\/td><td><span class="mark grey">change<\/span> created <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>/,
 	);
 });
 
-test("the feed tells an edit by what it changed, with the work item linked", async () => {
+test("the feed tells an edit by what it changed, under the heading of its work item, linked", async () => {
 	const portal = await portalWithClaim();
 	await portal.post("/projects/AP/items/AP-1/edit", {
 		kind: "feature",
@@ -158,7 +165,7 @@ test("the feed tells an edit by what it changed, with the work item linked", asy
 
 	assert.match(
 		page,
-		/<td>1<\/td><td>changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
+		/<td colspan="3"><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> A clearer title<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td>1<\/td><td><span class="mark grey">change<\/span> changed the title and the kind<\/td>/,
 	);
 });
 
@@ -209,6 +216,37 @@ test("the feed names a work item by the title it has now, in its entries from be
 
 	assert.match(
 		page,
-		/<td>claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
+		/<td><span class="mark grey">change<\/span> created <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
 	);
+});
+
+test("a sub-agent that finished has one line in the feed, saying how long it ran", async () => {
+	const portal = await portalWithFinishedSubAgent();
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		page,
+		/<td><span class="mark blue">sub-agent<\/span> the Explore sub-agent ran for 3 s<\/td>/,
+	);
+	assert.doesNotMatch(page, /sub-agent started/);
+});
+
+test("a session's finished runs are folded under their count, its running ones not", async () => {
+	const portal = await portalWithFinishedSubAgent();
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		page,
+		/<td>main agent<\/td>[\s\S]*<details id="finished-runs-of-session-1">\n<summary>1 finished run<\/summary>\n<table>[\s\S]*<td>Explore<\/td>[\s\S]*<\/table>\n<\/details>/,
+	);
+});
+
+test("the page carries the script that keeps open folds open", async () => {
+	const portal = await portalWithProject();
+
+	const page = await activityPage(portal);
+
+	assert.match(page, /function keepOpenFolds\(oldMain, newPage\)/);
 });
