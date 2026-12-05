@@ -47,19 +47,20 @@ export class EventLog {
 	}
 
 	add(event: NewEvent): void {
-		this.#database
-			.prepare(
-				"INSERT INTO event (at, project, actor, kind, details) VALUES (?, ?, ?, ?, ?)",
-			)
-			.run(
-				this.#clock
-					.now()
-					.toString({ fractionalSecondDigits: NANOSECOND_DIGITS }),
-				event.project,
-				JSON.stringify(event.actor),
-				event.kind,
-				JSON.stringify(event.details),
-			);
+		this.#insert(event);
+	}
+
+	addAll(events: readonly NewEvent[]): void {
+		this.#database.exec("BEGIN");
+		try {
+			for (const event of events) {
+				this.#insert(event);
+			}
+			this.#database.exec("COMMIT");
+		} catch (error) {
+			this.#database.exec("ROLLBACK");
+			throw error;
+		}
 	}
 
 	getEvents(project: string): readonly RecordedEvent[] {
@@ -74,6 +75,22 @@ export class EventLog {
 			.prepare("SELECT * FROM event ORDER BY sequence")
 			.all() as EventRow[];
 		return rows.map(toRecordedEvent);
+	}
+
+	#insert(event: NewEvent): void {
+		this.#database
+			.prepare(
+				"INSERT INTO event (at, project, actor, kind, details) VALUES (?, ?, ?, ?, ?)",
+			)
+			.run(
+				this.#clock
+					.now()
+					.toString({ fractionalSecondDigits: NANOSECOND_DIGITS }),
+				event.project,
+				JSON.stringify(event.actor),
+				event.kind,
+				JSON.stringify(event.details),
+			);
 	}
 }
 

@@ -1,3 +1,4 @@
+import type { Claims } from "./claims.ts";
 import type { WorkItemKind } from "./event.ts";
 import type { WorkItem, WorkItems } from "./work-items.ts";
 
@@ -7,7 +8,10 @@ export type BriefingItem = {
 	readonly title: string;
 };
 
+export type BriefingClaim = BriefingItem & { readonly heldBy: number };
+
 export type Briefing = {
+	readonly claims: readonly BriefingClaim[];
 	readonly startedItems: readonly BriefingItem[];
 	readonly openItems: readonly BriefingItem[];
 	readonly openItemsNotShown: number;
@@ -17,15 +21,21 @@ const OPEN_ITEMS_SHOWN = 10;
 
 export class Briefings {
 	readonly #workItems: WorkItems;
+	readonly #claims: Claims;
 
-	constructor(workItems: WorkItems) {
+	constructor(workItems: WorkItems, claims: Claims) {
 		this.#workItems = workItems;
+		this.#claims = claims;
 	}
 
 	get(projectKey: string): Briefing {
 		const workItems = this.#workItems.getAll(projectKey);
 		const open = workItems.filter((item) => item.status === "open");
 		return {
+			claims: this.#claims.getHeld(projectKey).map((claim) => ({
+				...toBriefingItem(this.#workItems.get(claim.item)),
+				heldBy: claim.session,
+			})),
 			startedItems: workItems
 				.filter((item) => item.status === "started")
 				.map(toBriefingItem),

@@ -47,7 +47,7 @@ Built:
 - [x] S1-02 State worked out from the log: projects, items and their statuses
 - [x] S1-03 Notes on items
 - [x] S1-04 Sessions: the lead and the briefing
-- [ ] S1-05 Claims: one at a time, refused when held, create and claim in one step
+- [x] S1-05 Claims: one at a time, refused when held, create and claim in one step
 - [ ] S1-06 Finish: closing note, and the cause when the item is a defect
 - [ ] S1-07 Handoff: three sections with a size limit; marks items done; ends the session;
   "left" is kept as a note on the unfinished item

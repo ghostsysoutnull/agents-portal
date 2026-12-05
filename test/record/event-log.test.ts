@@ -187,3 +187,43 @@ test("all events, of every project, are read back in the order they were added",
 test("a log with no events has an empty list of all events", () => {
 	assert.deepEqual(emptyLog().getAllEvents(), []);
 });
+
+test("events added together are read back in the order they were given", () => {
+	const log = emptyLog();
+
+	log.addAll([itemCreated, itemClaimed]);
+
+	const kinds = log.getEvents("AP").map((event) => event.kind);
+	assert.deepEqual(kinds, ["item-created", "item-claimed"]);
+});
+
+test("when one of the events added together is refused, none of them is added", () => {
+	const database = new DatabaseSync(":memory:");
+	const log = logOn(database);
+	database.exec(`
+		CREATE TRIGGER refused_by_the_test BEFORE INSERT ON event
+		WHEN NEW.kind = 'item-claimed'
+		BEGIN SELECT RAISE(ABORT, 'refused by the test'); END;
+	`);
+
+	const addBoth = () => log.addAll([itemCreated, itemClaimed]);
+
+	assert.throws(addBoth, /refused by the test/);
+	assert.deepEqual(log.getEvents("AP"), []);
+});
+
+test("events are added again after a refusal", () => {
+	const database = new DatabaseSync(":memory:");
+	const log = logOn(database);
+	database.exec(`
+		CREATE TRIGGER refused_by_the_test BEFORE INSERT ON event
+		WHEN NEW.kind = 'item-claimed'
+		BEGIN SELECT RAISE(ABORT, 'refused by the test'); END;
+	`);
+	assert.throws(() => log.addAll([itemCreated, itemClaimed]));
+
+	log.addAll([itemCreated, itemFinished]);
+
+	const kinds = log.getEvents("AP").map((event) => event.kind);
+	assert.deepEqual(kinds, ["item-created", "item-finished"]);
+});

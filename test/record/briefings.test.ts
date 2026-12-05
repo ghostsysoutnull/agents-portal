@@ -2,15 +2,18 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { Briefings } from "../../src/record/briefings.ts";
+import { Claims } from "../../src/record/claims.ts";
 import type { Actor } from "../../src/record/event.ts";
 import { EventLog } from "../../src/record/event-log.ts";
 import { Projects } from "../../src/record/projects.ts";
+import { Sessions } from "../../src/record/sessions.ts";
 import { UnknownProjectError } from "../../src/record/unknown-project-error.ts";
 import { WorkItems } from "../../src/record/work-items.ts";
 
 const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 const api: Actor = { kind: "api" };
 const session: Actor = { kind: "session", session: 7 };
+const anotherSession: Actor = { kind: "session", session: 8 };
 
 type Setup = {
 	readonly log: EventLog;
@@ -24,7 +27,8 @@ function recordWithTwoProjects(): Setup {
 	projects.create({ key: "AP", name: "Agents Portal" }, api);
 	projects.create({ key: "XY", name: "Another project" }, api);
 	const workItems = new WorkItems(log, projects);
-	return { log, workItems, briefings: new Briefings(workItems) };
+	const claims = new Claims(log, workItems, new Sessions(log, projects));
+	return { log, workItems, briefings: new Briefings(workItems, claims) };
 }
 
 function createItems(workItems: WorkItems, count: number): string[] {
@@ -41,10 +45,10 @@ function createItems(workItems: WorkItems, count: number): string[] {
 	);
 }
 
-function claim(log: EventLog, item: string): void {
+function claim(log: EventLog, item: string, actor = session): void {
 	log.add({
 		project: "AP",
-		actor: session,
+		actor,
 		kind: "item-claimed",
 		details: { item },
 	});
@@ -67,6 +71,7 @@ test("a new project's briefing is empty", () => {
 	const { briefings } = recordWithTwoProjects();
 
 	assert.deepEqual(briefings.get("AP"), {
+		claims: [],
 		startedItems: [],
 		openItems: [],
 		openItemsNotShown: 0,
@@ -164,11 +169,62 @@ test("every started item is shown, however many there are", () => {
 	assert.deepEqual(idsOf(startedItems), created);
 });
 
+test("a held item is shown among the claims, with the session that holds it", () => {
+	const { log, workItems, briefings } = recordWithTwoProjects();
+	createItems(workItems, 1);
+	claim(log, "AP-1");
+
+	const { claims } = briefings.get("AP");
+
+	assert.deepEqual(claims, [
+		{ id: "AP-1", kind: "task", title: "Task 1", heldBy: 7 },
+	]);
+});
+
+test("the claims of every session are shown", () => {
+	const { log, workItems, briefings } = recordWithTwoProjects();
+	createItems(workItems, 2);
+	claim(log, "AP-1");
+	claim(log, "AP-2", anotherSession);
+
+	const { claims } = briefings.get("AP");
+
+	assert.deepEqual(
+		claims.map(({ id, heldBy }) => ({ id, heldBy })),
+		[
+			{ id: "AP-1", heldBy: 7 },
+			{ id: "AP-2", heldBy: 8 },
+		],
+	);
+});
+
+test("a claim that ended is not shown among the claims", () => {
+	const { log, workItems, briefings } = recordWithTwoProjects();
+	createItems(workItems, 2);
+	claim(log, "AP-1");
+	claim(log, "AP-2");
+
+	const { claims } = briefings.get("AP");
+
+	assert.deepEqual(idsOf(claims), ["AP-2"]);
+});
+
+test("a held item is also shown among the started items", () => {
+	const { log, workItems, briefings } = recordWithTwoProjects();
+	createItems(workItems, 1);
+	claim(log, "AP-1");
+
+	const { startedItems } = briefings.get("AP");
+
+	assert.deepEqual(idsOf(startedItems), ["AP-1"]);
+});
+
 test("a briefing leaves out the items of other projects", () => {
 	const { workItems, briefings } = recordWithTwoProjects();
 	createItems(workItems, 1);
 
 	assert.deepEqual(briefings.get("XY"), {
+		claims: [],
 		startedItems: [],
 		openItems: [],
 		openItemsNotShown: 0,

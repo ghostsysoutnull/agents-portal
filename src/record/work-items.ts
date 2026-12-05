@@ -1,4 +1,4 @@
-import type { Actor, RecordedEvent, WorkItemKind } from "./event.ts";
+import type { Actor, NewEvent, RecordedEvent, WorkItemKind } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { Projects } from "./projects.ts";
@@ -42,15 +42,26 @@ export class WorkItems {
 
 	// Answers with the id because the caller has no other way to learn it.
 	create(workItem: NewWorkItem, actor: Actor): string {
+		const { id, event } = this.draftCreation(workItem, actor);
+		this.#log.add(event);
+		return id;
+	}
+
+	// For a caller that adds the event together with others, so that the rule
+	// for a new item's id stays here.
+	draftCreation(
+		workItem: NewWorkItem,
+		actor: Actor,
+	): { readonly id: string; readonly event: NewEvent } {
 		const { project, ...described } = workItem;
 		const item = `${project}-${this.getAll(project).length + 1}`;
-		this.#log.add({
+		const event: NewEvent = {
 			project,
 			actor,
 			kind: "item-created",
 			details: { item, ...described },
-		});
-		return item;
+		};
+		return { id: item, event };
 	}
 
 	getAll(projectKey: string): readonly WorkItem[] {
