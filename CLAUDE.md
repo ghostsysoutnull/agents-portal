@@ -17,7 +17,8 @@ says what it is and who it is for.
 
 ## Every session
 
-- Start with `/lead` and end with `/handoff`.
+- Start with `/lead` and end with `/handoff`. Both work on the portal. This build's own
+  steps at the start and the end of a session are in the build guidelines.
 - Keep replies to the user short. Automate anything that would take them more than one
   command. Anything they would look up again goes in a doc, and the reply points to it.
 - Answer every question in the user's message first.
@@ -46,6 +47,5 @@ When a doc is added, moved or removed, update the table in the same change.
 | [docs/design/api-and-mcp.md](docs/design/api-and-mcp.md) | Design part 4: the seven MCP tools, the two skills, the REST addresses, notes, search, setting up a repository (agreed) |
 | [docs/design/pages.md](docs/design/pages.md) | Design part 5: the five pages and what each shows (agreed) |
 | [docs/build/plan.md](docs/build/plan.md) | How the first version is built: decisions, what the machine has, dependencies, the four slices and how each is checked (agreed) |
-| [docs/build/guidelines.md](docs/build/guidelines.md) | What the lead does to get a work item built, checked and reviewed, and which agent does which part: lead, developer, reviewer (agreed) |
-| [docs/build/progress.md](docs/build/progress.md) | The build's tracker until the portal tracks itself: items with ids and checkboxes for each slice, and a defects list |
-| [docs/handoff/handoff.md](docs/handoff/handoff.md) | The last handoff: done, left and learned. `/handoff` rewrites it and `/lead` reads it |
+| [docs/build/guidelines.md](docs/build/guidelines.md) | What the lead does at the start and the end of a session, and to get a work item built, checked and reviewed; which agent does which part: lead, developer, reviewer (agreed) |
+| [docs/build/progress.md](docs/build/progress.md) | Where the build's work items and handoffs are now, on the portal, and where git keeps the tracker and the handoffs from before |

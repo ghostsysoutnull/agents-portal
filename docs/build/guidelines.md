@@ -3,7 +3,8 @@
 Status: agreed on 2026-12-04.
 
 What the lead does to get a work item built, checked and reviewed. It follows the
-[build plan](plan.md). The work items are in the [tracker](progress.md).
+[build plan](plan.md). The work items are on the portal, in the project `AP`:
+[progress](progress.md) says where to look.
 
 This doc is for the lead only. The rules for writing code are not here: they are in the
 developer's definition, which Claude Code loads for every developer.
@@ -26,7 +27,7 @@ dead after 30 minutes of silence.
 
 | Role | Agent | Defined in | What it does |
 | --- | --- | --- | --- |
-| Lead | The main session, on Fable | This doc and the `/lead` skill | Talks to the human. Writes each work item's brief. Writes the failing tests for the record's rules. Reads every diff, runs the checks, ticks the work item and commits. |
+| Lead | The main session, on Fable | This doc and the `/lead` skill | Talks to the human. Writes each work item's brief. Writes the failing tests for the record's rules. Reads every diff, runs the checks, commits and finishes the work item on the portal. |
 | Developer | A sub-agent on Sonnet or Opus | `.claude/agents/developer.md` | Writes the code for one work item until the checks pass. |
 | Reviewer | A fresh sub-agent on Opus | `.claude/agents/reviewer.md` | Reviews a whole slice before the human sees it. Changes nothing. |
 
@@ -49,9 +50,32 @@ on Opus only in these two cases:
 The commit names the model that wrote the code, so that defects can later be compared by
 model.
 
+## At the start of a session
+
+`/lead` opens the session on the portal and gives the briefing. It is the same skill in
+every repository, so this build's own steps are here. Added on 2026-12-05, when the
+portal's skills replaced the ones that worked on files.
+
+1. **Run the tests** after the briefing: `npm test`, with nvm loaded. The machine table in
+   the [build plan](plan.md) says why.
+2. **Compare.** Failing tests that the last handoff calls passing, or changes that were
+   not committed, mean the session before ended badly. Say so before anything else.
+3. **Wait for the human's go-ahead** before changing anything.
+4. **Read a design doc only when the work item at hand needs it.** `CLAUDE.md` is the
+   index.
+
+## At the end of a session
+
+Before `/handoff`, which records the handoff on the portal and ends the session:
+
+1. **Run the tests** and report the result as it is. Failing tests go into "left".
+2. **Update the docs table** in `CLAUDE.md` if a doc was added, moved or removed.
+3. **Commit locally** what is finished and not yet committed, under its work item's id.
+   What stays uncommitted goes into "left". Push only when the human asks.
+
 ## How one work item is built
 
-1. **The lead reads** the design doc the work item needs.
+1. **The lead claims the work item** on the portal, then reads the design doc it needs.
 2. **For a work item in `src/record/`, the lead writes the failing tests first.** They
    follow the "Tests" rules in the developer's definition.
 3. **The lead writes the brief** and starts one developer.
@@ -60,7 +84,8 @@ model.
    is not proof.
 6. **What is wrong goes back to the same developer,** with the reason. The lead fixes
    only what takes a few lines.
-7. **The lead ticks the work item and commits.**
+7. **The lead commits, then calls `finish`** on the work item, only when it is done and
+   checked.
 
 ## The brief
 
@@ -75,7 +100,8 @@ item to the next:
 ## Commits
 
 - One local commit for each work item, once `npm test` passes.
-- The message starts with the work item's id, for example `S1-03: notes on items`.
+- The message starts with the work item's id, for example `AP-12: notes on work items`.
+  The work items of slice 1 had ids of the tracker, such as `S1-03`.
 - The message ends with a line naming the developer's model, for example
   `Developer: sonnet`.
 - Only the lead commits. Nothing is pushed.
@@ -87,5 +113,7 @@ At the end of each slice, before the human sees it:
 1. The lead starts a fresh reviewer with the slice's commits and the design docs. It does
    not pass its own opinion of the code.
 2. The lead checks each finding before acting on it.
-3. A fault in a ticked work item is a defect. It goes into the tracker's defects table
-   with the work item that caused it, and is fixed before the slice is shown.
+3. A fault in a done work item is a defect. It is filed on the portal with `defect`,
+   or claimed as a new work item of kind defect when it is fixed at once. Its cause, the
+   work item that introduced the fault, is named at its finish. It is fixed before the
+   slice is shown.
