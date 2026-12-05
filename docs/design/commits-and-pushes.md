@@ -1,6 +1,6 @@
 # Design: commits and pushes
 
-Status: proposed on 2026-12-05. The six questions the human answered are at the end. A
+Status: agreed on 2026-12-05. The six questions the human answered are at the end. A
 reviewer checked it on the same day, before any code, and its 12 faults are corrected
 here.
 
@@ -305,7 +305,7 @@ The rules in full, address by address, come with each work item, as in
 6. **How is a commit tied to a session?** By the record: the session that held, at the
    commit's time, a work item the commit names.
 
-**Changed after the reviewer's check, and still to be agreed by the human**
+**Changed after the reviewer's check, and agreed with the whole design**
 
 - **"Not pushed" asks for any branch of a remote,** not for the branch's own remote, and
   the sum counts each commit once. The human's answer in the scope was "for each branch,
