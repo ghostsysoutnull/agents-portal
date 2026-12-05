@@ -21,7 +21,8 @@ Date: 2026-12-04
 - **Open decision:** code intelligence for the agents. The lead's advice is not now, and
   to look again at the end of slice 1. S1-01 took the developer one round of `npm test`.
 - The `reviewer` sub-agent has never run. Its first use is the end of slice 1.
-- Nothing was pushed in this session. `main` is two work items ahead of `origin`.
+- **`main` was pushed to `origin`** on 2026-12-04, because the human asked. Push only
+  when asked.
 
 ## Learned
 
