@@ -185,6 +185,10 @@ fault" is a finding that is neither rejected nor withdrawn.
   on the work item, and the effort that model spent the most at. It is never mixed: the
   small requests that Claude Code makes on another model inside a sub-agent's run do not
   count.
+  The run is found by its id among the sub-agents' runs with usage on the work item, of
+  any session. When two sessions each have a run of that id, their usage on the work
+  item is read together. What the run spent after the finding is read too: a run has
+  one model.
 - **`main`:** from the main runs' usage on the work item, of the model requests made
   before the time of the finding. What is spent after a fault was found does not choose
   the model. The model, the effort and a tie are chosen as for a work item's row in
@@ -201,10 +205,13 @@ fault" is a finding that is neither rejected nor withdrawn.
 - **Where it starts:** for a sub-agent's run on a work item, take the run's first model
   request on that work item. The first fault of the work item recorded after that
   request is where the run's rework starts.
-- **Tokens and money:** the run's usage on the work item made from then on.
-- **Working time:** the working time inside the claims on the work item from then on,
-  taken over all the sub-agents' runs together, so that a moment in which two of them
-  worked is counted once.
+- **Tokens and money:** the run's usage on the work item made from then on. A request
+  made at the very time of the fault is rework, and a run whose first request was made
+  at that very time began after the fault. The totals by model and effort are in the
+  order of the first request of each, by the time it was made.
+- **Working time:** each run's working time from its own start of rework on, inside the
+  claims of its own session on the work item. The runs' times are then joined, so that
+  a moment in which two of them worked is counted once.
 - **A main run has none.** A sub-agent that is sent back in a later session has a new
   run there, which starts after the fault, so it has none either.
 - **A report that arrives after the finding** counts by the time it was made, not by
@@ -218,6 +225,13 @@ fault" is a finding that is neither rejected nor withdrawn.
   the history, `foundBy`, `text`, and `countsAgainst` or `rejected: true`, with
   `foundByRun` and `countsAgainstRun` when it has them. It gains `rework`: `usage`, the
   totals by model and effort, and `workingMs`.
+- **A finding on a work item's address also has the model of each side,** when the side
+  has one: `foundByModel` and `foundByEffort`, `countsAgainstModel` and
+  `countsAgainstEffort`, and `foundByMixed: true` or `countsAgainstMixed: true` when the
+  side is mixed. A side with no model has none of its three. Added on 2026-12-05, with
+  AP-43. The answers of the three writes leave them out.
+- **A work item with no rework** has `rework` with an empty `usage` and a `workingMs`
+  of 0.
 - **The three writes answer** `item`, with its notes and its findings. Recording also
   answers `finding`, the one it recorded, so that a caller reads its number and does not
   work it out.

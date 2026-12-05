@@ -77,9 +77,8 @@ export class Findings {
 
 	// Oldest first, without the withdrawn ones.
 	getAll(itemId: string): readonly Finding[] {
-		return this.#read(itemId)
-			.filter((state) => !state.isWithdrawn)
-			.map((state) => state.finding);
+		this.#workItems.get(itemId);
+		return findingsIn(this.#log.getEvents(projectKeyOf(itemId)), itemId);
 	}
 
 	#getNotWithdrawn({ item, number }: FindingNamed): FindingState {
@@ -98,8 +97,19 @@ export class Findings {
 	#read(itemId: string): FindingState[] {
 		this.#workItems.get(itemId);
 		const events = this.#log.getEvents(projectKeyOf(itemId));
-		return findingsIn(events, itemId);
+		return findingStatesIn(events, itemId);
 	}
+}
+
+// A work item's findings in a project's events, oldest first, without the
+// withdrawn ones.
+export function findingsIn(
+	events: readonly RecordedEvent[],
+	itemId: string,
+): Finding[] {
+	return findingStatesIn(events, itemId)
+		.filter((state) => !state.isWithdrawn)
+		.map((state) => state.finding);
 }
 
 // A finding recorded as rejected adds its rejection with it.
@@ -131,7 +141,7 @@ function namingEvent(
 }
 
 // Numbered from 1 in the order recorded, so a finding's number is its place.
-function findingsIn(
+function findingStatesIn(
 	events: readonly RecordedEvent[],
 	itemId: string,
 ): FindingState[] {

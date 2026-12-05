@@ -56,3 +56,11 @@ test("stretches from a moment on keep only what comes after it", () => {
 
 	assert.equal(later.lengthMs(), 1000);
 });
+
+test("stretches joined with others count a moment in both once", () => {
+	const stretches = new Stretches([seconds(0, 3)]);
+
+	const joined = stretches.joinedWith(new Stretches([seconds(2, 5)]));
+
+	assert.equal(joined.lengthMs(), 5000);
+});

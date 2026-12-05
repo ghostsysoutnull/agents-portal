@@ -1,3 +1,4 @@
+import { isBefore } from "./is-before.ts";
 // A stretch of time, from its beginning up to its end.
 export type Stretch = {
 	readonly from: Temporal.Instant;
@@ -30,6 +31,11 @@ export class Stretches {
 		return new Stretches(
 			this.#joined.map(({ from, to }) => ({ from: laterOf(from, moment), to })),
 		);
+	}
+
+	// The moments in these stretches or in the others.
+	joinedWith(others: Stretches): Stretches {
+		return new Stretches([...this.#joined, ...others.#joined]);
 	}
 
 	// In whole milliseconds.
@@ -72,10 +78,6 @@ function overlapOf(one: Stretch, other: Stretch): Stretch {
 
 function isNotEmpty({ from, to }: Stretch): boolean {
 	return isBefore(from, to);
-}
-
-function isBefore(time: Temporal.Instant, other: Temporal.Instant): boolean {
-	return Temporal.Instant.compare(time, other) < 0;
 }
 
 function laterOf(

@@ -16,11 +16,13 @@ import { Briefings } from "./record/briefings.ts";
 import { Claims } from "./record/claims.ts";
 import type { Clock } from "./record/clock.ts";
 import { EventLog } from "./record/event-log.ts";
+import { FindingModels } from "./record/finding-models.ts";
 import { Findings } from "./record/findings.ts";
 import { Handoffs } from "./record/handoffs.ts";
 import { Notes } from "./record/notes.ts";
 import { Projects } from "./record/projects.ts";
 import { Reports } from "./record/reports.ts";
+import { Rework } from "./record/rework.ts";
 import { Runs } from "./record/runs.ts";
 import { Sessions } from "./record/sessions.ts";
 import { SignsOfLife } from "./record/signs-of-life.ts";
@@ -58,11 +60,13 @@ export function assembleRecord(
 		handoffs,
 		notes: new Notes(log, workItems),
 		findings: new Findings(log, workItems),
+		findingModels: new FindingModels(log, silence),
 		briefings: new Briefings({ workItems, claims, handoffs, sessions }),
 		signsOfLife,
 		reports: new Reports(log, sessions, signsOfLife),
 		runs,
 		times: new Times(log, silence),
+		rework: new Rework(log, silence),
 		toolCalls: new ToolCalls(log, sessions, runs),
 		totals: new Totals(log, projects, silence),
 		activityFeed: new ActivityFeed(log, projects, silence),

@@ -93,11 +93,12 @@ export class WorkItemAddresses {
 
 	#get(context: WorkItemContext): Response {
 		const workItem = this.#getInProject(context);
-		const { workItems, notes, findings, runs, times } = this.#record;
+		const { workItems, notes, findingModels, runs, times, rework } =
+			this.#record;
 		return answer(context, {
 			item: workItem,
 			notes: notes.getAll(workItem.id),
-			findings: findings.getAll(workItem.id),
+			findings: findingModels.getFindingsOfWorkItem(workItem.id),
 			history: workItems.getHistory(workItem.id),
 			...(workItem.cause === undefined
 				? {}
@@ -105,6 +106,7 @@ export class WorkItemAddresses {
 			defectsCaused: workItems.getCausedBy(workItem.id),
 			runs: runs.getOfWorkItem(workItem.id).map(runOnWorkItemAnswer),
 			time: times.getOfWorkItem(workItem.id),
+			rework: rework.getOfWorkItem(workItem.id),
 		});
 	}
 

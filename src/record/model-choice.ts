@@ -1,3 +1,4 @@
+import { isBefore } from "./is-before.ts";
 import type { UsageEntry } from "./runs.ts";
 import { tokensOf } from "./usage-totals.ts";
 
@@ -58,9 +59,8 @@ function addedTo(spender: Spender | undefined, entry: UsageEntry): Spender {
 	}
 	return {
 		tokens: spender.tokens + tokensOf(entry),
-		firstMadeAt:
-			Temporal.Instant.compare(entry.madeAt, spender.firstMadeAt) < 0
-				? entry.madeAt
-				: spender.firstMadeAt,
+		firstMadeAt: isBefore(entry.madeAt, spender.firstMadeAt)
+			? entry.madeAt
+			: spender.firstMadeAt,
 	};
 }

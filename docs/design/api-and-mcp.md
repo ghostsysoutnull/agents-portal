@@ -266,7 +266,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done` |
 | `GET .../briefing` | `briefing` |
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
-| `GET .../items/{item}` | `item`, `notes`, `findings`, `history`, `defectsCaused`, `runs`, `time`, and `cause` when it has one: the whole work item that caused it |
+| `GET .../items/{item}` | `item`, `notes`, `findings`, `rework`, `history`, `defectsCaused`, `runs`, `time`, and `cause` when it has one: the whole work item that caused it |
 | `GET .../sessions` | `sessions` |
 | `GET .../sessions/{session}` | `session`, `runs`, `unassigned`, `time` and `overhead`, with `item` when it holds one now and `handoff` when it has handed off |
 | `GET .../handoffs` | `handoffs`, newest first |
@@ -297,6 +297,20 @@ name that ends in `Ms`.
   claims on that work item.
 - **A work item** has `time`: `workingMs`, `waitingMs`, and `elapsedMs` once it is done.
 - **A session** has `time`: `workingMs`, `waitingMs` and `unassignedWorkingMs`.
+
+**Findings and rework in answers**
+
+Added on 2026-12-05, with AP-36 and AP-43. [Review findings](review-findings.md) says how
+each is worked out.
+
+- **A finding** is `number`, `at`, `actor`, `foundBy`, `text`, and `countsAgainst` or
+  `rejected: true`, with `foundByRun` and `countsAgainstRun` when it named them.
+- **On a work item's own address** a finding also has the model of each side that has
+  one: `foundByModel`, `foundByEffort`, `countsAgainstModel`, `countsAgainstEffort`, and
+  `foundByMixed: true` or `countsAgainstMixed: true` for a mixed side.
+- **A work item** has `rework`: `usage`, the totals by model and effort as on a run, and
+  `workingMs`. With no rework, `usage` is empty and `workingMs` is 0. It is a floor:
+  what the sub-agents that were sent back spent after a fault.
 
 **The portal's own overhead in answers**
 

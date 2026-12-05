@@ -5,6 +5,7 @@ import {
 } from "./claim-reading.ts";
 import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { isBefore } from "./is-before.ts";
 import { type RunAsRead, RunReading } from "./run-reading.ts";
 import type { UsageEntry } from "./runs.ts";
 import { type Stretch, Stretches } from "./stretches.ts";
@@ -110,10 +111,6 @@ function stretchSince(stretch: Stretch, moment: Temporal.Instant): Stretch[] {
 			to: stretch.to,
 		},
 	];
-}
-
-function isBefore(time: Temporal.Instant, other: Temporal.Instant): boolean {
-	return Temporal.Instant.compare(time, other) < 0;
 }
 
 // The time a session held a work item.
