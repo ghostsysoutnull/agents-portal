@@ -15,7 +15,8 @@ Date: 2026-12-04
 ## Left
 
 - **No source code is written.** The human chose not to start coding in this session.
-- **Nothing has been pushed.** All commits are local, on `main`.
+- **`main` was pushed to `origin`** on 2026-12-04, because the human asked. Push only
+  when asked.
 - **Next:** S1-00, then S1-01. Ask the human before starting.
 - S1-00 also writes `tsconfig.json` and Biome's configuration. The rules that tools can
   enforce live there and nowhere else.
