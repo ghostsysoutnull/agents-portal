@@ -203,3 +203,62 @@ first four hold for every page.
 - **A run's model and effort** come from its usage. A run that used several lists each.
 - **A run with no report reads "no data".**
 - **Links to items and sessions** come with the pages they point to, in slice 3.
+
+**Settled while building the Item page**
+
+Settled on 2026-12-05, with AP-21. The Item page is the first page of one thing, and the
+first that does not update itself.
+
+- **Its address** is `/projects/{project}/items/{item}`. A work item that does not exist,
+  or that is of another project, gets a page that says so, with 404.
+- **It says when it was loaded,** under the title, from the `asOf` of the answer:
+  "As of 14:03:22. Reload to see it as it is now."
+- **The sections, in this order:** the head, Notes, Findings, Claims, Time, Cost, Cause,
+  Defects caused, History. Cause is on a defect only. Every other section is always
+  there, and one with nothing in it says so in one line, such as "No notes."
+- **The head** is the id and the title, then the kind and the status, then the
+  description. The description and the text of a note keep their line breaks. An empty
+  description reads "No description."
+- **Who** did something is "session 6", or "an API caller".
+- **Findings:** number, when, found by, counts against or "rejected", and the text. A
+  side that has a model reads such as "reviewer (claude-opus-5-5, medium)", or
+  "reviewer (claude-opus-5-5)" when it has no effort, with "mixed" after it when the
+  side is mixed.
+- **Rework, at least,** is one line under the findings: tokens, money and working time,
+  from `rework`. With no usage and no working time it reads "none recorded".
+- **Claims:** the session, from when, to when, and for how long. A claim still held reads
+  "still held", and its length is counted to the time of the answer.
+- **Time:** working time, waiting, and elapsed time once the work item is done. A work
+  item that was never claimed reads "never claimed" in their place. One that was claimed
+  and has no runs reads "no data" for its working time and its waiting.
+- **"No data" for a whole work item is a stopgap** until AP-9 tells the stretches with
+  no data. Until then a claim whose session reported and only waited reads "no data"
+  too, and a claim with no reports beside one with reports counts as waiting.
+- **Cost** has one row for each run, in the order of `runs`: its session, "main" or the
+  sub-agent's type, or "sub-agent" while the type is not known, then model and effort,
+  tokens, money and working time. A run that used several models or efforts has a line
+  for each inside its row, with the tokens and the money of that one beside it.
+- **The last row of Cost is the total** of tokens and money. It has no working time: two
+  runs may work at once, so the work item's working time is the one under Time.
+- **A work item with no runs** reads "no data" in place of the table, or "never
+  claimed" when it was never claimed.
+- **Money** is dollars with two decimals, such as "$3.52", and "under $0.01" for less
+  than a cent that is not zero. Its heading says "Money (estimate)".
+- **A length of time** is written one way on every page: "12 s", "4 min", "2 h 5 min",
+  and with days from 24 hours on, "3 d 4 h". It is cut to whole seconds, never rounded
+  up. The Activity page stopped at hours and now writes days too.
+- **Cause,** on a defect: the work item that caused it, or "unknown" when it has none,
+  and how long the defect lived when `time` has `livedMs`.
+- **Defects caused:** each defect with its status.
+- **History:** one line for each event of `history`, oldest first: the time, who, and
+  the feed's sentence for that kind of event, written by the same function as the
+  feed's. A defect's creation reads "filed the defect". A finding recorded as rejected
+  is two events of one moment and reads as one line, "rejected a finding", as in the
+  feed. The text of a note or of a finding is not repeated there. A sentence leaves out
+  the work item the page is about where it is the one acted on, such as "added a note".
+  Where it is the cause of a defect it is named, without a link, and the defect is
+  linked: "recorded AP-1 as the cause of AP-3".
+- **Links:** each work item named under Cause and Defects caused links to its own Item
+  page. The page links to its project's Activity page. On the Activity page, the work
+  item a session holds and the work items named in the feed now link to their Item
+  pages. Sessions get their links with the Session page.

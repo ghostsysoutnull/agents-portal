@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import { z } from "zod";
+import type { ClaimOfWorkItem } from "../record/claims.ts";
 import { projectKeyOf } from "../record/project-key-of.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
 import type { WorkItem } from "../record/work-items.ts";
@@ -93,12 +94,22 @@ export class WorkItemAddresses {
 
 	#get(context: WorkItemContext): Response {
 		const workItem = this.#getInProject(context);
-		const { workItems, notes, findingModels, runs, times, rework } =
-			this.#record;
+		const {
+			log,
+			workItems,
+			notes,
+			findingModels,
+			claims,
+			runs,
+			times,
+			rework,
+		} = this.#record;
 		return answer(context, {
+			asOf: log.now(),
 			item: workItem,
 			notes: notes.getAll(workItem.id),
 			findings: findingModels.getFindingsOfWorkItem(workItem.id),
+			claims: claims.getOfWorkItem(workItem.id).map(claimAnswer),
 			history: workItems.getHistory(workItem.id),
 			...(workItem.cause === undefined
 				? {}
@@ -142,6 +153,11 @@ export class WorkItemAddresses {
 		const item = this.#record.workItems.get(id);
 		return answer(context, { item, notes: this.#record.notes.getAll(id) });
 	}
+}
+
+// On a work item the claim's work item goes without saying.
+function claimAnswer({ item: _item, ...claim }: ClaimOfWorkItem) {
+	return claim;
 }
 
 // A work item as an address names it: by its project and its id.

@@ -33,11 +33,11 @@ export class ActivityView {
 
 	#main(): Html {
 		const { asOf, sessions, deadSessions, feed } = this.#answer;
-		const sessionsSection = new SessionsSection(this.#times);
+		const sessionsSection = new SessionsSection(this.#times, this.#project);
 		return html`<h1>${this.#project} Activity</h1>
 <p class="muted">Updated at <span class="time">${this.#times.clockTime(asOf)}</span>. The page updates itself every ${UPDATE_INTERVAL.total("seconds")} seconds.</p>
 ${sessionsSection.renderLive(sessions)}
 ${sessionsSection.renderDead(deadSessions)}
-${new FeedSection(this.#times).render(feed)}`;
+${new FeedSection(this.#times, this.#project).render(feed)}`;
 	}
 }

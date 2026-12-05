@@ -1,10 +1,12 @@
 import type { SilenceRule } from "./claim-reading.ts";
 import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { isBefore } from "./is-before.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import { Stretches } from "./stretches.ts";
 import { UnknownSessionError } from "./unknown-session-error.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
+import { findCauseIn } from "./work-items.ts";
 import {
 	heldStretches,
 	type RunWork,
@@ -20,8 +22,13 @@ type ClaimedTime = {
 	readonly waitingMs: number;
 };
 
-// Elapsed time is there only once the work item is done.
-export type WorkItemTime = ClaimedTime & { readonly elapsedMs?: number };
+// Elapsed time is there only once the work item is done. A defect has lived
+// from when its cause was marked done to when it was created, so only one
+// whose cause was done by then has a life.
+export type WorkItemTime = ClaimedTime & {
+	readonly elapsedMs?: number;
+	readonly livedMs?: number;
+};
 
 // Unassigned working time is the session's working time outside its claims.
 export type SessionTime = ClaimedTime & {
@@ -54,12 +61,30 @@ export class Times {
 }
 
 export function workItemTimeOf(work: WorkReading, item: string): WorkItemTime {
-	const createdAt = getCreatedAt(work.events, item);
-	const finishedAt = findFinishedAt(work.events, item);
-	const time = timeOnWorkItem(work, item);
-	return finishedAt === undefined
-		? time
-		: { ...time, elapsedMs: lengthOf(createdAt, finishedAt) };
+	const { events } = work;
+	const createdAt = getCreatedAt(events, item);
+	const finishedAt = findFinishedAt(events, item);
+	const livedMs = findLivedMs(events, item, createdAt);
+	return {
+		...timeOnWorkItem(work, item),
+		...(finishedAt === undefined
+			? {}
+			: { elapsedMs: lengthOf(createdAt, finishedAt) }),
+		...(livedMs === undefined ? {} : { livedMs }),
+	};
+}
+
+function findLivedMs(
+	events: readonly RecordedEvent[],
+	defect: string,
+	createdAt: Temporal.Instant,
+): number | undefined {
+	const cause = findCauseIn(events, defect);
+	const causeDoneAt =
+		cause === undefined ? undefined : findFinishedAt(events, cause);
+	return causeDoneAt !== undefined && !isBefore(createdAt, causeDoneAt)
+		? lengthOf(causeDoneAt, createdAt)
+		: undefined;
 }
 
 export function sessionTimeOf(

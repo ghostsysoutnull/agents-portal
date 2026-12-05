@@ -1,0 +1,115 @@
+import type {
+	RunAnswer,
+	UsageTotal,
+	WorkItemAnswer,
+} from "./activity-answer.ts";
+
+// What GET /projects/{project}/items/{item} answers, as the Item page reads
+// it: times are text, and only the fields the page shows are named.
+
+export type ActorAnswer =
+	| { readonly kind: "session"; readonly session: number }
+	| { readonly kind: "api" };
+
+export type PricedUsageTotal = UsageTotal & { readonly costUsd: number };
+
+export type WholeWorkItem = WorkItemAnswer & {
+	readonly description: string;
+	readonly status: string;
+};
+
+export type NoteAnswer = {
+	readonly at: string;
+	readonly actor: ActorAnswer;
+	readonly text: string;
+};
+
+// A side has its model fields only when it has a model. Mixed is there only
+// as true.
+export type FindingAnswer = {
+	readonly number: number;
+	readonly at: string;
+	readonly actor: ActorAnswer;
+	readonly foundBy: string;
+	readonly text: string;
+	readonly countsAgainst?: string;
+	readonly rejected?: true;
+	readonly foundByModel?: string;
+	readonly foundByEffort?: string;
+	readonly foundByMixed?: true;
+	readonly countsAgainstModel?: string;
+	readonly countsAgainstEffort?: string;
+	readonly countsAgainstMixed?: true;
+};
+
+export type ReworkAnswer = {
+	readonly usage: readonly PricedUsageTotal[];
+	readonly workingMs: number;
+};
+
+// A claim still held has no end.
+export type ClaimAnswer = {
+	readonly session: number;
+	readonly beganAt: string;
+	readonly endedAt?: string;
+};
+
+type ItemEventBody =
+	| {
+			readonly kind: "item-created";
+			readonly details: { readonly item: string; readonly kind: string };
+	  }
+	| {
+			readonly kind:
+				| "item-claimed"
+				| "item-finished"
+				| "note-added"
+				| "finding-rejected"
+				| "finding-withdrawn";
+			readonly details: { readonly item: string };
+	  }
+	| {
+			readonly kind: "finding-recorded";
+			readonly details: {
+				readonly item: string;
+				readonly countsAgainst?: string;
+			};
+	  }
+	| {
+			readonly kind: "cause-recorded";
+			readonly details: { readonly item: string; readonly cause: string };
+	  };
+
+// The events of a work item's history are those that name it, as the item or
+// as a defect's cause.
+export type HistoryEvent = ItemEventBody & {
+	readonly at: string;
+	readonly actor: ActorAnswer;
+};
+
+export type RunOnWorkItem = Omit<RunAnswer, "usage"> & {
+	readonly session: number;
+	readonly usage: readonly PricedUsageTotal[];
+	readonly workingMs: number;
+};
+
+export type WorkItemTimeAnswer = {
+	readonly workingMs: number;
+	readonly waitingMs: number;
+	readonly elapsedMs?: number;
+	readonly livedMs?: number;
+};
+
+export type ItemAnswer = {
+	readonly asOf: string;
+	readonly item: WholeWorkItem;
+	readonly notes: readonly NoteAnswer[];
+	readonly findings: readonly FindingAnswer[];
+	readonly rework: ReworkAnswer;
+	readonly claims: readonly ClaimAnswer[];
+	readonly history: readonly HistoryEvent[];
+	readonly defectsCaused: readonly WholeWorkItem[];
+	readonly runs: readonly RunOnWorkItem[];
+	readonly time: WorkItemTimeAnswer;
+	readonly cause?: WholeWorkItem;
+};

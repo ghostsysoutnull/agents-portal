@@ -332,3 +332,68 @@ test("a defect is read with the work item that caused it", async () => {
 	assert.equal(body.item.cause, "AP-1");
 	assert.equal(body.cause.title, "The first task");
 });
+
+test("a work item is read as of the time of the answer", async () => {
+	const portal = await portalWithTwoSessions();
+	portal.atMinute(7);
+
+	const { body } = await portal.get("/projects/AP/items/AP-1");
+
+	assert.equal(body.asOf, "2026-12-04T12:07:00Z");
+});
+
+test("a work item is read with its claims, each without the work item", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	portal.atMinute(5);
+	await portal.post("/projects/AP/items/AP-2/claim", { session: 1 });
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 2 });
+
+	const { body } = await portal.get("/projects/AP/items/AP-1");
+
+	assert.deepEqual(body.claims, [
+		{
+			session: 1,
+			beganAt: "2026-12-04T12:00:00Z",
+			endedAt: "2026-12-04T12:05:00Z",
+		},
+		{ session: 2, beganAt: "2026-12-04T12:05:00Z" },
+	]);
+});
+
+test("a claim still held has no end in the answer", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+
+	const { body } = await portal.get("/projects/AP/items/AP-1");
+
+	assert.equal("endedAt" in body.claims[0], false);
+});
+
+test("a defect whose cause was done before it was created has its life in its time", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	await portal.post("/projects/AP/items/AP-1/finish", { session: 1 });
+	portal.atMinute(30);
+	await portal.post("/projects/AP/items", {
+		...defect,
+		session: 1,
+		claim: true,
+	});
+	await portal.post("/projects/AP/items/AP-3/finish", {
+		session: 1,
+		cause: "AP-1",
+	});
+
+	const { body } = await portal.get("/projects/AP/items/AP-3");
+
+	assert.equal(body.time.livedMs, 30 * 60_000);
+});
+
+test("a work item with no life has no livedMs in its time", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const { body } = await portal.get("/projects/AP/items/AP-1");
+
+	assert.equal("livedMs" in body.time, false);
+});

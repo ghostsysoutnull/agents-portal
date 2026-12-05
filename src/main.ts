@@ -138,7 +138,7 @@ function startingSettings(): Settings {
 }
 
 function startedLine({ port, databaseFile, silenceLimit }: Settings): string {
-	const listens = `The portal listens on http://${HOSTNAME}:${port}/api, /mcp/{project}, /v1/logs and the pages at /projects/{project}/activity`;
+	const listens = `The portal listens on http://${HOSTNAME}:${port}/api, /mcp/{project}, /v1/logs and the pages at /projects/{project}/activity and /projects/{project}/items/{item}`;
 	const silence =
 		Temporal.Duration.compare(silenceLimit, DEFAULT_SILENCE_LIMIT) !== 0
 			? `, silence limit ${silenceLimit.total("minutes")} minutes`

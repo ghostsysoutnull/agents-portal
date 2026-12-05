@@ -60,3 +60,24 @@ test("a time after the answer counts as no time ago", () => {
 
 	assert.equal(times.ago("2026-12-04T12:00:03Z"), "0 s ago");
 });
+
+test("a day or more is counted in days and hours", () => {
+	const times = new TimeText("UTC", asOf);
+
+	assert.equal(times.elapsedSince("2026-12-01T07:30:00Z"), "3 d 4 h");
+});
+
+test("a length is cut to whole seconds, never rounded up", () => {
+	const times = new TimeText("UTC", asOf);
+
+	assert.equal(times.elapsedSince("2026-12-04T11:58:00.001Z"), "1 min");
+});
+
+test("a length between two times is written as every length is", () => {
+	const times = new TimeText("UTC", asOf);
+
+	assert.equal(
+		times.lengthBetween("2026-12-04T09:00:00Z", "2026-12-04T11:05:30Z"),
+		"2 h 5 min",
+	);
+});

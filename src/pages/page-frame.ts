@@ -23,6 +23,7 @@ th { background:var(--tint); font-weight:600; }
 code { background:var(--tint); padding:.1em .3em; border-radius:4px;
   font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 .muted { color:var(--muted); }
+.text { white-space:pre-wrap; }
 .number { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .time { font-variant-numeric:tabular-nums; white-space:nowrap; }
 .notice { background:var(--tint); border:1px solid var(--line); border-radius:6px;

@@ -20,6 +20,9 @@ export type Claim = {
 	readonly beganAt: Temporal.Instant;
 };
 
+// A claim as the record tells it: ended, or still held and with no end.
+export type ClaimOfWorkItem = Claim & { readonly endedAt?: Temporal.Instant };
+
 export type NewClaim = {
 	readonly item: string;
 	readonly session: number;
@@ -85,6 +88,21 @@ export class Claims {
 		// Reading the work items is what refuses a project that does not exist.
 		this.#workItems.getAll(projectKey);
 		return this.#read(projectKey).getHeld();
+	}
+
+	// Oldest first, by when they began.
+	getOfWorkItem(item: string): readonly ClaimOfWorkItem[] {
+		this.#workItems.get(item);
+		const reading = this.#read(projectKeyOf(item));
+		const claims: ClaimOfWorkItem[] = [
+			...reading.getEnded(),
+			...reading.getHeld(),
+		];
+		return claims
+			.filter((claim) => claim.item === item)
+			.sort((one, other) =>
+				Temporal.Instant.compare(one.beganAt, other.beganAt),
+			);
 	}
 
 	// The claims that ended because their session fell silent, for the sessions

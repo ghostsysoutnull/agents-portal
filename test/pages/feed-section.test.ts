@@ -6,12 +6,15 @@ import { TimeText } from "../../src/pages/time-text.ts";
 
 const at = "2026-12-04T12:00:00Z";
 
+function feedSection(): FeedSection {
+	return new FeedSection(new TimeText("UTC", at), "AP");
+}
+
+// The sentence of the entry's row, as it reads without its links.
 function sentenceOf(entry: FeedEntry): string {
-	const feed = new FeedSection(new TimeText("UTC", at)).render([entry]);
-	const sentence = /<td>[^<]*<\/td><td>([^<]*)<\/td><\/tr>/.exec(
-		feed.toString(),
-	);
-	return sentence?.[1] ?? "";
+	const feed = feedSection().render([entry]);
+	const sentence = /<td>[^<]*<\/td><td>(.*)<\/td><\/tr>/.exec(feed.toString());
+	return (sentence?.[1] ?? "").replace(/<[^>]*>/g, "");
 }
 
 const SENTENCES: ReadonlyArray<readonly [FeedEntry, string]> = [
@@ -62,7 +65,7 @@ for (const [entry, sentence] of SENTENCES) {
 }
 
 test("an entry with no session says it came from an API caller", () => {
-	const feed = new FeedSection(new TimeText("UTC", at)).render([
+	const feed = feedSection().render([
 		{ at, what: "item-created", item: "AP-7" },
 	]);
 
@@ -70,7 +73,18 @@ test("an entry with no session says it came from an API caller", () => {
 });
 
 test("an empty feed says nothing has happened", () => {
-	const feed = new FeedSection(new TimeText("UTC", at)).render([]);
+	const feed = feedSection().render([]);
 
 	assert.match(feed.toString(), /Nothing has happened yet\./);
+});
+
+test("each work item an entry names links to its Item page", () => {
+	const feed = feedSection().render([
+		{ at, what: "cause-recorded", item: "AP-9", cause: "AP-7" },
+	]);
+
+	assert.match(
+		feed.toString(),
+		/recorded <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> as the cause of <a href="\/projects\/AP\/items\/AP-9">AP-9<\/a>/,
+	);
 });

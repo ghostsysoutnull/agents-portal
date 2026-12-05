@@ -1,0 +1,167 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { costSection } from "../../src/pages/cost-section.ts";
+import { FindingsSection } from "../../src/pages/findings-section.ts";
+import type {
+	FindingAnswer,
+	PricedUsageTotal,
+	ReworkAnswer,
+	RunOnWorkItem,
+} from "../../src/pages/item-answer.ts";
+import { itemTimeSection } from "../../src/pages/item-time-section.ts";
+import { TimeText } from "../../src/pages/time-text.ts";
+
+const at = "2026-12-04T12:00:00Z";
+const noRework: ReworkAnswer = { usage: [], workingMs: 0 };
+
+function usage(fields: Partial<PricedUsageTotal>): PricedUsageTotal {
+	return {
+		model: "claude-opus-5-5",
+		effort: "medium",
+		inputTokens: 1000,
+		outputTokens: 0,
+		cacheReadTokens: 0,
+		cacheCreationTokens: 0,
+		costUsd: 1.5,
+		...fields,
+	};
+}
+
+function run(fields: Partial<RunOnWorkItem>): RunOnWorkItem {
+	return {
+		session: 6,
+		startedAt: at,
+		usage: [usage({})],
+		workingMs: 90_000,
+		...fields,
+	};
+}
+
+function findingsOf(findings: readonly FindingAnswer[], rework = noRework) {
+	const section = new FindingsSection(new TimeText("UTC", at));
+	return section.render(findings, rework).toString();
+}
+
+function finding(fields: Partial<FindingAnswer>): FindingAnswer {
+	return {
+		number: 1,
+		at,
+		actor: { kind: "session", session: 6 },
+		foundBy: "reviewer",
+		text: "A fault.",
+		countsAgainst: "main",
+		...fields,
+	};
+}
+
+test("a side of a finding with a model reads with its model and effort", () => {
+	const page = findingsOf([
+		finding({ foundByModel: "claude-opus-5-5", foundByEffort: "medium" }),
+	]);
+
+	assert.match(page, /<td>reviewer \(claude-opus-5-5, medium\)<\/td>/);
+});
+
+test("a side of a finding with a model and no effort reads with its model", () => {
+	const page = findingsOf([finding({ foundByModel: "claude-opus-5-5" })]);
+
+	assert.match(page, /<td>reviewer \(claude-opus-5-5\)<\/td>/);
+});
+
+test("a mixed side of a finding reads mixed after its model", () => {
+	const page = findingsOf([
+		finding({
+			countsAgainstModel: "claude-fable-5-2",
+			countsAgainstEffort: "high",
+			countsAgainstMixed: true,
+		}),
+	]);
+
+	assert.match(page, /<td>main \(claude-fable-5-2, high\) mixed<\/td>/);
+});
+
+test("rework reads its tokens, money and working time", () => {
+	const page = findingsOf([], {
+		usage: [usage({ inputTokens: 984_000, costUsd: 0.4 })],
+		workingMs: 64_657,
+	});
+
+	assert.match(
+		page,
+		/Rework, at least: <span title="[^"]*">984,000<\/span> tokens, \$0\.40 \(estimate\), 1 min of working time\./,
+	);
+});
+
+test("a run of a work item has its session, name, model and effort, tokens, money and working time", () => {
+	const page = costSection({ runs: [run({})], claims: [] }).toString();
+
+	assert.match(
+		page,
+		/<tr><td>6<\/td><td>main<\/td><td><div>claude-opus-5-5, medium<\/div><\/td><td class="number"><div><span title="[^"]*">1,000<\/span><\/div><\/td><td class="number"><div>\$1\.50<\/div><\/td><td class="number">1 min<\/td><\/tr>/,
+	);
+});
+
+test("a sub-agent's run is named by its type, or sub-agent while it is not known", () => {
+	const page = costSection({
+		runs: [
+			run({ subAgentId: "a1", subAgentType: "reviewer" }),
+			run({ subAgentId: "a2" }),
+		],
+		claims: [],
+	}).toString();
+
+	assert.match(
+		page,
+		/<td>6<\/td><td>reviewer<\/td>[\s\S]*<td>6<\/td><td>sub-agent<\/td>/,
+	);
+});
+
+test("a run that used several models has a line for each, with its own tokens and money", () => {
+	const page = costSection({
+		runs: [
+			run({
+				usage: [
+					usage({}),
+					usage({ model: "claude-haiku-5-5", effort: "low", costUsd: 0.0002 }),
+				],
+			}),
+		],
+		claims: [],
+	}).toString();
+
+	assert.match(
+		page,
+		/<div>claude-opus-5-5, medium<\/div><div>claude-haiku-5-5, low<\/div>[\s\S]*<div>\$1\.50<\/div><div>under \$0\.01<\/div>/,
+	);
+});
+
+test("the last row of Cost is the total of tokens and money, without working time", () => {
+	const page = costSection({
+		runs: [run({}), run({ subAgentId: "a1" })],
+		claims: [],
+	}).toString();
+
+	assert.match(
+		page,
+		/<tr><th colspan="3">Total<\/th><td class="number"><span title="[^"]*">2,000<\/span><\/td><td class="number">\$3\.00<\/td><td><\/td><\/tr>/,
+	);
+});
+
+test("the money of Cost is headed as an estimate", () => {
+	const page = costSection({ runs: [run({})], claims: [] }).toString();
+
+	assert.match(page, /<th class="number">Money \(estimate\)<\/th>/);
+});
+
+test("the time of a work item with runs is its working time, waiting and elapsed time, written as lengths", () => {
+	const page = itemTimeSection({
+		time: { workingMs: 821_288, waitingMs: 2_337, elapsedMs: 90_061_473 },
+		claims: [{ session: 6, beganAt: at, endedAt: at }],
+		runs: [run({})],
+	}).toString();
+
+	assert.match(
+		page,
+		/<p>Working time: 13 min\. Waiting: 2 s\. Elapsed: 1 d 1 h\.<\/p>/,
+	);
+});

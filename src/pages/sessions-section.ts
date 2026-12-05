@@ -14,10 +14,12 @@ import { workItemLabel } from "./work-item-label.ts";
 // dead since the last handoff.
 export class SessionsSection {
 	readonly #times: TimeText;
+	readonly #project: string;
 	readonly #runsTable: RunsTable;
 
-	constructor(times: TimeText) {
+	constructor(times: TimeText, project: string) {
 		this.#times = times;
+		this.#project = project;
 		this.#runsTable = new RunsTable(times);
 	}
 
@@ -52,11 +54,12 @@ ${this.#runsTable.render(runs)}`;
 		if (item === undefined || heldSince === undefined) {
 			return html`Holds no work item.`;
 		}
-		return html`Holds ${workItemLabel(item)}, for ${this.#times.elapsedSince(heldSince)}.`;
+		return html`Holds ${workItemLabel(this.#project, item)}, for ${this.#times.elapsedSince(heldSince)}.`;
 	}
 
 	#deadSession({ session, item, lastSignOfLife }: DeadSession): Html {
-		const held = item === undefined ? "none" : workItemLabel(item);
+		const held =
+			item === undefined ? "none" : workItemLabel(this.#project, item);
 		return html`<tr><td>${session}</td><td>${held}</td><td class="time">${this.#times.clockTime(lastSignOfLife)}, ${this.#times.ago(lastSignOfLife)}</td></tr>
 `;
 	}

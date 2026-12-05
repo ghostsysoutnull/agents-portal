@@ -114,6 +114,14 @@ export function workItemsIn(events: readonly RecordedEvent[]): WorkItem[] {
 	return [...workItems.values()];
 }
 
+// The cause a defect has now, as the events tell it.
+export function findCauseIn(
+	events: readonly RecordedEvent[],
+	defect: string,
+): string | undefined {
+	return workItemsIn(events).find((workItem) => workItem.id === defect)?.cause;
+}
+
 function applyEvent(
 	workItems: Map<string, WorkItem>,
 	event: RecordedEvent,

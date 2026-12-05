@@ -1,12 +1,24 @@
 import type { ActivityAnswer } from "./activity-answer.ts";
 import { ActivityView } from "./activity-view.ts";
 import { type Html, html } from "./html.ts";
+import type { ItemAnswer } from "./item-answer.ts";
+import { ItemView } from "./item-view.ts";
 import { framedPage } from "./page-frame.ts";
+import { activityPath, itemPath } from "./project-paths.ts";
 
 // The REST API, called inside the process.
 export type RestApi = {
 	request(path: string): Response | Promise<Response>;
 };
+
+// What a REST address answered: found, or refused as not found. The answer
+// to a refusal for a project that does not exist lists the projects.
+type Read =
+	| { readonly found: true; readonly body: unknown }
+	| {
+			readonly found: false;
+			readonly body: { readonly refusal: string; readonly projects?: unknown };
+	  };
 
 const FOUND = 200;
 const NOT_FOUND = 404;
@@ -23,23 +35,42 @@ export class Pages {
 	}
 
 	async serveActivity(project: string): Promise<Response> {
-		const path = `/projects/${encodeURIComponent(project)}/activity`;
+		const read = await this.#read(activityPath(project));
+		if (!read.found) {
+			return pageResponse(unknownProjectPage(read.body.refusal), NOT_FOUND);
+		}
+		const answer = read.body as ActivityAnswer;
+		const view = new ActivityView(project, answer, this.#timeZone);
+		return pageResponse(view.render(), FOUND);
+	}
+
+	async serveItem(project: string, item: string): Promise<Response> {
+		const read = await this.#read(itemPath(project, item));
+		if (!read.found) {
+			const page =
+				read.body.projects === undefined
+					? unknownWorkItemPage(project, item)
+					: unknownProjectPage(read.body.refusal);
+			return pageResponse(page, NOT_FOUND);
+		}
+		const answer = read.body as ItemAnswer;
+		const view = new ItemView(project, answer, this.#timeZone);
+		return pageResponse(view.render(), FOUND);
+	}
+
+	// Any answer but found and not found is a fault of the portal.
+	async #read(path: string): Promise<Read> {
 		const response = await this.#api.request(path);
-		const answer = await response.json();
+		const body = await response.json();
 		if (response.status === NOT_FOUND) {
-			return pageResponse(unknownProjectPage(answer.refusal), NOT_FOUND);
+			return { found: false, body };
 		}
 		if (!response.ok) {
 			throw new Error(
-				`The REST API answered ${path} with ${response.status}: ${answer.refusal}`,
+				`The REST API answered ${path} with ${response.status}: ${body.refusal}`,
 			);
 		}
-		const view = new ActivityView(
-			project,
-			answer as ActivityAnswer,
-			this.#timeZone,
-		);
-		return pageResponse(view.render(), FOUND);
+		return { found: true, body };
 	}
 }
 
@@ -51,7 +82,17 @@ function unknownProjectPage(refusal: string): Html {
 	});
 }
 
-// Asked for again by the page's self-update, so no cache may keep it.
+function unknownWorkItemPage(project: string, item: string): Html {
+	return framedPage({
+		title: "No such work item",
+		main: html`<h1>No such work item</h1>
+<p>There is no work item ${item} in the project ${project}.</p>
+<p><a href="${activityPath(project)}">${project} Activity</a></p>`,
+	});
+}
+
+// A page shows the state at the moment it was loaded, and the Activity page
+// asks for itself again, so no cache may keep it.
 function pageResponse(page: Html, status: number): Response {
 	return new Response(page.toString(), {
 		status,

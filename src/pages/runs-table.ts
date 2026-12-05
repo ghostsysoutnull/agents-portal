@@ -1,5 +1,6 @@
 import type { RunAnswer, UsageTotal } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
+import { modelAndEffortText } from "./model-and-effort-text.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
 
@@ -61,6 +62,6 @@ function modelsAndEfforts(usage: readonly UsageTotal[]): Html | string {
 	}
 	return html`${usage.map(
 		({ model, effort }) =>
-			html`<div>${effort === undefined ? model : `${model}, ${effort}`}</div>`,
+			html`<div>${modelAndEffortText(model, effort)}</div>`,
 	)}`;
 }

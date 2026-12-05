@@ -76,7 +76,7 @@ test("a value from the record arrives escaped", async () => {
 	assert.doesNotMatch(page, /<script>alert/);
 });
 
-test("a live session shows the work item it holds and for how long", async () => {
+test("a live session shows the work item it holds, linked to its Item page, and for how long", async () => {
 	const portal = await portalWithClaim();
 	portal.atMinute(4);
 
@@ -85,7 +85,7 @@ test("a live session shows the work item it holds and for how long", async () =>
 	assert.match(page, /Session 1 <span class="muted">Claude Code<\/span>/);
 	assert.match(
 		page,
-		/Holds <strong>AP-1<\/strong> <span class="muted">task<\/span> The first task, for 4 min\./,
+		/Holds <strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="muted">task<\/span> The first task, for 4 min\./,
 	);
 });
 
@@ -131,18 +131,18 @@ test("a dead session is listed as found dead, not as live", async () => {
 	assert.match(page, /No session is live\./);
 	assert.match(
 		page,
-		/<h2>Found dead since the last handoff<\/h2>[\s\S]*<td>1<\/td><td><strong>AP-1<\/strong>[^<]*<span class="muted">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>/,
+		/<h2>Found dead since the last handoff<\/h2>[\s\S]*<td>1<\/td><td><strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong>[^<]*<span class="muted">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>/,
 	);
 });
 
-test("the feed shows each thing that happened as a sentence, newest first", async () => {
+test("the feed shows each thing that happened as a sentence, newest first, with its work items linked", async () => {
 	const portal = await portalWithClaim();
 
 	const page = await activityPage(portal);
 
 	assert.match(
 		page,
-		/<td>1<\/td><td>claimed AP-1<\/td>[\s\S]*<td>1<\/td><td>took the lead<\/td>[\s\S]*<td>an API caller<\/td><td>created AP-1<\/td>/,
+		/<td>1<\/td><td>claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td>[\s\S]*<td>1<\/td><td>took the lead<\/td>[\s\S]*<td>an API caller<\/td><td>created <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td>/,
 	);
 });
 

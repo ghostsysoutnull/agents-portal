@@ -1,4 +1,5 @@
 import { clockTimeOf } from "../clock-time.ts";
+import { lengthText } from "./length-text.ts";
 
 // Writes the times of an answer for a human: as clock times of the given time
 // zone, and as how long before the answer they were.
@@ -27,23 +28,17 @@ export class TimeText {
 		return `${this.elapsedSince(time)} ago`;
 	}
 
-	// Such as 12 s, 4 min or 2 h 5 min.
+	// Written as every page writes a length of time.
 	elapsedSince(time: string): string {
-		const { hours, minutes, seconds } = this.#durationSince(time);
-		if (hours > 0) {
-			return `${hours} h ${minutes} min`;
-		}
-		return minutes > 0 ? `${minutes} min` : `${seconds} s`;
+		return this.lengthBetween(time, this.#asOf.toString());
 	}
 
 	// Claude Code's reports carry its own clock's times, which may be a little
 	// ahead of the portal's: a time after the answer counts as no time ago.
-	#durationSince(time: string): Temporal.Duration {
-		const elapsed = Temporal.Instant.from(time).until(this.#asOf, {
-			largestUnit: "hours",
-			smallestUnit: "seconds",
-			roundingMode: "trunc",
-		});
-		return elapsed.sign < 0 ? new Temporal.Duration() : elapsed;
+	lengthBetween(from: string, to: string): string {
+		const lengthMs = Temporal.Instant.from(from)
+			.until(Temporal.Instant.from(to))
+			.total("milliseconds");
+		return lengthText(Math.max(lengthMs, 0));
 	}
 }

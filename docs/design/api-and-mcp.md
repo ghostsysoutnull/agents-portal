@@ -266,7 +266,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done` |
 | `GET .../briefing` | `briefing` |
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
-| `GET .../items/{item}` | `item`, `notes`, `findings`, `rework`, `history`, `defectsCaused`, `runs`, `time`, and `cause` when it has one: the whole work item that caused it |
+| `GET .../items/{item}` | `asOf`, `item`, `notes`, `findings`, `rework`, `claims`, `history`, `defectsCaused`, `runs`, `time`, and `cause` when it has one: the whole work item that caused it |
 | `GET .../sessions` | `sessions` |
 | `GET .../sessions/{session}` | `session`, `runs`, `unassigned`, `time` and `overhead`, with `item` when it holds one now and `handoff` when it has handed off |
 | `GET .../handoffs` | `handoffs`, newest first |
@@ -288,6 +288,20 @@ out.
 - **On a work item,** `runs` is the runs that worked on it, each with its `session` and
   with only its usage on this work item.
 
+**Claims in answers**
+
+Added on 2026-12-05, with AP-21, for the Item page.
+
+- **A work item** has `asOf`, the time of the answer, and `claims`: the claims it was
+  held under, oldest first by when they began. Each is `session`, `beganAt`, and
+  `endedAt` once it has ended. The work item goes without saying and is left out, as
+  the session is from a run on a session.
+- **A claim ends** as the record ends it: when the work item is finished, when its
+  session claims another work item or hands off, and, for a session found dead, at the
+  session's last sign of life.
+- **A session that comes back and gets the work item back** has a new claim from then
+  on. The one before stays ended.
+
 **Time in answers**
 
 Added on 2026-12-05, with AP-6. A length of time is a whole number of milliseconds, in a
@@ -296,6 +310,11 @@ name that ends in `Ms`.
 - **A run** has `workingMs`. On a work item it is only the run's working time inside the
   claims on that work item.
 - **A work item** has `time`: `workingMs`, `waitingMs`, and `elapsedMs` once it is done.
+  A defect's `time` also has `livedMs` when its cause is a work item that was marked done
+  before the defect was created: the time from the one to the other. A defect with no
+  cause item has none, and neither has one created before its cause was marked done. One
+  created at the very moment its cause was marked done has a `livedMs` of 0.
+  Added on 2026-12-05, with AP-21.
 - **A session** has `time`: `workingMs`, `waitingMs` and `unassignedWorkingMs`.
 
 **Findings and rework in answers**
