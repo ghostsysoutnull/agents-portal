@@ -23,9 +23,9 @@ project, for a group or for everything.
 
 Inside a project, work items are grouped in two ways. An epic groups them by what the
 work is for. A slice groups them by what a human can see or do when it is done, and it is
-not done until that has been shown to a human. A work item can be in one epic and in one
-slice. Added on 2026-12-05: a project built in pieces that show nothing leaves the human
-unable to watch or to step in.
+not done until an agent has checked that on the running thing. The human's word is not
+needed for it. A work item can be in one epic and in one slice. Added on 2026-12-05: a
+project built in pieces that show nothing leaves the human unable to watch or to step in.
 
 ## The problem
 
