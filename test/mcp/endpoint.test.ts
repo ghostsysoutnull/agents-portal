@@ -23,6 +23,72 @@ test("the project's address answers initialize with the portal's tools", async (
 	assert.ok("tools" in answer.body.result.capabilities);
 });
 
+test("a client that connects is given the rules for every text", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const answer = await new McpClient(portal).send(initialize);
+
+	assert.equal(
+		answer.body.result.instructions,
+		[
+			"A human reads what you write here on a page: titles, descriptions, notes and handoffs.",
+			'- Write for the human first. Paths, commits and names in the code come last, under "More:".',
+			"- A description, a closing note and a longer note start with one line that says the whole thing. Then come labelled parts, each on its own line with its label and a colon, after a blank line. The field's description names the labels.",
+			"- Leave out a part with nothing to say. A part with several things is a list.",
+			'- A list has one entry on each line, each starting with "- " and one sentence long.',
+			'- Name a work item with what it is, such as "AP-21, the Item page". An id alone tells a human nothing.',
+			"- Plain text only: no headings, no bold, no tables.",
+			"The /lead and /handoff skills have the shapes in full.",
+		].join("\n"),
+	);
+});
+
+test("each field that takes a text names its shape in its description", async () => {
+	const portal = await portalWithTwoSessions();
+	const handoffSection =
+		"A list, one entry on each line, each starting with `- `; `- Nothing.` when there is nothing.";
+
+	const answer = await new McpClient(portal).send({ method: "tools/list" });
+
+	const descriptions = Object.fromEntries(
+		answer.body.result.tools.map(
+			(tool: { name: string; inputSchema: { properties: object } }) => [
+				tool.name,
+				Object.fromEntries(
+					Object.entries(tool.inputSchema.properties).map(([field, schema]) => [
+						field,
+						schema.description,
+					]),
+				),
+			],
+		),
+	);
+	assert.deepEqual(
+		[
+			descriptions.claim.title,
+			descriptions.claim.description,
+			descriptions.defect.title,
+			descriptions.defect.description,
+			descriptions.finish.closingNote,
+			descriptions.handoff.done,
+			descriptions.handoff.left,
+			descriptions.handoff.learned,
+			descriptions.handoff.itemsLeft,
+		],
+		[
+			"For a new work item: what it is, or for a defect what goes wrong, in a human's words, on one line.",
+			"For a new work item: one line that says what it is, then the parts `You get:`, `Includes:`, `Before it:`, `Left out:`, `More:`; for a defect `Seen:`, `Expected:`, `You get:`, `Not known:`, `More:`.",
+			"What goes wrong, in a human's words, on one line.",
+			"One line that says what goes wrong, then the parts `Seen:`, `Expected:`, `You get:`, `Not known:`, `More:`.",
+			"One line that says what is so now, then the parts `Done:`, `Checked:`, `Design:`, `Left out:`, `More:`.",
+			handoffSection,
+			handoffSection,
+			handoffSection,
+			"A note on each unfinished work item: where it stands, then `Done so far:`, `Next:`, `Watch out:`, `More:`.",
+		],
+	);
+});
+
 test("the six tools of slice 1 and the finding tool are listed", async () => {
 	const portal = await portalWithTwoSessions();
 

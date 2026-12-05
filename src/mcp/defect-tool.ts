@@ -11,8 +11,12 @@ export class DefectTool implements Tool {
 	addTo(server: McpServer, answers: ToolAnswers): void {
 		const inputSchema = {
 			session: sessionField,
-			title: text,
-			description: z.string(),
+			title: text.describe("What goes wrong, in a human's words, on one line."),
+			description: z
+				.string()
+				.describe(
+					"One line that says what goes wrong, then the parts `Seen:`, `Expected:`, `You get:`, `Not known:`, `More:`.",
+				),
 		};
 		server.registerTool(
 			NAME,

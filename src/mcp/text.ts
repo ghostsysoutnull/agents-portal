@@ -19,7 +19,46 @@ export function writeSection(
 export function writeNote({ text, actor }: NoteAnswer): string {
 	const author =
 		actor.kind === "session" ? `session ${actor.session}` : "API caller";
-	return `${author}: ${text}`;
+	return writeLabelled(author, text);
+}
+
+const LINE_BREAK = /\r\n|\r|\n/;
+
+const LINE_BREAKS_AT_END = /(\r\n|\r|\n)+$/;
+
+// Two spaces more than the line of the label.
+const INDENT = "  ";
+
+// A text after its label: on the label's line when it is one line, else
+// indented under it, so the reader sees where the text ends.
+export function writeLabelled(label: string, text: string): string {
+	const lines = splitLines(text);
+	const [firstLine] = lines;
+	if (lines.length === 1) {
+		return `${label}: ${firstLine}`;
+	}
+	return writeIndented(label, lines);
+}
+
+// A list, such as a section of a handoff: always indented under its label,
+// since a list reads badly behind it. An empty one stays on the label's line.
+export function writeListUnder(label: string, text: string): string {
+	if (text === "") {
+		return `${label}: `;
+	}
+	return writeIndented(label, splitLines(text));
+}
+
+function splitLines(text: string): string[] {
+	return text.replace(LINE_BREAKS_AT_END, "").split(LINE_BREAK);
+}
+
+function writeIndented(label: string, lines: readonly string[]): string {
+	return [`${label}:`, ...lines.map(indent)].join("\n");
+}
+
+function indent(line: string): string {
+	return line.trim() === "" ? "" : `${INDENT}${line}`;
 }
 
 // Such as: 1 fault, found by reviewer, counts against developer: A held claim

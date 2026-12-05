@@ -117,6 +117,12 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 - **`finding`** answers the work item, the finding's number, and whether it is a fault or
   rejected. `look_up` lists a work item's findings after its notes, one line each, and
   `claim` leaves them out.
+- **A text of several lines is written under its label,** each line indented by two
+  spaces more: a description and a note. A section of the last handoff is always written
+  so, whatever its length. Changed on 2026-12-05, with AP-46: [the texts](texts.md),
+  "What agents read back", has the rule, and what each field that takes a text says in
+  its description. The server also gives its instructions when an agent connects: the
+  rules for every text.
 
 `look_up` by text and the `manage` tool come with S4-01 and S4-02.
 
@@ -223,6 +229,9 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 - **A defect is filed without a cause.** Its cause comes at its finish.
 - **An item's history** is the events that name it, as the item or as the cause of a
   defect.
+- **A title is one line.** A line break in a title is refused with 400, wherever a title
+  is taken: creating a work item, filing a defect, and an edit. Added on 2026-12-05,
+  with AP-46.
 
 **Answers**
 

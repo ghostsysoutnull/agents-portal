@@ -29,11 +29,55 @@ The handoff ends the session. Work after it starts with `/lead`.
 
 ## The three sections
 
-| Section | What it holds |
+A human reads them on a page. Each is a list from its first line: one entry on each
+line, each starting with `- `, each one or two sentences and at most about 120
+characters. An entry starts with what it is about, then a colon.
+
+| Section | Its entries |
 | --- | --- |
-| `done` | What was finished in this session, with the ids of the work items. |
-| `left` | What is unfinished and where it stands. Failing tests go here. Name the next work item. |
-| `learned` | What the next session needs to know and could not find quickly. |
+| `done` | One for each work item finished: its id, what it is in a few words, a colon, and what is so now. Then one for anything done outside a work item. |
+| `left` | The first is `- Next:` with the work item to take next, its id and what it is. Then one for each work item left unfinished: its id, what it is, and where it stands in a few words. Then one for anything else that is open: a failing test, changes not committed, commits not pushed. |
+| `learned` | One for each thing the next session needs and could not find quickly. |
+
+- **A section with nothing to say is `- Nothing.`** It is not sent empty.
+- **An id never stands alone:** "AP-21, the Item page", not "AP-21".
+- **A human's words first.** A path or a commit comes at the end of its entry.
+- **`left` does not list the open work.** The portal has it, and the next briefing shows
+  it.
+- **The work item under `- Next:` is named once.** When it is also unfinished, where it
+  stands is said in that entry, and it gets no second one.
+- **Plain text:** no headings, no bold, no tables.
+
+```
+- AP-41, descriptions that stand alone: each of the 18 open work items says what it is.
+- Filed: AP-47, the briefing prints an empty handoff section as nothing.
+```
+
+```
+- Next: AP-40, the Activity page as a live dashboard. Its design comes first.
+- AP-9, time without reports: the stretches are found, the pages do not show them yet.
+- Not committed: the change to the Session page, in src/pages/.
+```
+
+## The note on an unfinished work item
+
+The `text` of an entry of `itemsLeft` holds the detail, for whoever takes the work item
+next. A note of one sentence is only that sentence. A longer one has a first line that
+says where the work item stands, then these parts, each on its own line with its label
+and a colon, after a blank line: `Done so far:`, `Next:`, `Watch out:`, `More:`. Only
+`Next:` is always there. Several things under a label are a list.
+
+```
+The address is built and checked, and the page is not started.
+
+Done so far:
+- The address answers what the page shows.
+- Its tests pass.
+
+Next: the page's History section.
+
+More: src/pages/item-view.ts.
+```
 
 The next briefing carries only the last handoff. Knowledge that should last belongs in
-the repository's own docs: put it there and point to it from `learned`.
+the repository's own docs: put it there, and end the entry in `learned` with where.

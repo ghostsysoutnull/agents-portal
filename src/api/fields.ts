@@ -34,6 +34,11 @@ export const cause = z.string().min(1);
 
 export const text = z.string().min(1);
 
+export const title = text.regex(
+	/^[^\r\n]*$/,
+	"a title is one line: write it without a line break",
+);
+
 export const instant = z.iso
 	.datetime({ offset: true })
 	.transform((isoText) => Temporal.Instant.from(isoText));

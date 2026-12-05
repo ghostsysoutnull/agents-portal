@@ -10,6 +10,7 @@ import {
 	cause,
 	sessionNumber,
 	text,
+	title,
 	workItemKind,
 	workItemStatus,
 } from "./fields.ts";
@@ -30,7 +31,7 @@ const ItemsQuery = z.object({
 const NewWorkItem = z
 	.object({
 		kind: workItemKind,
-		title: text,
+		title,
 		description: z.string(),
 		session: sessionNumber.optional(),
 		claim: z.boolean().optional(),
@@ -50,7 +51,7 @@ const NewFinish = z.object({
 
 const WorkItemEdit = z
 	.object({
-		title: text.optional(),
+		title: title.optional(),
 		description: z.string().optional(),
 		kind: workItemKind.optional(),
 		session: sessionNumber.optional(),

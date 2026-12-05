@@ -2,7 +2,8 @@
 
 Status: agreed on 2026-12-04. Who reviews and who checks was changed on 2026-12-05, and
 the check of the lead's own rules and the shape of a closing note were added. How a work
-item is written was added on 2026-12-05, with AP-41.
+item is written was added on 2026-12-05, with AP-41, and the shape of every text with
+AP-46.
 
 What the lead does to get a work item built, checked and reviewed. It follows the
 [build plan](plan.md). The work items are on the portal, in the project `AP`:
@@ -120,29 +121,40 @@ items. The lead's context is for the briefs, the decisions and the human.
 **What the lead keeps out of its own context:** whole diffs, whole answers of the API,
 and whole batches of reports. It asks an agent or a command for the figures that matter.
 
-**The closing note of a work item** says, in this order and under these words: what was
-built or fixed, with the commit; a design change, if any; the design check before the
-code; the rounds; what the tester saw, with figures; what was left out. The faults
-themselves are not listed in the note: since AP-36 they are findings on the work item.
+**The closing note of a work item** has the shape of [the texts](../design/texts.md),
+"A closing note". This build asks for more under two of its labels:
+
+- **`Checked:`** has these entries, in this order, each one sentence that starts with
+  its subject:
+  - `- Design check:` when there was one before the code, with how many gaps were real;
+  - `- Developer:` its model, and how many times the work went back to it;
+  - `- Tests:` the count of `npm test`;
+  - `- Reviewer:` how many faults it found that were real;
+  - `- Tester:` what was seen, with the two or three figures that matter.
+- **`More:`** has the commit.
+
+An entry stays one sentence. The tester's other figures are not kept in the note.
+
+The faults themselves are not listed in the note: since AP-36 they are findings on the
+work item. The shape was changed on 2026-12-05, with AP-46: until then the note was one
+paragraph.
 
 ## How a work item is written
 
-Added on 2026-12-05, with AP-41. The human reads the work items on the portal, without the
-repository open. Until then most of them said only where to look, such as "Slice 2 of
-docs/build/plan.md: to build".
+Added on 2026-12-05, with AP-41 and AP-46. The human reads the work items on the portal,
+without the repository open. Until then most of them said only where to look, such as
+"Slice 2 of docs/build/plan.md: to build", and their notes were one long block.
 
-- **The title says what the work item is,** in a human's words. An id of another list,
-  such as `S4-01`, is not a title and does not start one.
-- **The description stands alone.** It says what the work item does and what the human
-  gets from it, so that a reader who opens no file knows both.
-- **A defect's description says** what was seen, what should have happened, and what the
-  human gets from the fix.
-- **Where to read more comes last,** as an extra: the path of a design doc, or the id the
-  work item has in another list.
-- **This holds however the work item is made:** with `claim`, with `defect`, or through
-  REST.
+[The texts](../design/texts.md) has the shape of every text an agent writes on the
+portal: the title, the description, the note, the closing note, the finding and the
+handoff. The `/lead` and `/handoff` skills carry the same shapes. What holds for this
+build beyond them:
+
+- **The shapes hold however the work item is made:** with `claim`, with `defect`, or
+  through REST.
 - **A work item that falls short is rewritten,** not left: `POST .../items/{item}/edit`
   changes its title, description or kind. Done work items keep the words they had.
+- **The id a work item has in the build plan,** such as `S4-01`, goes under `More:`.
 
 ## The brief
 

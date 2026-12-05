@@ -95,6 +95,17 @@ test("an empty title is refused", async () => {
 	assert.match(answer.body.refusal, /"title"/);
 });
 
+test("a title with a line break is refused, and the work item stays as it was", async () => {
+	const portal = await portalWithTwoSessions();
+	const before = await eventKinds(portal, "AP");
+
+	const answer = await portal.post(EDIT_OF_AP_1, { title: "Two\r\nlines" });
+
+	assert.equal(answer.status, 400);
+	assert.match(answer.body.refusal, /"title".*one line/);
+	assert.deepEqual(await eventKinds(portal, "AP"), before);
+});
+
 test("an empty description is taken", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post(EDIT_OF_AP_1, { description: "Something." });

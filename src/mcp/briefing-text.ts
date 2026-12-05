@@ -1,5 +1,5 @@
 import type { BriefingAnswer, HandoffAnswer, LeadAnswer } from "./answers.ts";
-import { writeItemLine, writeSection } from "./text.ts";
+import { writeItemLine, writeListUnder, writeSection } from "./text.ts";
 
 // The briefing as the agent reads it, its sections in the order of the
 // session exchange.
@@ -25,9 +25,9 @@ function writeLastHandoff(handoff: HandoffAnswer | undefined): string[] {
 	}
 	return [
 		`Last handoff: session ${handoff.session}, at ${handoff.at}`,
-		`Done: ${handoff.done}`,
-		`Left: ${handoff.left}`,
-		`Learned: ${handoff.learned}`,
+		writeListUnder("Done", handoff.done),
+		writeListUnder("Left", handoff.left),
+		writeListUnder("Learned", handoff.learned),
 	];
 }
 

@@ -50,6 +50,24 @@ test("a claim without an id or a title is refused by the fields of a new work it
 	assert.match(answer.text, /^The input does not fit at "kind"/);
 });
 
+test("a claim of a new work item whose title has a line break is refused, and creates nothing", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const answer = await new McpClient(portal).call("claim", {
+		session: 1,
+		kind: "feature",
+		title: "Two\nlines",
+		description: "",
+	});
+
+	assert.equal(answer.isError, true);
+	assert.match(
+		answer.text,
+		/^The input does not fit at "title": a title is one line/,
+	);
+	assert.equal((await portal.get("/projects/AP/items")).body.items.length, 2);
+});
+
 test("a claim on a held work item is refused, naming the session that holds it", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });

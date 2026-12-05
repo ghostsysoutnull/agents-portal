@@ -59,4 +59,85 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
 - **If the tools are missing or fail to connect,** the portal is not running or its MCP
   server is not approved. Tell the human; do not go on without it.
 
+## What you write on the portal
+
+A human reads it on a page, with no file open. Write for that reader.
+
+**Every text**
+
+- **Plain text:** no headings, no bold, no tables. Backticks around a command are fine.
+- **A human's words first.** Paths, commits and names in the code come last, under
+  `More:`.
+- **An id never stands alone:** "AP-21, the Item page", not "AP-21".
+- **A figure has its unit and what it counts:** "1,103 tests pass".
+- **A list** has one entry on each line, each starting with `- `, each one sentence.
+  When the entries are about different things, an entry starts with its subject and a
+  colon: `- Tester: all ten things expected were seen.`
+- **Short is the aim.** More than about fifteen lines belongs in a doc of the
+  repository, and the text points to it.
+
+**A text with parts** is a description, a closing note, or a note of more than one
+sentence.
+
+- **The first line stands alone:** one line that says the whole thing.
+- **Then labelled parts,** each on its own line with its label and a colon, after a
+  blank line. The labels and their order are fixed, as below.
+- **A part with nothing to say is left out.** One thing to say is one to three sentences
+  on the label's line. Several things are a list, with the label alone on its line.
+- **A line break comes only between parts and between entries,** never inside a
+  sentence. The page wraps a long line, and shows every line break as it is.
+
+**A title** is one line, of about 70 characters at most, with no full stop. A feature or
+a task is named by what it gives, a defect by what goes wrong. It does not start with an
+id of another list or with a name from the code. A line break in a title is refused.
+
+**A description** of a feature or a task: the first line says what it is. Then, in this
+order, and only `You get:` is always there:
+
+- `You get:` what the human gets from it, and how things are today without it.
+- `Includes:` what it consists of or shows, when it has several parts.
+- `Before it:` what must be done or settled first.
+- `Left out:` what a reader would expect in it and is not.
+- `More:` where to read more: the path of a doc, an id of another list.
+
+```
+The portal's first page: every project and how it stands.
+
+You get: one place to choose a project from. Today a project is reached only by typing its address.
+
+Includes:
+- Each project's name and its work items counted by status.
+- Its open defects, its live sessions and when its last handoff was.
+
+More: docs/design/pages.md, "1. Projects".
+```
+
+**A description of a defect:** the first line says what goes wrong. Then `Seen:` (what,
+when and where), `Expected:`, `You get:` (what the fix gives the human), `Not known:`,
+`More:`. The first three are always there.
+
+**A closing note,** at `finish`: the first line says what is so now. Then `Done:` (what
+exists now; for a defect, what was wrong and what is so now; for work that built nothing,
+what was done), `Checked:` (how, and what was seen, with figures), `Design:` (what
+changed in the design, in words), `Left out:`, `More:` (the commit, paths and names).
+`Done:` and `Checked:` are always there. A defect's cause is not repeated in the note.
+
+```
+A work item's title, description and kind can now be changed.
+
+Done:
+- An address that edits a work item, and records only what differs.
+- The edit's line in the feed and in the work item's history.
+
+Checked:
+- Tests: 1,103 tests pass.
+- Reviewer: read the diff, and found no fault in what the code does.
+
+Left out: a tool for agents to edit with. AP-25, the `manage` tool, has it.
+
+More: commit 497c9df.
+```
+
+**A finding** is one line that says what was wrong.
+
 End the session with `/handoff`.

@@ -6,13 +6,19 @@ import type { ToolAnswers } from "./tool-answers.ts";
 
 const NAME = "handoff";
 
+const section = z
+	.string()
+	.describe(
+		"A list, one entry on each line, each starting with `- `; `- Nothing.` when there is nothing.",
+	);
+
 export class HandoffTool implements Tool {
 	addTo(server: McpServer, answers: ToolAnswers): void {
 		const inputSchema = {
 			session: sessionField,
-			done: z.string(),
-			left: z.string(),
-			learned: z.string(),
+			done: section,
+			left: section,
+			learned: section,
 			itemsDone: z
 				.array(z.object({ item: workItemId, cause: cause.optional() }))
 				.default([])
@@ -20,7 +26,9 @@ export class HandoffTool implements Tool {
 			itemsLeft: z
 				.array(z.object({ item: workItemId, text }))
 				.default([])
-				.describe("A note on each unfinished work item"),
+				.describe(
+					"A note on each unfinished work item: where it stands, then `Done so far:`, `Next:`, `Watch out:`, `More:`.",
+				),
 		};
 		server.registerTool(
 			NAME,

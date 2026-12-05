@@ -14,6 +14,19 @@ import { ToolAnswers } from "./tool-answers.ts";
 
 const SERVER_INFO = { name: "agents-portal", version: "0.1.0" };
 
+// The rules for every text, given once to an agent when it connects. The
+// fields that take a text name their own labels.
+const INSTRUCTIONS = [
+	"A human reads what you write here on a page: titles, descriptions, notes and handoffs.",
+	'- Write for the human first. Paths, commits and names in the code come last, under "More:".',
+	"- A description, a closing note and a longer note start with one line that says the whole thing. Then come labelled parts, each on its own line with its label and a colon, after a blank line. The field's description names the labels.",
+	"- Leave out a part with nothing to say. A part with several things is a list.",
+	'- A list has one entry on each line, each starting with "- " and one sentence long.',
+	'- Name a work item with what it is, such as "AP-21, the Item page". An id alone tells a human nothing.',
+	"- Plain text only: no headings, no bold, no tables.",
+	"The /lead and /handoff skills have the shapes in full.",
+].join("\n");
+
 const TOOLS: readonly Tool[] = [
 	new LeadTool(),
 	new ClaimTool(),
@@ -51,7 +64,7 @@ export class McpEndpoint {
 	}
 
 	#buildServer(project: string): McpServer {
-		const server = new McpServer(SERVER_INFO);
+		const server = new McpServer(SERVER_INFO, { instructions: INSTRUCTIONS });
 		const answers = new ToolAnswers({
 			api: this.#api,
 			project,

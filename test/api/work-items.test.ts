@@ -61,6 +61,30 @@ test("a claim in one step without a session is refused, and creates nothing", as
 	assert.equal((await portal.get("/projects/AP/items")).body.items.length, 2);
 });
 
+test("a title with a line break is refused, and creates nothing", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const answer = await portal.post("/projects/AP/items", task("Two\nlines"));
+
+	assert.equal(answer.status, 400);
+	assert.match(answer.body.refusal, /"title".*one line/);
+	assert.equal((await portal.get("/projects/AP/items")).body.items.length, 2);
+});
+
+test("a title with a carriage return is refused in a claim in one step, and creates nothing", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const answer = await portal.post("/projects/AP/items", {
+		...task("Two\rlines"),
+		session: 1,
+		claim: true,
+	});
+
+	assert.equal(answer.status, 400);
+	assert.match(answer.body.refusal, /"title".*one line/);
+	assert.equal((await portal.get("/projects/AP/items")).body.items.length, 2);
+});
+
 test("a work item of a kind the record does not know is refused", async () => {
 	const portal = await portalWithTwoSessions();
 

@@ -2,6 +2,7 @@ import type { WorkItemAnswer, WorkItemDetail } from "./answers.ts";
 import {
 	writeFinding,
 	writeItemLine,
+	writeLabelled,
 	writeNote,
 	writeSection,
 } from "./text.ts";
@@ -13,7 +14,7 @@ export function writeDetail(detail: WorkItemDetail): string {
 	const { item, notes, findings, defectsCaused } = detail;
 	return [
 		`${item.id} ${item.kind}, ${item.status}: ${item.title}`,
-		`Description: ${item.description || "none"}`,
+		writeLabelled("Description", item.description || "none"),
 		...writeSection("Notes", notes.map(writeNote)),
 		...(findings === undefined
 			? []

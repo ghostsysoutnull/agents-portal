@@ -18,7 +18,11 @@ export class FinishTool implements Tool {
 	addTo(server: McpServer, answers: ToolAnswers): void {
 		const inputSchema = {
 			session: sessionField,
-			closingNote: text.optional().describe("A note to leave on it"),
+			closingNote: text
+				.optional()
+				.describe(
+					"One line that says what is so now, then the parts `Done:`, `Checked:`, `Design:`, `Left out:`, `More:`.",
+				),
 			cause: cause
 				.optional()
 				.describe(
