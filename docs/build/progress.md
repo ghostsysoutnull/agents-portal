@@ -54,7 +54,7 @@ Built:
 - [x] S1-08 Dead sessions: 30 minutes of silence, and coming back
 - [x] S1-09 The REST addresses for all of the above. The addresses left to later items
   are listed in the [API design](../design/api-and-mcp.md)
-- [ ] S1-10 The MCP tools `lead`, `claim`, `finish`, `defect`, `look_up` by id, `handoff`
+- [x] S1-10 The MCP tools `lead`, `claim`, `finish`, `defect`, `look_up` by id, `handoff`
 - [ ] S1-11 The portal's two skills and the MCP registration, with this repository
   registered
 - [x] S1-12 Automated tests for the rules of the record, written first with each item

@@ -1,0 +1,62 @@
+import type { CameBack } from "../api/came-back.ts";
+import type { Refusal } from "./answers.ts";
+import { RefusalError } from "./refusal-error.ts";
+
+// The REST API, called inside the process. A fault of the portal itself is
+// thrown, not answered.
+export type RestApi = {
+	request(path: string, init: RequestInit): Response | Promise<Response>;
+};
+
+// The REST API of one project, as one tool call uses it. It keeps what the
+// calls tell a session that came back, so that the tool can pass it on.
+export class ProjectApi {
+	readonly #api: RestApi;
+	readonly #project: string;
+	#cameBack: CameBack | undefined;
+
+	constructor(api: RestApi, project: string) {
+		this.#api = api;
+		this.#project = project;
+	}
+
+	// A read names its session, so that it is a sign of life.
+	async get<Answer>(
+		pathSegments: readonly string[],
+		session: number,
+	): Promise<Answer> {
+		const path = `${this.#pathOf(pathSegments)}?session=${session}`;
+		return this.#call(path, { method: "GET" });
+	}
+
+	async post<Answer>(
+		pathSegments: readonly string[],
+		body: object,
+	): Promise<Answer> {
+		return this.#call(this.#pathOf(pathSegments), {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify(body),
+		});
+	}
+
+	findCameBack(): CameBack | undefined {
+		return this.#cameBack;
+	}
+
+	#pathOf(pathSegments: readonly string[]): string {
+		return ["projects", this.#project, ...pathSegments]
+			.map((segment) => `/${encodeURIComponent(segment)}`)
+			.join("");
+	}
+
+	async #call<Answer>(path: string, init: RequestInit): Promise<Answer> {
+		const response = await this.#api.request(path, init);
+		const answer = await response.json();
+		this.#cameBack ??= answer.cameBack;
+		if (!response.ok) {
+			throw new RefusalError(answer as Refusal);
+		}
+		return answer as Answer;
+	}
+}

@@ -1,9 +1,12 @@
 import { mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { serve } from "@hono/node-server";
+import type { Hono } from "hono";
 import { z } from "zod";
 import { buildApp } from "./api/app.ts";
+import type { PortalEnv } from "./api/portal-env.ts";
 import type { PortalRecord } from "./api/portal-record.ts";
+import { McpEndpoint } from "./mcp/mcp-endpoint.ts";
 import { Briefings } from "./record/briefings.ts";
 import { Claims } from "./record/claims.ts";
 import type { Clock } from "./record/clock.ts";
@@ -47,6 +50,18 @@ export function assembleRecord(
 	};
 }
 
+// Also used by the tests, so that they call the portal the portal serves.
+export function assembleApp(
+	record: PortalRecord,
+	allowedHosts: readonly string[],
+): Hono<PortalEnv> {
+	return buildApp({
+		record,
+		allowedHosts,
+		buildMcpEndpoint: (api) => new McpEndpoint(api),
+	});
+}
+
 function start(): void {
 	const port = Port.parse(process.env.PORT ?? DEFAULT_PORT);
 	mkdirSync(DATA_FOLDER, { recursive: true });
@@ -54,9 +69,11 @@ function start(): void {
 		now: () => Temporal.Now.instant(),
 	});
 	const allowedHosts = [`${HOSTNAME}:${port}`, `localhost:${port}`];
-	const app = buildApp({ record, allowedHosts });
+	const app = assembleApp(record, allowedHosts);
 	serve({ fetch: app.fetch, hostname: HOSTNAME, port }, () => {
-		console.log(`The portal listens on http://${HOSTNAME}:${port}/api`);
+		console.log(
+			`The portal listens on http://${HOSTNAME}:${port}/api and /mcp/{project}`,
+		);
 	});
 }
 

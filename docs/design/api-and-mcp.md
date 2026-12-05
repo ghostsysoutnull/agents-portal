@@ -68,6 +68,50 @@ line that matched. The list is capped.
 Agents need it for two things: checking whether a defect was already filed, and finding
 the item that caused one.
 
+### Settled while building
+
+Settled on 2026-12-05, with the MCP tools of slice 1.
+
+**The server**
+
+- **It is served by the portal itself,** over HTTP, at `/mcp/{project}`. The project in
+  the address is how the repository's registration names it.
+- **It keeps nothing between calls.** Each request is answered on its own, with no MCP
+  session.
+- **The same door as REST:** the host check and JSON only.
+- **Only `POST` is answered.** There is no stream to open, so a `GET` gets 405.
+- **A tool calls REST inside the portal,** with no second trip over the network.
+- **Every REST call a tool makes names the session,** reads included, so every tool call
+  is a sign of life.
+
+**What each tool takes**
+
+| Tool | Takes | REST calls |
+| --- | --- | --- |
+| `lead` | `agent`, and `claudeCodeSessionId` if there is one | `POST .../lead` |
+| `claim` | `session`, and `item`, or else `kind`, `title` and `description` for a new one | `POST .../items/{item}/claim`, or `POST .../items` with `claim` |
+| `finish` | `session`, and `closingNote` and `cause` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finish` |
+| `defect` | `session`, `title`, `description` | `POST .../items` |
+| `look_up` | `session`, `item` | `GET .../items/{item}` |
+| `handoff` | `session`, `done`, `left`, `learned`, and `itemsDone` and `itemsLeft` if any | `POST .../sessions/{session}/handoff` |
+
+**What each tool answers**
+
+- **Plain text, not JSON,** since the agent pays for every character.
+- **The briefing** starts with the session's number. Its sections follow in the order of
+  the [session exchange](session-exchange.md), and an empty section says "none". A work
+  item is one line: id, kind and title.
+- **An item's detail** is its id, kind, status, title and description, then its notes,
+  its cause and the defects it caused. It leaves the history out. `claim` answers it
+  without the defects it caused; `look_up` has them.
+- **A refusal** is REST's one line, marked as an error. For an unknown project it is
+  followed by the keys of the projects that exist.
+- **A session that came back** gets one more line: that it was taken for dead, and whether
+  it holds its work item again.
+- **`finish` by a session that holds nothing** is refused, and told to claim first.
+
+`look_up` by text and the `manage` tool come with S4-01 and S4-02.
+
 ## The skills
 
 Two skills live in the repository:

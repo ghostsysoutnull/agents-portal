@@ -1,4 +1,4 @@
-import type { Context, ErrorHandler, NotFoundHandler } from "hono";
+import type { Context, ErrorHandler, Handler, NotFoundHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { CauseNotStatedError } from "../record/cause-not-stated-error.ts";
 import { InvalidCauseError } from "../record/invalid-cause-error.ts";
@@ -23,6 +23,7 @@ import type { PortalEnv } from "./portal-env.ts";
 const INPUT_DOES_NOT_FIT = 400;
 const HOST_NOT_ALLOWED = 403;
 const DOES_NOT_EXIST = 404;
+const METHOD_NOT_ALLOWED = 405;
 const RULE_REFUSES = 409;
 const NOT_JSON = 415;
 
@@ -79,6 +80,18 @@ export const answerNoAddress: NotFoundHandler = (context: Context) =>
 		},
 		DOES_NOT_EXIST,
 	);
+
+// The MCP tools keep no session between calls, so there is no stream to open
+// with GET and no session to end with DELETE.
+export const answerMcpMethodNotAllowed: Handler = (context: Context) => {
+	context.header("Allow", "POST");
+	return context.json(
+		{
+			refusal: `The MCP tools answer only POST, not ${context.req.method}: send each call as a POST.`,
+		},
+		METHOD_NOT_ALLOWED,
+	);
+};
 
 function findStatusOfRefusal(error: Error): ContentfulStatusCode | undefined {
 	return STATUS_OF_REFUSAL.find(

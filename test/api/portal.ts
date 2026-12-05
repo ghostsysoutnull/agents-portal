@@ -1,8 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import type { Hono } from "hono";
-import { buildApp } from "../../src/api/app.ts";
 import type { PortalEnv } from "../../src/api/portal-env.ts";
-import { assembleRecord } from "../../src/main.ts";
+import { assembleApp, assembleRecord } from "../../src/main.ts";
 
 export const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 
@@ -21,14 +20,12 @@ export class Portal {
 	readonly #app: Hono<PortalEnv>;
 	#now = noon;
 
-	constructor() {
-		const record = assembleRecord(new DatabaseSync(":memory:"), {
+	// A test may hold the database, to break it.
+	constructor(database = new DatabaseSync(":memory:")) {
+		const record = assembleRecord(database, {
 			now: () => this.#now,
 		});
-		this.#app = buildApp({
-			record,
-			allowedHosts: ["127.0.0.1:4270", "localhost:4270"],
-		});
+		this.#app = assembleApp(record, ["127.0.0.1:4270", "localhost:4270"]);
 	}
 
 	// Moves the clock to so many minutes after noon.

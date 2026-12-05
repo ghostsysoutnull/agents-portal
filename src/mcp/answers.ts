@@ -1,0 +1,66 @@
+// The shapes the REST API answers with, as the tools read them: JSON, with
+// times as ISO 8601 text.
+
+export type WorkItemLine = {
+	readonly id: string;
+	readonly kind: string;
+	readonly title: string;
+};
+
+export type WorkItemAnswer = WorkItemLine & {
+	readonly description: string;
+	readonly status: string;
+	readonly cause?: string;
+};
+
+export type NoteAnswer = {
+	readonly text: string;
+	readonly actor:
+		| { readonly kind: "session"; readonly session: number }
+		| { readonly kind: "api" };
+};
+
+export type HandoffAnswer = {
+	readonly session: number;
+	readonly done: string;
+	readonly left: string;
+	readonly learned: string;
+	readonly at: string;
+};
+
+export type BriefingAnswer = {
+	readonly lastHandoff?: HandoffAnswer;
+	readonly deadSessions: readonly {
+		readonly session: number;
+		readonly lastSignOfLife: string;
+		readonly item?: WorkItemLine;
+	}[];
+	readonly claims: readonly (WorkItemLine & { readonly heldBy: number })[];
+	readonly startedItems: readonly WorkItemLine[];
+	readonly openItems: readonly WorkItemLine[];
+	readonly openItemsNotShown: number;
+};
+
+export type LeadAnswer = {
+	readonly session: number;
+	readonly briefing: BriefingAnswer;
+};
+
+// A work item with what the address answered about it: its notes always, and
+// its cause and the defects it caused when the address reads them.
+export type WorkItemDetail = {
+	readonly item: WorkItemAnswer;
+	readonly notes: readonly NoteAnswer[];
+	readonly cause?: WorkItemAnswer;
+	readonly defectsCaused?: readonly WorkItemAnswer[];
+};
+
+export type FinishAnswer = { readonly item: WorkItemAnswer };
+
+export type SessionAnswer = { readonly item?: WorkItemAnswer };
+
+export type Refusal = {
+	readonly refusal: string;
+	// Present when the project named does not exist.
+	readonly projects?: readonly { readonly key: string }[];
+};
