@@ -4,36 +4,33 @@ Date: 2026-12-05
 
 ## Done
 
-- S1-02 to S1-08, and S1-12 with them: the record is complete, all under `src/record/`.
-  `npm test` passes with 222 tests.
-- The kinds of event, the id of a work item and every rule settled while building are in
-  `docs/design/records.md` and `docs/design/session-exchange.md`.
-- The developer's model is the lead's call, by a rule in `docs/build/guidelines.md`.
-  Commit messages end with a `Developer:` line.
+- S1-09, S1-10 and S1-11: every item to build in slice 1 is built. `npm test` passes with
+  346 tests.
+- The portal runs: REST under `/api` and the six MCP tools at `/mcp/{project}`. What each
+  takes and answers is in `docs/design/api-and-mcp.md`, under "Settled while building".
+- This repository is registered: `.mcp.json`, and the project `AP` in `data/portal.sqlite`.
+- The `reviewer` ran on slice 1. It found one fault, D-01, which is fixed.
 
 ## Left
 
-- **Next:** S1-09, the REST addresses. Ask the human before starting. By the rule it goes
-  to a developer on Opus, as does S1-10.
-- S1-09 must check that the item in an address belongs to the project in it. `Claims`
-  takes the project from the item's id, so `AP`'s session 1 could act as `XY`'s.
-- S1-09 decides which calls record a sign of life. `SignsOfLife.record` goes first on
-  every call for a session: it is what gives a dead session its claim back.
-- S1-C2 needs a next session, and S1-C4 needs 30 real minutes of silence.
-- The `reviewer` has never run. Its first use is the end of slice 1. Look again at code
-  intelligence for the agents then.
-- `main` was pushed on 2026-12-05, this handoff included, because the human asked. Push
-  only when asked.
+- **Next:** the checks S1-C1 to S1-C4. Ask the human before starting. They need the portal
+  running (`bash tools/start-portal.sh`) and the `agents-portal` server approved.
+- This repository's `/lead` and `/handoff` still work on files. For the checks, follow
+  `templates/skills/` by hand with the portal's tools. If the tools are missing, say so.
+- When the checks pass: replace the two skills, load the open items into the portal and
+  retire the tracker. The steps of this build in today's `/lead` need a home first.
+- From the review, not acted on: `Claims` and `Handoffs` each build their own
+  `FinishRules`; who holds a work item is looked up in three places; the API filters the
+  log by time itself; `Claims.finish` alone refuses a dead session.
+- Nothing is pushed since `ab316dc`. Push only when asked.
 
 ## Learned
 
-- Sonnet built all seven items. Two went a second round, both for gaps in the lead's own
-  tests. Read the developer's "did not fit" list: it named real gaps twice.
-- The lead's tests add events straight to the log to set a state up, for sessions never
-  opened too. So every reading works from the events alone.
-- A change to what a value holds breaks older tests that compare whole values. Search the
-  tests for it before briefing.
-- Every read replays all of a project's events. It is fast now. Look at it again when
-  slice 2 adds telemetry events.
-- Biome's rules against `null` and unawaited promises are off. Reading the diff has to
-  catch both.
+- `data/portal.sqlite` is the real record now. `PORT` changes the port, not the file, so
+  never try the portal out against it. Use a database in memory, as `test/api/portal.ts`
+  does. A `lead` through the tools opens a real session.
+- Claude Code loads MCP tools when a session starts. `claude mcp get agents-portal` shows
+  whether the server is approved.
+- Opus built S1-09 and S1-10 in one round each. Both reports listed what did not fit, and
+  the reviewer still found D-01 in wording that a test had pinned.
+- On REST, a fault of the portal itself is a plain 500, not a JSON refusal.
