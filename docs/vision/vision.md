@@ -1,6 +1,7 @@
 # Vision
 
-Status: agreed on 2026-12-04.
+Status: agreed on 2026-12-04. Epics and slices, in "How projects are organized", were
+added and agreed on 2026-12-05.
 
 ## What it is
 
@@ -19,6 +20,12 @@ one team.
 Projects live in groups. A group holds projects and other groups, to any depth, like
 folders. Cost, time and defects roll up at every level, so a human can read them for one
 project, for a group or for everything.
+
+Inside a project, work items are grouped in two ways. An epic groups them by what the
+work is for. A slice groups them by what a human can see or do when it is done, and it is
+not done until that has been shown to a human. A work item can be in one epic and in one
+slice. Added on 2026-12-05: a project built in pieces that show nothing leaves the human
+unable to watch or to step in.
 
 ## The problem
 

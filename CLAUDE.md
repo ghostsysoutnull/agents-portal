@@ -45,8 +45,8 @@ for the doc and the docs it links to. Do not write a page by hand. The HTML sits
 
 | Doc | What it holds |
 | --- | --- |
-| [docs/vision/vision.md](docs/vision/vision.md) | What the portal is, who it is for, the problem, the two pillars and the principles (agreed) |
-| [docs/scope/scope.md](docs/scope/scope.md) | What the first version includes, what comes later and what stays out (agreed; review findings added on 2026-12-05) |
+| [docs/vision/vision.md](docs/vision/vision.md) | What the portal is, who it is for, the problem, the two pillars and the principles (agreed; epics and slices added on 2026-12-05) |
+| [docs/scope/scope.md](docs/scope/scope.md) | What the first version includes, what comes later and what stays out (agreed; review findings, then epics and slices, added on 2026-12-05) |
 | [docs/design/records.md](docs/design/records.md) | Design part 1: the event log, the kinds of event, the things recorded, claims, how cost, time and defects reach a work item (agreed) |
 | [docs/design/session-exchange.md](docs/design/session-exchange.md) | Design part 2: lead and the briefing, claiming and finishing items, handoff, dead sessions (agreed) |
 | [docs/design/capture.md](docs/design/capture.md) | Design part 3: the two skills, the MCP server and Claude Code telemetry; how reports become cost and time; no hooks (agreed) |

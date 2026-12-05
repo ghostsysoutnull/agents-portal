@@ -3,6 +3,7 @@
 Status: agreed on 2026-12-04. The view of what is happening now, in "Human views", was
 added and agreed on 2026-12-05.
 Review findings were added and agreed on 2026-12-05.
+Epics and slices were added and agreed on 2026-12-05.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -25,6 +26,7 @@ Agreed on 2026-12-04.
 | --- | --- |
 | Sessions | An agent takes the lead on a project and gets one briefing: the last handoff, the open work and what is claimed. It hands off with what was done, what is left and what was learned. A session that ended without a handoff is detected and reported at the next lead. |
 | Work | Work items of three kinds: feature, defect and task. Each has a status and a history. |
+| Epics and slices | Work items are grouped in two ways. An epic groups them by what the work is for. A slice groups them by what a human can see or do when it is done, and slices have an order. Each has a title, a description and its goals. A work item can be in one epic and in one slice. A slice is not done when its last work item is done: an agent closes it with a note of what was shown to the human and what the human said, and until then it reads "to be shown". An epic and a slice each show their work items, how far they are, and the cost, time, defects and review findings summed from those work items. The briefing names the slice under way and what the human will see when it is done, and lists the open work under its slice. Agents create and change both, and the pages show them. Added on 2026-12-05, after this build's own slices turned out to be layers that showed the human nothing. |
 | Notes | Remarks on a work item, written by an agent or through the API, and returned with the item's detail. |
 | Search | Text search over a project's items, notes and handoffs, for agents and through the API. |
 | Link to code | Agents put the work item's id in commit messages and pull request titles. The portal records nothing about them. |
@@ -44,9 +46,9 @@ Agreed on 2026-12-04.
 
 | What | Why it waits |
 | --- | --- |
-| Epics | A grouping of features. The first version proves the pillars without it. |
+| Epics inside epics, and slices inside epics | An epic holds no epic, and a slice belongs to no epic. Two flat groupings are enough to read one project. |
 | Links from items to pull requests and commits | The item id in commit messages is enough to start with. The portal does not create pull requests; agents use their own tools. |
-| Groups, nesting and roll-up | One human with a few projects can read them one by one. |
+| Groups of projects, their nesting and roll-up | One human with a few projects can read them one by one. |
 | Waiting split by cause | The first version shows waiting as one total. Showing waiting on a human apart comes next. |
 | Several humans, accounts and permissions | The first version has one human. |
 | Pages where humans create and edit work | The first version's pages only show. |
