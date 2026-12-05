@@ -92,7 +92,8 @@ Review findings add three kinds. They were named on 2026-12-05, with AP-36.
 | `finding-rejected` | a finding is recorded as rejected, or a fault is rejected later | item, the finding's number |
 | `finding-withdrawn` | a finding recorded by mistake is withdrawn | item, the finding's number |
 
-Slices add three kinds. They were named on 2026-12-05, with AP-50.
+Slices add four kinds. Three were named on 2026-12-05, with AP-50, and `item-placed` on
+the same day, with AP-51.
 [Epics and slices](epics-and-slices.md) has their rules, and the kinds that come with the
 work items after it.
 
