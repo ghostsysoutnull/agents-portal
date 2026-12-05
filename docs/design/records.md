@@ -1,0 +1,107 @@
+# Design: the records
+
+Status: agreed on 2026-12-04.
+
+Part 1 of the design. It says what the portal keeps and how the pieces relate, for the
+first version set in the [scope](../scope/scope.md). It does not say how anything is
+stored or built.
+
+## The event log
+
+The record is a log of events. Every action in the portal adds one event, and an event is
+never changed or removed.
+
+Each event says:
+
+- when it happened;
+- which project it belongs to;
+- who did it: a session, or a caller of the API;
+- what kind of event it is;
+- the details for that kind.
+
+A mistake is corrected by a new event, not by editing an old one. Archiving is an event
+too.
+
+The current state is worked out from the log: the status of each work item, who holds
+which claim, every total of cost and time, and which sessions died.
+
+## What the events describe
+
+| Thing | What it is | What is kept about it |
+| --- | --- | --- |
+| Project | One software project. | Name and short key. Archived, never deleted. |
+| Work item | One piece of work in a project. | Kind (feature, defect or task), title, description, status, place in the order of open work. |
+| Session | One sitting of an agent on one project, from lead to handoff. | Which agent it is, when it started, how it ended: by handoff, or found dead. |
+| Run | One agent at work inside a session: the main agent, or a sub-agent it started. | Model and effort. A session has one main run and any number of sub-agent runs. |
+| Usage | Tokens spent. | Recorded against a run, with the model and effort in force at the time. |
+| Claim | A session holding a work item. | When it began and when it ended. |
+| Handoff | What a session leaves for the next one. | What was done, what is left, what was learned. |
+| Note | A remark on a work item. | Its text, who wrote it and when. |
+| Defect | A work item of kind defect. | Besides the usual: when it was found, and which work item caused it. |
+
+### Status of a work item
+
+- **Open:** nobody has worked on it.
+- **Started:** it has been claimed at least once and is not done.
+- **Done:** an agent handed it off as finished.
+- **Archived:** removed from view, still in the record.
+
+A defect found in done work does not reopen that work. It is a new work item that points
+back to it.
+
+### Order of open work
+
+The open items of a project have an order. It is set through an agent or the API, and it
+decides which items a briefing shows first.
+
+## How the pieces relate
+
+- A project has many work items and many sessions.
+- A session has one main run, any number of sub-agent runs, and at most one handoff.
+- A run has many usage entries.
+- A work item has any number of notes.
+- A claim joins one session to one work item for a stretch of time.
+- A defect points to the work item that caused it, or to none while the cause is unknown.
+
+## Claims
+
+A claim does two jobs with one action:
+
+- **It is the lock.** Other agents see that the item is taken.
+- **It is the mark.** It says which item the session is working on, so that cost and time
+  reach the right item.
+
+A session holds one claim at a time. Claiming another item ends the claim on the previous
+one. A claim also ends when the agent marks the item done, at handoff, or when the session
+is found dead.
+
+## How cost and time reach a work item
+
+- While a session holds a claim, the usage of all its runs belongs to the claimed item.
+  This includes sub-agents, even one that was sent to do something else.
+- Usage outside any claim stays with the session as unassigned: taking the lead, handing
+  off, talking with the human.
+- An item worked on by several sessions adds them up. Its totals are kept apart by model
+  and effort, so the item shows the mix that produced it.
+- Elapsed time runs from the event that created the item to the event that marked it
+  done.
+- Agent working time and waiting come from inside the claims. How they are told apart is
+  settled in part 3, cost and time capture.
+
+## How a defect reaches a model and an effort
+
+1. Anyone files the defect: an agent, or a human through the API. Its cause is unknown.
+2. The agent that fixes it records the cause: the work item that introduced the fault.
+3. The portal follows the chain: defect, cause item, the claims on that item, their runs,
+   and so their models and efforts.
+
+A defect has one cause item, or none while the cause is unknown. The defect counts
+against the cause item. When several models worked on that item, the portal shows the mix
+and does not single one out.
+
+From the same events:
+
+- **How long a defect lived:** from when the cause item was marked done to when the defect
+  was filed.
+- **Share of time spent fixing defects:** time on items of kind defect, over time on all
+  items.

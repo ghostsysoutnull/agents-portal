@@ -1,0 +1,46 @@
+# Agents Portal
+
+A web portal where AI agents and humans run software projects together. The vision doc
+says what it is and who it is for.
+
+## Working together
+
+- **Questions:** show them numbered, with lettered options. Put a ⭐ at the start of the
+  option you prefer, and end with an option Z that selects all your preferences.
+- **One phase at a time:** vision, then scope, then design. Stay in the current phase
+  until the user agrees it is done. No stack, setup or build talk before the design is
+  agreed.
+- **Missing tools:** if a tool you try to use is not found, ask whether we can install it
+  before going to a workaround.
+
+## Every session
+
+- Start with `/lead` and end with `/handoff`.
+- Keep replies to the user short. Automate anything that would take them more than one
+  command. Anything they would look up again goes in a doc, and the reply points to it.
+- Answer every question in the user's message first.
+- Stay inside the topic the user opened. Anything outside it gets one line at most, and no
+  question.
+- Save no memories for this project. Write the rule in the repo.
+- No spaces in file or folder names. Use kebab-case, even when a skill asks for a spaced
+  title.
+
+## Docs
+
+Documentation is folder based: every `.md` file other than this one lives under `docs/`,
+in a folder per topic. The one exception is skill files, which Claude Code requires at
+`.claude/skills/<name>/SKILL.md`. This file is the index and holds nothing that a doc already says.
+When a doc is added, moved or removed, update the table in the same change.
+
+| Doc | What it holds |
+| --- | --- |
+| [docs/vision/vision.md](docs/vision/vision.md) | What the portal is, who it is for, the problem, the two pillars and the principles (agreed) |
+| [docs/scope/scope.md](docs/scope/scope.md) | What the first version includes, what comes later and what stays out (agreed) |
+| [docs/design/records.md](docs/design/records.md) | Design part 1: the event log, the things recorded, claims, how cost, time and defects reach a work item (agreed) |
+| [docs/design/session-exchange.md](docs/design/session-exchange.md) | Design part 2: lead and the briefing, claiming and finishing items, handoff, dead sessions (agreed) |
+| [docs/design/capture.md](docs/design/capture.md) | Design part 3: the two skills, the MCP server and Claude Code telemetry; how reports become cost and time; no hooks (agreed) |
+| [docs/design/api-and-mcp.md](docs/design/api-and-mcp.md) | Design part 4: the seven MCP tools, the two skills, the REST addresses, notes, search, setting up a repository (agreed) |
+| [docs/design/pages.md](docs/design/pages.md) | Design part 5: the five pages and what each shows (agreed) |
+| [docs/build/plan.md](docs/build/plan.md) | How the first version is built: decisions, what the machine has, dependencies, the four slices and how each is checked (agreed) |
+| [docs/build/progress.md](docs/build/progress.md) | The build's tracker until the portal tracks itself: items with ids and checkboxes for each slice, and a defects list |
+| [docs/handoff/handoff.md](docs/handoff/handoff.md) | The last handoff: done, left and learned. `/handoff` rewrites it and `/lead` reads it |

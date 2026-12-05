@@ -1,0 +1,62 @@
+# Scope
+
+Status: agreed on 2026-12-04.
+
+Scope orders the [vision](../vision/vision.md). It says what the first version includes,
+what comes later and what stays out. It does not change the vision.
+
+## The frame
+
+Agreed on 2026-12-04.
+
+- **What the first version proves:** both pillars, thinly. A project is run end to end
+  with lead and handoff, work and defects traced to their cause, cost and time captured,
+  and one human view.
+- **Who uses it:** one human, with Claude Code agents, on their own projects. This portal
+  is one of those projects.
+- **How humans see it:** web pages that only show. Humans change things through agents or
+  the API.
+
+## In the first version
+
+| Area | What is in |
+| --- | --- |
+| Sessions | An agent takes the lead on a project and gets one briefing: the last handoff, the open work and what is claimed. It hands off with what was done, what is left and what was learned. A session that ended without a handoff is detected and reported at the next lead. |
+| Work | Work items of three kinds: feature, defect and task. Each has a status and a history. |
+| Notes | Remarks on a work item, written by an agent or through the API, and returned with the item's detail. |
+| Search | Text search over a project's items, notes and handoffs, for agents and through the API. |
+| Link to code | Agents put the work item's id in commit messages and pull request titles. The portal records nothing about them. |
+| Claims | An agent claims a work item before working on it. Other agents see the claim. A claim ends when its session dies. |
+| Defects | A defect is filed by an agent or through the API, and is linked to the work item that caused it. |
+| Cost | Model, effort and tokens for each session and each sub-agent, captured without agent effort. |
+| Time | Elapsed time, agent working time and waiting, for each work item and each session. How long a defect lived before it was found. The share of time that goes to fixing defects. |
+| Overhead | The portal's own share of each session's tokens. |
+| Human views | Pages that show: where a project stands, each defect with its cause, and cost, time and defects for each kind of work by model and effort. |
+| Access | An MCP server for agents. A REST API that covers everything the pages show and everything agents do. |
+| Projects | Several projects in one flat list. |
+| Setup by agents | An agent creates a project and sets up its repository. The human's only steps belong to Claude Code: approving the repository's MCP server once, and switching telemetry on once per machine. Every other action in the portal is open to agents too. Rare actions such as setup add no weight to an ordinary session. |
+| The record | Nothing recorded is erased. Removing means archiving, and every change is itself recorded. |
+
+## Later
+
+| What | Why it waits |
+| --- | --- |
+| Epics | A grouping of features. The first version proves the pillars without it. |
+| Links from items to pull requests and commits | The item id in commit messages is enough to start with. The portal does not create pull requests; agents use their own tools. |
+| Groups, nesting and roll-up | One human with a few projects can read them one by one. |
+| Waiting split by cause | The first version shows waiting as one total. Showing waiting on a human apart comes next. |
+| Several humans, accounts and permissions | The first version has one human. |
+| Pages where humans create and edit work | The first version's pages only show. |
+| Muninn as a name or logo | The project is named Agents Portal. Muninn, one of Odin's two ravens, whose name means "memory", is kept for later use, perhaps as the logo. Noted on 2026-12-04. |
+| Agents other than Claude Code | Claude Code is the first. The API is open to others from the start, but usage capture is built for Claude Code only. |
+
+## Out
+
+These follow from the vision's "What it is not" and are not planned at all.
+
+- Humans approving each piece of work.
+- The portal picking the model and effort.
+- Forecasts and dates.
+- A ranking of models or agents.
+- A public service for unrelated organizations.
+- Recording what an agent catches and fixes inside its own session.

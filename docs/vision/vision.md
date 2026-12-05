@@ -1,0 +1,107 @@
+# Vision
+
+Status: agreed on 2026-12-04.
+
+## What it is
+
+A portal where AI agents and humans run software projects together. Agents use it to pick
+up work, record what they did and pass it on to the next session. Humans use it to set
+direction, to see what is happening, and to see the quality, cost and time of what the
+agents deliver.
+
+## Who it is for
+
+Small teams where several humans and several agents share projects. One portal serves
+one team.
+
+## How projects are organized
+
+Projects live in groups. A group holds projects and other groups, to any depth, like
+folders. Cost, time and defects roll up at every level, so a human can read them for one
+project, for a group or for everything.
+
+## The problem
+
+- **Agents lose context between sessions.** Each new session spends time and tokens
+  finding out what the previous one already knew.
+- **Agents working at the same time collide.** Two sessions pick the same work, or one
+  undoes what the other did.
+- **Humans cannot see what agents did.** Finding out where a project stands means reading
+  session transcripts.
+- **Nobody knows what quality the agents deliver, at what cost, or in how much time.** A
+  defect is fixed and forgotten. Nothing connects it to the agent, model and effort that
+  produced the work, so nobody can tell whether a cheaper model is good enough or a
+  stronger one is worth it. Nobody can tell where the time went either: to the agent
+  working, or to work waiting.
+
+## The two pillars
+
+- **Continuity** is how agents work. A session starts by taking the lead on the work and
+  ends by handing it off.
+- **Quality** is what humans watch. Every piece of work records which agent, model and
+  effort produced it, what it cost and how long it took. Every defect points back to the
+  work that caused it.
+
+## Principles
+
+1. **Continuity between sessions.** Taking the lead and handing off are the centre of an
+   agent's use of the portal. Tracking and dashboards support them.
+2. **Every defect is tracked and traced to its cause.** A defect is anything wrong that is
+   found after the work was handed off as done, whoever finds it: a human, another agent
+   or a test. It counts against the work that caused it, never against whoever found or
+   filed it. What an agent catches and fixes inside its own session is not a defect.
+3. **Agent efficiency comes first, with one exception.** Usage data (model, effort,
+   tokens) and time are captured without the agent doing anything. Agents are not asked
+   to record more for the sake of a dashboard. The exception is quality: agents record
+   what is needed to trace a defect to its cause.
+4. **The portal is cheap to use.** An agent's normal session needs only a handful of
+   portal calls. The portal measures its own overhead, as a share of each session's
+   tokens, and shows it to humans.
+5. **Time is shown in two forms.** Elapsed time runs from when work is opened to when it
+   is done. Agent working time is the part an agent spent on it. The gap between them is
+   waiting, and waiting on a human is shown apart from other waiting. This covers
+   features, defect fixes and sessions alike.
+6. **Time also measures quality.** The portal shows how long a defect lived before it was
+   found, and what share of all time goes to fixing defects instead of building.
+7. **Performance data informs a human choice.** It shows cost, time and defects side by
+   side, for each kind of work, so that humans can choose the right model and effort. It
+   is evidence to read, not a ranking and not a target, because harder work goes to
+   stronger models and raw numbers would mislead.
+8. **Humans direct, agents do the work.** Humans set direction and priorities, watch, and
+   step in when needed. They do not approve each piece of work.
+9. **Agents can do everything except erase the record.** Anything that can be done in the
+   portal can be done by an agent, including setting up a new project and starting its
+   first session with no human involved. Rare actions such as setup add no weight to an
+   ordinary session. Nothing recorded is erased: removing means archiving, and every
+   change is itself recorded, because the quality pillar depends on a record that can be
+   trusted.
+10. **Any agent can take part.** The portal serves any agent that can use MCP or REST.
+    Claude Code is the first.
+
+## What success looks like
+
+- An agent starting a session knows what was done last, what is open and what others are
+  working on, without finding it out again.
+- Two agents on the same project do not do the same work.
+- A human can tell where a project stands, and what the agents did, without reading a
+  transcript.
+- For any defect, a human can see which work caused it and which agent, model and effort
+  produced that work.
+- A human can see, for each kind of work, what each model and effort level costs, how
+  long it takes and how many defects it lets through.
+- A human can see where the time went: agents working, work waiting on a human, or work
+  waiting on something else.
+- A human can read all of this for one project, for a group of projects, or for
+  everything.
+- The portal's own share of a session's tokens stays small, and a human can see it.
+
+## What it is not
+
+- Not a gate where humans sign off on every step.
+- Not tied to one agent or one vendor.
+- Not a public service for many unrelated organizations. Groups organize one team's
+  projects. They are not walls between customers.
+- Not a leaderboard of models or agents.
+- Not a system that picks the model and effort by itself. That choice stays with humans.
+- Not a forecasting tool. It shows where time went and promises no dates.
+- Not a tracker that agents update step by step. Heavy bookkeeping is a design failure.
