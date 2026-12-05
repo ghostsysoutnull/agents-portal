@@ -1,6 +1,6 @@
 # Build guidelines
 
-Status: agreed on 2026-12-04.
+Status: agreed on 2026-12-04. Who reviews and who checks was changed on 2026-12-05.
 
 What the lead does to get a work item built, checked and reviewed. It follows the
 [build plan](plan.md). The work items are on the portal, in the project `AP`:
@@ -17,7 +17,8 @@ developer's definition, which Claude Code loads for every developer.
 | Formatting and lint | Biome, as a development-only dependency. |
 | Commits | One local commit for each work item, once its checks pass. |
 | Who writes the code | A developer sub-agent, from a brief written by the lead. On Sonnet by default; the lead may choose Opus, by the rule below. |
-| Review and searches | A fresh reviewer sub-agent on Opus reviews each slice. Broad searches go to Claude Code's own Explore agent, on Haiku. |
+| Review and searches | A fresh reviewer sub-agent on Opus reviews each work item before it is committed, and each slice at its end. Broad searches go to Claude Code's own Explore agent, on Haiku. |
+| The check on a running portal | A tester sub-agent on Sonnet tries the work item on a second portal with real sessions. |
 
 "The record" is the event log and the state worked out from it, in `src/record/`. Its
 rules are the ones the design states, such as one claim at a time, and a session being
@@ -27,9 +28,10 @@ dead after 30 minutes of silence.
 
 | Role | Agent | Defined in | What it does |
 | --- | --- | --- | --- |
-| Lead | The main session, on Fable | This doc and the `/lead` skill | Talks to the human. Writes each work item's brief. Writes the failing tests for the record's rules. Reads every diff, runs the checks, commits and finishes the work item on the portal. |
+| Lead | The main session, on Fable | This doc and the `/lead` skill | Talks to the human. Writes each work item's brief. Writes the failing tests for the record's rules. Runs `npm test`, checks the findings, commits and finishes the work item on the portal. |
 | Developer | A sub-agent on Sonnet or Opus | `.claude/agents/developer.md` | Writes the code for one work item until the checks pass. |
-| Reviewer | A fresh sub-agent on Opus | `.claude/agents/reviewer.md` | Reviews a whole slice before the human sees it. Changes nothing. |
+| Reviewer | A fresh sub-agent on Opus | `.claude/agents/reviewer.md` | Reviews each work item before it is committed, and a whole slice before the human sees it. Changes nothing. |
+| Tester | A sub-agent on Sonnet | `.claude/agents/tester.md` | Tries a work item on a second portal with real Claude Code sessions, and reports what it saw. Changes nothing. |
 
 Developers run one at a time, because the work items of a slice build on each other.
 Sub-agents save cost here, not time.
@@ -84,12 +86,24 @@ Before `/handoff`, which records the handoff on the portal and ends the session:
    follow the "Tests" rules in the developer's definition.
 3. **The lead writes the brief** and starts one developer.
 4. **The developer writes the code** until `npm test` passes, then reports.
-5. **The lead reads the whole diff and runs `npm test` itself.** The developer's report
-   is not proof.
-6. **What is wrong goes back to the same developer,** with the reason. The lead fixes
+5. **The lead runs `npm test` itself.** The developer's report is not proof. It reads
+   the output cut down to the counts and the failures.
+6. **A fresh reviewer reads the whole diff,** not the lead. The lead gives it the work
+   item, the design docs and no opinion of the code, and checks each finding before
+   acting on it.
+7. **A tester tries the work item on a second portal,** when its "done" can be seen on a
+   running portal. The lead says what should be seen.
+8. **What is wrong goes back to the same developer,** with the reason. The lead fixes
    only what takes a few lines.
-7. **The lead commits, then calls `finish`** on the work item, only when it is done and
+9. **The lead commits, then calls `finish`** on the work item, only when it is done and
    checked.
+
+Steps 5 to 7 were changed on 2026-12-05. Until then the lead read every diff and made
+every check on a second portal itself, and one session's context was full after six work
+items. The lead's context is for the briefs, the decisions and the human.
+
+**What the lead keeps out of its own context:** whole diffs, whole answers of the API,
+and whole batches of reports. It asks an agent or a command for the figures that matter.
 
 ## The brief
 
@@ -112,7 +126,8 @@ item to the next:
 
 ## Review
 
-At the end of each slice, before the human sees it:
+Each work item is reviewed before it is committed, as step 6 above says. Then, at the end
+of each slice, before the human sees it:
 
 1. The lead starts a fresh reviewer with the slice's commits and the design docs. It does
    not pass its own opinion of the code.
