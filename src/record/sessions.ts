@@ -1,6 +1,7 @@
 import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
+import { SessionEndedError } from "./session-ended-error.ts";
 import { UnknownSessionError } from "./unknown-session-error.ts";
 
 export type Session = {
@@ -8,6 +9,9 @@ export type Session = {
 	readonly agent: string;
 	readonly claudeCodeSessionId?: string;
 	readonly startedAt: Temporal.Instant;
+	readonly state: "live" | "ended";
+	// Present only when the session has ended: the time of its handoff.
+	readonly endedAt?: Temporal.Instant;
 };
 
 export type NewSession = {
@@ -52,18 +56,48 @@ export class Sessions {
 		}
 		return session;
 	}
+
+	getLive(projectKey: string, number: number): Session {
+		const session = this.get(projectKey, number);
+		if (session.state === "ended") {
+			throw new SessionEndedError(projectKey, number);
+		}
+		return session;
+	}
 }
 
 function sessionsIn(events: readonly RecordedEvent[]): Session[] {
-	return events.flatMap(toSessions);
+	const endings = endingsIn(events);
+	return events.flatMap((event) => toSessions(event, endings));
+}
+
+function endingsIn(
+	events: readonly RecordedEvent[],
+): Map<number, Temporal.Instant> {
+	const endings = new Map<number, Temporal.Instant>();
+	for (const event of events) {
+		if (event.kind === "handoff-recorded" && event.actor.kind === "session") {
+			endings.set(event.actor.session, event.at);
+		}
+	}
+	return endings;
 }
 
 // The number is the one the event was recorded under, so that a session and
 // the events it did later always agree on it.
-function toSessions(event: RecordedEvent): Session[] {
+function toSessions(
+	event: RecordedEvent,
+	endings: ReadonlyMap<number, Temporal.Instant>,
+): Session[] {
 	if (event.kind !== "session-started" || event.actor.kind !== "session") {
 		return [];
 	}
 	const number = event.actor.session;
-	return [{ number, ...event.details, startedAt: event.at }];
+	const endedAt = endings.get(number);
+	const session = { number, ...event.details, startedAt: event.at };
+	return [
+		endedAt === undefined
+			? { ...session, state: "live" }
+			: { ...session, state: "ended", endedAt },
+	];
 }

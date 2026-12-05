@@ -1,15 +1,13 @@
-import { CauseNotStatedError } from "./cause-not-stated-error.ts";
 import type { Actor, NewEvent, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
-import { InvalidCauseError } from "./invalid-cause-error.ts";
-import { NotADefectError } from "./not-a-defect-error.ts";
+import { FinishRules, finishingEvents } from "./finish-rules.ts";
 import { noteEvent } from "./notes.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { Sessions } from "./sessions.ts";
 import { WorkItemDoneError } from "./work-item-done-error.ts";
 import { WorkItemHeldError } from "./work-item-held-error.ts";
 import { WorkItemNotHeldError } from "./work-item-not-held-error.ts";
-import type { NewWorkItem, WorkItem, WorkItems } from "./work-items.ts";
+import type { NewWorkItem, WorkItems } from "./work-items.ts";
 
 export type Claim = {
 	readonly item: string;
@@ -30,23 +28,23 @@ export type Finish = {
 	readonly cause?: string;
 };
 
-const CAUSE_UNKNOWN = "unknown";
-
 export class Claims {
 	readonly #log: EventLog;
 	readonly #workItems: WorkItems;
 	readonly #sessions: Sessions;
+	readonly #finishRules: FinishRules;
 
 	constructor(log: EventLog, workItems: WorkItems, sessions: Sessions) {
 		this.#log = log;
 		this.#workItems = workItems;
 		this.#sessions = sessions;
+		this.#finishRules = new FinishRules(workItems);
 	}
 
 	begin({ item, session }: NewClaim): void {
 		const project = projectKeyOf(item);
 		const workItem = this.#workItems.get(item);
-		this.#sessions.get(project, session);
+		this.#sessions.getLive(project, session);
 		if (workItem.status === "done") {
 			throw new WorkItemDoneError(item);
 		}
@@ -60,7 +58,7 @@ export class Claims {
 
 	// Answers with the id because the caller has no other way to learn it.
 	beginOnNewItem(newWorkItem: NewWorkItem, session: number): string {
-		this.#sessions.get(newWorkItem.project, session);
+		this.#sessions.getLive(newWorkItem.project, session);
 		const created = this.#workItems.draftCreation(newWorkItem, {
 			kind: "session",
 			session,
@@ -72,9 +70,9 @@ export class Claims {
 	finish(finish: Finish): void {
 		const { item, session } = finish;
 		const workItem = this.#workItems.get(item);
-		this.#sessions.get(projectKeyOf(item), session);
+		this.#sessions.getLive(projectKeyOf(item), session);
 		this.#requireHeldBy(session, item);
-		this.#requireCauseFit(workItem, finish.cause);
+		this.#finishRules.requireCauseFit(workItem, finish.cause);
 		this.#log.addAll(finishEvents(finish));
 	}
 
@@ -84,28 +82,22 @@ export class Claims {
 		return claimsHeldAfter(this.#log.getEvents(projectKey));
 	}
 
+	hasClaimed(session: number, item: string): boolean {
+		return this.#log
+			.getEvents(projectKeyOf(item))
+			.some(
+				(event) =>
+					event.kind === "item-claimed" &&
+					event.actor.kind === "session" &&
+					event.actor.session === session &&
+					event.details.item === item,
+			);
+	}
+
 	#requireHeldBy(session: number, item: string): void {
 		if (this.#findHolder(projectKeyOf(item), item) !== session) {
 			throw new WorkItemNotHeldError(item, session);
 		}
-	}
-
-	#requireCauseFit(workItem: WorkItem, cause: string | undefined): void {
-		if (workItem.kind !== "defect") {
-			requireNoCause(workItem.id, cause);
-		} else if (cause === undefined) {
-			throw new CauseNotStatedError(workItem.id);
-		} else if (cause !== CAUSE_UNKNOWN) {
-			this.#requireCauseInSameProject(workItem.id, cause);
-		}
-	}
-
-	#requireCauseInSameProject(item: string, cause: string): void {
-		const isOwnProject = projectKeyOf(cause) === projectKeyOf(item);
-		if (cause === item || !isOwnProject) {
-			throw new InvalidCauseError(item, cause);
-		}
-		this.#workItems.get(cause);
 	}
 
 	#findHolder(project: string, item: string): number | undefined {
@@ -122,30 +114,14 @@ function claimEvent(item: string, session: number): NewEvent {
 	};
 }
 
-function requireNoCause(item: string, cause: string | undefined): void {
-	if (cause !== undefined) {
-		throw new NotADefectError(item);
-	}
-}
-
 function finishEvents(finish: Finish): NewEvent[] {
-	const { item, session, closingNote, cause } = finish;
+	const { item, session, closingNote } = finish;
 	const actor: Actor = { kind: "session", session };
-	const project = projectKeyOf(item);
-	const events: NewEvent[] = [];
-	if (closingNote !== undefined) {
-		events.push(noteEvent({ item, text: closingNote }, actor));
-	}
-	if (cause !== undefined && cause !== CAUSE_UNKNOWN) {
-		events.push({
-			project,
-			actor,
-			kind: "cause-recorded",
-			details: { item, cause },
-		});
-	}
-	events.push({ project, actor, kind: "item-finished", details: { item } });
-	return events;
+	const note =
+		closingNote === undefined
+			? []
+			: [noteEvent({ item, text: closingNote }, actor)];
+	return [...note, ...finishingEvents(finish)];
 }
 
 type ClaimsBySession = Map<number, Claim>;
@@ -158,6 +134,11 @@ function claimsHeldAfter(events: readonly RecordedEvent[]): Claim[] {
 			recordClaim(heldBySession, event.actor.session, event);
 		} else if (event.kind === "item-finished") {
 			endClaimsOn(heldBySession, event.details.item);
+		} else if (
+			event.kind === "handoff-recorded" &&
+			event.actor.kind === "session"
+		) {
+			heldBySession.delete(event.actor.session);
 		}
 	}
 	return [...heldBySession.values()];

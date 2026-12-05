@@ -40,6 +40,14 @@ export type EventBody =
 	| {
 			readonly kind: "note-added";
 			readonly details: { readonly item: string; readonly text: string };
+	  }
+	| {
+			readonly kind: "handoff-recorded";
+			readonly details: {
+				readonly done: string;
+				readonly left: string;
+				readonly learned: string;
+			};
 	  };
 
 export type NewEvent = EventBody & {

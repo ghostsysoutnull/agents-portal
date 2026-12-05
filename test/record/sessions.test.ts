@@ -65,6 +65,7 @@ test("a session is read back with its number, its agent and its Claude Code sess
 		number: 1,
 		agent: "Claude Code",
 		claudeCodeSessionId: "61cf5e7e-7fa6",
+		state: "live",
 	});
 });
 
@@ -74,7 +75,11 @@ test("a session of an agent other than Claude Code has no Claude Code session id
 	const number = sessions.open({ project: "AP", agent: "Another agent" });
 
 	const { startedAt: _startedAt, ...session } = sessions.get("AP", number);
-	assert.deepEqual(session, { number: 1, agent: "Another agent" });
+	assert.deepEqual(session, {
+		number: 1,
+		agent: "Another agent",
+		state: "live",
+	});
 });
 
 test("a session started when it was opened", () => {

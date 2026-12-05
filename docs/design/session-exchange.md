@@ -84,6 +84,15 @@ that the next briefing stays short.
 
 Work after a handoff starts with a new lead.
 
+Agreed on 2026-12-05:
+
+- **A section is at most 1,000 characters.** A longer one is refused, not cut.
+- **A handoff marks an item done only if its session claimed it at some time.** An item
+  done with no claim would have no cost, time or model, and a defect it caused could not
+  be traced. The refusal tells the agent to claim the item and hand off again.
+- **A defect marked done at handoff states its cause,** by the same rule as at finish.
+- **An ended session is refused any later call,** and told to take the lead again.
+
 ## Dead sessions
 
 - **Sign of life:** any call from the session, and any telemetry report for it.

@@ -49,7 +49,7 @@ Built:
 - [x] S1-04 Sessions: the lead and the briefing
 - [x] S1-05 Claims: one at a time, refused when held, create and claim in one step
 - [x] S1-06 Finish: closing note, and the cause when the item is a defect
-- [ ] S1-07 Handoff: three sections with a size limit; marks items done; ends the session;
+- [x] S1-07 Handoff: three sections with a size limit; marks items done; ends the session;
   "left" is kept as a note on the unfinished item
 - [ ] S1-08 Dead sessions: 30 minutes of silence, and coming back
 - [ ] S1-09 The REST addresses for all of the above

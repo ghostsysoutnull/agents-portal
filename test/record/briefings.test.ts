@@ -5,6 +5,7 @@ import { Briefings } from "../../src/record/briefings.ts";
 import { Claims } from "../../src/record/claims.ts";
 import type { Actor } from "../../src/record/event.ts";
 import { EventLog } from "../../src/record/event-log.ts";
+import { Handoffs } from "../../src/record/handoffs.ts";
 import { Projects } from "../../src/record/projects.ts";
 import { Sessions } from "../../src/record/sessions.ts";
 import { UnknownProjectError } from "../../src/record/unknown-project-error.ts";
@@ -27,8 +28,14 @@ function recordWithTwoProjects(): Setup {
 	projects.create({ key: "AP", name: "Agents Portal" }, api);
 	projects.create({ key: "XY", name: "Another project" }, api);
 	const workItems = new WorkItems(log, projects);
-	const claims = new Claims(log, workItems, new Sessions(log, projects));
-	return { log, workItems, briefings: new Briefings(workItems, claims) };
+	const sessions = new Sessions(log, projects);
+	const claims = new Claims(log, workItems, sessions);
+	const handoffs = new Handoffs({ log, workItems, sessions, claims });
+	return {
+		log,
+		workItems,
+		briefings: new Briefings(workItems, claims, handoffs),
+	};
 }
 
 function createItems(workItems: WorkItems, count: number): string[] {
@@ -60,6 +67,15 @@ function finish(log: EventLog, item: string): void {
 		actor: session,
 		kind: "item-finished",
 		details: { item },
+	});
+}
+
+function handOff(log: EventLog, learned: string, actor = session): void {
+	log.add({
+		project: "AP",
+		actor,
+		kind: "handoff-recorded",
+		details: { done: "What was done.", left: "What is left.", learned },
 	});
 }
 
@@ -217,6 +233,58 @@ test("a held item is also shown among the started items", () => {
 	const { startedItems } = briefings.get("AP");
 
 	assert.deepEqual(idsOf(startedItems), ["AP-1"]);
+});
+
+test("a briefing shows the last handoff, with its session", () => {
+	const { log, briefings } = recordWithTwoProjects();
+	handOff(log, "What was learned.");
+
+	const { lastHandoff } = briefings.get("AP");
+
+	assert.ok(lastHandoff);
+	const { at: _at, ...shown } = lastHandoff;
+	assert.deepEqual(shown, {
+		session: 7,
+		done: "What was done.",
+		left: "What is left.",
+		learned: "What was learned.",
+	});
+});
+
+test("a briefing shows when the last handoff was recorded", () => {
+	const { log, briefings } = recordWithTwoProjects();
+	handOff(log, "What was learned.");
+
+	const { lastHandoff } = briefings.get("AP");
+
+	assert.equal(lastHandoff?.at.toString(), "2026-12-04T12:00:00Z");
+});
+
+test("a briefing shows only the most recent handoff", () => {
+	const { log, briefings } = recordWithTwoProjects();
+	handOff(log, "Learned first.");
+	handOff(log, "Learned last.", anotherSession);
+
+	const { lastHandoff } = briefings.get("AP");
+
+	assert.equal(lastHandoff?.learned, "Learned last.");
+});
+
+test("a briefing with no handoff before it has no last handoff", () => {
+	const { briefings } = recordWithTwoProjects();
+
+	assert.equal("lastHandoff" in briefings.get("AP"), false);
+});
+
+test("the claim of a session that handed off is not shown among the claims", () => {
+	const { log, workItems, briefings } = recordWithTwoProjects();
+	createItems(workItems, 1);
+	claim(log, "AP-1");
+	handOff(log, "What was learned.");
+
+	const { claims } = briefings.get("AP");
+
+	assert.deepEqual(claims, []);
 });
 
 test("a briefing leaves out the items of other projects", () => {
