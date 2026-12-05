@@ -170,12 +170,29 @@ design's meaning: each ends in something the human sees on a page.
   portal's own slices lead the work.
 - **AP-49 is the scope and the design only.** Each slice above has work items of its
   own, created when the slice before it is done. Slice 1's are AP-50 to AP-53.
-- **Commits and pushes on the pages (AP-58)** were asked for by the human on 2026-12-05.
-  Its scope and its design are settled with the human after slice 1 here, and before the
-  Activity page as a live dashboard (AP-40), whose design should know its lines. Where
-  its build goes among slices 2 to 4 is settled then.
+- **Commits and pushes on the pages** were asked for by the human on 2026-12-05. Their
+  scope and design were agreed on that day, and they are built next, before slice 2
+  here: "Commits and pushes" below.
 - **Each of these slices is checked as the design says:** the lead, or a tester it
   starts, goes through what "Done when" lists on the running portal.
+
+### Commits and pushes
+
+Agreed on 2026-12-05. [Commits and pushes](../design/commits-and-pushes.md) is one slice,
+slice 14 on the portal, "You see a project's commits and pushes, and what is not pushed
+yet". It is built after the first slice of epics and slices and before the second: the
+human chose to finish it once its design was agreed. Its work items, in the order they
+are built:
+
+| Work item | What is built |
+| --- | --- |
+| AP-63 | The record: the state of a repository is taken, commits and branches are recorded, and each commit reads as pushed, not pushed or no longer on a branch. |
+| AP-64 | The record: a push, the work items a commit names, its session, and commits in the answers of a work item, a project and the feed. |
+| AP-65 | The repository script and its git hook, the step in the setup guide, and this build's own repository set up with its commits from before brought in. |
+| AP-58 | The pages: the feed's lines, the Project page's line and the Item page's "Commits" section. |
+
+The slice is done when what its description lists under "Done when" is seen on the
+running portal, on this build's own commits.
 
 ## How each slice is checked
 
