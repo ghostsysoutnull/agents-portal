@@ -78,7 +78,8 @@ The portal's own overhead adds one more kind. It was named on 2026-12-05, with A
 | `tool-call-measured` | the portal has answered a call of one of its MCP tools | tool, size of input and of result in bytes |
 
 It is recorded as done by the session that made the call. It is the one event of a
-session that is not a sign of life: [capture](capture.md) says why.
+session that is not a sign of life, until the session hands off: after its handoff no
+event is. [Capture](capture.md) says why.
 
 ## What the events describe
 

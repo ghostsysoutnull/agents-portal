@@ -53,8 +53,9 @@ telemetry on. An agent can add them to the human's settings when the human allow
 
 - **Matching a session:** `/lead` sends the Claude Code session id. Every report carries
   the same id, so the portal attaches the report to that session.
-- **Which reports count:** those between a session's lead and its handoff. Reports before
-  the lead, after the handoff, or from sessions that never took the lead are dropped.
+- **Which reports count:** those made between a session's lead and its handoff. Reports
+  made before the lead or after the handoff, or from sessions that never took the lead,
+  are dropped.
   Telemetry is on for the whole machine, so reports from unrelated projects arrive too.
 - **Runs:** a report with no sub-agent belongs to the session's main run. A report that
   names a sub-agent belongs to that sub-agent's run, which begins with its first report.
@@ -157,8 +158,29 @@ it is. Every report carries `session.id`, the Claude Code session id, and
 - **The session opened last with the report's Claude Code session id,** in whichever
   project. A second `/lead` in one Claude Code session opens a second session, and the
   reports follow it.
-- **When that session has handed off, the report is dropped,** even if an older session
-  with the same id never did.
+- **A report made before its session handed off is recorded, whenever it arrives.** Claude
+  Code sends its reports about every 5 seconds, so the last ones of a session arrive
+  after its handoff. Changed on 2026-12-05, with AP-39: until then every report that
+  arrived after the handoff was dropped, and with it the model request that asked for
+  the handoff.
+- **A report made at the moment of the handoff or after it is dropped,** even if an older
+  session with the same id never handed off. So the model request that reads the
+  handoff's answer is not counted. The time is the report's own.
+- **A late report is recorded as done by its session, and the session stays ended.**
+  Nothing brings it back.
+- **A session that has handed off shows no sign of life any more.** An event recorded for
+  it after its handoff, such as a late report, is not one: its last sign of life stays
+  its handoff, and it is not found dead later.
+- **Work under way at the handoff is not cut to it.** Its report is made after the handoff
+  and is dropped whole, the `handoff` call's own tool run included. At the lead it is the
+  other way round, since there the report is made inside the session.
+- **Reports made after the handoff count as reports with no session,** in the answer and in
+  the log, as before. A batch may hold both: late reports recorded for the session, and
+  later ones with no session.
+- **A late report belongs to the claim that held when it was made,** as every report does:
+  a claim that the handoff ended held up to the handoff.
+- **When a new session was opened with the same id before a late report arrived,** the
+  report is dropped, as made before that session's lead.
 - **A report made before its session took the lead is dropped.** The time is the
   report's own. This drops the model request that asked for the `lead` call.
 - **A report of a live session is its own sign of life.** No `session-seen` is added.
@@ -230,7 +252,8 @@ Settled on 2026-12-05, with AP-7.
   text as JSON, inside its wrapping. The portal counts the text the agent reads.
 - **The measure is recorded once the call is answered,** as an event of its own,
   `tool-call-measured`, done by the session.
-- **It is not a sign of life,** alone among the events of a session. The call's own sign
+- **It is not a sign of life,** alone among the events of a session that has not handed
+  off. The call's own sign
   of life comes before it. A call refused before its sign of life leaves a dead session
   dead, so that its next call brings it back and tells it so.
 - **The handoff's own call is measured after the handoff.** It counts, and the session

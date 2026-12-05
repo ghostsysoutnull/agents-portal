@@ -2,7 +2,8 @@ import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
 import { SessionEndedError } from "./session-ended-error.ts";
-import { Silence, sessionShownBy } from "./silence.ts";
+import { SignOfLifeShowing } from "./sign-of-life-showing.ts";
+import { Silence } from "./silence.ts";
 import { UnknownSessionError } from "./unknown-session-error.ts";
 
 export type Session = {
@@ -134,8 +135,10 @@ function lastSignsOfLifeIn(
 	events: readonly RecordedEvent[],
 ): Map<number, Temporal.Instant> {
 	const signsOfLife = new Map<number, Temporal.Instant>();
+	const showing = new SignOfLifeShowing();
 	for (const event of events) {
-		const session = sessionShownBy(event);
+		showing.apply(event);
+		const session = showing.sessionShown();
 		if (session !== undefined) {
 			signsOfLife.set(session, event.at);
 		}

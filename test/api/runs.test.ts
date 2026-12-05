@@ -6,7 +6,7 @@ import {
 	FIXTURE_SESSION_ID,
 	fixtureBatch,
 } from "../telemetry/batches.ts";
-import { noon, Portal, task } from "./portal.ts";
+import { handoffSections, noon, Portal, task } from "./portal.ts";
 
 const FIXTURE_SUB_AGENT = "abfbfc96b834fdacd";
 
@@ -192,4 +192,25 @@ test("a work item that no run worked on answers an empty list of runs", async ()
 	const { body } = await portal.get("/projects/AP/items/AP-2");
 
 	assert.deepEqual(body.runs, []);
+});
+
+test("a report made before the handoff and arriving after it is usage of its session and its work item", async () => {
+	const portal = await portalWithLead();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	portal.atMinute(5);
+	await portal.post("/projects/AP/sessions/1/handoff", handoffSections());
+	portal.atMinute(6);
+	await portal.postLogs(batchOf(apiRequest(noon.add({ minutes: 4 }))));
+
+	const session = await portal.get("/projects/AP/sessions/1");
+	const item = await portal.get("/projects/AP/items/AP-1");
+
+	assert.deepEqual(
+		[
+			session.body.session.state,
+			session.body.runs[0].usage[0].requests,
+			item.body.runs[0].usage[0].requests,
+		],
+		["ended", 1, 1],
+	);
 });

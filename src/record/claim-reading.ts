@@ -1,6 +1,6 @@
 import type { Claim } from "./claims.ts";
 import type { RecordedEvent } from "./event.ts";
-import { sessionShownBy } from "./silence.ts";
+import { SignOfLifeShowing } from "./sign-of-life-showing.ts";
 
 export type SilenceRule = {
 	isSilentTooLong(
@@ -39,6 +39,7 @@ export class ClaimReading {
 	readonly #ended: EndedClaim[] = [];
 	readonly #lapsed = new Map<number, string>();
 	readonly #lastSignsOfLife = new Map<number, Temporal.Instant>();
+	readonly #showing = new SignOfLifeShowing();
 
 	constructor(silence: SilenceRule) {
 		this.#silence = silence;
@@ -96,7 +97,8 @@ export class ClaimReading {
 	}
 
 	#showSignOfLife(event: RecordedEvent): void {
-		const session = sessionShownBy(event);
+		this.#showing.apply(event);
+		const session = this.#showing.sessionShown();
 		if (session !== undefined) {
 			this.#lastSignsOfLife.set(session, event.at);
 			this.#lapsed.delete(session);

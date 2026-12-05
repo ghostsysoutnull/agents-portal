@@ -321,13 +321,13 @@ test("a report made at the moment its session took the lead is recorded", () => 
 	assert.equal(reportEventsIn(record, "AP").length, 1);
 });
 
-test("a report of a session that has handed off is dropped", () => {
+test("a report made after its session handed off is dropped", () => {
 	const record = recordWithSessions();
 	record.atMinute(5);
 	record.handoffs.record(handoffBy("AP", 1));
-	record.atMinute(6);
+	record.atMinute(7);
 
-	record.reports.take([modelRequest(FIRST, 4)]);
+	record.reports.take([modelRequest(FIRST, 6)]);
 
 	assert.equal(reportEventsIn(record, "AP").length, 0);
 });

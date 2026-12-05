@@ -28,8 +28,9 @@ type PlacedReport = {
 	readonly report: Report;
 };
 
-// The reports of a batch as the portal took them: those of a session that is
-// not ended, recorded or dropped, and the Claude Code sessions of the rest.
+// The reports of a batch as the portal took them: those of a session, recorded
+// or dropped, and the Claude Code sessions of the rest, which includes reports
+// made after their session's handoff.
 type SortedReports = {
 	readonly recorded: PlacedReport[];
 	readonly madeBeforeLead: PlacedReport[];
@@ -47,7 +48,8 @@ export type SessionReportCount = {
 // What the portal did with a batch of reports.
 export type TakenReports = {
 	readonly sessions: readonly SessionReportCount[];
-	// The Claude Code session ids that have no session here that is not ended.
+	// The Claude Code session ids of reports that no session took: they have no
+	// session here, or the reports were made at or after its handoff.
 	readonly claudeCodeSessionsWithoutSession: readonly string[];
 };
 
@@ -85,8 +87,7 @@ export class Reports {
 		const findSession = this.#sessionFinder();
 		for (const report of reports) {
 			const found = findSession(report.claudeCodeSessionId);
-			// A report that arrives after the handoff is not the session's.
-			if (found === undefined || found.session.state === "ended") {
+			if (found === undefined || isMadeAfterHandoff(report, found.session)) {
 				sorted.withoutSession.add(report.claudeCodeSessionId);
 			} else if (isMadeBeforeLead(report, found.session)) {
 				sorted.madeBeforeLead.push({ ...found, report });
@@ -116,6 +117,15 @@ export class Reports {
 			this.#signsOfLife.record(session);
 		}
 	}
+}
+
+// A report made at the handoff or after it is not the session's, whenever it
+// arrives.
+function isMadeAfterHandoff(report: Report, session: Session): boolean {
+	return (
+		session.endedAt !== undefined &&
+		Temporal.Instant.compare(report.madeAt, session.endedAt) >= 0
+	);
 }
 
 // A report made before the lead is not the session's.

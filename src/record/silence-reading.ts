@@ -1,7 +1,7 @@
 import type { FeedEntry } from "./activity-feed.ts";
 import type { SilenceRule } from "./claim-reading.ts";
 import type { RecordedEvent } from "./event.ts";
-import { sessionShownBy } from "./silence.ts";
+import { SignOfLifeShowing } from "./sign-of-life-showing.ts";
 
 export type DeathRule = SilenceRule & {
 	foundDeadAt(lastSignOfLife: Temporal.Instant): Temporal.Instant;
@@ -14,6 +14,7 @@ export class SilenceReading {
 	readonly #feed: FeedEntry[];
 	readonly #lastSignsOfLife = new Map<number, Temporal.Instant>();
 	readonly #dead = new Set<number>();
+	readonly #showing = new SignOfLifeShowing();
 
 	constructor(silence: DeathRule, feed: FeedEntry[]) {
 		this.#silence = silence;
@@ -23,7 +24,8 @@ export class SilenceReading {
 	// A session that handed off is no longer watched.
 	apply(event: RecordedEvent): void {
 		this.findDeadAt(event.at);
-		const session = sessionShownBy(event);
+		this.#showing.apply(event);
+		const session = this.#showing.sessionShown();
 		if (session === undefined) {
 			return;
 		}

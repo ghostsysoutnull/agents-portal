@@ -2,11 +2,17 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import {
+	apiRequest,
 	batchOf,
 	FIXTURE_SESSION_ID,
 	fixtureBatch,
 } from "../telemetry/batches.ts";
-import { handoffSections, Portal, portalWithTwoSessions } from "./portal.ts";
+import {
+	handoffSections,
+	noon,
+	Portal,
+	portalWithTwoSessions,
+} from "./portal.ts";
 
 const OTHER_SESSION_ID = "55332211-1111-4111-8111-111111111111";
 
@@ -163,6 +169,26 @@ test("reports with no session are logged once for their Claude Code session id",
 
 	assert.deepEqual(portal.loggedLines(), [
 		`12:00:00 reports dropped: Claude Code session ${OTHER_SESSION_ID} has no session here that is not ended`,
+	]);
+});
+
+test("a batch after the handoff logs the report made before it as recorded and the one made after it as with no session", async () => {
+	const portal = await portalWithLead();
+	portal.atMinute(5);
+	await portal.post("/projects/AP/sessions/1/handoff", handoffSections());
+	portal.atMinute(7);
+	portal.forgetLoggedLines();
+
+	await portal.postLogs(
+		batchOf(
+			apiRequest(noon.add({ minutes: 4 })),
+			apiRequest(noon.add({ minutes: 6 })),
+		),
+	);
+
+	assert.deepEqual(portal.loggedLines(), [
+		"12:07:00 reports AP session 1: 1 recorded, 0 dropped",
+		`12:07:00 reports dropped: Claude Code session ${FIXTURE_SESSION_ID} has no session here that is not ended`,
 	]);
 });
 
