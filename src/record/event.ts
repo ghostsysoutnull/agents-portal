@@ -10,6 +10,13 @@ export type EventBody =
 			readonly details: { readonly name: string };
 	  }
 	| {
+			readonly kind: "session-started";
+			readonly details: {
+				readonly agent: string;
+				readonly claudeCodeSessionId?: string;
+			};
+	  }
+	| {
 			readonly kind: "item-created";
 			readonly details: {
 				readonly item: string;
