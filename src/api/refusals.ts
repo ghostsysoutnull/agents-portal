@@ -1,6 +1,7 @@
 import type { Context, ErrorHandler, Handler, NotFoundHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { CauseNotStatedError } from "../record/cause-not-stated-error.ts";
+import { CommitMissingError } from "../record/commit-missing-error.ts";
 import { FindingAlreadyRejectedError } from "../record/finding-already-rejected-error.ts";
 import { FindingDoesNotFitError } from "../record/finding-does-not-fit-error.ts";
 import { FindingWithdrawnError } from "../record/finding-withdrawn-error.ts";
@@ -59,6 +60,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[FindingAlreadyRejectedError, RULE_REFUSES],
 	[FindingWithdrawnError, RULE_REFUSES],
 	[ProjectKeyTakenError, RULE_REFUSES],
+	[CommitMissingError, RULE_REFUSES],
 	[NotJsonError, NOT_JSON],
 ];
 

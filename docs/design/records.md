@@ -59,7 +59,8 @@ of them, or none.
 
 - **A finding recorded as rejected** adds `finding-recorded` and `finding-rejected`.
 
-An item's history is the events that name it.
+An item's history is the events that name it. The one exception is `commit-recorded`:
+it names work items and is no part of their history. Added on 2026-12-05, with AP-63.
 
 Cost and time capture adds kinds of its own. They were named on 2026-12-05, with the
 telemetry intake:
@@ -104,6 +105,18 @@ work items after it.
 | `slices-ordered` | the order of a project's slices is set | the slices, in order |
 | `item-placed` | a work item is placed in a slice, moved to another, or taken out | item; slice, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none. Added with AP-51. |
 
+Commits and branches add two kinds. They were named on 2026-12-05, with AP-63.
+[Commits and pushes](commits-and-pushes.md) has their rules.
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `commit-recorded` | a state of the repository brings a commit the portal does not have | commit, parents, the first line of the message, author, the commit's time in whole seconds, the ids its whole message names, the branch it was first seen on when a branch had it, and arrivedPushed when a remote's branch had it |
+| `branch-moved` | a state of the repository has a branch at another commit than the portal has for it, a new branch, or lacks a branch the portal has | name, remote when it is a remote's branch, tip; the tip is absent when the branch is gone |
+
+Both are recorded as done by an API caller. The commit's author is not the event's "who",
+and when it happened is when the portal learned of it. One state adds all its events
+together, or none: each `commit-recorded` first, then each `branch-moved`.
+
 ## What the events describe
 
 | Thing | What it is | What is kept about it |
@@ -119,6 +132,8 @@ work items after it.
 | Defect | A work item of kind defect. | Besides the usual: when it was found, and which work item caused it. |
 | Slice | A group of work items that ends in something a human can see or do. | Its number within the project, title, description and place in the order of the project's slices. Added on 2026-12-05, with AP-50. |
 | Finding | A fault caught in a work item before it is done, or a report of one that was rejected. | Its number within the work item, who found it, whose work it counts against or that it was rejected, the run of each side when it was named, one line of text, and when. |
+| Commit | One commit of a project's repository, as git made it. | Its id, its parents, the first line of its message, its author's name, its time, the branch it was first seen on, and the ids of work items its message names. Never removed. Its state, pushed, not pushed or no longer on a branch, is worked out from where the branches stand. Added on 2026-12-05, with AP-63. |
+| Branch | A branch of the clone, or of a remote that the clone knows. | Its name, its remote when it has one, and the commit at its tip. It is one by its name and its remote together. Added on 2026-12-05, with AP-63. |
 
 ### Id of a work item
 

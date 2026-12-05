@@ -176,6 +176,8 @@ rules in full".
 | `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. |
 | `GET /projects/{project}/slices` | The project's slices, in their order. Added on 2026-12-05, with AP-50. |
 | `GET /projects/{project}/slices/{slice}` | One slice, with its history. Added on 2026-12-05, with AP-50. |
+| `GET /projects/{project}/repository` | Where the portal has each branch, and the commits that are not pushed. Added on 2026-12-05, with AP-63. |
+| `GET /projects/{project}/commits` | Every commit of the project, newest first, with its state. Added on 2026-12-05, with AP-63. |
 
 ### Writing
 
@@ -202,6 +204,7 @@ rules in full".
 | `POST /projects/{project}/items/{item}/place` | Places a work item in a slice, moves it, or takes it out. Added on 2026-12-05, with AP-51. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 | `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
+| `POST /projects/{project}/repository` | Takes a state of the repository from the script, and records what is new in it. Added on 2026-12-05, with AP-63. |
 
 ### Settled while building
 
@@ -219,10 +222,14 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 
 - **Every call that names a session records a sign of life first,** reads and refused
   calls included. So a call that changes something adds a `session-seen` event too.
+  The one exception is a state of the repository: its body may hold a `session`, which
+  is not read. Added on 2026-12-05, with AP-63.
 - **A session that was taken for dead is told so.** The answer carries `cameBack`, on a
   refusal too. It holds the work item the session held and whether it got the claim back.
   It is empty when the session held nothing.
-- **A call that names an ended session is refused,** a read included.
+- **A call that names an ended session is refused,** a read included. A state of the
+  repository is not: the `session` in its body is not read. Added on 2026-12-05, with
+  AP-63.
 - **A write whose body is malformed is refused before the sign of life:** a field is
   missing or of the wrong type, so the session is not yet known. What the record refuses
   comes after it, a section that is too long and a cause that does not fit included.
@@ -255,7 +262,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | 400 | The input does not fit: a field is missing or wrong, a section is too long, or a cause is missing, not allowed or not valid. |
 | 403 | The request's host is not the portal's own. |
 | 404 | The project, work item or session does not exist, a cause that names no work item included. For a project, the answer lists the projects that exist. |
-| 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, the session has ended, or the project's key is taken. |
+| 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, the session has ended, the project's key is taken, or a state of the repository names a commit the portal lacks and the state does not bring (added on 2026-12-05, with AP-63). |
 | 415 | A write that is not JSON. |
 
 **What each write takes and answers**
@@ -273,6 +280,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../items/{item}/findings/{number}/reject` and `.../withdraw` | `session` if there is one | `item`, with its notes and its findings |
 | `POST .../sessions/{session}/handoff` | `done`, `left`, `learned`, `itemsDone`, `itemsLeft` | `handoff` |
 | `POST .../sessions/{session}/tool-call` | `tool`, `inputBytes`, `resultBytes` | `overhead` |
+| `POST .../repository` | `commits`, `branches`; added on 2026-12-05, with AP-63 | `branches` and `notPushed`, as `GET .../repository` |
 
 `itemsDone` is a list of `item`, with `cause` for a defect. `itemsLeft` is a list of
 `item` and `text`.
@@ -364,6 +372,8 @@ S4-02: until then an edit is made through REST.
 | `GET .../sessions/{session}` | `session`, `runs`, `unassigned`, `time` and `overhead`, with `item` when it holds one now and `handoff` when it has handed off |
 | `GET .../handoffs` | `handoffs`, newest first |
 | `GET .../events` | `events`, oldest first. All of them, or `?from=` a time. |
+| `GET .../repository` | `branches` and `notPushed`: "The repository and its commits" below. Added on 2026-12-05, with AP-63. |
+| `GET .../commits` | `commits`, newest first: "The repository and its commits" below. Added on 2026-12-05, with AP-63. |
 
 **Runs and usage in answers**
 
@@ -563,6 +573,41 @@ an edit changed, of `title`, `description` and `kind` and in that order, whateve
 the edit named them in. [Review findings](review-findings.md) has
 the rules of the three addresses, and what a finding is in an answer. A released claim
 joins the feed with `release`, in S4-02.
+
+**The repository and its commits**
+
+Added on 2026-12-05, with AP-63. [Commits and pushes](commits-and-pushes.md) has the
+rules in full.
+
+*What `POST .../repository` takes*
+
+- **`commits`:** a list, which may be empty. Each has `id`, 40 characters, each a digit
+  or a letter from `a` to `f`; `parents`, a list of such ids, which may be empty;
+  `message`, any text; `author`, text of at least one character; and `at`, a time as
+  ISO 8601 text with `Z` or an offset. The time is kept in whole seconds, in UTC.
+- **`branches`:** a list, which may be empty. Each has `name`, text of at least one
+  character; `remote`, the same, or left out for a branch of the clone; and `tip`, an id.
+- **A body that does not fit is refused with 400:** a needed field is missing or of
+  another type, an id is not written so, one id is twice in `commits`, or two entries of
+  `branches` have the same `name` and the same `remote`. An unknown project comes after,
+  with 404, and a commit that is missing after that.
+- **A commit that is missing** is refused with 409 and the line "The portal lacks commit
+  {id}: send every commit that a branch has." It is the first one missing: the commits
+  in their order, each one's parents in theirs, then the branches' tips. Nothing is
+  recorded from a refused state.
+- **Whatever else the body holds is not read,** a `session` included. A state is no sign
+  of life of any session, and its events are an API caller's.
+
+*What the three addresses answer*
+
+- **`branches`:** each branch the portal has, with `name`, `remote` when it has one, and
+  `tip`. The clone's branches come first, by name, then the remotes' by remote and then
+  by name.
+- **`notPushed`:** the ids of the commits that are not pushed, oldest first.
+- **`commits`:** each with `id`, `message` (its first line), `author`, `at`, `branch` when
+  it has one, as `name` and `remote`, and `state`: `pushed`, `not-pushed` or
+  `on-no-branch`. AP-64 adds its work items and its session.
+- **A project with no commit** answers with empty lists.
 
 **Where the portal listens**
 

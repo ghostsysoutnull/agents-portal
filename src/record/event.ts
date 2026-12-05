@@ -140,7 +140,41 @@ export type EventBody =
 	| {
 			readonly kind: "tool-call-measured";
 			readonly details: ToolCallDetails;
+	  }
+	| {
+			readonly kind: "commit-recorded";
+			readonly details: CommitRecordedDetails;
+	  }
+	| {
+			readonly kind: "branch-moved";
+			readonly details: BranchMovedDetails;
 	  };
+
+// A branch is one by its name and its remote together. A branch of the clone
+// has no remote.
+export type BranchNamed = {
+	readonly name: string;
+	readonly remote?: string;
+};
+
+export type Branch = BranchNamed & { readonly tip: string };
+
+// The commit's own time is `at`, as ISO 8601 text in UTC, in whole seconds.
+// The branch is absent when no branch of the state had the commit, and
+// arrivedPushed is absent unless a remote's branch had it.
+export type CommitRecordedDetails = {
+	readonly commit: string;
+	readonly parents: readonly string[];
+	readonly message: string;
+	readonly author: string;
+	readonly at: string;
+	readonly names: readonly string[];
+	readonly branch?: BranchNamed;
+	readonly arrivedPushed?: true;
+};
+
+// The tip is absent when the branch is gone.
+export type BranchMovedDetails = BranchNamed & { readonly tip?: string };
 
 // A finding recorded as rejected counts against nobody, so it has no
 // countsAgainst: its finding-rejected event is added with it.
