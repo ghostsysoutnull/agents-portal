@@ -4,30 +4,31 @@ Date: 2026-12-04
 
 ## Done
 
-- The vision, the scope, the five design parts and the build plan are written and agreed.
-  `CLAUDE.md` lists them.
-- The machine is set up: Node 26 with nvm, the git repository, the private GitHub
-  repository as `origin`, and the agreed dependencies (S0-01 to S0-04).
-- The tracker, `docs/build/progress.md`, holds every item of the build with an id.
-- The skills `/lead` and `/handoff` are written (S0-07). This handoff was made by
-  following `/handoff` by hand.
-- Git's name and email are set, and the first commit is made (S0-05, S0-06).
+- S0-07: `/lead` and `/handoff` were both used for the first time, and worked.
+- S1-D1 to S1-D4 are decided. They are written into the build plan and the API design.
+- S1-T1 and S1-T2 are dropped, since S1-D1 removed the need. S1-00 is added.
+- The build guidelines are agreed: `docs/build/guidelines.md`, for the lead only.
+- Two sub-agents are defined: `.claude/agents/developer.md` on Sonnet, and
+  `.claude/agents/reviewer.md` on Opus.
+- The plan now says one commit for each work item, and adds Biome for development.
 
 ## Left
 
-- **No source code is written.** Slice 1 has not started.
-- **Nothing has been pushed.** The first commit is local, on `main`.
-- **Next:** the four decisions S1-D1 to S1-D4, then S1-01.
-- `/lead` has never been used. Its first use is its check; tick S0-07 if it works.
+- **No source code is written.** The human chose not to start coding in this session.
+- **Nothing has been pushed.** All commits are local, on `main`.
+- **Next:** S1-00, then S1-01. Ask the human before starting.
+- S1-00 also writes `tsconfig.json` and Biome's configuration. The rules that tools can
+  enforce live there and nowhere else.
+- The `developer` and `reviewer` sub-agents have never run. Their first use is their
+  check.
 
 ## Learned
 
-- The human wants one step at a time, short replies and the simplest design that works.
-  "No hooks" came from that. Ask before building, even after a plan is agreed.
-- The MCP SDK (1.32.2) has a transport that fits Hono:
-  `WebStandardStreamableHTTPServerTransport`, used as `transport.handleRequest(c.req.raw)`.
-  Leaving out `sessionIdGenerator` makes it stateless. Tools are added with
-  `McpServer.registerTool(name, { description, inputSchema }, callback)`.
-- The HTML copies of the docs were asked for in the first session only. Git ignores them.
-  `tools/md-to-html.py` makes them.
-- The name stays Agents Portal. "Muninn" is kept for a logo, in the scope's Later table.
+- The human rejects a preference that only reduces moving parts. Weigh cost by model and
+  the worth of a tool, and say what drives the choice.
+- A rename to "ticket" and "milestone" was made and undone. The words stay; `CLAUDE.md`
+  has the rule on names.
+- A rule helps only where the agent that acts on it loads it. That is why the code rules
+  are in the developer's definition and not in a doc.
+- Sub-agent definitions added in the middle of a session were usable in that session.
+- Only `docs/build/guidelines.html` was asked for. The other HTML copies are out of date.

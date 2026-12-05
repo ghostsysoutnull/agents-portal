@@ -26,6 +26,8 @@ the progress live in files. After that, this skill is replaced by the portal's o
 ## While working
 
 - Read a design doc only when the item at hand needs it. `CLAUDE.md` is the index.
+- Follow `docs/build/guidelines.md` for who writes the code, the tests, the commits and
+  the review.
 - Put the item's id in commit messages, for example `S1-03: notes on items`.
 - Tick an item in the tracker only when it is done and checked.
 - Something wrong in an item that was already ticked is a defect. Add it to the tracker's

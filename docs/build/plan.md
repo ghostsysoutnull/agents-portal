@@ -16,6 +16,10 @@ Agreed on 2026-12-04.
 | Language | TypeScript on Node. |
 | Storage | One SQLite file. |
 | Order | Four slices, each usable when done. |
+| Session on MCP calls | `lead` answers with the session's number and every later call passes it. The server keeps nothing between calls. |
+| Type checking | The TypeScript compiler is a development-only dependency. `npm test` checks the types before it runs the tests. |
+| REST prefix | REST sits under `/api`. `/projects/...` is for the pages. |
+| The local port | The portal listens on `127.0.0.1` only, checks the request's host and accepts only JSON on writes. |
 
 ## What this machine has
 
@@ -59,13 +63,17 @@ Three, declared as the project's own:
 
 The MCP SDK already brings Hono and zod, so declaring them downloads nothing extra.
 
+Two more are for development only: the TypeScript compiler, which checks the types, and
+Biome, which formats and lints.
+
 Everything else comes from Node itself: SQLite and the test runner. The pages are plain
 HTML made on the server, and the three trend charts are drawn as SVG. There is no charting
 library. Any further dependency is named and agreed before it is added.
 
 ## Commits
 
-A local commit is made at the end of each slice, once its checks pass. Nothing is pushed.
+A local commit is made for each work item, once its checks pass. Nothing is pushed. The
+[build guidelines](guidelines.md) say how the code is written, checked and reviewed.
 
 ## The slices
 
@@ -80,9 +88,6 @@ A local commit is made at the end of each slice, once its checks pass. Nothing i
   - the next session's briefing shows that handoff;
   - a second session is refused a claim that is held;
   - a session silent for 30 minutes is found dead, and comes back when it calls again.
-- **Tested here:** that each Claude Code session has its own MCP connection, and that a
-  sub-agent's calls arrive on it.
-
 From this slice on, the work items of the build itself are kept in the portal.
 
 ### Slice 2: cost and time

@@ -10,6 +10,8 @@ says what it is and who it is for.
 - **One phase at a time:** vision, then scope, then design. Stay in the current phase
   until the user agrees it is done. No stack, setup or build talk before the design is
   agreed.
+- **Names:** keep the words the docs already use, such as work item and slice. For
+  anything new, use the usual word of the trade, such as developer. Do not make names up.
 - **Missing tools:** if a tool you try to use is not found, ask whether we can install it
   before going to a workaround.
 
@@ -28,8 +30,9 @@ says what it is and who it is for.
 ## Docs
 
 Documentation is folder based: every `.md` file other than this one lives under `docs/`,
-in a folder per topic. The one exception is skill files, which Claude Code requires at
-`.claude/skills/<name>/SKILL.md`. This file is the index and holds nothing that a doc already says.
+in a folder per topic. The exceptions are skill files and sub-agent definitions, which
+Claude Code requires at `.claude/skills/<name>/SKILL.md` and `.claude/agents/<name>.md`.
+This file is the index and holds nothing that a doc already says.
 When a doc is added, moved or removed, update the table in the same change.
 
 | Doc | What it holds |
@@ -42,5 +45,6 @@ When a doc is added, moved or removed, update the table in the same change.
 | [docs/design/api-and-mcp.md](docs/design/api-and-mcp.md) | Design part 4: the seven MCP tools, the two skills, the REST addresses, notes, search, setting up a repository (agreed) |
 | [docs/design/pages.md](docs/design/pages.md) | Design part 5: the five pages and what each shows (agreed) |
 | [docs/build/plan.md](docs/build/plan.md) | How the first version is built: decisions, what the machine has, dependencies, the four slices and how each is checked (agreed) |
+| [docs/build/guidelines.md](docs/build/guidelines.md) | What the lead does to get a work item built, checked and reviewed, and which agent does which part: lead, developer, reviewer (agreed) |
 | [docs/build/progress.md](docs/build/progress.md) | The build's tracker until the portal tracks itself: items with ids and checkboxes for each slice, and a defects list |
 | [docs/handoff/handoff.md](docs/handoff/handoff.md) | The last handoff: done, left and learned. `/handoff` rewrites it and `/lead` reads it |

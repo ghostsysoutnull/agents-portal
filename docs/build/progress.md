@@ -1,7 +1,7 @@
 # Build progress
 
 The tracker for the build until the portal can track itself. It follows the
-[build plan](plan.md).
+[build plan](plan.md) and the [build guidelines](guidelines.md).
 
 ## How to use it
 
@@ -20,28 +20,29 @@ The tracker for the build until the portal can track itself. It follows the
 - [x] S0-04 Add `package.json` and install the agreed dependencies
 - [x] S0-05 Set git's name and email (the human)
 - [x] S0-06 First commit: the docs and the tools
-- [ ] S0-07 Skills `/lead` and `/handoff` for this project, working on files. Written
-  on 2026-12-04; `/lead` has not been used yet, so it is not checked
+- [x] S0-07 Skills `/lead` and `/handoff` for this project, working on files. Both were
+  first used on 2026-12-04 and worked
 
 ## Slice 1: sessions and work
 
 Decisions to take first:
 
-- [ ] S1-D1 How the MCP server knows the session after the lead. The design says the
-  server remembers it. The MCP SDK can do that, but what it remembers is lost when the
-  portal restarts. The other way is for each call to pass the session number.
-- [ ] S1-D2 Whether to add the TypeScript compiler as a development-only dependency. Node
-  runs TypeScript files without checking the types.
-- [ ] S1-D3 Where the REST addresses sit. The design writes them as `/projects/...`, and
-  the pages need addresses of that shape too. A prefix such as `/api` for REST would keep
-  them apart.
-- [ ] S1-D4 How the local port is protected. The first version has no login, so a web
-  page open in the human's browser could try to post to the portal. Listening on
-  `127.0.0.1` only, checking the request's host, and accepting only JSON on writes would
-  close that.
+- [x] S1-D1 How the MCP server knows the session after the lead. Decided: `lead` answers
+  with the session's number and every later call passes it. The server keeps nothing
+  between calls.
+- [x] S1-D2 The TypeScript compiler. Decided: added as a development-only dependency, and
+  `npm test` checks the types.
+- [x] S1-D3 Where the REST addresses sit. Decided: under `/api`, which leaves
+  `/projects/...` for the pages.
+- [x] S1-D4 How the local port is protected. Decided: listen on `127.0.0.1` only, check
+  the request's host, and accept only JSON on writes.
+
+The decisions are written into the [build plan](plan.md) and the
+[API design](../design/api-and-mcp.md).
 
 Built:
 
+- [ ] S1-00 Add the TypeScript compiler and Biome, and run both in `npm test`
 - [ ] S1-01 The event log in SQLite, add-only
 - [ ] S1-02 State worked out from the log: projects, items and their statuses
 - [ ] S1-03 Notes on items
@@ -55,7 +56,8 @@ Built:
 - [ ] S1-10 The MCP tools `lead`, `claim`, `finish`, `defect`, `look_up` by id, `handoff`
 - [ ] S1-11 The portal's two skills and the MCP registration, with this repository
   registered
-- [ ] S1-12 Automated tests for the rules of the record
+- [ ] S1-12 Automated tests for the rules of the record, written first with each item
+  above
 
 Done when:
 
@@ -66,10 +68,8 @@ Done when:
 - [ ] S1-C4 A session silent for 30 minutes is found dead, and comes back when it calls
   again
 
-To test:
-
-- [ ] S1-T1 Each Claude Code session has its own MCP connection
-- [ ] S1-T2 A sub-agent's calls arrive on its session's connection
+To test: nothing. S1-T1 and S1-T2 checked that the server could tell sessions apart by
+their connection. S1-D1 removed the need, so both are dropped.
 
 ## Slice 2: cost and time
 
