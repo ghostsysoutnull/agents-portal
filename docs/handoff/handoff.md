@@ -4,32 +4,34 @@ Date: 2026-12-04
 
 ## Done
 
-- S0-07: `/lead` and `/handoff` were both used for the first time, and worked.
-- S1-D1 to S1-D4 are decided. They are written into the build plan and the API design.
-- S1-T1 and S1-T2 are dropped, since S1-D1 removed the need. S1-00 is added.
-- The build guidelines are agreed: `docs/build/guidelines.md`, for the lead only.
-- Two sub-agents are defined: `.claude/agents/developer.md` on Sonnet, and
-  `.claude/agents/reviewer.md` on Opus.
-- The plan now says one commit for each work item, and adds Biome for development.
+- S1-00: `npm test` checks the types, runs Biome's check, then runs the tests.
+- `@types/node` is a third development-only dependency. The human agreed, and the build
+  plan says so.
+- S1-01: the event log, in `src/record/`. The lead wrote the tests first, in
+  `test/record/event-log.test.ts`. `npm test` passes with 12 tests.
+- The `developer` sub-agent ran twice and both runs were good. Three rules from those
+  runs are now in its definition: how to apply Biome's fixes, and two on times.
 
 ## Left
 
-- **No source code is written.** The human chose not to start coding in this session.
-- **`main` was pushed to `origin`** on 2026-12-04, because the human asked. Push only
-  when asked.
-- **Next:** S1-00, then S1-01. Ask the human before starting.
-- S1-00 also writes `tsconfig.json` and Biome's configuration. The rules that tools can
-  enforce live there and nowhere else.
-- The `developer` and `reviewer` sub-agents have never run. Their first use is their
-  check.
+- **Next:** S1-02, state worked out from the log. Ask the human before starting.
+- S1-02 names the kinds of event. `kind` is plain text until then.
+- S1-09 serves events "from a given time". Times are stored as text with nine digits of
+  a second, so comparing the text is enough.
+- **Open decision:** code intelligence for the agents. The lead's advice is not now, and
+  to look again at the end of slice 1. S1-01 took the developer one round of `npm test`.
+- The `reviewer` sub-agent has never run. Its first use is the end of slice 1.
+- Nothing was pushed in this session. `main` is two work items ahead of `origin`.
 
 ## Learned
 
-- The human rejects a preference that only reduces moving parts. Weigh cost by model and
-  the worth of a tool, and say what drives the choice.
-- A rename to "ticket" and "milestone" was made and undone. The words stay; `CLAUDE.md`
-  has the rule on names.
-- A rule helps only where the agent that acts on it loads it. That is why the code rules
-  are in the developer's definition and not in a doc.
-- Sub-agent definitions added in the middle of a session were usable in that session.
-- Only `docs/build/guidelines.html` was asked for. The other HTML copies are out of date.
+- The lead's choices in S1-01, which the design left open: times are `Temporal.Instant`;
+  the table is named `event`; the database itself refuses to change, remove or replace an
+  event. The tests state each one.
+- Biome also formats `.md` files. Its configuration keeps it to `.ts` and `.json`, and
+  out of `.claude/`, `docs/`, `data/` and `node_modules/`. Keep it so.
+- Biome's rules against `null` and against a promise nobody awaits are in its nursery
+  group, which is off. Reading the diff has to catch both.
+- TypeScript 7 has no `tsserver`. Its own language server is `tsc --lsp --stdio`, and it
+  answered when tested. The official `typescript-lsp` plugin rests on TypeScript 6.
+- Read the developer's diff for what its report leaves out. `skipLibCheck` was one.

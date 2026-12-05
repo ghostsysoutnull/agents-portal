@@ -41,8 +41,10 @@ Never do these:
 - **Node runs the TypeScript files without compiling them.** So there are no enums, no
   parameter properties and no namespaces, and imports name the file with its `.ts`
   ending. Use a union of string literals where you would reach for an enum.
-- **Biome formats and lints.** Do not format by hand against it. Switch a rule off only
-  with the reason written beside it.
+- **Biome formats and lints.** Do not format by hand against it. Apply its fixes with
+  `npm run format` and in no other way. Switch a rule off only with the reason written
+  beside it.
+- **Times are `Temporal.Instant`,** which Node has built in. Never a `Date`.
 - **Files are named in kebab-case,** one class to a file, named after the class.
 
 ## Names
@@ -137,6 +139,8 @@ The code is object-oriented. The things in the design are its classes.
 - **Each test gets its own database,** a SQLite database in memory. Never a fake in its
   place.
 - **The clock is passed in,** so the 30-minute rule is tested without waiting.
+- **Compare times by their text,** with `toString()`. `deepEqual` passes any two
+  `Temporal.Instant` values as equal.
 - **REST tests call the app directly,** without opening a port.
 - **Test code is kept as clean as the rest.**
 
