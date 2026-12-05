@@ -1,0 +1,114 @@
+import type { Actor, RecordedEvent, WorkItemKind } from "./event.ts";
+import type { EventLog } from "./event-log.ts";
+import type { Projects } from "./projects.ts";
+import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
+
+export type WorkItemStatus = "open" | "started" | "done";
+
+export type WorkItem = {
+	readonly id: string;
+	readonly kind: WorkItemKind;
+	readonly title: string;
+	readonly description: string;
+	readonly status: WorkItemStatus;
+};
+
+export type NewWorkItem = {
+	readonly project: string;
+	readonly kind: WorkItemKind;
+	readonly title: string;
+	readonly description: string;
+};
+
+const STATUS_AFTER = {
+	"item-claimed": "started",
+	"item-finished": "done",
+} as const;
+
+type StatusEvent = RecordedEvent & { kind: keyof typeof STATUS_AFTER };
+
+// A work item only moves forward, so a claim after it is done leaves it done.
+const STATUS_ORDER: readonly WorkItemStatus[] = ["open", "started", "done"];
+
+export class WorkItems {
+	readonly #log: EventLog;
+	readonly #projects: Projects;
+
+	constructor(log: EventLog, projects: Projects) {
+		this.#log = log;
+		this.#projects = projects;
+	}
+
+	// Answers with the id because the caller has no other way to learn it.
+	create(workItem: NewWorkItem, actor: Actor): string {
+		const { project, ...described } = workItem;
+		const item = `${project}-${this.getAll(project).length + 1}`;
+		this.#log.add({
+			project,
+			actor,
+			kind: "item-created",
+			details: { item, ...described },
+		});
+		return item;
+	}
+
+	getAll(projectKey: string): readonly WorkItem[] {
+		this.#projects.get(projectKey);
+		return workItemsIn(this.#log.getEvents(projectKey));
+	}
+
+	get(id: string): WorkItem {
+		const projectKey = id.slice(0, id.lastIndexOf("-"));
+		const workItem = workItemsIn(this.#log.getEvents(projectKey)).find(
+			(candidate) => candidate.id === id,
+		);
+		if (!workItem) {
+			throw new UnknownWorkItemError(id);
+		}
+		return workItem;
+	}
+}
+
+function workItemsIn(events: readonly RecordedEvent[]): WorkItem[] {
+	const workItems = new Map<string, WorkItem>();
+	for (const event of events) {
+		applyEvent(workItems, event);
+	}
+	return [...workItems.values()];
+}
+
+function applyEvent(
+	workItems: Map<string, WorkItem>,
+	event: RecordedEvent,
+): void {
+	if (event.kind === "item-created") {
+		const { item, ...described } = event.details;
+		workItems.set(item, { id: item, ...described, status: "open" });
+	} else if (changesStatus(event)) {
+		advanceStatus(workItems, event);
+	}
+}
+
+function changesStatus(event: RecordedEvent): event is StatusEvent {
+	return event.kind in STATUS_AFTER;
+}
+
+function advanceStatus(
+	workItems: Map<string, WorkItem>,
+	event: StatusEvent,
+): void {
+	const workItem = workItems.get(event.details.item);
+	if (workItem) {
+		const status = laterOf(workItem.status, STATUS_AFTER[event.kind]);
+		workItems.set(workItem.id, { ...workItem, status });
+	}
+}
+
+function laterOf(
+	first: WorkItemStatus,
+	second: WorkItemStatus,
+): WorkItemStatus {
+	const isSecondLater =
+		STATUS_ORDER.indexOf(second) > STATUS_ORDER.indexOf(first);
+	return isSecondLater ? second : first;
+}

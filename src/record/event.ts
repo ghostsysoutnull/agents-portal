@@ -2,13 +2,34 @@ export type Actor =
 	| { readonly kind: "session"; readonly session: number }
 	| { readonly kind: "api" };
 
-export type EventDetails = { readonly [name: string]: unknown };
+export type WorkItemKind = "feature" | "defect" | "task";
 
-export type NewEvent = {
+export type EventBody =
+	| {
+			readonly kind: "project-created";
+			readonly details: { readonly name: string };
+	  }
+	| {
+			readonly kind: "item-created";
+			readonly details: {
+				readonly item: string;
+				readonly kind: WorkItemKind;
+				readonly title: string;
+				readonly description: string;
+			};
+	  }
+	| {
+			readonly kind: "item-claimed";
+			readonly details: { readonly item: string };
+	  }
+	| {
+			readonly kind: "item-finished";
+			readonly details: { readonly item: string };
+	  };
+
+export type NewEvent = EventBody & {
 	readonly project: string;
 	readonly actor: Actor;
-	readonly kind: string;
-	readonly details: EventDetails;
 };
 
 export type RecordedEvent = NewEvent & {

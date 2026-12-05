@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Clock } from "./clock.ts";
-import type { Actor, EventDetails, NewEvent, RecordedEvent } from "./event.ts";
+import type { Actor, EventBody, NewEvent, RecordedEvent } from "./event.ts";
 
 const REFUSE =
 	"SELECT RAISE(ABORT, 'the event log is add-only: add a new event instead')";
@@ -68,15 +68,26 @@ export class EventLog {
 			.all(project) as EventRow[];
 		return rows.map(toRecordedEvent);
 	}
+
+	getAllEvents(): readonly RecordedEvent[] {
+		const rows = this.#database
+			.prepare("SELECT * FROM event ORDER BY sequence")
+			.all() as EventRow[];
+		return rows.map(toRecordedEvent);
+	}
 }
 
 function toRecordedEvent(row: EventRow): RecordedEvent {
+	// The database cannot promise that a kind comes with its details.
+	const body = {
+		kind: row.kind,
+		details: JSON.parse(row.details),
+	} as EventBody;
 	return {
 		sequence: row.sequence,
 		at: Temporal.Instant.from(row.at),
 		project: row.project,
 		actor: JSON.parse(row.actor) as Actor,
-		kind: row.kind,
-		details: JSON.parse(row.details) as EventDetails,
+		...body,
 	};
 }

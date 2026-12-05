@@ -8,8 +8,8 @@ stored or built.
 
 ## The event log
 
-The record is a log of events. Every action in the portal adds one event, and an event is
-never changed or removed.
+The record is a log of events. Every action in the portal adds one event for each fact it
+records, and an event is never changed or removed.
 
 Each event says:
 
@@ -25,6 +25,41 @@ too.
 The current state is worked out from the log: the status of each work item, who holds
 which claim, every total of cost and time, and which sessions died.
 
+## The kinds of event
+
+Agreed on 2026-12-04.
+
+Each fact has one kind, so the state learns each fact from one place.
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `project-created` | a project is created | name; the key is the event's project |
+| `project-archived` | a project is archived | none |
+| `session-started` | a session takes the lead | agent, Claude Code session id |
+| `item-created` | an item is created or a defect is filed | item, kind, title, description |
+| `item-claimed` | a session claims an item | item |
+| `item-released` | a claim is released by hand | item |
+| `item-finished` | an item is marked done | item |
+| `item-edited` | the title, description or kind changes | item, the new values |
+| `item-archived` | an item is archived | item |
+| `note-added` | a note is added to an item | item, text |
+| `cause-recorded` | a defect's cause is recorded or corrected | item, cause item |
+| `order-set` | the order of open work is set | the items, in order |
+| `handoff-recorded` | a session hands off | done, left, learned |
+
+A call that records several facts adds one event for each. They are added together: all
+of them, or none.
+
+- **A claim that creates the item** adds `item-created` and `item-claimed`.
+- **A finish** adds `item-finished`, a `note-added` when there is a closing note, and a
+  `cause-recorded` when the item is a defect.
+- **A handoff** adds `handoff-recorded`, an `item-finished` for each item it marks done,
+  and a `note-added` for each unfinished item that "left" speaks of.
+
+An item's history is the events that name it.
+
+Cost and time capture adds kinds of its own. They are named when it is built.
+
 ## What the events describe
 
 | Thing | What it is | What is kept about it |
@@ -38,6 +73,11 @@ which claim, every total of cost and time, and which sessions died.
 | Handoff | What a session leaves for the next one. | What was done, what is left, what was learned. |
 | Note | A remark on a work item. | Its text, who wrote it and when. |
 | Defect | A work item of kind defect. | Besides the usual: when it was found, and which work item caused it. |
+
+### Id of a work item
+
+The project's short key and a number counted within the project, such as `AP-12`. A
+project's first item is number 1.
 
 ### Status of a work item
 

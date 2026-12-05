@@ -7,11 +7,32 @@ import { EventLog } from "../../src/record/event-log.ts";
 
 const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 
-const itemClaimed: NewEvent = {
+const bySession = {
 	project: "AP",
 	actor: { kind: "session", session: 7 },
+} as const;
+
+const itemCreated: NewEvent = {
+	...bySession,
+	kind: "item-created",
+	details: {
+		item: "AP-3",
+		kind: "task",
+		title: "The developer's first work item",
+		description: "Shown on the work item's page.",
+	},
+};
+
+const itemClaimed: NewEvent = {
+	...bySession,
 	kind: "item-claimed",
-	details: { item: 3, title: "The developer's first work item" },
+	details: { item: "AP-3" },
+};
+
+const itemFinished: NewEvent = {
+	...bySession,
+	kind: "item-finished",
+	details: { item: "AP-3" },
 };
 
 function clockAt(instant: Temporal.Instant): Clock {
@@ -24,10 +45,6 @@ function logOn(database: DatabaseSync): EventLog {
 
 function emptyLog(): EventLog {
 	return logOn(new DatabaseSync(":memory:"));
-}
-
-function ofKind(kind: string): NewEvent {
-	return { ...itemClaimed, kind };
 }
 
 function onlyEventOf(log: EventLog, project: string): RecordedEvent {
@@ -70,29 +87,29 @@ test("an event's time is the clock's time when it was added", () => {
 test("events are read back in the order they were added, numbered from 1", () => {
 	const log = emptyLog();
 
-	log.add(ofKind("first"));
-	log.add(ofKind("second"));
-	log.add(ofKind("third"));
+	log.add(itemCreated);
+	log.add(itemClaimed);
+	log.add(itemFinished);
 
 	const numbered = log
 		.getEvents("AP")
 		.map((event) => [event.sequence, event.kind]);
 	assert.deepEqual(numbered, [
-		[1, "first"],
-		[2, "second"],
-		[3, "third"],
+		[1, "item-created"],
+		[2, "item-claimed"],
+		[3, "item-finished"],
 	]);
 });
 
 test("a project's events leave out the events of other projects", () => {
 	const log = emptyLog();
 
-	log.add(ofKind("ours"));
-	log.add({ ...ofKind("theirs"), project: "XY" });
-	log.add(ofKind("ours again"));
+	log.add(itemCreated);
+	log.add({ ...itemClaimed, project: "XY" });
+	log.add(itemFinished);
 
 	const kinds = log.getEvents("AP").map((event) => event.kind);
-	assert.deepEqual(kinds, ["ours", "ours again"]);
+	assert.deepEqual(kinds, ["item-created", "item-finished"]);
 });
 
 test("a project with no events has an empty list of events", () => {
@@ -154,4 +171,19 @@ test("the stored times sort in the order the events happened", () => {
 		rows.map((row) => row.sequence),
 		[1, 2],
 	);
+});
+
+test("all events, of every project, are read back in the order they were added", () => {
+	const log = emptyLog();
+
+	log.add(itemCreated);
+	log.add({ ...itemClaimed, project: "XY" });
+	log.add(itemFinished);
+
+	const projects = log.getAllEvents().map((event) => event.project);
+	assert.deepEqual(projects, ["AP", "XY", "AP"]);
+});
+
+test("a log with no events has an empty list of all events", () => {
+	assert.deepEqual(emptyLog().getAllEvents(), []);
 });
