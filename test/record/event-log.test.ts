@@ -1,0 +1,157 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import type { Clock } from "../../src/record/clock.ts";
+import type { NewEvent, RecordedEvent } from "../../src/record/event.ts";
+import { EventLog } from "../../src/record/event-log.ts";
+
+const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
+
+const itemClaimed: NewEvent = {
+	project: "AP",
+	actor: { kind: "session", session: 7 },
+	kind: "item-claimed",
+	details: { item: 3, title: "The developer's first work item" },
+};
+
+function clockAt(instant: Temporal.Instant): Clock {
+	return { now: () => instant };
+}
+
+function logOn(database: DatabaseSync): EventLog {
+	return new EventLog(database, clockAt(noon));
+}
+
+function emptyLog(): EventLog {
+	return logOn(new DatabaseSync(":memory:"));
+}
+
+function ofKind(kind: string): NewEvent {
+	return { ...itemClaimed, kind };
+}
+
+function onlyEventOf(log: EventLog, project: string): RecordedEvent {
+	const events = log.getEvents(project);
+	assert.equal(events.length, 1);
+	const [event] = events;
+	assert.ok(event);
+	return event;
+}
+
+test("an event is read back with its project, who did it, its kind and its details", () => {
+	const log = emptyLog();
+
+	log.add(itemClaimed);
+
+	const { project, actor, kind, details } = onlyEventOf(log, "AP");
+	assert.deepEqual({ project, actor, kind, details }, itemClaimed);
+});
+
+test("an event added by a caller of the API is read back as such", () => {
+	const log = emptyLog();
+
+	log.add({ ...itemClaimed, actor: { kind: "api" } });
+
+	assert.deepEqual(onlyEventOf(log, "AP").actor, { kind: "api" });
+});
+
+test("an event's time is the clock's time when it was added", () => {
+	let now = noon;
+	const log = new EventLog(new DatabaseSync(":memory:"), { now: () => now });
+
+	log.add(itemClaimed);
+	now = noon.add({ minutes: 5 });
+	log.add(itemClaimed);
+
+	const times = log.getEvents("AP").map((event) => event.at.toString());
+	assert.deepEqual(times, ["2026-12-04T12:00:00Z", "2026-12-04T12:05:00Z"]);
+});
+
+test("events are read back in the order they were added, numbered from 1", () => {
+	const log = emptyLog();
+
+	log.add(ofKind("first"));
+	log.add(ofKind("second"));
+	log.add(ofKind("third"));
+
+	const numbered = log
+		.getEvents("AP")
+		.map((event) => [event.sequence, event.kind]);
+	assert.deepEqual(numbered, [
+		[1, "first"],
+		[2, "second"],
+		[3, "third"],
+	]);
+});
+
+test("a project's events leave out the events of other projects", () => {
+	const log = emptyLog();
+
+	log.add(ofKind("ours"));
+	log.add({ ...ofKind("theirs"), project: "XY" });
+	log.add(ofKind("ours again"));
+
+	const kinds = log.getEvents("AP").map((event) => event.kind);
+	assert.deepEqual(kinds, ["ours", "ours again"]);
+});
+
+test("a project with no events has an empty list of events", () => {
+	const log = emptyLog();
+
+	assert.deepEqual(log.getEvents("AP"), []);
+});
+
+test("a second log on the same database reads what the first one added", () => {
+	const database = new DatabaseSync(":memory:");
+	logOn(database).add(itemClaimed);
+
+	const second = logOn(database);
+
+	assert.equal(onlyEventOf(second, "AP").kind, "item-claimed");
+});
+
+test("the database refuses to change an event", () => {
+	const database = new DatabaseSync(":memory:");
+	logOn(database).add(itemClaimed);
+
+	const change = () => database.exec("UPDATE event SET kind = 'changed'");
+
+	assert.throws(change, /add-only/);
+});
+
+test("the database refuses to remove an event", () => {
+	const database = new DatabaseSync(":memory:");
+	logOn(database).add(itemClaimed);
+
+	const remove = () => database.exec("DELETE FROM event");
+
+	assert.throws(remove, /add-only/);
+});
+
+test("the database refuses to replace an event", () => {
+	const database = new DatabaseSync(":memory:");
+	logOn(database).add(itemClaimed);
+
+	const replace = () =>
+		database.exec(
+			"INSERT OR REPLACE INTO event (sequence, at, project, actor, kind, details) VALUES (1, '', '', '', 'replaced', '')",
+		);
+
+	assert.throws(replace, /add-only/);
+});
+
+test("the stored times sort in the order the events happened", () => {
+	let now = noon;
+	const database = new DatabaseSync(":memory:");
+	const log = new EventLog(database, { now: () => now });
+
+	log.add(itemClaimed);
+	now = noon.add({ milliseconds: 500 });
+	log.add(itemClaimed);
+
+	const rows = database.prepare("SELECT sequence FROM event ORDER BY at").all();
+	assert.deepEqual(
+		rows.map((row) => row.sequence),
+		[1, 2],
+	);
+});

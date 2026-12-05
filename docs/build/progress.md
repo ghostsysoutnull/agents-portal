@@ -43,7 +43,7 @@ The decisions are written into the [build plan](plan.md) and the
 Built:
 
 - [x] S1-00 Add the TypeScript compiler and Biome, and run both in `npm test`
-- [ ] S1-01 The event log in SQLite, add-only
+- [x] S1-01 The event log in SQLite, add-only
 - [ ] S1-02 State worked out from the log: projects, items and their statuses
 - [ ] S1-03 Notes on items
 - [ ] S1-04 Sessions: the lead and the briefing
