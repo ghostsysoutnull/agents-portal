@@ -1,5 +1,6 @@
 import { type Html, html } from "./html.ts";
 import { lengthText } from "./length-text.ts";
+import { sessionEndMark } from "./marks.ts";
 import { moneyOf } from "./money-text.ts";
 import type { RecentSession, SessionAnswer } from "./project-answer.ts";
 import type { TimeText } from "./time-text.ts";
@@ -34,14 +35,16 @@ export class RecentSessionsSection {
 `;
 	}
 
-	#ending(session: SessionAnswer): string {
+	// Its mark, then when it handed off or was last seen.
+	#ending(session: SessionAnswer): Html {
+		const mark = sessionEndMark(session.state);
 		if (session.state === "ended") {
-			return `handed off at ${this.#times.clockTime(session.endedAt)}`;
+			return html`${mark} at ${this.#times.clockTime(session.endedAt)}`;
 		}
 		if (session.state === "dead") {
-			return `found dead, last seen at ${this.#times.clockTime(session.lastSignOfLife)}`;
+			return html`${mark} last seen at ${this.#times.clockTime(session.lastSignOfLife)}`;
 		}
-		return "live";
+		return mark;
 	}
 }
 

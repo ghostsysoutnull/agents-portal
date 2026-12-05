@@ -7,6 +7,7 @@ import { HistorySection } from "./history-section.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
 import { itemTimeSection } from "./item-time-section.ts";
+import { kindMark, statusMark } from "./marks.ts";
 import { NotesSection } from "./notes-section.ts";
 import { framedPage } from "./page-frame.ts";
 import { sliceLink } from "./slice-text.ts";
@@ -56,7 +57,7 @@ ${history.render(answer.history)}`;
 		return html`${projectLinkLine(this.#project)}
 <h1>${item.id} ${item.title}</h1>
 ${asOfLine(this.#times, asOf)}
-<p>${item.kind}, ${item.status}</p>
+<p>${kindMark(item.kind)} ${statusMark(item.status)}</p>
 ${this.#sliceLine()}
 ${descriptionLine(item.description)}`;
 	}

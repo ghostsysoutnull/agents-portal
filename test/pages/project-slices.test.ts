@@ -34,11 +34,6 @@ function sectionOf(text: string, heading: string): string {
 	return text.slice(start, next === -1 ? undefined : next);
 }
 
-// The text of a section, without its markup.
-function wordsOf(text: string, heading: string): string {
-	return sectionOf(text, heading).replace(/<[^>]*>/g, "");
-}
-
 test("the section Slices comes after Last handoff and before Started", async () => {
 	const portal = await portalWithTwoSessions();
 
@@ -50,7 +45,7 @@ test("the section Slices comes after Last handoff and before Started", async () 
 	);
 });
 
-test("each slice is a row in their order: linked, its title, its state and how far it is", async () => {
+test("each slice is a row in their order: linked, its title, its state as a mark and how far it is", async () => {
 	const portal = await portalWithTwoSlices();
 	await place(portal, "AP-1", 1);
 	await portal.post("/projects/AP/slice-order", { slices: [2, 1] });
@@ -59,11 +54,26 @@ test("each slice is a row in their order: linked, its title, its state and how f
 
 	assert.match(
 		sectionOf(text, "Slices"),
-		/<li><strong><a href="\/projects\/AP\/slices\/2">slice 2<\/a><\/strong> You see the second thing, <span class="muted">open, no work items<\/span><\/li>\n<li><strong><a href="\/projects\/AP\/slices\/1">slice 1<\/a><\/strong> You see the first thing, <span class="muted">open, 0 of 1 work item done<\/span><\/li>/,
+		/<tr><td><a href="\/projects\/AP\/slices\/2" title="You see the second thing">slice 2<\/a><\/td><td>You see the second thing<\/td><td><span class="mark grey">open<\/span><\/td><td class="number"><span class="muted">no work items<\/span><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/slices\/1" title="You see the first thing">slice 1<\/a><\/td><td>You see the first thing<\/td><td><span class="mark grey">open<\/span><\/td><td class="number">0 of 1<span class="bar">/,
 	);
 });
 
-test("a started work item in a slice ends its row with its slice, linked", async () => {
+test("a slice's bar is filled as far as its work items are done", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-1", 1);
+	await place(portal, "AP-2", 1);
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	await portal.post("/projects/AP/items/AP-1/finish", { session: 1 });
+
+	const text = await page(portal);
+
+	assert.match(
+		sectionOf(text, "Slices"),
+		/<td><span class="mark blue">under way<\/span><\/td><td class="number">1 of 2<span class="bar"><span class="bar-filled" style="width:50%"><\/span><\/span><\/td>/,
+	);
+});
+
+test("a started work item in a slice has its slice in its row, linked, with the slice's title under the pointer", async () => {
 	const portal = await portalWithTwoSlices();
 	await place(portal, "AP-1", 2);
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
@@ -72,11 +82,11 @@ test("a started work item in a slice ends its row with its slice, linked", async
 
 	assert.match(
 		sectionOf(text, "Started"),
-		/held by session 1, in <a href="\/projects\/AP\/slices\/2">slice 2<\/a><\/li>/,
+		/<td>session 1<\/td><td><a href="\/projects\/AP\/slices\/2" title="You see the second thing">slice 2<\/a><\/td><\/tr>/,
 	);
 });
 
-test("a recently done work item in a slice ends its row with its slice", async () => {
+test("a recently done work item in a slice has its slice in its row, with the slice's title under the pointer", async () => {
 	const portal = await portalWithTwoSlices();
 	await place(portal, "AP-1", 2);
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
@@ -85,18 +95,21 @@ test("a recently done work item in a slice ends its row with its slice", async (
 	const text = await page(portal);
 
 	assert.match(
-		wordsOf(text, "Recently done"),
-		/done at 12:00:00, in slice 2\n/,
+		sectionOf(text, "Recently done"),
+		/<td class="time">12:00:00<\/td><td><a href="\/projects\/AP\/slices\/2" title="You see the second thing">slice 2<\/a><\/td><\/tr>/,
 	);
 });
 
-test("a work item in no slice has nothing added to its row", async () => {
+test("a work item in no slice has its slice cell empty", async () => {
 	const portal = await portalWithTwoSlices();
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
 
 	const text = await page(portal);
 
-	assert.match(wordsOf(text, "Started"), /held by session 1\n/);
+	assert.match(
+		sectionOf(text, "Started"),
+		/<td>session 1<\/td><td><\/td><\/tr>/,
+	);
 });
 
 test("the open work is grouped under its slices in their order, then the work items in no slice", async () => {
@@ -109,7 +122,7 @@ test("the open work is grouped under its slices in their order, then the work it
 
 	assert.match(
 		sectionOf(text, "Open"),
-		/<h3><a href="\/projects\/AP\/slices\/2">Slice 2<\/a>: You see the second thing<\/h3>\n<ul>.*AP-1[^\n]*\n<\/ul>\n<h3><a href="\/projects\/AP\/slices\/1">Slice 1<\/a>: You see the first thing<\/h3>\n<ul>.*AP-3[^\n]*\n<\/ul>\n<h3>In no slice: 1 work item<\/h3>\n<ul>.*AP-2/,
+		/<h3><a href="\/projects\/AP\/slices\/2">Slice 2<\/a>: You see the second thing<\/h3>\n<table>\n<thead>[^\n]*\n<tbody><tr>.*AP-1[^\n]*\n<\/tbody>\n<\/table>\n<h3><a href="\/projects\/AP\/slices\/1">Slice 1<\/a>: You see the first thing<\/h3>\n<table>\n<thead>[^\n]*\n<tbody><tr>.*AP-3[^\n]*\n<\/tbody>\n<\/table>\n<h3>In no slice: 1 work item<\/h3>\n<table>\n<thead>[^\n]*\n<tbody><tr>.*AP-2/,
 	);
 });
 
@@ -166,12 +179,12 @@ test("with no open work item, a project with slices says so in one line", async 
 	);
 });
 
-test("in a project with no slices the open work is one list with no heading", async () => {
+test("in a project with no slices the open work is one table with no heading", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const text = await page(portal);
 
-	assert.match(sectionOf(text, "Open"), /^<h2>Open<\/h2>\n<ul><li>/);
+	assert.match(sectionOf(text, "Open"), /^<h2>Open<\/h2>\n<table>/);
 });
 
 test("the Item page names the slice of its work item, linked, with its title", async () => {
@@ -182,7 +195,7 @@ test("the Item page names the slice of its work item, linked, with its title", a
 
 	assert.match(
 		text,
-		/<p>task, open<\/p>\n<p>In <a href="\/projects\/AP\/slices\/2">slice 2<\/a>: You see the second thing<\/p>/,
+		/<p><span class="mark violet">task<\/span> <span class="mark grey">open<\/span><\/p>\n<p>In <a href="\/projects\/AP\/slices\/2">slice 2<\/a>: You see the second thing<\/p>/,
 	);
 });
 
@@ -191,7 +204,10 @@ test("the Item page of a work item in no slice says so", async () => {
 
 	const text = await page(portal, "/projects/AP/items/AP-1");
 
-	assert.match(text, /<p>task, open<\/p>\n<p>In no slice\.<\/p>/);
+	assert.match(
+		text,
+		/<p><span class="mark violet">task<\/span> <span class="mark grey">open<\/span><\/p>\n<p>In no slice\.<\/p>/,
+	);
 });
 
 test("the Activity page links the slices of its feed", async () => {
@@ -223,7 +239,16 @@ test("a slice's title arrives escaped in the rows of Slices", async () => {
 
 	const text = await page(portal);
 
-	assert.ok(sectionOf(text, "Slices").includes(`</strong> ${ESCAPED},`));
+	assert.ok(sectionOf(text, "Slices").includes(`<td>${ESCAPED}</td>`));
+});
+
+test("a slice's title arrives escaped under the pointer of a link to it in a row", async () => {
+	const portal = await portalWithMarkupSlice();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+
+	const text = await page(portal);
+
+	assert.ok(sectionOf(text, "Started").includes(`title="${ESCAPED}"`));
 });
 
 test("a slice's title arrives escaped in the heading of its group of open work", async () => {

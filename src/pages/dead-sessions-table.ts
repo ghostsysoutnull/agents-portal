@@ -1,7 +1,8 @@
-import type { DeadSession } from "./activity-answer.ts";
+import type { DeadSession, WorkItemAnswer } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
+import { kindMark } from "./marks.ts";
 import type { TimeText } from "./time-text.ts";
-import { workItemLabel } from "./work-item-label.ts";
+import { workItemLink } from "./work-item-link.ts";
 
 // The sessions found dead since the last handoff: each with the work item it
 // held, if any, and its last sign of life.
@@ -22,9 +23,15 @@ export class DeadSessionsTable {
 	}
 
 	#row({ session, item, lastSignOfLife }: DeadSession): Html {
-		const held =
-			item === undefined ? "none" : workItemLabel(this.#project, item);
-		return html`<tr><td>${session}</td><td>${held}</td><td class="time">${this.#times.clockTime(lastSignOfLife)}, ${this.#times.ago(lastSignOfLife)}</td></tr>
+		return html`<tr><td>${session}</td><td>${this.#held(item)}</td><td class="time">${this.#times.clockTime(lastSignOfLife)}, ${this.#times.ago(lastSignOfLife)}</td></tr>
 `;
+	}
+
+	// Its id, linked, its kind as a mark and its title, or "none".
+	#held(item?: WorkItemAnswer): Html | string {
+		if (item === undefined) {
+			return "none";
+		}
+		return html`${workItemLink(this.#project, item.id)} ${kindMark(item.kind)} ${item.title}`;
 	}
 }

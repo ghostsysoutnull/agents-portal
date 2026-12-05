@@ -20,9 +20,11 @@ export type RunAnswer = {
 	readonly usage: readonly UsageTotal[];
 };
 
+export type WorkItemKind = "feature" | "defect" | "task";
+
 export type WorkItemAnswer = {
 	readonly id: string;
-	readonly kind: string;
+	readonly kind: WorkItemKind;
 	readonly title: string;
 };
 

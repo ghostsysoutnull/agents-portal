@@ -312,3 +312,59 @@ time and the line that says when the page was loaded hold here too.
   link to the Project page, in their heads. The Item page's link to the Activity page
   goes, on the page of an unknown work item too: the Project page has it. Sessions get
   their links with the Session page.
+
+**The look**
+
+Settled on 2026-12-05, with AP-66, at the human's word: the Project page was lists of
+long sentences in grey, and too bare. Until then no page had a colour of its own, and
+the theme followed the system's setting.
+
+*On every page*
+
+- **One theme: dark, of high contrast.** It does not follow the system's setting. Every
+  text has a contrast of at least 7 to 1 against what it stands on.
+- **Its colours:** the page `#0b0d10`, a raised surface such as a table's head `#161a20`,
+  lines `#3d4654`, text `#f2f5f8`, muted text `#b4bfcc`, links `#6cb6ff`.
+- **A mark** is a word in a small rounded box, with the word and the box's line in one
+  colour. The word is always there: a colour never stands alone.
+- **The marks and their colours:**
+
+  | What | Word and colour |
+  | --- | --- |
+  | A work item's kind | feature blue `#6cb6ff`, defect red `#ff8a80`, task violet `#c9a5ff` |
+  | A work item's status | open grey `#b4bfcc`, started amber `#ffc857`, done green `#7ee787` |
+  | A slice's state | open grey, under way blue, to be checked amber, done green. "Done" comes with closing a slice. |
+  | How a session ended | live green, handed off grey, found dead red |
+
+- **A mark is used wherever a page shows one of these four** beside the thing it belongs
+  to: in a table's cell, and in the head of the Item page and of the Slice page. Inside
+  a sentence, such as in the feed, the word stays plain.
+- **A table's rows** light up under the pointer. Figures stand right.
+
+*On the Project page*
+
+Each section shows what it showed before. Only the form changes.
+
+- **The head** has the counts as three figures side by side, each a large number over
+  its word, in the colour of that status: "26 open", "2 started", "37 done".
+- **Now** is a table: Session, Agent, Holds, For, Last sign of life. Holds is the work
+  item's id, linked, its kind as a mark and its title, or "nothing".
+- **Last handoff** names its session and its time, then Done, Left and Learned. A line
+  that starts with "- " is shown as an entry of a list, without the "- ". Any other line
+  is shown as it is. Left is open. Done and Learned are folded, each under its name and
+  the count of its entries, such as "Done (10)", and open at a click. One with no entry
+  of a list is folded under its name alone. An empty one of the three, or one of blank
+  lines only, reads "Nothing." and is not folded.
+- **Slices** is a table: Slice, What you see or do, State, Work items. Slice is "slice
+  3", linked. State is a mark. Work items is "4 of 4", with a bar that is filled as far
+  as the work items are done.
+- **Started** is a table: Id, Kind, Title, Held by, Slice. Held by is "session 7" or
+  "not held". Slice is "slice 3", linked, or empty.
+- **Open** keeps its groups by slice and their headings. Each group is a table: Id, Kind,
+  Title.
+- **Recently done** is a table: Id, Kind, Title, Done at, Slice.
+- **Recent sessions** keeps its table. How it ended starts with its mark, and the time
+  follows with no comma: the mark "found dead", then "last seen at 13:23:06".
+- **A link to a slice in a row has the slice's title** as the text shown under the
+  pointer.
+- **A section with nothing in it** says so in one line, as before.

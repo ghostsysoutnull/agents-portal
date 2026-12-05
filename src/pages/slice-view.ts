@@ -1,10 +1,11 @@
 import { asOfLine, descriptionLine, projectLinkLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
 import type { WholeWorkItem } from "./item-answer.ts";
+import { kindMark, sliceStateMark, statusMark } from "./marks.ts";
 import { framedPage } from "./page-frame.ts";
 import type { SliceAnswer } from "./slice-answer.ts";
 import { SliceHistorySection } from "./slice-history-section.ts";
-import { standingText } from "./slice-text.ts";
+import { progressText } from "./slice-text.ts";
 import { TimeText } from "./time-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
@@ -48,7 +49,7 @@ ${history.render(slice.history)}`;
 		return html`${projectLinkLine(this.#project)}
 <h1>Slice ${slice.number} ${slice.title}</h1>
 ${asOfLine(this.#times, asOf)}
-<p>${standingText(slice)}</p>
+<p>${sliceStateMark(slice.state)} ${progressText(slice.counts)}</p>
 ${descriptionLine(slice.description)}`;
 	}
 
@@ -66,7 +67,7 @@ ${descriptionLine(slice.description)}`;
 	}
 
 	#workItemRow({ id, kind, title, status }: WholeWorkItem): Html {
-		return html`<tr><td>${workItemLink(this.#project, id)}</td><td>${kind}</td><td>${title}</td><td>${status}</td></tr>
+		return html`<tr><td>${workItemLink(this.#project, id)}</td><td>${kindMark(kind)}</td><td>${title}</td><td>${statusMark(status)}</td></tr>
 `;
 	}
 }

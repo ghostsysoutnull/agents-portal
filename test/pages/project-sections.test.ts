@@ -55,13 +55,16 @@ test("money is marked as an estimate", () => {
 	assert.match(row, /<th class="number">Money \(estimate\)<\/th>/);
 });
 
-test("a session found dead reads found dead, with when it was last seen", () => {
+test("a session found dead reads found dead as a mark, with when it was last seen", () => {
 	const row = rowOf({ session: { ...liveSession, state: "dead" } });
 
-	assert.match(row, /<td>found dead, last seen at 13:23:06<\/td>/);
+	assert.match(
+		row,
+		/<td><span class="mark red">found dead<\/span> last seen at 13:23:06<\/td>/,
+	);
 });
 
-test("a session that handed off reads when it did", () => {
+test("a session that handed off reads handed off as a mark, with when it did", () => {
 	const row = rowOf({
 		session: {
 			...liveSession,
@@ -70,7 +73,16 @@ test("a session that handed off reads when it did", () => {
 		},
 	});
 
-	assert.match(row, /<td>handed off at 13:30:00<\/td>/);
+	assert.match(
+		row,
+		/<td><span class="mark grey">handed off<\/span> at 13:30:00<\/td>/,
+	);
+});
+
+test("a live session reads live as a mark", () => {
+	const row = rowOf({});
+
+	assert.match(row, /<td><span class="mark green">live<\/span><\/td>/);
 });
 
 test("a session with no last report reads no data, even with usage", () => {

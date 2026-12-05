@@ -95,7 +95,7 @@ test("the page says when it was loaded, under the title", async () => {
 	);
 });
 
-test("the head has the kind and the status, then the slice, then the description with its line breaks", async () => {
+test("the head has the kind and the status as marks, then the slice, then the description with its line breaks", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/items", {
 		...task("Described"),
@@ -106,7 +106,7 @@ test("the head has the kind and the status, then the slice, then the description
 
 	assert.match(
 		page,
-		/<p>task, open<\/p>\n<p>In no slice\.<\/p>\n<p class="text">First line\.\nSecond line\.<\/p>/,
+		/<p><span class="mark violet">task<\/span> <span class="mark grey">open<\/span><\/p>\n<p>In no slice\.<\/p>\n<p class="text">First line\.\nSecond line\.<\/p>/,
 	);
 });
 
@@ -121,7 +121,7 @@ test("an empty description says so", async () => {
 
 	assert.match(
 		page,
-		/<p>task, open<\/p>\n<p>In no slice\.<\/p>\n<p class="muted">No description\.<\/p>/,
+		/<p><span class="mark violet">task<\/span> <span class="mark grey">open<\/span><\/p>\n<p>In no slice\.<\/p>\n<p class="muted">No description\.<\/p>/,
 	);
 });
 

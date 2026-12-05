@@ -1,0 +1,63 @@
+import type { WorkItemKind } from "./activity-answer.ts";
+import { type Html, html } from "./html.ts";
+import type { WorkItemStatus } from "./item-answer.ts";
+import type { SessionAnswer } from "./project-answer.ts";
+import type { SliceState } from "./slice-answer.ts";
+
+// The marks of the pages: a word in a small rounded box, in the colour of what
+// it says. The page's styles give each colour its value.
+
+type MarkColour = "grey" | "blue" | "red" | "violet" | "amber" | "green";
+
+type Mark = { readonly word: string; readonly colour: MarkColour };
+
+const KIND_COLOURS: Readonly<Record<WorkItemKind, MarkColour>> = {
+	feature: "blue",
+	defect: "red",
+	task: "violet",
+};
+
+const STATUS_COLOURS: Readonly<Record<WorkItemStatus, MarkColour>> = {
+	open: "grey",
+	started: "amber",
+	done: "green",
+};
+
+const SLICE_STATE_MARKS: Readonly<Record<SliceState, Mark>> = {
+	open: { word: "open", colour: "grey" },
+	"under-way": { word: "under way", colour: "blue" },
+	"to-be-checked": { word: "to be checked", colour: "amber" },
+};
+
+const SESSION_END_MARKS: Readonly<Record<SessionAnswer["state"], Mark>> = {
+	live: { word: "live", colour: "green" },
+	ended: { word: "handed off", colour: "grey" },
+	dead: { word: "found dead", colour: "red" },
+};
+
+export function kindMark(kind: WorkItemKind): Html {
+	return markOf({ word: kind, colour: KIND_COLOURS[kind] });
+}
+
+export function statusMark(status: WorkItemStatus): Html {
+	return markOf({ word: status, colour: STATUS_COLOURS[status] });
+}
+
+export function sliceStateMark(state: SliceState): Html {
+	return markOf(SLICE_STATE_MARKS[state]);
+}
+
+// How a session ended: live, handed off or found dead.
+export function sessionEndMark(state: SessionAnswer["state"]): Html {
+	return markOf(SESSION_END_MARKS[state]);
+}
+
+// A count of work items of one status, as a large number over the status, in
+// its colour.
+export function statusFigure(status: WorkItemStatus, count: number): Html {
+	return html`<div class="figure ${STATUS_COLOURS[status]}"><span class="figure-number">${count}</span> ${status}</div>`;
+}
+
+function markOf({ word, colour }: Mark): Html {
+	return html`<span class="mark ${colour}">${word}</span>`;
+}

@@ -14,9 +14,11 @@ export type ActorAnswer =
 
 export type PricedUsageTotal = UsageTotal & { readonly costUsd: number };
 
+export type WorkItemStatus = "open" | "started" | "done";
+
 export type WholeWorkItem = WorkItemAnswer & {
 	readonly description: string;
-	readonly status: string;
+	readonly status: WorkItemStatus;
 };
 
 export type NoteAnswer = {

@@ -105,7 +105,7 @@ test("the head has the Project page, the number and the title, when it was loade
 
 	assert.match(
 		page,
-		/<p><a href="\/projects\/AP">AP<\/a><\/p>\n<h1>Slice 2 You see the second thing<\/h1>\n<p class="muted">As of <span class="time">12:03:00<\/span>\. Reload to see it as it is now\.<\/p>\n<p>open, no work items<\/p>\n<p class="text">First line\.\nSecond line\.<\/p>/,
+		/<p><a href="\/projects\/AP">AP<\/a><\/p>\n<h1>Slice 2 You see the second thing<\/h1>\n<p class="muted">As of <span class="time">12:03:00<\/span>\. Reload to see it as it is now\.<\/p>\n<p><span class="mark grey">open<\/span> no work items<\/p>\n<p class="text">First line\.\nSecond line\.<\/p>/,
 	);
 });
 
@@ -117,16 +117,19 @@ test("an empty description says so", async () => {
 	assert.match(page, /<p class="muted">No description\.<\/p>/);
 });
 
-test("a slice with one work item not done reads open, 0 of 1 work item done", async () => {
+test("a slice with one work item not done reads open as a mark, 0 of 1 work item done", async () => {
 	const portal = await portalWithThreeSlices();
 	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
 
 	const page = await slicePage(portal);
 
-	assert.match(page, /<p>open, 0 of 1 work item done<\/p>/);
+	assert.match(
+		page,
+		/<p><span class="mark grey">open<\/span> 0 of 1 work item done<\/p>/,
+	);
 });
 
-test("a slice with work started reads under way, with how many of them are done", async () => {
+test("a slice with work started reads under way as a mark, with how many of them are done", async () => {
 	const portal = await portalWithThreeSlices();
 	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
 	await portal.post("/projects/AP/items/AP-2/place", { slice: 2 });
@@ -135,10 +138,13 @@ test("a slice with work started reads under way, with how many of them are done"
 
 	const page = await slicePage(portal);
 
-	assert.match(page, /<p>under way, 1 of 2 work items done<\/p>/);
+	assert.match(
+		page,
+		/<p><span class="mark blue">under way<\/span> 1 of 2 work items done<\/p>/,
+	);
 });
 
-test("a slice whose work items are all done reads to be checked", async () => {
+test("a slice whose work items are all done reads to be checked as a mark", async () => {
 	const portal = await portalWithThreeSlices();
 	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
@@ -146,7 +152,10 @@ test("a slice whose work items are all done reads to be checked", async () => {
 
 	const page = await slicePage(portal);
 
-	assert.match(page, /<p>to be checked, 1 of 1 work item done<\/p>/);
+	assert.match(
+		page,
+		/<p><span class="mark amber">to be checked<\/span> 1 of 1 work item done<\/p>/,
+	);
 });
 
 test("the sections come in their order, Work items saying when it has none", async () => {
@@ -160,7 +169,7 @@ test("the sections come in their order, Work items saying when it has none", asy
 	);
 });
 
-test("the work items are listed in the order of their numbers, each linked, with kind, title and status", async () => {
+test("the work items are listed in the order of their numbers, each linked, with kind, title and status, the kind and the status as marks", async () => {
 	const portal = await portalWithThreeSlices();
 	await portal.post("/projects/AP/items/AP-2/place", { slice: 2 });
 	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
@@ -170,7 +179,7 @@ test("the work items are listed in the order of their numbers, each linked, with
 
 	assert.match(
 		sectionOf(page, "Work items"),
-		/<tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td>task<\/td><td>The first task<\/td><td>open<\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td>task<\/td><td>The second task<\/td><td>started<\/td><\/tr>/,
+		/<tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The first task<\/td><td><span class="mark grey">open<\/span><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The second task<\/td><td><span class="mark amber">started<\/span><\/td><\/tr>/,
 	);
 });
 

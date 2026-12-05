@@ -131,7 +131,7 @@ test("a dead session is listed as found dead, not as live", async () => {
 	assert.match(page, /No session is live\./);
 	assert.match(
 		page,
-		/<h2>Found dead since the last handoff<\/h2>[\s\S]*<td>1<\/td><td><strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong>[^<]*<span class="muted">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>/,
+		/<h2>Found dead since the last handoff<\/h2>[\s\S]*<td>1<\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>/,
 	);
 });
 

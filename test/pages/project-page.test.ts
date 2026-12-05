@@ -56,7 +56,19 @@ test("the head has the name and the key, when the page was loaded, the Activity 
 
 	assert.match(
 		page,
-		/<h1>Agents Portal <span class="muted">AP<\/span><\/h1>\n<p class="muted">As of <span class="time">12:03:00<\/span>\. Reload to see it as it is now\.<\/p>\n<p><a href="\/projects\/AP\/activity">AP Activity<\/a><\/p>\n<p>1 open, 1 started, 0 done<\/p>/,
+		/<h1>Agents Portal <span class="muted">AP<\/span><\/h1>\n<p class="muted">As of <span class="time">12:03:00<\/span>\. Reload to see it as it is now\.<\/p>\n<p><a href="\/projects\/AP\/activity">AP Activity<\/a><\/p>\n<div class="figures">/,
+	);
+});
+
+test("the head shows the counts as three figures, each in the colour of its status", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+
+	const page = await projectPage(portal);
+
+	assert.match(
+		page,
+		/<div class="figures"><div class="figure grey"><span class="figure-number">1<\/span> open<\/div><div class="figure amber"><span class="figure-number">1<\/span> started<\/div><div class="figure green"><span class="figure-number">0<\/span> done<\/div><\/div>/,
 	);
 });
 
@@ -93,7 +105,7 @@ test("a value from the record arrives escaped", async () => {
 	assert.doesNotMatch(page, /<script>"x"/);
 });
 
-test("a live session shows its agent, the work item it holds and for how long, and its last sign of life", async () => {
+test("a live session is a row: its agent, the work item it holds and for how long, and its last sign of life", async () => {
 	const portal = await portalWithTwoSessions();
 	portal.atMinute(2);
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 2 });
@@ -103,7 +115,7 @@ test("a live session shows its agent, the work item it holds and for how long, a
 
 	assert.match(
 		now,
-		/<li>session 2, Claude Code: holds <strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="muted">task<\/span> The first task, for 4 min\. Last sign of life at <span class="time">12:02:00<\/span>, 4 min ago\.<\/li>/,
+		/<tr><td>2<\/td><td>Claude Code<\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="number">4 min<\/td><td class="time">12:02:00, 4 min ago<\/td><\/tr>/,
 	);
 });
 
@@ -114,7 +126,7 @@ test("the live sessions come oldest first, and one that holds nothing says so", 
 
 	assert.match(
 		now,
-		/<li>session 1, Claude Code: holds nothing\.[\s\S]*<li>session 2, Claude Code: holds nothing\./,
+		/<tr><td>1<\/td><td>Claude Code<\/td><td><span class="muted">nothing<\/span><\/td><td class="number"><\/td>[\s\S]*<tr><td>2<\/td><td>Claude Code<\/td><td><span class="muted">nothing<\/span><\/td>/,
 	);
 });
 
@@ -128,29 +140,105 @@ test("the sessions found dead are below the live ones, with the work item they h
 
 	assert.match(
 		now,
-		/<li>session 3,[\s\S]*<h3>Found dead since the last handoff<\/h3>[\s\S]*<td>1<\/td><td><strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong>[^<]*<span class="muted">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>[\s\S]*<td>2<\/td><td>none<\/td>/,
+		/<tr><td>3<\/td>[\s\S]*<h3>Found dead since the last handoff<\/h3>[\s\S]*<td>1<\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>[\s\S]*<td>2<\/td><td>none<\/td>/,
 	);
 });
 
-test("the last handoff shows its session, when, and its three sections with their line breaks", async () => {
+test("the last handoff names its session and when, then Done and Learned folded and Left open", async () => {
 	const portal = await portalWithTwoSessions();
 	portal.atMinute(5);
+	await portal.post("/projects/AP/sessions/2/handoff", handoffSections());
+
+	const handoff = sectionOf(await projectPage(portal), "Last handoff");
+
+	assert.match(
+		handoff,
+		/<p class="muted">session 2, at <span class="time">12:05:00<\/span><\/p>\n<details>\n<summary>Done<\/summary>\n[\s\S]*<\/details>\n<h3>Left<\/h3>\n<p class="text">What is left\.<\/p>\n[\s\S]*<details>\n<summary>Learned<\/summary>/,
+	);
+});
+
+test("a line of the last handoff that starts with a dash is an entry of a list, and the fold counts the entries", async () => {
+	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/sessions/2/handoff", {
 		...handoffSections(),
-		done: "Built AP-1.\nTested it.",
-		learned: "",
+		done: "Built AP-1.\n\n- Tested it.\n- Wrote it down.",
 	});
 
 	const handoff = sectionOf(await projectPage(portal), "Last handoff");
 
 	assert.match(
 		handoff,
-		/<p class="muted">session 2, at <span class="time">12:05:00<\/span><\/p>\n<h3>Done<\/h3>\n<p class="text">Built AP-1\.\nTested it\.<\/p>\n<h3>Left<\/h3>\n<p class="text">What is left\.<\/p>\n<h3>Learned<\/h3>\n<p class="muted">Nothing\.<\/p>/,
+		/<summary>Done \(2\)<\/summary>\n<p class="text">Built AP-1\.<\/p>\n<ul><li>Tested it\.<\/li>\n<li>Wrote it down\.<\/li>\n<\/ul>/,
 	);
 	assert.doesNotMatch(handoff, /<a /);
 });
 
-test("a started work item says which session holds it, or that none does", async () => {
+test("the fold of Learned counts its entries", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/sessions/2/handoff", {
+		...handoffSections(),
+		learned: "- One.\n- Two.\n- Three.",
+	});
+
+	const handoff = sectionOf(await projectPage(portal), "Last handoff");
+
+	assert.match(handoff, /<summary>Learned \(3\)<\/summary>/);
+});
+
+test("a line of the last handoff that is no list entry keeps its spacing", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/sessions/2/handoff", {
+		...handoffSections(),
+		left: "  Indented  twice.",
+	});
+
+	const handoff = sectionOf(await projectPage(portal), "Last handoff");
+
+	assert.match(handoff, /<p class="text"> {2}Indented {2}twice\.<\/p>/);
+});
+
+test("the text of the last handoff arrives escaped, in a list entry and in a plain line", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/sessions/2/handoff", {
+		...handoffSections(),
+		done: `<b>"plain"</b>\n- <i>entry</i> & co`,
+	});
+
+	const handoff = sectionOf(await projectPage(portal), "Last handoff");
+
+	assert.match(
+		handoff,
+		/<p class="text">&lt;b&gt;&quot;plain&quot;&lt;\/b&gt;<\/p>\n<ul><li>&lt;i&gt;entry&lt;\/i&gt; &amp; co<\/li>/,
+	);
+	assert.doesNotMatch(handoff, /<b>|<i>/);
+});
+
+test("a part of the last handoff that holds only blank lines reads Nothing and is not folded", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/sessions/2/handoff", {
+		...handoffSections(),
+		done: "\n",
+	});
+
+	const handoff = sectionOf(await projectPage(portal), "Last handoff");
+
+	assert.match(handoff, /<h3>Done<\/h3>\n<p class="muted">Nothing\.<\/p>/);
+	assert.doesNotMatch(handoff, /<summary>Done/);
+});
+
+test("an empty part of the last handoff reads Nothing and is not folded", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/sessions/2/handoff", {
+		...handoffSections(),
+		learned: "",
+	});
+
+	const handoff = sectionOf(await projectPage(portal), "Last handoff");
+
+	assert.match(handoff, /<h3>Learned<\/h3>\n<p class="muted">Nothing\.<\/p>/);
+});
+
+test("a started work item is a row that says which session holds it, or that none does", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
 	await portal.post("/projects/AP/items/AP-2/claim", { session: 1 });
@@ -159,7 +247,7 @@ test("a started work item says which session holds it, or that none does", async
 
 	assert.match(
 		started,
-		/<li><strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="muted">task<\/span> The first task, not held<\/li>\n<li><strong><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/strong> <span class="muted">task<\/span> The second task, held by session 1<\/li>/,
+		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><th>Held by<\/th><th>Slice<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The first task<\/td><td>not held<\/td><td><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The second task<\/td><td>session 1<\/td><td><\/td><\/tr>/,
 	);
 });
 
@@ -170,7 +258,7 @@ test("the open work items are listed in their order, each linked", async () => {
 
 	assert.match(
 		open,
-		/<li><strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="muted">task<\/span> The first task<\/li>\n<li><strong><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/strong>/,
+		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The first task<\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td>/,
 	);
 });
 
@@ -187,11 +275,11 @@ test("the recently done work items come newest first, with when they were marked
 
 	assert.match(
 		done,
-		/<li><strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="muted">task<\/span> The first task, done at <span class="time">12:09:00<\/span><\/li>\n<li><strong><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/strong>[^\n]*, done at <span class="time">12:05:00<\/span><\/li>/,
+		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><th>Done at<\/th><th>Slice<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The first task<\/td><td class="time">12:09:00<\/td><td><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td>[^\n]*<td class="time">12:05:00<\/td>/,
 	);
 });
 
-test("the recent sessions come newest first, each with how it ended", async () => {
+test("the recent sessions come newest first, each with how it ended as a mark", async () => {
 	const portal = await portalWithTwoSessions();
 	portal.atMinute(5);
 	await portal.post("/projects/AP/sessions/1/handoff", handoffSections());
@@ -200,7 +288,7 @@ test("the recent sessions come newest first, each with how it ended", async () =
 
 	assert.match(
 		sessions,
-		/<tr><td>2<\/td><td>Claude Code<\/td><td class="time">12:00:00<\/td><td>live<\/td>[\s\S]*<tr><td>1<\/td><td>Claude Code<\/td><td class="time">12:00:00<\/td><td>handed off at 12:05:00<\/td>/,
+		/<tr><td>2<\/td><td>Claude Code<\/td><td class="time">12:00:00<\/td><td><span class="mark green">live<\/span><\/td>[\s\S]*<tr><td>1<\/td><td>Claude Code<\/td><td class="time">12:00:00<\/td><td><span class="mark grey">handed off<\/span> at 12:05:00<\/td>/,
 	);
 });
 
@@ -211,6 +299,6 @@ test("a recent session none of whose runs reported reads no data for its tokens,
 
 	assert.match(
 		sessions,
-		/<td>live<\/td><td class="muted" colspan="3">no data<\/td><\/tr>/,
+		/live<\/span><\/td><td class="muted" colspan="3">no data<\/td><\/tr>/,
 	);
 });
