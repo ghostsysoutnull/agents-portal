@@ -165,13 +165,42 @@ it is. Every report carries `session.id`, the Claude Code session id, and
 reports. The time an event is recorded is when the report arrived. The time the report
 was made is in its details, as `madeAt`.
 
-## To test when building
+## Tested while building
 
-The Claude Code documentation does not settle these.
+The Claude Code documentation does not settle these. They were tested on 2026-12-05, on
+Claude Code 2.1.337, by sending the reports of small real sessions to a server that wrote
+them down.
 
-1. Whether a resumed session keeps its session id.
-2. Whether compaction changes the session id.
-3. Whether the last reports are sent when a session is killed.
-4. Whether a report's time marks the end of the request or tool run it describes.
+| Work item | Question | Answer |
+| --- | --- | --- |
+| AP-13 | Does a resumed session keep its session id? | Yes. The reports of the resumed session carry the same id. |
+| AP-14 | Does compaction change the session id? | No. The id is the same before and after. |
+| AP-15 | Are the last reports sent when a session is killed? | Yes after Ctrl+C, a plain kill or a closed terminal. No after a hard kill. |
+| AP-16 | Does a report's time mark the end of the request or tool run? | Yes. Its start is that time minus the duration. |
+| AP-17 | Is the session id that `/lead` passes the one on the reports? | Yes. |
+
+**How each was tested**
+
+- **AP-13 and AP-14** in print mode: `claude -p --resume`, and `/compact` between two
+  runs. A session resumed or compacted inside the terminal was not tested, and neither
+  was `/clear`.
+- **AP-15** by sending a signal during a tool run, before the next batch was due. After
+  an interrupt, a terminate or a hang-up, Claude Code sent what it held within 50
+  milliseconds. After a hard kill (`kill -9`) nothing more came, so up to about 5 seconds
+  of reports are lost. They are missing cost, and do not show as "no data".
+- **AP-16** on three reports. Each one's time minus its duration is the time of what
+  came before it: the prompt, or the decision to run the tool.
+- **AP-17** with a skill that answers with the session id written into its text.
+
+**Also seen**
+
+- **`event.sequence` starts again at 0 when a session is resumed.** So it cannot tell
+  whether a report came twice.
+- **Claude Code reports the decision to run a tool,** as `tool_decision`, before the tool
+  runs. For the Agent tool it comes before the sub-agent's first report. It carries no
+  sub-agent id or type. The portal does not take it yet.
+- **An Agent tool run is not the sub-agent's working time.** When the sub-agent runs in
+  the background, the tool run ends at once.
+- **Compaction has a report of its own,** `compaction`. The portal does not take it.
 
 The sub-agent identifiers on reports need Claude Code 2.1.310 or later.

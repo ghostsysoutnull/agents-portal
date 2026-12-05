@@ -106,7 +106,8 @@ From this slice on, the work items of the build itself are kept in the portal.
   - the Activity page shows, in a browser, a sub-agent of a real session starting and
     finishing;
   - cost and time land on the item that was claimed at the time.
-- **Tested here:** the four facts listed at the end of [capture](../design/capture.md).
+- **Tested here:** the five facts at the end of [capture](../design/capture.md), under
+  "Tested while building". All five were tested on 2026-12-05.
 
 ### Slice 3: the pages
 
