@@ -3,7 +3,8 @@
 Status: agreed on 2026-12-04. Who reviews and who checks was changed on 2026-12-05, and
 the check of the lead's own rules and the shape of a closing note were added. How a work
 item is written was added on 2026-12-05, with AP-41, and the shape of every text with
-AP-46. Two sessions at once was added on 2026-12-05, with AP-72.
+AP-46. Two sessions at once was added on 2026-12-05, with AP-72. The lighter way for a
+change of look was added on 2026-12-05, with AP-75, after AP-73.
 
 What the lead does to get a work item built, checked and reviewed. It follows the
 [build plan](plan.md). The work items are on the portal, in the project `AP`:
@@ -283,6 +284,39 @@ An entry stays one sentence. The tester's other figures are not kept in the note
 The faults themselves are not listed in the note: since AP-36 they are findings on the
 work item. The shape was changed on 2026-12-05, with AP-46: until then the note was one
 paragraph.
+
+## A change of look only
+
+Added on 2026-12-05, at the human's word, after AP-73, the Item page reads at a glance.
+That work item went the whole way of "How one work item is built" for a change of form
+alone: about 200 lines of rules, a check of them before any code, a reviewer of the code
+and a tester. The human asked whether that was overdoing it. It was. The tester found
+nothing, and the reviewer of the code found one small fault that a human could see.
+
+**A change of look only** is one where a page shows what it showed before, from the same
+answer of the API, and nothing under `src/record/`, `src/api/` or `src/mcp/` changes. A
+change that shows something new, or needs something new from the answer, goes the whole
+way.
+
+For a change of look only, these steps stand in place of "How one work item is built":
+
+1. **The lead claims the work item and draws a sample:** one file that the human opens in
+   a browser, drawn from the data of a real work item.
+2. **The human agrees the sample,** or says what to change in it.
+3. **The lead writes into the design only what the sample cannot show:** which thing is
+   shown where, such as which note is the closing note, what an empty case reads, and
+   words that must be exact. Spacing, sizes and colours are not written as rules. They
+   are in the sample, and then in the code.
+4. **One developer builds it** from the sample and those rules, and writes its tests. A
+   test pins what the page decides and says. A style gets no test.
+5. **The lead runs `npm test` itself.**
+6. **A fresh reviewer reads the whole diff once,** against real answers of the portal.
+   What it finds and is real is recorded and fixed. There is no second read.
+7. **The lead commits, pushes and calls `finish`.** The human looks at the real page and
+   says what is wrong. That is a new work item, or a defect.
+
+**Left out, against the whole way:** the check of the lead's rules before any code, the
+tester, and a test for each rule of style.
 
 ## The lead's own check
 
