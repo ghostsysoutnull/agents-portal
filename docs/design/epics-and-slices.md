@@ -137,6 +137,14 @@ one fact follows [the records](records.md), an event then never holds a value th
 | --- | --- | --- |
 | `item-placed` | a work item is placed in a slice, moved to another, or taken out | item; slice, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none |
 
+A placing in an epic has a kind of its own too. Settled on 2026-12-05, with AP-79:
+`item-placed` holds a slice's number or none, so the one kind for both would need a
+value that says which of the two an absent number means.
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `item-placed-in-epic` | a work item is placed in an epic, moved to another, or taken out | item; epic, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none |
+
 Archiving an epic or a slice comes with AP-27, archiving.
 
 ## The tools
@@ -179,7 +187,7 @@ Writing:
 | `POST /projects/{project}/slices/{slice}/close` | Closes it, with a closing note. |
 | `POST /projects/{project}/slices/{slice}/reopen` | Reopens a done slice. |
 | `POST /projects/{project}/slice-order` | Sets the order of the slices. |
-| `POST /projects/{project}/items/{item}/place` | Places a work item in a slice, moves it, or takes it out. |
+| `POST /projects/{project}/items/{item}/place` | Places a work item in a slice or in an epic, moves it, or takes it out. |
 
 Addresses that exist gain fields: creating a work item takes `epic` and `slice`; a work item's answer names both; the project's answer and the briefing carry
 what the next two sections say.
@@ -401,7 +409,9 @@ work item is in none, unless it is created in one.
 **Placing a work item:** `POST /projects/{project}/items/{item}/place`
 
 - **It takes** `slice`, which is needed: a whole number from 1, or `null` to take the
-  work item out of its slice. And `session` if there is one.
+  work item out of its slice. And `session` if there is one. Changed on 2026-12-05,
+  with AP-79: it takes one of `slice` and `epic`, as "A work item in an epic, and an
+  epic's state (AP-79)" says.
 - **It adds `item-placed`:** `item`; `slice`, the slice the work item is placed in, absent
   when it is taken out; and `from`, the slice it was in, absent when it was in none.
 - **A placing in which nothing changes adds no event:** into the slice the work item is
@@ -447,7 +457,8 @@ work item is in none, unless it is created in one.
 
 - **A body that does not fit** is refused with 400 before the sign of life: at a
   placing, `slice` that is missing or is neither a whole number from 1 nor `null`; at a
-  creation, `slice` that is not a whole number from 1, `null` included.
+  creation, `slice` that is not a whole number from 1, `null` included. Changed on
+  2026-12-05, with AP-79: a placing with no `slice` fits when it names `epic`.
 - **A work item that does not exist** is refused with 404, as in every address of a work
   item, and before the slice is looked for.
 - **A slice the work item's project does not have** is refused with 404, after the sign
@@ -608,13 +619,14 @@ place of "slice", in the body, in the answer and in the event.
 
 - **`GET /projects/{project}/epics`** answers 200 and `epics`: every epic of the project,
   in the order of their numbers. Each is `number`, `title` and `description`. A project
-  with no epics answers the empty list.
+  with no epics answers the empty list. Since AP-79 each has `state` and `counts` too.
 - **`GET /projects/{project}/epics/{epic}`** answers 200 and `epic`: `number`, `title`,
   `description`, and `history`. The answer holds `epic` and nothing beside it. The time
   of the answer, `asOf`, comes with AP-80, the Epic page, as a slice's came with its
-  page.
+  page. Since AP-79 the answer has `items` beside `epic`.
 - **An epic's history is its own events,** oldest first: `epic-created` and
-  `epic-edited`, in the shape a work item's history has, each with who did it and when.
+  `epic-edited`, in the shape a work item's history has, each with who did it and when. Since
+  AP-79 it has the placings that name the epic too.
 - **The answer of a write has no `history`.**
 
 **What is refused, and when**
@@ -650,7 +662,118 @@ place of "slice", in the body, in the answer and in the event.
 - **An epic is not linked** until the Epic page exists, with AP-80.
 
 **What AP-78 leaves as it is:** the briefing, a project's answer, a work item's answer,
-every answer about slices, the Project, Item and Slice pages, and the MCP tools.
+every answer about slices, the Project, Item and Slice pages, and the MCP tools. A work
+item's answer and a slice's work items change with AP-79, which gives a work item its
+epic.
+
+### A work item in an epic, and an epic's state (AP-79)
+
+Settled on 2026-12-05. A work item is in one epic of its own project, or in none. A new
+work item is in none, unless it is created in one. Its epic and its slice are apart: a
+work item can be in both, in one of them or in neither, and a placing in one leaves the
+other as it is.
+
+**How it is recorded**
+
+- **A placing in an epic has a kind of its own, `item-placed-in-epic`:** `item`; `epic`,
+  the epic the work item is placed in, absent when it is taken out; and `from`, the epic
+  it was in, absent when it was in none.
+- **`item-placed` stays the placing in a slice,** as it is. One kind for both would need
+  a value that says which of the two an absent number means.
+
+**Placing a work item:** `POST /projects/{project}/items/{item}/place`
+
+- **It takes one of `slice` and `epic`, and not both.** Each is a whole number from 1,
+  or `null` to take the work item out. One that is `null` is named too, so a body with
+  `slice` as `null` and `epic` as 2 names both. And `session` if there is one. A work
+  item is placed in a slice and in an epic by two calls.
+- **With `slice`,** it does what it did before AP-79, and the work item's epic stays.
+- **With `epic`,** it adds `item-placed-in-epic`, and the work item's slice stays.
+- **A placing in which nothing changes adds no `item-placed-in-epic`:** into the epic the
+  work item is in, or out of its epic when it is in none. It is answered as any other,
+  and is not a refusal. With a session named it is still that session's sign of life.
+- **Any work item can be placed,** of any status, a done one included, and one that
+  another session holds. A placing changes no status, no claim, no note and no text.
+- **It is answered** with 200 and `item`, the work item as an edit answers it.
+
+**Creating a work item in an epic:** `POST /projects/{project}/items`
+
+- **It takes `epic` too,** a whole number from 1, or it is left out. `null` does not fit
+  there. It can name `slice`, `epic`, both or neither.
+- **It adds `item-created`, then `item-placed` when a slice is named, then
+  `item-placed-in-epic` when an epic is named, then `item-claimed` when the call
+  claims,** together: all of them, or none. `item-created` holds no epic.
+
+**In answers**
+
+- **A work item has `epic`,** the epic's number, wherever an answer holds a whole work
+  item, with its description and its status: beside its `slice`, when it has both. A
+  work item in no epic has no `epic`. The items of the briefing and of a project's
+  lists stay as they are.
+- **`GET /projects/{project}/items/{item}`** also has `epic` beside `item`: `number` and
+  `title`. It is absent for a work item in no epic.
+- **An epic has `state` and `counts`** wherever an answer holds an epic: in `epics`, in
+  `epic`, and in the answers of the two writes about epics. `state` is `open`,
+  `under-way` or `all-done`. `counts` is `open`, `started` and `done`, the numbers of its
+  work items of each status.
+- **`GET /projects/{project}/epics/{epic}`** also has `items` beside `epic`: its work
+  items, in the order of their numbers, each a whole work item, as
+  `GET /projects/{project}/items` answers it, with its `slice` when it is in one.
+- **An epic's history gains the placings that name it,** as `epic` or as `from`. A
+  placing in a slice of the same number is not one of them.
+- **A work item's history gains its placings in epics,** among its other events, in the
+  order they happened.
+
+**An epic's state**
+
+- **`open`:** none of its work items was started. An epic with no work items is open.
+- **`under-way`:** one of its work items is started or done, and one is not done. An
+  epic whose one work item is started is under way.
+- **`all-done`:** it has work items, and every one of them is done.
+- **It is read from the work items the epic has now.** A work item that was moved or
+  taken out counts where it is now. An epic that reads all done reads under way again
+  when it gets a work item that is not done, and open again when its last work item is
+  taken out.
+
+**What is refused, and when**
+
+- **A body that does not fit** is refused with 400 before the sign of life: at a
+  placing, a body that names both `slice` and `epic`, or neither, and an `epic` that is
+  neither a whole number from 1 nor `null`; at a creation, an `epic` that is not a whole
+  number from 1, `null` included. The refusal of a placing that names both, or neither,
+  has in its line "a placing names one of slice and epic, and not both".
+- **A work item that does not exist** is refused with 404, as in every address of a work
+  item, and before the epic is looked for.
+- **An epic the work item's project does not have** is refused with 404, after the sign
+  of life, with an unknown epic's line. Nothing is recorded but the events of that sign
+  of life: at a creation no work item is created, none is placed in the slice the call
+  names, and none is claimed.
+- **At a creation that names a slice and an epic the project has neither of,** the slice
+  is refused, since it is looked for first.
+- **`session` is taken or left,** as for an edit of a work item. A session the project
+  does not have is refused with 404, and one that has ended with 409.
+- **The session is judged before the epic.** A creation that claims, by a session that
+  has ended and in an epic the project does not have, is refused with 409.
+
+**In the feed**
+
+- **The `activity` feed gains `item-placed-in-epic`,** with `item`, `epic` when the work
+  item was placed in one, `from` when it was in one, and `session` if one did it. Its
+  entry has no `slice`.
+- **Its sentences on the Activity page:** "placed AP-7 in epic 2", "moved AP-7 from epic
+  1 to epic 2" and "took AP-7 out of epic 1". The work item is linked, as everywhere in
+  the feed. The epics are not, until the Epic page exists, with AP-80.
+- **In the history on a work item's own page** the work item is named "it": "placed it
+  in epic 2", "moved it from epic 1 to epic 2" and "took it out of epic 1".
+- **Its mark on the Activity page** is the one a placing in a slice has, and the feed
+  groups its line as it groups that of a placing in a slice.
+- **A work item created in an epic has two entries,** its creation and its placing, and
+  one created in a slice and an epic has three.
+
+**What AP-79 leaves as it is:** the briefing, the Project page, the Item page's head,
+the Slice page and the MCP tools, whose texts do not name the epic yet. A project's
+answer changes only where it holds a whole work item, which gains `epic` as everywhere.
+The slice's history on the Slice page has no line for a placing in an epic.
 
 ## Tried on this build's own work
 

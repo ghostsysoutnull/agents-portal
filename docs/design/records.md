@@ -105,13 +105,15 @@ work items after it.
 | `slices-ordered` | the order of a project's slices is set | the slices, in order |
 | `item-placed` | a work item is placed in a slice, moved to another, or taken out | item; slice, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none. Added with AP-51. |
 
-Epics add two kinds, named on 2026-12-05, with AP-78.
-[Epics and slices](epics-and-slices.md), "Epics in the record (AP-78)", has their rules.
+Epics add three kinds, named on 2026-12-05: two with AP-78, and `item-placed-in-epic`
+with AP-79.
+[Epics and slices](epics-and-slices.md), "The rules in full", has their rules.
 
 | Kind | Added when | Details |
 | --- | --- | --- |
 | `epic-created` | an epic is created | epic, title, description |
 | `epic-edited` | an epic's title or description changes | epic, and of the two the new values that differ from the old ones |
+| `item-placed-in-epic` | a work item is placed in an epic, moved to another, or taken out | item; epic, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none. Added with AP-79. |
 
 Commits and branches add three kinds. The first two were named on 2026-12-05, with AP-63,
 and `push-recorded` on the same day, with AP-64.
@@ -133,7 +135,7 @@ the `push-recorded`, when the state pushes a commit. Added on 2026-12-05, with A
 | Thing | What it is | What is kept about it |
 | --- | --- | --- |
 | Project | One software project. | Name and short key. Archived, never deleted. |
-| Work item | One piece of work in a project. | Kind (feature, defect or task), title, description, status, place in the order of open work, and the slice it is in, if any. |
+| Work item | One piece of work in a project. | Kind (feature, defect or task), title, description, status, place in the order of open work, and the slice and the epic it is in, if any. |
 | Session | One sitting of an agent on one project, from lead to handoff. | Which agent it is, when it started, how it ended: by handoff, or found dead. |
 | Run | One agent at work inside a session: the main agent, or a sub-agent it started. | Model and effort. A session has one main run and any number of sub-agent runs. |
 | Usage | Tokens spent. | Recorded against a run, with the model and effort in force at the time. |

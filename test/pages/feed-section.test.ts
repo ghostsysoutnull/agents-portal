@@ -76,6 +76,18 @@ const SENTENCES: ReadonlyArray<readonly [FeedEntry, string]> = [
 		{ at, what: "item-placed", item: "AP-7", from: 2 },
 		"took AP-7 out of slice 2",
 	],
+	[
+		{ at, what: "item-placed-in-epic", item: "AP-7", epic: 2 },
+		"placed AP-7 in epic 2",
+	],
+	[
+		{ at, what: "item-placed-in-epic", item: "AP-7", epic: 2, from: 1 },
+		"moved AP-7 from epic 1 to epic 2",
+	],
+	[
+		{ at, what: "item-placed-in-epic", item: "AP-7", from: 1 },
+		"took AP-7 out of epic 1",
+	],
 	[{ at, what: "slice-created", slice: 3 }, "created slice 3"],
 	[
 		{ at, what: "slice-edited", slice: 3, changed: ["title"] },
@@ -157,6 +169,17 @@ test("a placing links its work item and both its slices", () => {
 	assert.match(
 		feed.toString(),
 		/<td><span class="mark grey">change<\/span> moved <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> from <a href="\/projects\/AP\/slices\/2">slice 2<\/a> to <a href="\/projects\/AP\/slices\/3">slice 3<\/a><\/td>/,
+	);
+});
+
+test("a placing in an epic links its work item and neither of its epics", () => {
+	const feed = feedSection().render([
+		{ at, what: "item-placed-in-epic", item: "AP-7", epic: 2, from: 1 },
+	]);
+
+	assert.match(
+		feed.toString(),
+		/<td><span class="mark grey">change<\/span> moved <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> from epic 1 to epic 2<\/td>/,
 	);
 });
 
@@ -274,6 +297,7 @@ const MARKS: ReadonlyArray<readonly [FeedEntry, string]> = [
 		'grey">change',
 	],
 	[{ at, what: "item-placed", item: "AP-7", slice: 3 }, 'grey">change'],
+	[{ at, what: "item-placed-in-epic", item: "AP-7", epic: 2 }, 'grey">change'],
 	[{ at, what: "note-added", item: "AP-7" }, 'grey">change'],
 	[{ at, what: "slice-created", slice: 3 }, 'grey">change'],
 	[{ at, what: "slice-edited", slice: 3, changed: ["title"] }, 'grey">change'],
@@ -421,6 +445,21 @@ test("a placing inside a group names its work item as it", () => {
 
 	assert.deepEqual(rowsOf([placed, claimed]).slice(1, 2), [
 		"12:00:00 | an API caller | placed it in slice 3",
+	]);
+});
+
+test("a placing in an epic is grouped with the lines of its work item, and names it as it", () => {
+	const placed: FeedEntry = {
+		at,
+		what: "item-placed-in-epic",
+		item: "AP-7",
+		itemTitle: "Commits recorded",
+		epic: 2,
+	};
+
+	assert.deepEqual(rowsOf([placed, claimed]).slice(0, 2), [
+		"AP-7 Commits recorded",
+		"12:00:00 | an API caller | placed it in epic 2",
 	]);
 });
 

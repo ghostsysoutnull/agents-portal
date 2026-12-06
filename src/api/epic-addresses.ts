@@ -5,8 +5,11 @@ import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import {
 	getNamedInAddress,
+	getWithState,
 	readCreation,
 	readEdit,
+	type TitledReading,
+	withState,
 } from "./titled-addresses.ts";
 
 type EpicContext = Context<PortalEnv, "/projects/:project/epics/:epic">;
@@ -14,9 +17,11 @@ type EpicContext = Context<PortalEnv, "/projects/:project/epics/:epic">;
 // The addresses of a project's epics.
 export class EpicAddresses {
 	readonly #record: PortalRecord;
+	readonly #reading: TitledReading<EpicNamed>;
 
 	constructor(record: PortalRecord) {
 		this.#record = record;
+		this.#reading = { things: record.epics, standings: record.epicStandings };
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
@@ -28,7 +33,12 @@ export class EpicAddresses {
 	}
 
 	#getAll(context: ProjectContext): Response {
-		const epics = this.#record.epics.getAll(context.req.param("project"));
+		const project = context.req.param("project");
+		const epics = this.#record.epics
+			.getAll(project)
+			.map(({ number }) =>
+				getWithState(this.#reading, { project, epic: number }),
+			);
 		return answer(context, { epics });
 	}
 
@@ -40,9 +50,14 @@ export class EpicAddresses {
 
 	#get(context: EpicContext): Response {
 		const named = this.#getNamed(context);
-		const { epics } = this.#record;
+		const { epics, epicStandings } = this.#record;
+		const standing = epicStandings.getOf(named);
 		return answer(context, {
-			epic: { ...epics.get(named), history: epics.getHistory(named) },
+			epic: {
+				...withState(epics.get(named), standing),
+				history: epics.getHistory(named),
+			},
+			items: standing.workItems,
 		});
 	}
 
@@ -63,6 +78,6 @@ export class EpicAddresses {
 	}
 
 	#answerWithEpic(context: ProjectContext, named: EpicNamed): Response {
-		return answer(context, { epic: this.#record.epics.get(named) });
+		return answer(context, { epic: getWithState(this.#reading, named) });
 	}
 }

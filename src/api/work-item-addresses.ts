@@ -1,7 +1,9 @@
 import type { Hono } from "hono";
 import { z } from "zod";
 import type { ClaimOfWorkItem } from "../record/claims.ts";
+import type { Actor } from "../record/event.ts";
 import { projectKeyOf } from "../record/project-key-of.ts";
+import type { TitledThing } from "../record/titled-things.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
 import type { WorkItem } from "../record/work-items.ts";
 import { actorFor } from "./actors.ts";
@@ -9,6 +11,7 @@ import { answer, recordSignOfLife } from "./came-back.ts";
 import { commitAnswer } from "./commit-answer.ts";
 import {
 	cause,
+	epicNumber,
 	sessionNumber,
 	sliceNumber,
 	text,
@@ -36,6 +39,7 @@ const NewWorkItem = z
 		title,
 		description: z.string(),
 		slice: sliceNumber.optional(),
+		epic: epicNumber.optional(),
 		session: sessionNumber.optional(),
 		claim: z.boolean().optional(),
 	})
@@ -65,11 +69,24 @@ const WorkItemEdit = z
 		"an edit names at least one of title, description and kind",
 	);
 
-// A slice of null takes the work item out of its slice.
-const Placing = z.object({
-	slice: sliceNumber.nullable(),
-	session: sessionNumber.optional(),
-});
+// A number of null takes the work item out of its slice or its epic, and is
+// named all the same.
+const Placing = z
+	.object({
+		slice: sliceNumber.nullable().optional(),
+		epic: epicNumber.nullable().optional(),
+		session: sessionNumber.optional(),
+	})
+	.refine(
+		({ slice, epic }) => (slice === undefined) !== (epic === undefined),
+		"a placing names one of slice and epic, and not both",
+	);
+
+// The slice or the epic a placing names: a number, or null for none.
+type Placed = {
+	readonly item: string;
+	readonly number: number | null;
+};
 
 const NewNote = z.object({ text, session: sessionNumber.optional() });
 
@@ -133,7 +150,7 @@ export class WorkItemAddresses {
 		return answer(context, {
 			asOf: log.now(),
 			item: workItem,
-			...this.#sliceOf(workItem),
+			...this.#sliceAndEpicOf(workItem),
 			notes: notes.getAll(workItem.id),
 			findings: findingModels.getFindingsOfWorkItem(workItem.id),
 			claims: claims.getOfWorkItem(workItem.id).map(claimAnswer),
@@ -174,16 +191,32 @@ export class WorkItemAddresses {
 	}
 
 	async #place(context: WorkItemContext): Promise<Response> {
-		const { slice, session } = await readBody(context, Placing);
+		const { slice, epic, session } = await readBody(context, Placing);
 		recordSignOfLifeIfNamed(context, this.#record, session);
 		const { id } = this.#getInProject(context);
 		const actor = actorFor(session);
-		if (slice === null) {
-			this.#record.workItems.takeOutOfSlice(id, actor);
-		} else {
-			this.#record.workItems.place({ item: id, slice }, actor);
+		if (slice !== undefined) {
+			this.#placeInSlice({ item: id, number: slice }, actor);
+		} else if (epic !== undefined) {
+			this.#placeInEpic({ item: id, number: epic }, actor);
 		}
 		return this.#answerWithItem(context, id);
+	}
+
+	#placeInSlice({ item, number }: Placed, actor: Actor): void {
+		if (number === null) {
+			this.#record.workItems.takeOutOfSlice(item, actor);
+		} else {
+			this.#record.workItems.place({ item, slice: number }, actor);
+		}
+	}
+
+	#placeInEpic({ item, number }: Placed, actor: Actor): void {
+		if (number === null) {
+			this.#record.workItems.takeOutOfEpic(item, actor);
+		} else {
+			this.#record.workItems.placeInEpic({ item, epic: number }, actor);
+		}
 	}
 
 	async #addNote(context: WorkItemContext): Promise<Response> {
@@ -198,14 +231,19 @@ export class WorkItemAddresses {
 		return getWorkItemInProject(this.#record, context.req.param());
 	}
 
-	// The number and the title of the slice it is in, if it is in one.
-	#sliceOf({ id, slice }: WorkItem): object {
-		if (slice === undefined) {
-			return {};
-		}
+	// The number and the title of the slice it is in and of the epic it is in,
+	// each only if it is in one.
+	#sliceAndEpicOf({ id, slice, epic }: WorkItem): object {
 		const project = projectKeyOf(id);
-		const { number, title } = this.#record.slices.get({ project, slice });
-		return { slice: { number, title } };
+		const { slices, epics } = this.#record;
+		return {
+			...(slice === undefined
+				? {}
+				: { slice: numberAndTitle(slices.get({ project, slice })) }),
+			...(epic === undefined
+				? {}
+				: { epic: numberAndTitle(epics.get({ project, epic })) }),
+		};
 	}
 
 	#answerWithItem(context: ProjectContext, id: string): Response {
@@ -216,6 +254,10 @@ export class WorkItemAddresses {
 		const item = this.#record.workItems.get(id);
 		return answer(context, { item, notes: this.#record.notes.getAll(id) });
 	}
+}
+
+function numberAndTitle({ number, title }: TitledThing): object {
+	return { number, title };
 }
 
 // On a work item the claim's work item goes without saying.

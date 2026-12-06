@@ -1,10 +1,12 @@
 import { z } from "zod";
 import type { Actor, TitleAndDescription } from "../record/event.ts";
 import type { Projects } from "../record/projects.ts";
+import type { Standing } from "../record/standings.ts";
 import type {
 	NewTitledThing,
 	TitledKind,
 	TitledNamed,
+	TitledThing,
 } from "../record/titled-things.ts";
 import { actorFor } from "./actors.ts";
 import { sessionNumber, title, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
@@ -15,7 +17,7 @@ import { recordSignOfLifeIfNamed } from "./work-item-addresses.ts";
 
 // What the addresses of a slice and of an epic read alike: the body that
 // creates or edits a thing made of a title and a description, and the thing's
-// number in the address.
+// number in the address; and what they answer alike: the thing with its state.
 
 const NewTitledThingBody = z.object({
 	title,
@@ -81,4 +83,26 @@ export function getNamedInAddress(
 		throw kind.unknown(key, number);
 	}
 	return { project: key, number: Number(number) };
+}
+
+// Where the addresses of one kind read a thing and how far it is.
+export type TitledReading<Named> = {
+	readonly things: { get(named: Named): TitledThing };
+	readonly standings: { getOf(named: Named): Standing<string> };
+};
+
+// The thing, its state and the counts of its work items by status.
+export function getWithState<Named>(
+	reading: TitledReading<Named>,
+	named: Named,
+): object {
+	return withState(reading.things.get(named), reading.standings.getOf(named));
+}
+
+// The thing, its state and the counts of its work items by status.
+export function withState(
+	thing: TitledThing,
+	{ state, counts }: Standing<string>,
+): object {
+	return { ...thing, state, counts };
 }

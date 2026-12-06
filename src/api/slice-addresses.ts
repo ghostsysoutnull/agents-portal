@@ -1,7 +1,6 @@
 import type { Context, Hono } from "hono";
 import { z } from "zod";
-import type { SliceStanding } from "../record/slice-standings.ts";
-import { SLICE_KIND, type Slice, type SliceNamed } from "../record/slices.ts";
+import { SLICE_KIND, type SliceNamed } from "../record/slices.ts";
 import { actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
 import { sessionNumber, sliceNumber } from "./fields.ts";
@@ -10,8 +9,11 @@ import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import {
 	getNamedInAddress,
+	getWithState,
 	readCreation,
 	readEdit,
+	type TitledReading,
+	withState,
 } from "./titled-addresses.ts";
 import { recordSignOfLifeIfNamed } from "./work-item-addresses.ts";
 
@@ -27,9 +29,11 @@ type SliceContext = Context<PortalEnv, "/projects/:project/slices/:slice">;
 // The addresses of a project's slices.
 export class SliceAddresses {
 	readonly #record: PortalRecord;
+	readonly #reading: TitledReading<SliceNamed>;
 
 	constructor(record: PortalRecord) {
 		this.#record = record;
+		this.#reading = { things: record.slices, standings: record.sliceStandings };
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
@@ -47,7 +51,9 @@ export class SliceAddresses {
 		const project = context.req.param("project");
 		const slices = this.#record.slices
 			.getAll(project)
-			.map(({ number }) => this.#getWithState({ project, slice: number }));
+			.map(({ number }) =>
+				getWithState(this.#reading, { project, slice: number }),
+			);
 		return answer(context, { slices });
 	}
 
@@ -96,16 +102,6 @@ export class SliceAddresses {
 	}
 
 	#answerWithSlice(context: ProjectContext, named: SliceNamed): Response {
-		return answer(context, { slice: this.#getWithState(named) });
+		return answer(context, { slice: getWithState(this.#reading, named) });
 	}
-
-	#getWithState(named: SliceNamed): object {
-		const { slices, sliceStandings } = this.#record;
-		return withState(slices.get(named), sliceStandings.getOf(named));
-	}
-}
-
-// The slice, its state and the counts of its work items by status.
-function withState(slice: Slice, { state, counts }: SliceStanding): object {
-	return { ...slice, state, counts };
 }

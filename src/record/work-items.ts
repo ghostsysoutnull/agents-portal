@@ -1,9 +1,9 @@
+import { EPIC_KIND } from "./epics.ts";
 import {
 	type Actor,
 	EDITABLE_FIELDS,
 	type EditableValues,
 	type ItemEditedDetails,
-	type ItemPlacedDetails,
 	type NewEvent,
 	type RecordedEvent,
 	type WorkItemKind,
@@ -11,7 +11,8 @@ import {
 import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { Projects } from "./projects.ts";
-import { getSliceIn, type SliceNamed } from "./slices.ts";
+import { SLICE_KIND } from "./slices.ts";
+import { getTitledThingIn, type TitledKind } from "./titled-things.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
 import { valuesThatDiffer } from "./values-that-differ.ts";
 
@@ -26,6 +27,8 @@ export type WorkItem = {
 	readonly cause?: string;
 	// The number of the slice it is in, absent when it is in none.
 	readonly slice?: number;
+	// The number of the epic it is in, absent when it is in none.
+	readonly epic?: number;
 };
 
 export type DoneWorkItem = WorkItem & { readonly doneAt: Temporal.Instant };
@@ -39,12 +42,39 @@ export type NewWorkItem = {
 	readonly title: string;
 	readonly description: string;
 	readonly slice?: number;
+	readonly epic?: number;
 };
 
 // A work item and the slice of its project it is placed in.
 export type Placing = {
 	readonly item: string;
 	readonly slice: number;
+};
+
+// A work item and the epic of its project it is placed in.
+export type EpicPlacing = {
+	readonly item: string;
+	readonly epic: number;
+};
+
+// One way a work item is grouped, by its slice or by its epic: the field of
+// the work item that holds it, and the kind of thing it is in.
+type Grouping = {
+	readonly field: "slice" | "epic";
+	readonly kind: TitledKind;
+};
+
+const BY_SLICE: Grouping = { field: "slice", kind: SLICE_KIND };
+const BY_EPIC: Grouping = { field: "epic", kind: EPIC_KIND };
+const GROUPINGS: readonly Grouping[] = [BY_SLICE, BY_EPIC];
+
+// A work item placed by one grouping in the thing of that number, or taken out
+// of the one it is in when the number is absent.
+type GroupPlacing = {
+	readonly grouping: Grouping;
+	readonly item: string;
+	readonly into?: number;
+	readonly from?: number;
 };
 
 // The events that create one work item, in the order they are added.
@@ -80,10 +110,10 @@ export class WorkItems {
 	}
 
 	// For a caller that adds the events together with others, so that the rule
-	// for a new item's id stays here. A work item created in a slice is placed
-	// in it by an event of its own.
+	// for a new item's id stays here. A work item created in a slice or an epic
+	// is placed in it by an event of its own, and the slice is looked for first.
 	draftCreation(workItem: NewWorkItem, actor: Actor): DraftedCreation {
-		const { project, slice, ...described } = workItem;
+		const { project, slice, epic, ...described } = workItem;
 		const item = `${project}-${this.getAll(project).length + 1}`;
 		const created: NewEvent = {
 			project,
@@ -91,30 +121,58 @@ export class WorkItems {
 			kind: "item-created",
 			details: { item, ...described },
 		};
-		if (slice === undefined) {
-			return { id: item, events: [created] };
-		}
-		this.#requireSlice({ project, slice });
-		return { id: item, events: [created, placedEvent({ item, slice }, actor)] };
+		const placings: GroupPlacing[] = [
+			{ grouping: BY_SLICE, item, into: slice },
+			{ grouping: BY_EPIC, item, into: epic },
+		];
+		const placed = placings
+			.filter((placing) => placing.into !== undefined)
+			.map((placing) => this.#draftPlacing(placing, actor));
+		return { id: item, events: [created, ...placed] };
 	}
 
 	// Records nothing when the work item is in that slice already.
-	place(placing: Placing, actor: Actor): void {
-		const workItem = this.get(placing.item);
-		this.#requireSlice({
-			project: projectKeyOf(workItem.id),
-			slice: placing.slice,
-		});
-		if (workItem.slice !== placing.slice) {
-			this.#log.add(placedEvent({ ...placing, from: workItem.slice }, actor));
-		}
+	place({ item, slice }: Placing, actor: Actor): void {
+		this.#place({ grouping: BY_SLICE, item, into: slice }, actor);
 	}
 
 	// Records nothing when the work item is in no slice.
 	takeOutOfSlice(item: string, actor: Actor): void {
-		const from = this.get(item).slice;
-		if (from !== undefined) {
-			this.#log.add(placedEvent({ item, from }, actor));
+		this.#place({ grouping: BY_SLICE, item }, actor);
+	}
+
+	// Records nothing when the work item is in that epic already.
+	placeInEpic({ item, epic }: EpicPlacing, actor: Actor): void {
+		this.#place({ grouping: BY_EPIC, item, into: epic }, actor);
+	}
+
+	// Records nothing when the work item is in no epic.
+	takeOutOfEpic(item: string, actor: Actor): void {
+		this.#place({ grouping: BY_EPIC, item }, actor);
+	}
+
+	// Records nothing when the work item is where the placing puts it.
+	#place(placing: GroupPlacing, actor: Actor): void {
+		const from = this.get(placing.item)[placing.grouping.field];
+		this.#requirePlacedIn(placing);
+		if (from !== placing.into) {
+			this.#log.add(placedEvent({ ...placing, from }, actor));
+		}
+	}
+
+	#draftPlacing(placing: GroupPlacing, actor: Actor): NewEvent {
+		this.#requirePlacedIn(placing);
+		return placedEvent(placing, actor);
+	}
+
+	// Refuses a slice or an epic the work item's project does not have.
+	#requirePlacedIn({ grouping, item, into }: GroupPlacing): void {
+		if (into !== undefined) {
+			const project = projectKeyOf(item);
+			getTitledThingIn(this.#log.getEvents(project), {
+				named: { project, number: into },
+				kind: grouping.kind,
+			});
 		}
 	}
 
@@ -131,11 +189,6 @@ export class WorkItems {
 				details: { item, ...differing },
 			});
 		}
-	}
-
-	// Refuses a slice the project does not have.
-	#requireSlice(named: SliceNamed): void {
-		getSliceIn(this.#log.getEvents(named.project), named);
 	}
 
 	getAll(projectKey: string): readonly WorkItem[] {
@@ -196,21 +249,12 @@ function doneBy(
 	return workItem === undefined ? [] : [{ ...workItem, doneAt: event.at }];
 }
 
-// No event holds an absent value as a field.
 function placedEvent(
-	{ item, slice, from }: ItemPlacedDetails,
+	{ grouping, item, into, from }: GroupPlacing,
 	actor: Actor,
 ): NewEvent {
-	return {
-		project: projectKeyOf(item),
-		actor,
-		kind: "item-placed",
-		details: {
-			item,
-			...(slice === undefined ? {} : { slice }),
-			...(from === undefined ? {} : { from }),
-		},
-	};
+	const placed = grouping.kind.placedEvent({ item, into, from });
+	return { project: projectKeyOf(item), actor, ...placed };
 }
 
 function namesWorkItem(event: RecordedEvent, id: string): boolean {
@@ -247,12 +291,25 @@ function applyEvent(
 		workItems.set(item, { id: item, ...described, status: "open" });
 	} else if (event.kind === "item-edited") {
 		applyEdit(workItems, event.details);
-	} else if (event.kind === "item-placed") {
-		applyPlacing(workItems, event.details);
 	} else if (event.kind === "cause-recorded") {
 		recordCause(workItems, event.details);
 	} else if (changesStatus(event)) {
 		advanceStatus(workItems, event);
+	} else {
+		applyPlacings(workItems, event);
+	}
+}
+
+// Nothing for an event that is no placing.
+function applyPlacings(
+	workItems: Map<string, WorkItem>,
+	event: RecordedEvent,
+): void {
+	for (const grouping of GROUPINGS) {
+		const placing = grouping.kind.readPlacing(event);
+		if (placing) {
+			applyPlacing(workItems, { grouping, ...placing });
+		}
 	}
 }
 
@@ -272,14 +329,14 @@ function applyEdit(
 
 function applyPlacing(
 	workItems: Map<string, WorkItem>,
-	{ item, slice }: ItemPlacedDetails,
+	{ grouping: { field }, item, into }: GroupPlacing,
 ): void {
 	const workItem = workItems.get(item);
 	if (workItem) {
-		const { slice: _slice, ...outOfSlice } = workItem;
+		const { [field]: _left, ...takenOut } = workItem;
 		workItems.set(
 			item,
-			slice === undefined ? outOfSlice : { ...workItem, slice },
+			into === undefined ? takenOut : { ...workItem, [field]: into },
 		);
 	}
 }

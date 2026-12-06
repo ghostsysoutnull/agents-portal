@@ -99,6 +99,19 @@ export type ItemPlacedDetails = { readonly item: string } & (
 type ItemPlacedEntry = { readonly what: "item-placed" } & ItemPlacedDetails &
 	NamedWorkItem;
 
+// The details of an item-placed-in-epic event: a work item placed in an epic,
+// moved from one, or taken out of one. It has the epic placed in, the epic
+// left, or both.
+export type ItemPlacedInEpicDetails = { readonly item: string } & (
+	| { readonly epic: number; readonly from?: number }
+	| { readonly from: number }
+);
+
+type ItemPlacedInEpicEntry = {
+	readonly what: "item-placed-in-epic";
+} & ItemPlacedInEpicDetails &
+	NamedWorkItem;
+
 type SliceCreatedEntry = {
 	readonly what: "slice-created";
 	readonly slice: number;
@@ -147,6 +160,7 @@ export type FeedEntry = {
 	| EditEntry
 	| CauseEntry
 	| ItemPlacedEntry
+	| ItemPlacedInEpicEntry
 	| SliceCreatedEntry
 	| SliceEditedEntry
 	| SlicesOrderedEntry

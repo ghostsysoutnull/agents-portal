@@ -1,5 +1,6 @@
 import type {
 	ItemPlacedDetails,
+	ItemPlacedInEpicDetails,
 	RunAnswer,
 	UsageTotal,
 	WorkItemAnswer,
@@ -94,6 +95,10 @@ type ItemEventBody =
 	| {
 			readonly kind: "item-placed";
 			readonly details: ItemPlacedDetails;
+	  }
+	| {
+			readonly kind: "item-placed-in-epic";
+			readonly details: ItemPlacedInEpicDetails;
 	  };
 
 // The events of a work item's history are those that name it, as the item or

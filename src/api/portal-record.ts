@@ -2,6 +2,7 @@ import type { ActivityFeed } from "../record/activity-feed.ts";
 import type { Briefings } from "../record/briefings.ts";
 import type { Claims } from "../record/claims.ts";
 import type { Commits } from "../record/commits.ts";
+import type { EpicStandings } from "../record/epic-standings.ts";
 import type { Epics } from "../record/epics.ts";
 import type { EventLog } from "../record/event-log.ts";
 import type { FindingModels } from "../record/finding-models.ts";
@@ -30,6 +31,7 @@ export type PortalRecord = {
 	readonly slices: Slices;
 	readonly sliceStandings: SliceStandings;
 	readonly epics: Epics;
+	readonly epicStandings: EpicStandings;
 	readonly sessions: Sessions;
 	readonly claims: Claims;
 	readonly notes: Notes;

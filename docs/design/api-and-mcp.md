@@ -176,8 +176,8 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. |
 | `GET /projects/{project}/slices` | The project's slices, in their order. Added on 2026-12-05, with AP-50. |
 | `GET /projects/{project}/slices/{slice}` | One slice, with its history. Added on 2026-12-05, with AP-50. |
-| `GET /projects/{project}/epics` | The project's epics, in the order of their numbers. Added on 2026-12-05, with AP-78. |
-| `GET /projects/{project}/epics/{epic}` | One epic, with its history. Added on 2026-12-05, with AP-78. |
+| `GET /projects/{project}/epics` | The project's epics, in the order of their numbers, each with its state and its counts. Added on 2026-12-05, with AP-78, and the state with AP-79. |
+| `GET /projects/{project}/epics/{epic}` | One epic, with its history, and since AP-79 its state and its work items. Added on 2026-12-05, with AP-78. |
 | `GET /projects/{project}/repository` | Where the portal has each branch, and the commits that are not pushed. Added on 2026-12-05, with AP-63. |
 | `GET /projects/{project}/commits` | Every commit of the project, newest first, with its state. Added on 2026-12-05, with AP-63. |
 
@@ -205,7 +205,7 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/slice-order` | Sets the order of the project's slices. |
 | `POST /projects/{project}/epics` | Creates an epic. Added on 2026-12-05, with AP-78, as the next one. |
 | `POST /projects/{project}/epics/{epic}/edit` | Changes an epic's title or description. |
-| `POST /projects/{project}/items/{item}/place` | Places a work item in a slice, moves it, or takes it out. Added on 2026-12-05, with AP-51. |
+| `POST /projects/{project}/items/{item}/place` | Places a work item in a slice or in an epic, moves it, or takes it out. Added on 2026-12-05, with AP-51, and the epic with AP-79. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 | `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
 | `POST /projects/{project}/repository` | Takes a state of the repository from the script, and records what is new in it. Added on 2026-12-05, with AP-63. |
@@ -371,7 +371,7 @@ S4-02: until then an edit is made through REST.
 | `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done`, and what the Project page shows: "A project in answers" below |
 | `GET .../briefing` | `briefing` |
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
-| `GET .../items/{item}` | `asOf`, `item`, `notes`, `findings`, `rework`, `claims`, `history`, `defectsCaused`, `runs`, `time`, `commits`, and `cause` when it has one: the whole work item that caused it. `commits` was added on 2026-12-05, with AP-64: "The repository and its commits" below. |
+| `GET .../items/{item}` | `asOf`, `item`, `notes`, `findings`, `rework`, `claims`, `history`, `defectsCaused`, `runs`, `time`, `commits`, `slice` and `epic` when it is in one, each with `number` and `title`, and `cause` when it has one: the whole work item that caused it. `commits` was added on 2026-12-05, with AP-64: "The repository and its commits" below. |
 | `GET .../sessions` | `sessions` |
 | `GET .../sessions/{session}` | `session`, `runs`, `unassigned`, `time` and `overhead`, with `item` when it holds one now and `handoff` when it has handed off |
 | `GET .../handoffs` | `handoffs`, newest first |

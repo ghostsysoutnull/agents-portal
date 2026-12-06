@@ -24,6 +24,8 @@ export const sessionNumber = z.int().positive();
 
 export const sliceNumber = z.int().positive();
 
+export const epicNumber = z.int().positive();
+
 // As it comes in an address or a query: text.
 export const sessionNumberText = z.coerce.number().pipe(sessionNumber);
 

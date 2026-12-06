@@ -5,6 +5,7 @@ import {
 	creationReading,
 	editReading,
 	type NewTitledThing,
+	presentAs,
 	type TitledKind,
 	type TitledThing,
 	TitledThings,
@@ -48,6 +49,17 @@ export const EPIC_KIND: TitledKind = {
 		}
 		return undefined;
 	},
+	placedEvent: ({ item, into, from }) => ({
+		kind: "item-placed-in-epic",
+		details: { item, ...presentAs("epic", into), ...presentAs("from", from) },
+	}),
+	readPlacing(event) {
+		if (event.kind !== "item-placed-in-epic") {
+			return undefined;
+		}
+		const { item, epic, from } = event.details;
+		return { item, into: epic, from };
+	},
 	unknown: (project, epic) => new UnknownEpicError(project, epic),
 };
 
@@ -77,7 +89,8 @@ export class Epics {
 		return this.#epics.get({ project, number: epic });
 	}
 
-	// Its creation and its edits, oldest first.
+	// Its creation, its edits and the placings that name it as the epic placed
+	// in or the epic left, oldest first.
 	getHistory({ project, epic }: EpicNamed): readonly RecordedEvent[] {
 		return this.#epics.getHistory({ project, number: epic });
 	}

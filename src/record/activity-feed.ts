@@ -27,6 +27,7 @@ export type FeedWhat =
 	| "item-finished"
 	| "item-edited"
 	| "item-placed"
+	| "item-placed-in-epic"
 	| "note-added"
 	| "cause-recorded"
 	| "finding-recorded"
@@ -54,7 +55,7 @@ export type FeedEntry = {
 	readonly cause?: string;
 	readonly causeTitle?: string;
 	readonly slice?: number;
-	// The slice a work item was placed from.
+	// The slice or the epic a work item was placed from.
 	readonly from?: number;
 	readonly epic?: number;
 	readonly changed?: readonly EditableField[];
@@ -228,6 +229,7 @@ function entriesOf(
 				},
 			];
 		case "item-placed":
+		case "item-placed-in-epic":
 			return [{ ...sessionEntry(event, event.kind), ...event.details }];
 		case "cause-recorded":
 			return [{ ...itemEntry(event, event.kind), cause: event.details.cause }];

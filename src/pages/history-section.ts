@@ -126,7 +126,10 @@ function feedEntriesOf(event: HistoryEvent): FeedEntry[] {
 		}
 		case "cause-recorded":
 			return [{ ...by, what: event.kind, ...event.details }];
+		// Two cases, for the type of an entry follows its kind.
 		case "item-placed":
+			return [{ ...by, what: event.kind, ...event.details }];
+		case "item-placed-in-epic":
 			return [{ ...by, what: event.kind, ...event.details }];
 		default:
 			return [{ ...by, what: event.kind, item: event.details.item }];

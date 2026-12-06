@@ -2,6 +2,7 @@ import type {
 	EditedField,
 	FeedEntry,
 	ItemPlacedDetails,
+	ItemPlacedInEpicDetails,
 	NamedWorkItem,
 	SubAgentFinishedEntry,
 } from "./activity-answer.ts";
@@ -9,6 +10,12 @@ import { type Html, html } from "./html.ts";
 import { lengthBetween } from "./length-text.ts";
 import { sliceLink } from "./slice-text.ts";
 import { workItemLink } from "./work-item-link.ts";
+
+// The slice or the epic a work item was placed in and the one it left: one of
+// them at least.
+type PlacingEnds<End> =
+	| { readonly into: End; readonly from?: End }
+	| { readonly into?: undefined; readonly from: End };
 
 // Writes one plain sentence for each thing that happened, for the feed and for
 // a work item's history alike. Each work item it names links to its Item page,
@@ -59,7 +66,9 @@ export class FeedSentences {
 					"of",
 				);
 			case "item-placed":
-				return this.#placed(entry);
+				return this.#placedInSlice(entry);
+			case "item-placed-in-epic":
+				return this.#placedInEpic(entry);
 			case "slice-created":
 				return html`created ${this.#slice(entry.slice)}`;
 			case "slice-edited":
@@ -91,20 +100,37 @@ export class FeedSentences {
 		return html`${before} ${this.#name(named.item, named.itemTitle)}`;
 	}
 
-	// Such as "moved AP-7 from slice 2 to slice 3", or "moved it from slice 2
-	// to slice 3" on AP-7's own page.
-	#placed(placing: ItemPlacedDetails & NamedWorkItem): Html {
-		const named =
-			placing.item === this.#ownItem
+	#placedInSlice(placing: ItemPlacedDetails & NamedWorkItem): Html {
+		const ends =
+			"slice" in placing
+				? { into: placing.slice, from: placing.from }
+				: placing;
+		return this.#placed(
+			placing,
+			namedEnds(ends, (slice) => this.#slice(slice)),
+		);
+	}
+
+	#placedInEpic(placing: ItemPlacedInEpicDetails & NamedWorkItem): Html {
+		const ends =
+			"epic" in placing ? { into: placing.epic, from: placing.from } : placing;
+		return this.#placed(placing, namedEnds(ends, epicName));
+	}
+
+	// Such as "moved AP-7 from slice 2 to slice 3", or "moved it from epic 1
+	// to epic 2" on AP-7's own page.
+	#placed(named: NamedWorkItem, ends: PlacingEnds<Html | string>): Html {
+		const it =
+			named.item === this.#ownItem
 				? "it"
-				: this.#link(placing.item, placing.itemTitle);
-		if (!("slice" in placing)) {
-			return html`took ${named} out of ${this.#slice(placing.from)}`;
+				: this.#link(named.item, named.itemTitle);
+		if (ends.into === undefined) {
+			return html`took ${it} out of ${ends.from}`;
 		}
-		if (placing.from === undefined) {
-			return html`placed ${named} in ${this.#slice(placing.slice)}`;
+		if (ends.from === undefined) {
+			return html`placed ${it} in ${ends.into}`;
 		}
-		return html`moved ${named} from ${this.#slice(placing.from)} to ${this.#slice(placing.slice)}`;
+		return html`moved ${it} from ${ends.from} to ${ends.into}`;
 	}
 
 	#name(item: string, title?: string): Html | string {
@@ -132,6 +158,19 @@ export function changedText(changed: readonly EditedField[]): string {
 	const last = named.pop();
 	const before = named.length === 0 ? "" : `${named.join(", ")} and `;
 	return `changed ${before}${last}`;
+}
+
+function namedEnds(
+	ends: PlacingEnds<number>,
+	nameOf: (number: number) => Html | string,
+): PlacingEnds<Html | string> {
+	if (ends.into === undefined) {
+		return { from: nameOf(ends.from) };
+	}
+	const { into, from } = ends;
+	return from === undefined
+		? { into: nameOf(into) }
+		: { into: nameOf(into), from: nameOf(from) };
 }
 
 // Such as "epic 2", not linked until the Epic page exists.

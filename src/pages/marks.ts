@@ -58,6 +58,7 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<FeedEntry["what"], Mark>> = {
 	"item-created": CHANGE,
 	"item-edited": CHANGE,
 	"item-placed": CHANGE,
+	"item-placed-in-epic": CHANGE,
 	"note-added": CHANGE,
 	"slice-created": CHANGE,
 	"slice-edited": CHANGE,

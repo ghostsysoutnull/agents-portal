@@ -43,6 +43,12 @@ async function eventCount(portal: Portal): Promise<number> {
 
 const bySessionOne = { kind: "session", session: 1 };
 
+// The state and the counts of an epic with no work items.
+const withNoWorkItems = {
+	state: "open",
+	counts: { open: 0, started: 0, done: 0 },
+};
+
 test("creating an epic answers with the epic and its number", async () => {
 	const portal = await portalWithTwoSessions();
 
@@ -50,7 +56,14 @@ test("creating an epic answers with the epic and its number", async () => {
 
 	assert.deepEqual(answer, {
 		status: 200,
-		body: { epic: { number: 1, title: "Quality", description: "What." } },
+		body: {
+			epic: {
+				number: 1,
+				title: "Quality",
+				description: "What.",
+				...withNoWorkItems,
+			},
+		},
 	});
 });
 
@@ -154,9 +167,24 @@ test("the epics are read in the order of their numbers", async () => {
 		status: 200,
 		body: {
 			epics: [
-				{ number: 1, title: "First purpose", description: "" },
-				{ number: 2, title: "Second purpose", description: "" },
-				{ number: 3, title: "Third purpose", description: "" },
+				{
+					number: 1,
+					title: "First purpose",
+					description: "",
+					...withNoWorkItems,
+				},
+				{
+					number: 2,
+					title: "Second purpose",
+					description: "",
+					...withNoWorkItems,
+				},
+				{
+					number: 3,
+					title: "Third purpose",
+					description: "",
+					...withNoWorkItems,
+				},
 			],
 		},
 	});
@@ -178,7 +206,7 @@ test("the epics of a project that does not exist are refused as not found", asyn
 	assert.equal(answer.status, 404);
 });
 
-test("an epic is read with its history alone beside it, in the shape a work item's has", async () => {
+test("an epic is read with its state and its history, in the shape a work item's has, and its work items beside it", async () => {
 	const portal = await portalWithThreeEpics();
 	portal.atMinute(5);
 	await portal.post(`${EPICS}/2/edit`, { title: "New purpose", session: 1 });
@@ -186,12 +214,14 @@ test("an epic is read with its history alone beside it, in the shape a work item
 	const answer = await portal.get(`${EPICS}/2`);
 
 	assert.equal(answer.status, 200);
-	assert.deepEqual(Object.keys(answer.body), ["epic"]);
+	assert.deepEqual(Object.keys(answer.body), ["epic", "items"]);
+	assert.deepEqual(answer.body.items, []);
 	const { history, ...values } = answer.body.epic;
 	assert.deepEqual(values, {
 		number: 2,
 		title: "New purpose",
 		description: "",
+		...withNoWorkItems,
 	});
 	assert.deepEqual(
 		history.map(({ at, actor, kind, details }: Record<string, unknown>) => ({
@@ -291,7 +321,12 @@ test("an edit answers with the epic as it is now, without its history", async ()
 	assert.deepEqual(answer, {
 		status: 200,
 		body: {
-			epic: { number: 2, title: "Second purpose", description: "Changed." },
+			epic: {
+				number: 2,
+				title: "Second purpose",
+				description: "Changed.",
+				...withNoWorkItems,
+			},
 		},
 	});
 });
@@ -355,7 +390,14 @@ test("an edit in which nothing differs is answered, adds no edit and is still a 
 
 	assert.deepEqual(answer, {
 		status: 200,
-		body: { epic: { number: 2, title: "Second purpose", description: "" } },
+		body: {
+			epic: {
+				number: 2,
+				title: "Second purpose",
+				description: "",
+				...withNoWorkItems,
+			},
+		},
 	});
 	assert.deepEqual(await eventsSince(portal, before), [
 		{ kind: "session-seen", actor: bySessionOne },

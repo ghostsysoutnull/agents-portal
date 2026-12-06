@@ -8,8 +8,8 @@ import {
 import {
 	creationReading,
 	editReading,
-	getTitledThingIn,
 	type NewTitledThing,
+	presentAs,
 	type TitledKind,
 	type TitledThing,
 	TitledThings,
@@ -58,6 +58,17 @@ export const SLICE_KIND: TitledKind = {
 			return editReading(event.details.slice, event.details);
 		}
 		return undefined;
+	},
+	placedEvent: ({ item, into, from }) => ({
+		kind: "item-placed",
+		details: { item, ...presentAs("slice", into), ...presentAs("from", from) },
+	}),
+	readPlacing(event) {
+		if (event.kind !== "item-placed") {
+			return undefined;
+		}
+		const { item, slice, from } = event.details;
+		return { item, into: slice, from };
 	},
 	unknown: (project, slice) => new UnknownSliceError(project, slice),
 };
@@ -113,30 +124,9 @@ export class Slices {
 	// Its creation, its edits and the placings that name it as the slice placed
 	// in or the slice left, oldest first. An order names every slice, so it is
 	// in no slice's history.
-	getHistory(named: SliceNamed): readonly RecordedEvent[] {
-		this.get(named);
-		return this.#log
-			.getEvents(named.project)
-			.filter((event) => this.#namesSlice(event, named.slice));
+	getHistory({ project, slice }: SliceNamed): readonly RecordedEvent[] {
+		return this.#slices.getHistory({ project, number: slice });
 	}
-
-	#namesSlice(event: RecordedEvent, slice: number): boolean {
-		if (event.kind === "item-placed") {
-			return event.details.slice === slice || event.details.from === slice;
-		}
-		return this.#slices.isAbout(event, slice);
-	}
-}
-
-// The slice as the events of its project tell it.
-export function getSliceIn(
-	events: readonly RecordedEvent[],
-	{ project, slice }: SliceNamed,
-): Slice {
-	return getTitledThingIn(events, {
-		named: { project, number: slice },
-		kind: SLICE_KIND,
-	});
 }
 
 function requireEverySliceOnce(

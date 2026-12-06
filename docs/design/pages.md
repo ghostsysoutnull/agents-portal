@@ -157,8 +157,9 @@ only page that updates itself.
 - a finding was recorded, rejected or withdrawn;
 - a slice was created or edited, the slices were put in order, or a work item was placed
   in a slice, moved or taken out. Added on 2026-12-05, with AP-50 and AP-51: [epics and slices](epics-and-slices.md) has the sentences;
-- an epic was created or edited. Added on 2026-12-05, with AP-78: [epics and slices](epics-and-slices.md),
-  "Epics in the record (AP-78)", has the sentences;
+- an epic was created or edited, or a work item was placed in an epic, moved or taken
+  out. Added on 2026-12-05, with AP-78 and AP-79: [epics and slices](epics-and-slices.md),
+  "The rules in full", has the sentences;
 - a defect was filed, or its cause was recorded;
 - a sub-agent started or finished.
 

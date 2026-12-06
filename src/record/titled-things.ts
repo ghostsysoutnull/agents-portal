@@ -33,13 +33,26 @@ export type TitledReading =
 			readonly values: Partial<TitleAndDescription>;
 	  };
 
-// One kind of titled thing: how its events are written and read, and how a
-// number its project has none of is refused.
+// A work item placed in a thing of one kind, moved from one, or taken out of
+// one: the number placed in, absent when it is taken out, and the one left,
+// absent when it was in none.
+export type PlacingEnds = {
+	readonly item: string;
+	readonly into?: number;
+	readonly from?: number;
+};
+
+// One kind of titled thing: how its events and the placings of work items in
+// it are written and read, and how a number its project has none of is
+// refused.
 export interface TitledKind {
 	createdEvent(number: number, values: TitleAndDescription): EventBody;
 	editedEvent(number: number, values: Partial<TitleAndDescription>): EventBody;
 	// Undefined for an event of any other kind.
 	read(event: RecordedEvent): TitledReading | undefined;
+	placedEvent(placing: PlacingEnds): EventBody;
+	// Undefined for an event that is no placing in a thing of the kind.
+	readPlacing(event: RecordedEvent): PlacingEnds | undefined;
 	unknown(project: string, number: number | string): Error;
 }
 
@@ -94,18 +107,21 @@ export class TitledThings {
 		});
 	}
 
-	// Its creation and its edits, oldest first.
+	// Its creation, its edits and the placings that name it as the thing
+	// placed in or the thing left, oldest first.
 	getHistory(named: TitledNamed): readonly RecordedEvent[] {
 		this.get(named);
 		return this.#log
 			.getEvents(named.project)
-			.filter((event) => this.isAbout(event, named.number));
+			.filter((event) => this.#isInHistory(event, named.number));
 	}
 
-	// Whether the event creates or edits the thing of that number.
-	isAbout(event: RecordedEvent, number: number): boolean {
+	#isInHistory(event: RecordedEvent, number: number): boolean {
 		const reading = this.#kind.read(event);
-		return reading !== undefined && numberOf(reading) === number;
+		const placing = this.#kind.readPlacing(event);
+		const isAbout = reading !== undefined && numberOf(reading) === number;
+		const isPlacing = placing?.into === number || placing?.from === number;
+		return isAbout || isPlacing;
 	}
 }
 
@@ -161,6 +177,18 @@ export function editReading(
 		),
 	);
 	return { change: "edited", number, values };
+}
+
+// A field of an event's details, left out when its value is absent: no event
+// holds an absent value as a field. A key computed from a type parameter is
+// typed as any text, hence the assertion.
+export function presentAs<Field extends string>(
+	field: Field,
+	value: number | undefined,
+): Partial<Record<Field, number>> {
+	return value === undefined
+		? {}
+		: ({ [field]: value } as Record<Field, number>);
 }
 
 function numberOf(reading: TitledReading): number {

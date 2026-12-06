@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ItemPlacedDetails } from "../../src/pages/activity-answer.ts";
+import type {
+	ItemPlacedDetails,
+	ItemPlacedInEpicDetails,
+} from "../../src/pages/activity-answer.ts";
 import { costSection } from "../../src/pages/cost-section.ts";
 import { FindingsSection } from "../../src/pages/findings-section.ts";
 import { HistorySection } from "../../src/pages/history-section.ts";
@@ -232,6 +235,26 @@ for (const [details, sentence] of PLACINGS_IN_HISTORY) {
 
 		const withoutLinks = history.toString().replace(/<\/?a[^>]*>/g, "");
 		assert.match(withoutLinks, new RegExp(`<td>${sentence}</td>`));
+	});
+}
+
+const PLACINGS_IN_EPICS_IN_HISTORY: ReadonlyArray<
+	readonly [ItemPlacedInEpicDetails, string]
+> = [
+	[{ item: "AP-1", epic: 2 }, "placed it in epic 2"],
+	[{ item: "AP-1", epic: 2, from: 1 }, "moved it from epic 1 to epic 2"],
+	[{ item: "AP-1", from: 1 }, "took it out of epic 1"],
+];
+
+for (const [details, sentence] of PLACINGS_IN_EPICS_IN_HISTORY) {
+	test(`the history of a work item names it "it" in a placing in an epic: "${sentence}"`, () => {
+		const section = new HistorySection(new TimeText("UTC", at), "AP", "AP-1");
+
+		const history = section.render([
+			{ at, actor: { kind: "api" }, kind: "item-placed-in-epic", details },
+		]);
+
+		assert.match(history.toString(), new RegExp(`<td>${sentence}</td>`));
 	});
 }
 
