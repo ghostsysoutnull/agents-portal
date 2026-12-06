@@ -160,7 +160,15 @@ test("the totals of a project that does not exist are refused", () => {
 test("a project where nothing happened has totals of nothing", () => {
 	const record = recordWithSessions();
 
-	const { to: _to, ...totals } = record.totals.getOf("AP");
+	const { to: _to, weeks, ...rest } = record.totals.getOf("AP");
+	// A Temporal.Instant is compared by its text, which deepEqual does not.
+	const totals = {
+		...rest,
+		weeks: weeks.map((week) => ({
+			...week,
+			startsAt: week.startsAt.toString(),
+		})),
+	};
 
 	assert.deepEqual(totals, {
 		usage: [],
@@ -183,6 +191,20 @@ test("a project where nothing happened has totals of nothing", () => {
 		defects: [],
 		faultsBy: [],
 		finders: [],
+		weeks: [
+			{
+				startsAt: "2026-11-30T00:00:00Z",
+				inputTokens: 0,
+				outputTokens: 0,
+				cacheReadTokens: 0,
+				cacheCreationTokens: 0,
+				costUsd: 0,
+				workingMs: 0,
+				waitingMs: 0,
+				defectsFound: 0,
+				faultsCaught: 0,
+			},
+		],
 	});
 });
 

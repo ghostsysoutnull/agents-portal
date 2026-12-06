@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { assembleApp, assembleRecord } from "../../src/main.ts";
 import {
 	apiRequest,
 	batchOf,
@@ -136,7 +138,7 @@ test("the totals answer with a row for the main agent and a row for the defect, 
 	const { body } = await portal.get("/projects/AP/totals");
 
 	assert.deepEqual(
-		[Object.keys(body).slice(-5, -2), body.agents, body.defects],
+		[Object.keys(body).slice(-6, -3), body.agents, body.defects],
 		[
 			["rows", "agents", "defects"],
 			[
@@ -301,6 +303,7 @@ const KEYS_AFTER_THE_PERIOD = [
 	"defects",
 	"faultsBy",
 	"finders",
+	"weeks",
 ];
 
 test("the totals answer has its keys in the order of the design", async () => {
@@ -317,4 +320,79 @@ test("the totals answer of a period has the key of its start right after the key
 	const { body } = await portal.get("/projects/AP/totals?days=7");
 
 	assert.deepEqual(Object.keys(body), ["to", "from", ...KEYS_AFTER_THE_PERIOD]);
+});
+
+const WEEK_FIGURES = [
+	"startsAt",
+	"inputTokens",
+	"outputTokens",
+	"cacheReadTokens",
+	"cacheCreationTokens",
+	"costUsd",
+	"workingMs",
+	"waitingMs",
+	"defectsFound",
+	"faultsCaught",
+];
+
+test("the totals answer has the week of a request, with the text of the moment it starts at and each figure", async () => {
+	const portal = await portalWithWorkDone();
+
+	const { body } = await portal.get("/projects/AP/totals");
+
+	const [week] = body.weeks;
+	assert.deepEqual(
+		[body.weeks.length, Object.keys(week), week.startsAt, week.workingMs],
+		[1, WEEK_FIGURES, "2026-11-30T00:00:00Z", 2 * MINUTE],
+	);
+});
+
+test("the weeks of a period have no request from before it", async () => {
+	const portal = await portalWithWorkDone();
+	portal.atMinute(8 * DAYS);
+
+	const { body } = await portal.get("/projects/AP/totals?days=7");
+
+	assert.deepEqual(
+		body.weeks.map((week: { startsAt: string; inputTokens: number }) => [
+			week.startsAt,
+			week.inputTokens,
+		]),
+		[
+			["2026-11-30T00:00:00Z", 0],
+			["2026-12-07T00:00:00Z", 0],
+		],
+	);
+});
+
+// The portal with a clock in a time zone, with the project AP created at noon.
+async function portalInTimeZone(timeZone: string) {
+	const clock = { now: () => noon, timeZone };
+	const app = assembleApp({
+		record: assembleRecord(new DatabaseSync(":memory:"), clock),
+		allowedHosts: ["127.0.0.1:4270"],
+		clock,
+		timeZone,
+		output: { print: () => {} },
+	});
+	await app.request("http://127.0.0.1:4270/api/projects", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ key: "AP", name: "Agents Portal" }),
+	});
+	return app;
+}
+
+test("the weeks of a record whose clock is in a time zone start on Monday in that zone", async () => {
+	const app = await portalInTimeZone("America/Sao_Paulo");
+
+	const response = await app.request(
+		"http://127.0.0.1:4270/api/projects/AP/totals",
+	);
+
+	const { weeks } = await response.json();
+	assert.deepEqual(
+		weeks.map((week: { startsAt: string }) => week.startsAt),
+		["2026-11-30T03:00:00Z"],
+	);
 });

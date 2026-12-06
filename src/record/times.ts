@@ -4,6 +4,7 @@ import type { EventLog } from "./event-log.ts";
 import { isBefore } from "./is-before.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import { Stretches } from "./stretches.ts";
+import { sum } from "./sum.ts";
 import { UnknownSessionError } from "./unknown-session-error.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
 import { findCauseIn } from "./work-items.ts";
@@ -93,6 +94,17 @@ function findLivedMs(
 	return causeDoneAt !== undefined && !isBefore(createdAt, causeDoneAt)
 		? lengthOf(causeDoneAt, createdAt)
 		: undefined;
+}
+
+// The time of every session that has a run, added up.
+export function sessionTimesOf(work: WorkAndClaims): SessionTime {
+	const sessions = new Set(work.runs.map(({ session }) => session));
+	const times = [...sessions].map((session) => sessionTimeOf(work, session));
+	return {
+		workingMs: sum(times.map((time) => time.workingMs)),
+		waitingMs: sum(times.map((time) => time.waitingMs)),
+		unassignedWorkingMs: sum(times.map((time) => time.unassignedWorkingMs)),
+	};
 }
 
 export function sessionTimeOf(

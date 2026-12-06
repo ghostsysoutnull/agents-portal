@@ -120,6 +120,10 @@ the model and effort of the cause, how long it lived, and how long it took to fi
 Three simple charts, one bar per week: tokens, time (working and waiting), and defects
 found.
 
+Since AP-38, on 2026-12-06: a week starts on Monday at 00:00, by the clock of the
+machine the portal runs on, as the human chose. [The API](api-and-mcp.md), "The `totals`
+address: weeks (AP-38)", has the rules of the figures of a week.
+
 ### 4. Item
 
 Everything about one work item.

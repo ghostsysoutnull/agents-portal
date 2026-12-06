@@ -10,6 +10,7 @@ import {
 import {
 	type FaultsByRow,
 	type FinderRow,
+	faultsIn,
 	findingTotalsOf,
 } from "./finding-totals.ts";
 import { isBefore } from "./is-before.ts";
@@ -18,9 +19,10 @@ import { projectReworkOf } from "./project-rework.ts";
 import type { Projects } from "./projects.ts";
 import { reworkRunsOf, type WorkItemRework } from "./rework.ts";
 import { sum } from "./sum.ts";
-import { type SessionTime, sessionTimeOf, timeOnWorkItem } from "./times.ts";
+import { type SessionTime, sessionTimesOf, timeOnWorkItem } from "./times.ts";
 import { measuredIn, type Overhead, overheadOf } from "./tool-calls.ts";
 import { totalsByModelAndEffort, type UsageTotal } from "./usage-totals.ts";
+import { type Week, weeksOf } from "./weeks.ts";
 import { rowsOf, type WorkItemRow } from "./work-item-rows.ts";
 import { type WorkItem, workItemsIn } from "./work-items.ts";
 import {
@@ -60,6 +62,7 @@ export type ProjectTotals = Period & {
 	readonly defects: readonly DefectRow[];
 	readonly faultsBy: readonly FaultsByRow[];
 	readonly finders: readonly FinderRow[];
+	readonly weeks: readonly Week[];
 };
 
 type Headline = Omit<
@@ -75,6 +78,7 @@ type Headline = Omit<
 	| "rework"
 	| "faultsBy"
 	| "finders"
+	| "weeks"
 >;
 
 // Works a project's cost, time and defects out from its log, read once and up
@@ -115,9 +119,8 @@ export class Totals {
 		const done = new Set(finishedIn(inPeriod.events));
 		const defectsFound = defectsFoundIn(inPeriod.events);
 		const readings = readingsOfItemsWithFindings(work);
-		const findingTotals = findingTotalsOf(
-			findingsRecordedIn(readings, period.from),
-		);
+		const findingsRecorded = findingsRecordedIn(readings, period.from);
+		const findingTotals = findingTotalsOf(findingsRecorded);
 		return {
 			...period,
 			...headlineOf(inPeriod, workItems, defectsFound.length),
@@ -130,6 +133,15 @@ export class Totals {
 			defects: defectRowsOf(work, defectsFound, workItems),
 			faultsBy: findingTotals.faultsBy,
 			finders: findingTotals.finders,
+			weeks: weeksOf({
+				project,
+				work,
+				periodReading: inPeriod,
+				...period,
+				timeZone: this.#log.timeZone(),
+				defectsFound,
+				faults: faultsIn(findingsRecorded),
+			}),
 		};
 	}
 }
@@ -179,16 +191,6 @@ function reworkIn(
 		reworkRunsOf(reading, item),
 	);
 	return projectReworkOf(reworks, from);
-}
-
-function sessionTimesOf(period: PeriodReading): SessionTime {
-	const sessions = new Set(period.runs.map((run) => run.session));
-	const times = [...sessions].map((session) => sessionTimeOf(period, session));
-	return {
-		workingMs: sum(times.map((time) => time.workingMs)),
-		waitingMs: sum(times.map((time) => time.waitingMs)),
-		unassignedWorkingMs: sum(times.map((time) => time.unassignedWorkingMs)),
-	};
 }
 
 function defectsIn(workItems: readonly WorkItem[]): WorkItem[] {

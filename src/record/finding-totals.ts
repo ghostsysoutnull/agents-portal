@@ -50,13 +50,19 @@ type Group = {
 export function findingTotalsOf(
 	findings: readonly FindingAndModels[],
 ): FindingTotals {
-	const faults = findings.filter(({ finding }) => !isRejected(finding));
+	const faults = faultsIn(findings);
 	return {
 		faultsCaught: faults.length,
 		findingsRejected: findings.length - faults.length,
 		faultsBy: groupedBy(faults, countsAgainstOf).map(faultsByRowOf),
 		finders: groupedBy(findings, foundByOf).map(finderRowOf),
 	};
+}
+
+export function faultsIn(
+	findings: readonly FindingAndModels[],
+): FindingAndModels[] {
+	return findings.filter(({ finding }) => !isRejected(finding));
 }
 
 function isRejected({ rejected }: FindingAndModels["finding"]): boolean {

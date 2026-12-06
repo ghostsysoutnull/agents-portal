@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { Clock } from "./clock.ts";
+import { type Clock, DEFAULT_TIME_ZONE } from "./clock.ts";
 import type { Actor, EventBody, NewEvent, RecordedEvent } from "./event.ts";
 
 const REFUSE =
@@ -48,6 +48,10 @@ export class EventLog {
 
 	now(): Temporal.Instant {
 		return this.#clock.now();
+	}
+
+	timeZone(): string {
+		return this.#clock.timeZone ?? DEFAULT_TIME_ZONE;
 	}
 
 	add(event: NewEvent): void {

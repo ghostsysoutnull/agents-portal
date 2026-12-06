@@ -126,7 +126,8 @@ const STANDARD_OUTPUT: LogOutput = { print: (line) => console.log(line) };
 function start(): void {
 	const settings = startingSettings();
 	mkdirSync(dirname(settings.databaseFile), { recursive: true });
-	const clock: Clock = { now: () => Temporal.Now.instant() };
+	const timeZone = Temporal.Now.timeZoneId();
+	const clock: Clock = { now: () => Temporal.Now.instant(), timeZone };
 	const record = assembleRecord(
 		new DatabaseSync(settings.databaseFile),
 		clock,
@@ -137,7 +138,7 @@ function start(): void {
 		record,
 		allowedHosts: [`${HOSTNAME}:${port}`, `localhost:${port}`],
 		clock,
-		timeZone: Temporal.Now.timeZoneId(),
+		timeZone,
 		output: STANDARD_OUTPUT,
 	});
 	serve({ fetch: app.fetch, hostname: HOSTNAME, port }, () => {

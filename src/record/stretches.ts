@@ -80,14 +80,14 @@ function isNotEmpty({ from, to }: Stretch): boolean {
 	return isBefore(from, to);
 }
 
-function laterOf(
+export function laterOf(
 	one: Temporal.Instant,
 	other: Temporal.Instant,
 ): Temporal.Instant {
 	return isBefore(one, other) ? other : one;
 }
 
-function earlierOf(
+export function earlierOf(
 	one: Temporal.Instant,
 	other: Temporal.Instant,
 ): Temporal.Instant {

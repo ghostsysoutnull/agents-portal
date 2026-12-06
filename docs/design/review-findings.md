@@ -100,7 +100,7 @@ Rework is the fixing that a fault causes. The record can tell one part of it.
 | Quality page, headline numbers | Faults caught. The share caught: faults caught, over faults caught plus defects found. Rework, at least. |
 | Quality page, a new section "Faults caught" | One row for each "counts against", with its model and effort: faults caught, and how many each finder found. |
 | Quality page, a new section "Finders" | One row for each "found by", with its model and effort: faults found, findings rejected, and the share rejected. |
-| Quality page, trends | The chart of defects found shows the faults caught beside them. |
+| Quality page, trends | The chart of defects found shows the faults caught beside them. Since AP-38, each week of `totals` has `faultsCaught` beside `defectsFound`. |
 | Activity page | The feed lists a finding that was recorded, rejected or withdrawn: its work item and its session. Since AP-93, the feed's lines name their work item, also who found it, whose work it was in, and its first words. |
 | `look_up` | The findings, after the notes. `claim` leaves them out, as it does the defects caused. |
 | REST | `findings` and `rework` on a work item. The same figures as the Quality page on `totals`. |
@@ -274,7 +274,7 @@ until the Quality page, AP-20.
 
 - **`faultsCaught`, `findingsRejected` and `rework`** come after `overhead` and before
   `rows`, in that order. **`faultsBy` and `finders`** come after `defects`, in that
-  order, and are the last two keys.
+  order. They were the last two keys until AP-38, which puts `weeks` after them.
 - **The order of the keys inside a row is not part of the rule,** here and in the rows
   of `agents` and `defects`. No test pins it.
 - **The log is still read once for an answer.** The rework of each work item and the

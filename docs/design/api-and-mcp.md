@@ -685,7 +685,7 @@ kind of work, model and effort. The rows for sub-agents and for defects come wit
 in the block "The `totals` address: agents and defects (AP-37)" below, the faults
 caught in review, their finders and the rework with AP-44, in
 [review findings](review-findings.md), "The figures on `totals`, exactly (AP-44)", and
-the weekly trends with AP-38.
+the weekly trends with AP-38, in the block "The `totals` address: weeks (AP-38)" below.
 
 - **The period:** `GET .../totals` answers for everything. `?days=7` and `?days=30`
   answer for the last 7 or 30 days, counted as that many times 24 hours back from the
@@ -697,6 +697,7 @@ the weekly trends with AP-38.
   and defects (AP-37)" below. Since AP-44, `faultsCaught`, `findingsRejected` and
   `rework` come after `overhead`, and `faultsBy` and `finders` after `defects`:
   [review findings](review-findings.md), "The figures on `totals`, exactly (AP-44)".
+  Since AP-38, `weeks` is the last key: "The `totals` address: weeks (AP-38)" below.
 - **Each headline figure falls in the period by its own time:**
   - `usage` is the totals by model and effort of the model requests made in the period,
     by every session of the project. `unassigned` is the part of it that belongs to no
@@ -939,6 +940,145 @@ and a defect. No test there compares the whole answer, so none breaks with the t
 
 One older test breaks with them: in `test/record/totals.test.ts`, the test that compares
 the whole answer of a project with no work gains `agents: []` and `defects: []`.
+
+**The `totals` address: weeks (AP-38)**
+
+Added on 2026-12-06, with AP-38. `GET .../totals` takes what it took and refuses what it
+refused, and still answers 200. Its answer gains `weeks`, the bars of "Trends" on the
+Quality page of [the pages](pages.md): a list with one entry for each week, oldest
+first. It is in every answer, has at least one entry, and is the last key, after
+`finders`. No page shows it until the Quality page, AP-20.
+
+*What a week is*
+
+- **A week starts at the first moment of a Monday,** in the portal's time zone, and ends
+  at the first moment of the next Monday. Its start is in it, and its end is not. The
+  human chose Monday and the machine's clock on 2026-12-06.
+- **The portal's time zone** is that of the machine it runs on, read once when the
+  portal starts, as `Temporal.Now.timeZoneId()`: the zone the pages show their times
+  in.
+- **The record takes the zone with its clock.** The clock that `assembleRecord` is given
+  has `now`, and may have `timeZone`, the id of a time zone, such as `Europe/Lisbon`. A
+  clock with no `timeZone` is in `UTC`, as every clock of the tests before AP-38 is.
+- **The pages and the log lines keep the time zone they are given,** `timeZone` of what
+  `assembleApp` takes: it is not taken from the record's clock. When the portal starts,
+  it reads the machine's zone once and gives that one text to both, the record's clock
+  and `assembleApp`, so the two cannot differ on a running portal.
+- **A week in which the clocks change** is 167 or 169 hours long. The first moment of a
+  Monday is where that day starts in the zone.
+- **The answer does not name the zone.** A week's `startsAt` is a moment, written as
+  every time of the answer is.
+
+*Which weeks are listed*
+
+- **From the week that holds the start of what is read, to the week that holds `to`,**
+  the time of the answer, with every week between them, one with nothing in it too.
+- **The start of what is read** is the time the project was created, the time of its
+  `project-created` event, or `from` when the period has a start and that is later. So
+  no week from before the project existed is listed: the last 30 days of a project two
+  days old have one or two entries.
+- **Nothing is dated before the project was created.** A report made before its session
+  took the lead is dropped, and no session takes the lead before its project is there.
+
+*An entry*
+
+- **`startsAt`,** the first moment of the week's Monday. It is that moment also for the
+  first entry of a period, whose `from` is later in that week.
+- **`inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheCreationTokens` and
+  `costUsd`:** the model requests made in the week, by every session of the project, as
+  the headline `usage` adds them up.
+- **`workingMs`:** the working time of each session inside the week, added up over the
+  sessions, as `time.workingMs`. Work under way across a start of a week is cut there:
+  each part is in its own week. A session's work counts from its lead on in every
+  week, also in a week in which only one of its sub-agents worked.
+- **`waitingMs`:** the waiting inside the claims, inside the week, as `time.waitingMs`.
+  A claim that runs across a start of a week is cut there too.
+- **`defectsFound`:** the defects created in the week, as the headline `defectsFound`
+  counts them: the work items that are defects at the time of the answer, and no
+  archived one.
+- **`faultsCaught`:** the faults recorded in the week, as the headline `faultsCaught`
+  counts them: no rejected finding and no withdrawn one.
+- **Every figure is there in every entry,** 0 when it counts nothing.
+- **Nothing else has a figure for each week:** not the work items done, the time not
+  assigned, the time on defects, the portal's own share, the findings rejected or the
+  rework.
+
+*The edges*
+
+- **The first entry holds nothing from before `from`,** though its week starts earlier.
+- **What is dated after `to` is in the last entry:** a model request whose report
+  carries a later time than the answer, and the part of work under way that runs past
+  it. The headline counts both, with no end, so the weeks do too.
+- **The weeks add up to the headline.** Each kind of tokens, `defectsFound` and
+  `faultsCaught`, added over the entries, are exactly the headline's. `costUsd` is the
+  same up to the rounding of a floating-point sum. `workingMs` and `waitingMs` are the
+  same up to the rounding of a length of time to whole milliseconds, which is done once
+  for each session and week: with times on whole milliseconds they are exactly the
+  same.
+- **The log is still read once for an answer.** How the code goes through what it read
+  is not part of the rule.
+
+*Tests of the record (AP-38)*
+
+They are in a new file, `test/record/weeks.test.ts`. Its record is assembled with a
+clock that has `timeZone` where a test needs one, and its times are written as texts of
+moments, since the helpers of `test/record/totals.test.ts` count in minutes after one
+noon. That noon, 2026-12-04T12:00:00Z, is a Friday: its week starts on Monday
+2026-11-30 and the next on Monday 2026-12-07.
+
+- a project with nothing: one entry, the week the project was created in, with its
+  `startsAt` and every figure at 0;
+- a request: its four kinds of tokens and its money are in the entry of the week it was
+  made in;
+- requests in a first and a third week: three entries, the middle one with every figure
+  at 0;
+- a project created in one week whose first request is made in the next: two entries,
+  the first with every figure at 0;
+- a request made at the very start of a week is in that week, and so are a defect
+  created and a fault recorded at that moment;
+- a clock in `America/Sao_Paulo`: the weeks start at 03:00 UTC on Monday, and a request
+  made at 01:00 UTC on a Monday is in the week before;
+- a clock in `Europe/Lisbon`, over the end of summer time on 2026-10-25: the two weeks
+  start at 2026-10-18T23:00:00Z and at 2026-10-26T00:00:00Z;
+- a request under way across a start of a week: its working time is cut there, and its
+  tokens are in the week it was made in;
+- a claim across a start of a week: its waiting is cut there;
+- two sessions at work in one week: their working times are added;
+- defects created in two weeks: one in each entry; an archived defect is in none; and a
+  task changed into a defect is in the week it was created in;
+- faults recorded in two weeks: one in each entry; and a rejected finding and a
+  withdrawn one are in none;
+- a period whose `from` is in the middle of a week: the first entry has the `startsAt`
+  of that week's Monday, a request of that week from before `from` is not in it, and no
+  earlier week is listed;
+- the same first week, for the other figures: of work under way and of a claim across
+  `from`, only the working time and the waiting from `from` on; and a defect created
+  and a fault recorded in that week before `from` are not in it;
+- a period that starts before the project was created: no week from before the
+  project's first is listed;
+- a sub-agent's request is in the week it was made in;
+- what was spent on a work item that was archived after it stays in its week;
+- a claim in a week in which its session has no work: its waiting is in that week;
+- a sub-agent's work in a week in which the main agent has none: it is cut at the
+  session's lead, as the headline cuts it, and the weeks add up to the headline;
+- a request dated after the answer, in a later week: it is in the last entry, and no
+  week after that of `to` is listed;
+- over three weeks with requests, work, claims, defects and faults: the entries add up
+  to the headline, figure by figure;
+- another project, created in a later week than this one: its requests and defects are
+  in no entry of this one, and its own weeks start with the week it was created in.
+
+For the address, in `test/api/totals.test.ts`: `weeks` is the last key of the answer;
+for a project with a request, its entry has `startsAt` as the text of a moment and each
+figure; with `?days=7` a request from before the seven days is in no entry; and a
+record assembled with a clock in a zone answers the weeks of that zone.
+
+Four older tests break with `weeks`. In `test/record/totals.test.ts`, the test that
+compares the whole answer of a project with no work gains `weeks`, with its one entry.
+In `test/api/totals.test.ts`, the two tests that read the whole order of the answer's
+keys gain `weeks` at the end, and the test "the totals answer with a row for the main
+agent and a row for the defect, after the rows" reads `rows`, `agents` and `defects` by
+their place from the end, which moves by one.
 
 **The `activity` address**
 
@@ -1306,6 +1446,9 @@ slice is a work item of its own. Archiving a project is a work item of its own t
   above. Since AP-44, its figures of findings and of rework are settled too, and they
   count the findings and the rework of an archived work item:
   [review findings](review-findings.md), "The figures on `totals`, exactly (AP-44)".
+  Since AP-38, the figures of each week are settled as the headline's are: an archived
+  defect is in no week's `defectsFound`, and what was spent on an archived work item
+  stays in the weeks.
 
 *Archiving: `POST /projects/{project}/items/{item}/archive`*
 
