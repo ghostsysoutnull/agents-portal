@@ -359,7 +359,9 @@ before it hands its rules or its texts to a reviewer.
 - **Each refusal:** its status, whether it comes before or after the sign of life, which
   comes first when two apply, and its line word for word when a test pins it.
 - **What "the same" and "differs" mean:** the exact text, with nothing trimmed.
-- **What it records when nothing changes.**
+- **What it records when nothing changes.** Not "nothing is recorded" or "adds no
+  event": with a session named, the sign of life is still recorded. The rule names the
+  kind of event that is not added.
 - **Who may do it:** a work item of any status, a done one, one that another session
   holds, and a session that is unknown or has ended.
 
@@ -377,6 +379,14 @@ For the docs:
 
 - **Every doc that states the changed thing changes with it:** the records, the API, the
   pages, the texts, the skills and their examples.
+- **The older blocks of the same doc too.** A line that an earlier work item wrote, and
+  that the new block changes, is changed there or gets a "Since AP-n" beside it. The
+  lead searches the doc for each address, key and section the new block names.
+
+The line on the older blocks and the one on the sign of life were added on 2026-12-05,
+after session 13. They were 6 of the 22 faults against the lead on AP-78, AP-79 and
+AP-80, the three work items that built epics: older lines left as they were came back
+on AP-79 and AP-80, and the sign of life on AP-78 and AP-79.
 
 **Texts, before a reviewer reads them with no file open:**
 
@@ -401,9 +411,17 @@ For the docs:
 - **Each thing promised can be checked as written:** it says which, where and how many.
   Not "correctly", "as such", "each thing" or "three short lists".
 - **The title fits what the text holds now,** after work items moved in or out of it.
+- **Each goal of an epic can be checked as written too.** Not "stays fast", "the pages
+  show" or "their count falls": how fast against what, which pages, falls against what.
+- **Every work item of an epic or a slice is covered by one of its goals** or of the
+  things it promises. One that is not is in the wrong place, or a goal is missing.
+- **Nothing says more than is true.** "Each", "every", "only" and "all" are checked
+  against the work items the text is about.
 
-The last three, the one on names and the one on numbers were added on 2026-12-05, from
-the 15 faults that came back on AP-53, this build grouped into slices.
+The three before these, the one on names and the one on numbers were added on
+2026-12-05, from the 15 faults that came back on AP-53, this build grouped into slices.
+The last three were added on the same day, from the 7 faults on AP-81, this build
+grouped into epics.
 
 **Whether it works is read from the record.** At the end of a session the lead counts,
 for each work item it finished, the faults that count against `main`, and says in the
