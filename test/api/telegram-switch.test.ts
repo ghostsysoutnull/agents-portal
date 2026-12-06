@@ -326,9 +326,11 @@ test("a message that does not reach Telegram leaves the turn recorded, and is lo
 	const telegramLines = scene.portal
 		.loggedLines()
 		.filter((line) => line.includes("Telegram"));
-	assert.deepEqual(telegramLines.map(withoutClockTime), [
-		"Telegram was not reached for AP",
-	]);
+	assert.equal(telegramLines.length, 1);
+	assert.match(
+		withoutClockTime(telegramLines[0] ?? ""),
+		/^Telegram was not reached for AP: the connection failed \(ECONNREFUSED\), after \d+ ms$/,
+	);
 	assert.ok(scene.portal.loggedLines().every((line) => !line.includes(KEY)));
 	assert.ok(
 		scene.portal
@@ -337,6 +339,23 @@ test("a message that does not reach Telegram leaves the turn recorded, and is lo
 			// call to Telegram has "/bot" and the key in its address.
 			.every((line) => !line.includes("/bot")),
 	);
+});
+
+test("a message refused for too many messages is logged as a refusal", async (context) => {
+	const scene = await TelegramPortal.start(context, () =>
+		refused(429, "Too Many Requests: retry after 5"),
+	);
+	scene.connect();
+	scene.portal.forgetLoggedLines();
+
+	await scene.portal.post(SWITCH, { on: true });
+
+	const telegramLines = scene.portal
+		.loggedLines()
+		.filter((line) => line.includes("Telegram"));
+	assert.deepEqual(telegramLines.map(withoutClockTime), [
+		"Telegram refused the message for AP: 429 Too Many Requests: retry after 5",
+	]);
 });
 
 function withoutClockTime(line: string): string {

@@ -16,10 +16,15 @@ export type TelegramCall = {
 };
 
 // "never" leaves the call hanging, and "not json" answers with plain text.
+// "held after status" sends the status and holds the rest, and "closed
+// halfway" sends half of an answer and closes the connection.
 export type TelegramReply =
 	| { readonly status: number; readonly body: object }
+	| { readonly status: number; readonly text: string }
 	| "never"
-	| "not json";
+	| "not json"
+	| "held after status"
+	| "closed halfway";
 
 export type TelegramAnswering = (
 	call: TelegramCall,
@@ -76,17 +81,44 @@ export class StandInTelegram {
 	}
 }
 
+const NOT_JSON = { status: 200, text: "Bad Gateway" } as const;
+
+const HALF_AN_ANSWER = '{"ok":true,"res';
+
 function reply(answer: TelegramReply, response: ServerResponse): void {
 	if (answer === "never") {
 		return;
 	}
 	if (answer === "not json") {
-		response.writeHead(200, { "content-type": "text/plain" });
-		response.end("Bad Gateway");
-		return;
+		replyWithText(NOT_JSON, response);
+	} else if (answer === "held after status") {
+		response.writeHead(200, { "content-type": "application/json" });
+		response.flushHeaders();
+	} else if (answer === "closed halfway") {
+		closeHalfway(response);
+	} else if ("text" in answer) {
+		replyWithText(answer, response);
+	} else {
+		response.writeHead(answer.status, { "content-type": "application/json" });
+		response.end(JSON.stringify(answer.body));
 	}
-	response.writeHead(answer.status, { "content-type": "application/json" });
-	response.end(JSON.stringify(answer.body));
+}
+
+function replyWithText(
+	{ status, text }: { readonly status: number; readonly text: string },
+	response: ServerResponse,
+): void {
+	response.writeHead(status, { "content-type": "text/plain" });
+	response.end(text);
+}
+
+// The length promised is twice what is sent, so the answer is cut short.
+function closeHalfway(response: ServerResponse): void {
+	response.writeHead(200, {
+		"content-type": "application/json",
+		"content-length": 2 * HALF_AN_ANSWER.length,
+	});
+	response.write(HALF_AN_ANSWER, () => response.socket?.destroy());
 }
 
 // The reply, once the milliseconds have gone by.

@@ -1,10 +1,11 @@
 import { type Logger, messageOf } from "../logging/logger.ts";
-import type { Refusal } from "./telegram-api.ts";
+import { notReachedLine, refusedLine } from "./call-failure-lines.ts";
+import type { NotReached, Refusal } from "./telegram-api.ts";
 
 // The log's lines of what became of the messages for what happens. That a
-// project does not reach Telegram is logged once, until it is reached again;
-// this is kept in memory, and starts anew with the portal. No line holds the
-// bot's key or the address of a call.
+// project does not reach Telegram is logged once, with the first try's reason,
+// until it is reached again; this is kept in memory, and starts anew with the
+// portal. No line holds the bot's key or the address of a call.
 export class SendingLog {
 	readonly #logger: Logger;
 	readonly #notReached = new Set<string>();
@@ -19,17 +20,15 @@ export class SendingLog {
 		}
 	}
 
-	notReached(project: string): void {
+	notReached(project: string, failure: NotReached | Refusal): void {
 		if (!this.#notReached.has(project)) {
-			this.#logger.log(`Telegram was not reached for ${project}`);
+			this.#logger.log(notReachedLine(project, failure));
 		}
 		this.#notReached.add(project);
 	}
 
-	refused(project: string, { errorCode, description }: Refusal): void {
-		this.#logger.log(
-			`Telegram refused the message for ${project}: ${errorCode} ${description}`,
-		);
+	refused(project: string, refusal: Refusal): void {
+		this.#logger.log(refusedLine(project, refusal));
 	}
 
 	passFailed(project: string, error: unknown): void {

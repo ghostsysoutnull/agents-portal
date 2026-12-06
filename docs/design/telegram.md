@@ -225,7 +225,8 @@ Each is `POST {TELEGRAM_API_URL}/bot{token}/{method}` with a JSON body: `getMe`,
   JSON with `ok` as true or false. In time is 10 seconds, and for `getUpdates` 10
   seconds more than the `timeout` it asked Telegram to wait.
 - **The address of a call holds the key.** So "not reached" carries no text of the
-  error that was thrown, and no error and no log line holds the address.
+  error that was thrown, and no error and no log line holds the address. Since AP-111
+  it carries a reason in fixed words, with a checked code, and how long the call took.
 
 **All three commands**
 
@@ -745,7 +746,8 @@ what it has sent in memory and in a file of its own, outside the record.
 13. **A fault in one project's pass** is logged, as `The pass for Telegram failed for
     <key>: <the fault's message>`, and the pass goes on with the next project.
 
-- **The log when Telegram is not reached** has `Telegram was not reached for <key>`
+- **The log when Telegram is not reached** has `Telegram was not reached for <key>`,
+  since AP-111 with the reason after it,
   once, at the first pass of a project that does not reach it, and `Telegram is
   reached again for <key>` at the first pass that is answered or refused after it. In
   between it has no line for that project. This is kept in memory, and starts anew with
@@ -942,6 +944,7 @@ since when.
 - **Each project has its own.**
 - **The log's lines stay as they are.** "Not reached" and "reached again" of AP-107 go
   on counting the tries of a pass alone, and a turn's 429 is still logged as refused.
+  Since AP-111 the "not reached" line also says why.
 
 **The Activity answer**
 
@@ -1015,3 +1018,109 @@ The line, on the page made from an answer:
   `test/telegram/sender-scene.ts` builds a sender of its own, and must hand it the
   portal's place for the time, so that a pass called by hand shows in the portal's
   answer.
+
+### The log says why Telegram was not reached (AP-111)
+
+Settled on 2026-12-06. A reviewer checked it on the same day, before any code, and its
+7 faults are corrected here. AP-111 is a defect of AP-105: a call that does not reach
+Telegram ended with no word of why. On the real portal the first try after a quiet
+spell failed three times on that day, and the log could not tell a slow network from a
+wrong answer.
+
+**The reason of a call that is not reached**
+
+- **A call that ends as not reached now has a reason and how long it took.** The
+  reason is one of three, in fixed words:
+
+  | What happened | The reason reads |
+  | --- | --- |
+  | The call's limit passed, before an answer began or while it was read: any fault named `TimeoutError` | `no answer within <n> s`, with the limit in seconds, such as `no answer within 10 s` |
+  | The request threw anything else before an answer began | `the connection failed`, and the fault's code in brackets when it has one: `the connection failed (ECONNREFUSED)` |
+  | An answer began and could not be used: reading it threw anything but a `TimeoutError`, it is not JSON, it is JSON of neither shape Telegram answers with, or it has `ok` true and a `result` that does not fit | `the answer could not be read (HTTP <status>)`, such as `the answer could not be read (HTTP 502)` |
+
+- **The fault's code** is looked for on the thrown fault, then on its `cause`, then on
+  each of its cause's `errors` in order. The first `code` that passes the check is
+  written: it is a text, made of capital letters, digits and "_" alone, and at most 40
+  characters long. With none that passes, the reason has no brackets. A code that is a
+  number, as a passed limit has, is no code here.
+- **Making the reason never throws.** A part of the fault that throws when it is read
+  counts as not there.
+- **Nothing else of the fault is ever written:** not its message, not its stack. The
+  address of a call holds the bot's key, and a fault's message may quote the address.
+  A bot's key has a ":", so it can never pass as a code.
+- **How long it took** is the time from the start of the call to its end, measured
+  with the machine's steady clock, `performance.now`, and not with the portal's clock,
+  which a test stops. It is rounded up to whole milliseconds.
+- **The limit in the first reason** is the whole time the call was given: the portal's
+  wait, and what the call asked Telegram to hold it for. It is its milliseconds
+  divided by 1,000, written as JavaScript writes a number: `10`, `0.05`, `1.05`.
+
+**The log's lines**
+
+- **`Telegram was not reached for <key>: <reason>, after <n> ms`,** such as `Telegram
+  was not reached for AP: the connection failed (ECONNREFUSED), after 12 ms`. That is
+  the line of a turn of the switch, of AP-108, and of a pass, of AP-107, alike.
+- **A pass still logs it once,** until Telegram is reached again, with the reason of
+  the first try that failed. When that first try was refused with 429, which for a
+  pass is not reached, the line reads `Telegram was not reached for <key>: refused
+  with 429`, with no time. It is the one line of that outage, like any other.
+- **A turn still logs it at each try.** A turn refused with 429 is logged as a refusal,
+  as before: `Telegram refused the message for <key>: 429 <description>`.
+- **One piece of code writes these lines,** and the line of a refusal, for the turn
+  and for the pass. Until now each had a copy.
+- **Every other line stays as it is,** and so do the lines that `connect` and `status`
+  print, the answers of the API and what the pages show.
+
+**The other docs,** changed with this work item: the block of AP-105 above, "not
+reached" now carries a reason; the block of AP-107, the log's line; the block of
+AP-110; [the API](api-and-mcp.md), "What the portal logs"; [running the
+portal](../running/running.md).
+
+**The cases the tests have**
+
+A call, against the stand-in for Telegram:
+
+- The stand-in stopped: `the connection failed (ECONNREFUSED)`.
+- The stand-in answers text that is not JSON: `the answer could not be read (HTTP
+  200)`. With status 502: `(HTTP 502)`. JSON of neither shape, and `ok` true with a
+  `result` that does not fit: the same reason.
+- The stand-in closes the connection halfway through its answer: `the answer could
+  not be read (HTTP 200)`.
+- The stand-in holds its answer past a limit of 50 ms: `no answer within 0.05 s`. It
+  sends the status and holds the rest past the limit: the same. For `getUpdates` that
+  asked for 1 second, with a wait of 50 ms: `no answer within 1.05 s`.
+- How long it took is a whole number of milliseconds, and about the limit when the
+  limit passed: the test allows it 5 ms less, since the limit's timer and the steady
+  clock are not the same clock.
+- Answered and refused calls end as before, with no reason.
+
+The reason, from a fault made by hand:
+
+- A fault whose message holds a key and "/bot": the reason has neither.
+- A code on the fault itself, on its cause, and on the first and the second of its
+  cause's `errors`: each is found, in that order.
+- A code that does not pass, and a later one that does: the later one is written.
+- A code with a small letter, with a ":", of 41 characters, and one that is the number
+  23: no brackets.
+- A fault that is not an object: `the connection failed`.
+- A fault whose name, cause, code or list of errors throws when it is read: `the
+  connection failed`, and nothing is thrown.
+
+The log:
+
+- A turn whose message is not reached: the line, word for word but for the time.
+- A turn refused with 429: the line of a refusal, as before.
+- A pass not reached three times: one line, with the first reason. Reached again, and
+  not reached: a second line.
+- A pass refused with 429: `Telegram was not reached for AP: refused with 429`. Then
+  a pass not reached: no second line.
+- No line holds the key or "/bot".
+
+- **Older tests that change:**
+  - `test/telegram/telegram-api.test.ts`: the three that compare `{ kind: "not
+    reached" }` whole gain the reason and the time.
+  - `test/api/telegram-switch.test.ts` and `test/telegram/sender-reach.test.ts`: those
+    that compare the line `Telegram was not reached for AP` whole gain the reason;
+    the one of a pass's 429 reads `refused with 429`.
+  - The stand-in, `test/telegram/stand-in-telegram.ts`, learns to answer with another
+    status, to send a status and hold the rest, and to close halfway.

@@ -1431,7 +1431,7 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 | A refusal | the method and address, the status and the refusal's one line | `14:02:20 GET /api/projects/XX 404 The project XX does not exist.` |
 | A fault of the portal | the method and address, 500, and the error with where it came from | |
 | A message Telegram refused, since AP-108 | the project, the code and Telegram's words | `14:02:20 Telegram refused the message for AP: 403 Forbidden: bot was blocked by the user` |
-| Telegram not reached, since AP-108 | the project; for the messages of AP-107 once, until it is reached again | `14:02:20 Telegram was not reached for AP` |
+| Telegram not reached, since AP-108 | the project and, since AP-111, why and after how long; for the messages of AP-107 once, until it is reached again | `14:02:20 Telegram was not reached for AP: the connection failed (ECONNREFUSED), after 12 ms`; a pass refused for too many messages reads `Telegram was not reached for AP: refused with 429` |
 | Telegram reached again, since AP-107 | the project | `14:03:05 Telegram is reached again for AP` |
 | A fault while sending to Telegram, since AP-107 | the project and the fault's message | `14:02:20 The pass for Telegram failed for AP: ...` |
 | What was sent could not be kept, since AP-107 | the file's path, once until a write works | `14:02:20 What was sent to Telegram could not be kept: data/portal.telegram-sent.json` |

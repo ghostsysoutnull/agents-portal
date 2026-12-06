@@ -2,6 +2,7 @@ import type { Hono } from "hono";
 import { z } from "zod";
 import type { Logger } from "../logging/logger.ts";
 import type { Project } from "../record/projects.ts";
+import { notReachedLine, refusedLine } from "../telegram/call-failure-lines.ts";
 import type { ConnectionReading } from "../telegram/connection.ts";
 import type { NotReachedTimes } from "../telegram/not-reached-times.ts";
 import {
@@ -123,11 +124,9 @@ export class TelegramAddress {
 	// The line names the project and never the bot's key or the address.
 	#logFailure(ending: CallEnding<unknown>, key: string): void {
 		if (ending.kind === "refused") {
-			this.#logger.log(
-				`Telegram refused the message for ${key}: ${ending.errorCode} ${ending.description}`,
-			);
+			this.#logger.log(refusedLine(key, ending));
 		} else if (ending.kind === "not reached") {
-			this.#logger.log(`Telegram was not reached for ${key}`);
+			this.#logger.log(notReachedLine(key, ending));
 		}
 	}
 }

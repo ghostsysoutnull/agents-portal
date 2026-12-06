@@ -129,6 +129,7 @@ bash tools/telegram.sh connect
 - It asks you to send your bot any message from your Telegram account, and then
   whether the account it saw is you.
 - On "y", your chat gets "The Agents Portal is connected."
+- It waits 2 minutes for your message. After that it ends, and you run it again.
 - Then turn Telegram on for a project with the button at the top of its Activity page.
   Until then nothing more is sent.
 
@@ -140,11 +141,18 @@ bash tools/telegram.sh disconnect   # forget the bot and the chat
 - **Where it is kept:** `data/portal.telegram.json`, which only your user can read and
   which is not in git. The key is in no other place: not in the record, not in a log.
 - **What it has sent** is kept in `data/portal.telegram-sent.json`, so that a restart
-  sends nothing twice. It holds no key, and deleting it does no harm: what happened in
-  the last hour is then sent once more.
+  sends nothing twice. It holds no key. Deleting it loses nothing: what happened in
+  the last hour is then sent once more, and one message says that some older things
+  were not sent.
 - **A second portal has no connection.** The file is named after the record's file, so
   a portal with a data file of its own sends nothing to your Telegram.
 - **No restart is needed.** The portal reads the file when it needs it.
+- **"Telegram: on, but not connected"** on the Activity page: the switch is on and
+  the portal has no connection. Run `connect` again, or turn the switch off.
+- **"Telegram: on, not reached since 14:02:07"** on the Activity page: the last try to
+  send failed. The portal tries again every 5 seconds while it has something to send.
+  Its log says why, once for each time it stops getting through: no answer in time,
+  the connection failed, the answer could not be read, or too many messages (429).
 
 ## Telemetry
 

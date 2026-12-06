@@ -114,9 +114,10 @@ export class TelegramSender {
 	}
 
 	// A refused message is left out, and the next ones are still sent.
+	// An answered call is always reached: its kind is looked at for the type.
 	#logEnding(project: string, ending: CallEnding<unknown>): void {
-		if (!isReached(ending)) {
-			this.#log.notReached(project);
+		if (ending.kind !== "answered" && !isReached(ending)) {
+			this.#log.notReached(project, ending);
 			return;
 		}
 		this.#log.reached(project);

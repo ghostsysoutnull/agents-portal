@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { TelegramApi } from "../../src/telegram/telegram-api.ts";
+import {
+	type CallEnding,
+	TelegramApi,
+} from "../../src/telegram/telegram-api.ts";
 import {
 	addressWithNothing,
 	answered,
@@ -11,6 +14,12 @@ import {
 import { KEY } from "./telegram-scene.ts";
 
 const REPLY_WAIT = Temporal.Duration.from({ milliseconds: 200 });
+
+const SHORT_WAIT = Temporal.Duration.from({ milliseconds: 50 });
+
+// In milliseconds. The limit's timer and the steady clock that measures a
+// call are not the same clock, so a call may measure a little under its limit.
+const TIMER_SLACK = 5;
 
 let telegram: StandInTelegram | undefined;
 afterEach(async () => {
@@ -23,8 +32,27 @@ async function apiAnswering(answer: TelegramAnswering): Promise<TelegramApi> {
 	return apiAt(telegram.url());
 }
 
-function apiAt(apiUrl: string): TelegramApi {
-	return new TelegramApi({ apiUrl, token: KEY, replyWait: REPLY_WAIT });
+function apiAt(apiUrl: string, replyWait = REPLY_WAIT): TelegramApi {
+	return new TelegramApi({ apiUrl, token: KEY, replyWait });
+}
+
+// The ending is compared whole, with its own time once that is checked to be
+// whole milliseconds.
+function assertNotReached(ending: CallEnding<unknown>, reason: string): void {
+	const elapsedMilliseconds = elapsedOf(ending);
+	assert.ok(Number.isInteger(elapsedMilliseconds), `${elapsedMilliseconds}`);
+	assert.deepEqual(ending, {
+		kind: "not reached",
+		reason,
+		elapsedMilliseconds,
+	});
+}
+
+function elapsedOf(ending: CallEnding<unknown>): number {
+	if (ending.kind !== "not reached") {
+		assert.fail(`The call ended as ${ending.kind}`);
+	}
+	return ending.elapsedMilliseconds;
 }
 
 test("a call is posted to the bot's address with its body as JSON", async () => {
@@ -65,7 +93,7 @@ test("with nothing listening at the address, Telegram is not reached", async () 
 
 	const ending = await api.getMe();
 
-	assert.deepEqual(ending, { kind: "not reached" });
+	assertNotReached(ending, "the connection failed (ECONNREFUSED)");
 });
 
 test("with no answer in time, Telegram is not reached", async () => {
@@ -73,7 +101,7 @@ test("with no answer in time, Telegram is not reached", async () => {
 
 	const ending = await api.getMe();
 
-	assert.deepEqual(ending, { kind: "not reached" });
+	assertNotReached(ending, "no answer within 0.2 s");
 });
 
 test("with an answer that is not JSON, Telegram is not reached", async () => {
@@ -81,7 +109,69 @@ test("with an answer that is not JSON, Telegram is not reached", async () => {
 
 	const ending = await api.getMe();
 
-	assert.deepEqual(ending, { kind: "not reached" });
+	assertNotReached(ending, "the answer could not be read (HTTP 200)");
+});
+
+const UNREADABLE_ANSWERS: ReadonlyArray<
+	readonly [string, TelegramAnswering, string]
+> = [
+	[
+		"text with status 502",
+		() => ({ status: 502, text: "Bad Gateway" }),
+		"the answer could not be read (HTTP 502)",
+	],
+	[
+		"JSON of neither shape",
+		() => ({ status: 200, body: { hello: "world" } }),
+		"the answer could not be read (HTTP 200)",
+	],
+	[
+		"ok true with a result that does not fit",
+		() => answered({ first_name: "Portal" }),
+		"the answer could not be read (HTTP 200)",
+	],
+	[
+		"an answer closed halfway",
+		() => "closed halfway",
+		"the answer could not be read (HTTP 200)",
+	],
+];
+
+for (const [name, answer, reason] of UNREADABLE_ANSWERS) {
+	test(`with ${name}, Telegram is not reached: ${reason}`, async () => {
+		const api = await apiAnswering(answer);
+
+		const ending = await api.getMe();
+
+		assertNotReached(ending, reason);
+	});
+}
+
+const LATE_ANSWERS: ReadonlyArray<readonly [string, TelegramAnswering]> = [
+	["no answer", () => "never"],
+	["the status, and the rest held", () => "held after status"],
+];
+
+for (const [name, answer] of LATE_ANSWERS) {
+	test(`with ${name} past a limit of 50 ms: no answer within 0.05 s, after the limit`, async () => {
+		telegram = await StandInTelegram.start(answer);
+		const api = apiAt(telegram.url(), SHORT_WAIT);
+
+		const ending = await api.getMe();
+
+		assertNotReached(ending, "no answer within 0.05 s");
+		assert.ok(elapsedOf(ending) >= 50 - TIMER_SLACK, `${elapsedOf(ending)}`);
+	});
+}
+
+test("getUpdates held for 1 s with a wait of 50 ms: no answer within 1.05 s, after the limit", async () => {
+	telegram = await StandInTelegram.start(() => "never");
+	const api = apiAt(telegram.url(), SHORT_WAIT);
+
+	const ending = await api.getUpdates({ timeout: 1 });
+
+	assertNotReached(ending, "no answer within 1.05 s");
+	assert.ok(elapsedOf(ending) >= 1050 - TIMER_SLACK, `${elapsedOf(ending)}`);
 });
 
 test("no failure of a call holds the key", async () => {

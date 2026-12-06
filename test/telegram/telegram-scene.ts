@@ -179,6 +179,7 @@ function isUpdates(
 ): reply is { status: number; body: { result: UpdateLike[] } } {
 	return (
 		typeof reply === "object" &&
+		"body" in reply &&
 		Array.isArray((reply.body as { result?: unknown }).result)
 	);
 }

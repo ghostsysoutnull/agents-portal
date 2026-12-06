@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reasonOf, unreadableAnswer } from "./not-reached-reason.ts";
 
 export type Refusal = {
 	readonly kind: "refused";
@@ -6,12 +7,24 @@ export type Refusal = {
 	readonly description: string;
 };
 
-// How a call to Telegram ended. "Not reached" carries no text of what was
-// thrown: the address of a call holds the key.
-export type CallEnding<Result> =
-	| { readonly kind: "answered"; readonly result: Result }
+// A call that did not reach Telegram: why, in fixed words, and how long it
+// took, in whole milliseconds by the machine's steady clock.
+export type NotReached = {
+	readonly kind: "not reached";
+	readonly reason: string;
+	readonly elapsedMilliseconds: number;
+};
+
+type Answered<Result> = { readonly kind: "answered"; readonly result: Result };
+
+// How a call to Telegram ended.
+export type CallEnding<Result> = Answered<Result> | Refusal | NotReached;
+
+// How a call ended, before the time it took is added to "not reached".
+type Outcome<Result> =
+	| Answered<Result>
 	| Refusal
-	| { readonly kind: "not reached" };
+	| { readonly kind: "not reached"; readonly reason: string };
 
 const Bot = z.object({ username: z.string() });
 
@@ -60,8 +73,6 @@ const Refused = z.object({
 	description: z.string(),
 });
 
-const NOT_REACHED = { kind: "not reached" } as const;
-
 // The three calls to Telegram the portal makes, as one bot.
 export class TelegramApi {
 	readonly #setup: TelegramApiSetup;
@@ -105,23 +116,46 @@ export class TelegramApi {
 	}
 
 	async #call<Result>(call: Call<Result>): Promise<CallEnding<Result>> {
-		try {
-			return endingOf(await this.#post(call), call.result);
-		} catch {
-			return NOT_REACHED;
+		const startedAt = performance.now();
+		const outcome = await this.#outcomeOf(call);
+		if (outcome.kind !== "not reached") {
+			return outcome;
 		}
+		const elapsedMilliseconds = Math.ceil(performance.now() - startedAt);
+		return { ...outcome, elapsedMilliseconds };
 	}
 
-	async #post<Result>({ method, body, heldFor }: Call<Result>) {
-		const { apiUrl, token, replyWait } = this.#setup;
-		const inTime = replyWait.add(heldFor ?? new Temporal.Duration());
-		const response = await fetch(`${apiUrl}/bot${token}/${method}`, {
+	async #outcomeOf<Result>(call: Call<Result>): Promise<Outcome<Result>> {
+		const limit = this.#limitOf(call);
+		const posted = await attempt(() => this.#post(call, limit));
+		if (!posted.done) {
+			return notReached(reasonOf(posted.fault, { limit }));
+		}
+		const response = posted.value;
+		const { status } = response;
+		const read = await attempt(() => response.json() as Promise<unknown>);
+		if (!read.done) {
+			return notReached(reasonOf(read.fault, { limit, status }));
+		}
+		return outcomeOfAnswer(read.value, { result: call.result, status });
+	}
+
+	// The portal's wait, and what the call asked Telegram to hold it for.
+	#limitOf({ heldFor }: Call<unknown>): Temporal.Duration {
+		return this.#setup.replyWait.add(heldFor ?? new Temporal.Duration());
+	}
+
+	#post(
+		{ method, body }: Call<unknown>,
+		limit: Temporal.Duration,
+	): Promise<Response> {
+		const { apiUrl, token } = this.#setup;
+		return fetch(`${apiUrl}/bot${token}/${method}`, {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify(body),
-			signal: AbortSignal.timeout(inTime.total("milliseconds")),
+			signal: AbortSignal.timeout(limit.total("milliseconds")),
 		});
-		return (await response.json()) as unknown;
 	}
 }
 
@@ -132,10 +166,36 @@ type Call<Result> = {
 	readonly heldFor?: Temporal.Duration;
 };
 
-function endingOf<Result>(
+// What a step of a call gave, or the fault it threw.
+type Attempt<Value> =
+	| { readonly done: true; readonly value: Value }
+	| { readonly done: false; readonly fault: unknown };
+
+async function attempt<Value>(
+	step: () => Promise<Value>,
+): Promise<Attempt<Value>> {
+	try {
+		return { done: true, value: await step() };
+	} catch (fault) {
+		return { done: false, fault };
+	}
+}
+
+function notReached(reason: string): Outcome<never> {
+	return { kind: "not reached", reason };
+}
+
+// What an answer read as JSON is checked against: the shape of its result,
+// and the status the answer came with.
+type AnswerCheck<Result> = {
+	readonly result: z.ZodType<Result>;
+	readonly status: number;
+};
+
+function outcomeOfAnswer<Result>(
 	answer: unknown,
-	result: z.ZodType<Result>,
-): CallEnding<Result> {
+	{ result, status }: AnswerCheck<Result>,
+): Outcome<Result> {
 	const answered = z.object({ ok: z.literal(true), result }).safeParse(answer);
 	if (answered.success) {
 		return { kind: "answered", result: answered.data.result };
@@ -145,5 +205,5 @@ function endingOf<Result>(
 		const { error_code, description } = refused.data;
 		return { kind: "refused", errorCode: error_code, description };
 	}
-	return NOT_REACHED;
+	return notReached(unreadableAnswer(status));
 }
