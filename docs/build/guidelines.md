@@ -385,6 +385,16 @@ For each rule of the record, in the lead's tests:
 - **The test file passes Biome and the type check** before it is handed over:
   `npx biome check --write <file>`.
 
+For each page that shows something new:
+
+- **A case said for one page is said for each page that shows the same thing.** An
+  empty message in the feed's line is an empty message in the Item page's table too.
+- **A case the answer cannot give is named as such,** with the line the page writes for
+  it. Not "the page has no line for it".
+- **What is muted, and what is a mark, is said,** and whether a test pins it.
+- **The cases the tests have name one and many, each column of a table, and each state.**
+  A case is listed under the page whose answer can hold it.
+
 For the docs:
 
 - **Every doc that states the changed thing changes with it:** the records, the API, the
@@ -397,6 +407,10 @@ The line on the older blocks and the one on the sign of life were added on 2026-
 after session 13. They were 6 of the 22 faults against the lead on AP-78, AP-79 and
 AP-80, the three work items that built epics: older lines left as they were came back
 on AP-79 and AP-80, and the sign of life on AP-78 and AP-79.
+
+The lines on a page were added on 2026-12-06, after session 15. They were 6 of the 9
+faults against the lead on AP-58, commits and pushes shown on the pages. Two more of the
+9 were older lines of a doc left as they were, which the list had already.
 
 **Texts, before a reviewer reads them with no file open:**
 
