@@ -14,6 +14,7 @@ const STYLES = new Html(`
 body { background:var(--bg); color:var(--fg); margin:0; padding:1.5rem 1rem;
   font:.95rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
 main, .notice { max-width:72rem; margin:0 auto; }
+main.wide { max-width:86rem; }
 p { max-width:46rem; margin:.4em 0; }
 h1,h2,h3 { line-height:1.25; margin:1.6em 0 .5em; }
 h1 { margin-top:0; border-bottom:1px solid var(--line); padding-bottom:.3em; font-size:1.5rem; }
@@ -177,6 +178,47 @@ table.feed tbody tr.strip-blue { --strip:#6cb6ff; }
   background-position:100% 0; }
 .freshness.live .word.filling { animation:fill-word 5s linear forwards; }
 @media (prefers-reduced-motion: reduce) { .freshness.live .word { color:${GREEN}; background:none; } }
+.project-head { align-items:flex-start; }
+.project-head .title { display:flex; align-items:center; gap:1.4rem; flex-wrap:wrap; }
+.project-head .links { font-weight:600; }
+.project-head p { margin:0; max-width:none; }
+.figures.mini { margin:0; gap:1.2rem; }
+.figures.mini .figure { display:flex; align-items:baseline; gap:.3em; font-size:.85rem; }
+.figures.mini .figure-number { font-size:1.4rem; display:inline; }
+.small { font-size:.8rem; }
+.page-head .status form.search { margin:.4em 0 0; justify-content:flex-end; }
+.page-head .status form.search input { width:20rem; }
+.freshness.asof .clock { color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.page-head + .two .panel { margin-top:1rem; }
+.two { display:grid; grid-template-columns:repeat(auto-fit,minmax(36rem,1fr)); gap:0 1.2rem; align-items:start; }
+.two .panel { min-width:0; overflow-x:auto; }
+.two td:first-child { white-space:nowrap; }
+.two table.live td:nth-child(2) { white-space:nowrap; }
+.session.handoff { border-left-color:#b4bfcc; margin:.4em 0; }
+.session.handoff .session-head { background:#1f2530; }
+.session-head .clock { display:inline-block; font:700 .95rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.08em; padding:.2em .45em; background:#050607; border:1px solid var(--line); border-radius:4px;
+  color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.session-head .clock .colon { opacity:.6; }
+.handoff-body { padding:.2em .9em .6em; }
+.handoff-body h3, .handoff-body summary { margin:.6em 0 .2em; font-size:.75rem; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--link); }
+.handoff-body ul { margin:.2em 0; padding-left:1.2em; }
+table.open tr.group td { background:#1d222a; font-weight:600; border-top:2px solid var(--line); padding-top:.45em; }
+td.progress { white-space:nowrap; text-align:left; }
+.meter { position:relative; display:inline-block; vertical-align:middle; overflow:hidden; width:7rem; height:1.15rem;
+  border-radius:999px; margin-right:.5em; background:rgba(255,255,255,.06); border:1px solid rgba(126,231,135,.35);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.6); }
+.meter-fill { position:absolute; inset:0 auto 0 0; border-radius:999px; box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+.meter .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:.75rem; font-weight:700; color:#f2f5f8; text-shadow:0 1px 2px rgba(0,0,0,.9); letter-spacing:.02em;
+  font-variant-numeric:tabular-nums; }
+.meter.l1 { border-color:rgba(126,231,135,.18); } .meter.l1 .meter-fill { background:linear-gradient(180deg,#26352b,#1d2a21); }
+.meter.l2 { border-color:rgba(126,231,135,.3); } .meter.l2 .meter-fill { background:linear-gradient(180deg,#244a2e,#1b3a24); }
+.meter.l3 { border-color:rgba(126,231,135,.5); } .meter.l3 .meter-fill { background:linear-gradient(180deg,#1f6031,#174d26); }
+.meter.l4 { border-color:#7ee787; } .meter.l4 .meter-fill { background:linear-gradient(180deg,#176230,#124f25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 0 10px rgba(126,231,135,.55); }
+.count-of { font-size:.78rem; color:var(--muted); margin-left:.35em; vertical-align:middle; font-variant-numeric:tabular-nums; }
 .tg { display:flex; align-items:center; justify-content:flex-end; gap:.5em; margin-top:.35em; white-space:nowrap; }
 .tg code { font-size:.85em; }
 .tg-mark { display:inline-flex; align-items:center; gap:.3em; position:relative; overflow:hidden; }
@@ -199,6 +241,8 @@ export type PageParts = {
 	readonly main: Html;
 	// What the page carries outside its content, such as its self-update.
 	readonly beforeMain?: Html;
+	// The class of the main element, such as "wide".
+	readonly mainClass?: string;
 };
 
 // The frame every page is put in: one document, with its styles inline and
@@ -207,6 +251,7 @@ export function framedPage({
 	title,
 	main,
 	beforeMain = html``,
+	mainClass,
 }: PageParts): Html {
 	return html`<!DOCTYPE html>
 <html lang="en">
@@ -218,7 +263,7 @@ export function framedPage({
 </head>
 <body>
 ${beforeMain}
-<main>
+${mainClass === undefined ? html`<main>` : html`<main class="${mainClass}">`}
 ${main}
 </main>
 </body>

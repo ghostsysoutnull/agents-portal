@@ -2,6 +2,7 @@ import type { DeadSession } from "./activity-answer.ts";
 import { DeadSessionsTable } from "./dead-sessions-table.ts";
 import { type Html, html } from "./html.ts";
 import { kindMark } from "./marks.ts";
+import { panel } from "./panel.ts";
 import type { ProjectLiveSession } from "./project-answer.ts";
 import type { TimeText } from "./time-text.ts";
 import { workItemLink } from "./work-item-link.ts";
@@ -23,16 +24,18 @@ export class NowSection {
 		sessions: readonly ProjectLiveSession[],
 		deadSessions: readonly DeadSession[],
 	): Html {
-		return html`<h2>Now</h2>
-${this.#live(sessions)}
-${this.#dead(deadSessions)}`;
+		return panel(
+			html`Now`,
+			html`${this.#live(sessions)}
+${this.#dead(deadSessions)}`,
+		);
 	}
 
 	#live(sessions: readonly ProjectLiveSession[]): Html {
 		if (sessions.length === 0) {
 			return html`<p class="muted">No session is live.</p>`;
 		}
-		return html`<table>
+		return html`<table class="live">
 <thead><tr><th>Session</th><th>Agent</th><th>Holds</th><th class="number">For</th><th>Last sign of life</th></tr></thead>
 <tbody>${sessions.map((session) => this.#liveSession(session))}</tbody>
 </table>`;

@@ -53,7 +53,7 @@ for (const [notPushed, line] of LINES) {
 	});
 }
 
-test("the line on commits stands after the counts of work items and before Search", async () => {
+test("the line on commits stands in the head, after the links", async () => {
 	const portal = new Portal();
 	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
 
@@ -61,7 +61,7 @@ test("the line on commits stands after the counts of work items and before Searc
 
 	assert.match(
 		text,
-		/<span class="figure-number">0<\/span> done<\/div><\/div>\n<p class="muted">Commits: no data\.<\/p>\n<h2>Search<\/h2>/,
+		/Quality<\/a><\/div>\n<div class="muted small"><p class="muted">Commits: no data\.<\/p><\/div>\n<\/div>/,
 	);
 });
 
@@ -86,6 +86,6 @@ test("the line on commits is written from what the project address answers", asy
 
 	assert.match(
 		text,
-		/<p>1 commit not pushed, on main\.<\/p>\n<h2>Search<\/h2>/,
+		/<div class="muted small"><p>1 commit not pushed, on main\.<\/p><\/div>/,
 	);
 });

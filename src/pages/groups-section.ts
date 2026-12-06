@@ -4,6 +4,7 @@ import { GroupLinks } from "./group-links.ts";
 import { progressCell } from "./group-progress.ts";
 import { type Html, html } from "./html.ts";
 import { groupStateMark } from "./marks.ts";
+import { panel } from "./panel.ts";
 
 // What the section of a project's slices or of its epics is called, what its
 // column of titles is called, and the line it shows when it is empty.
@@ -42,18 +43,19 @@ export class GroupsSection {
 	render(groups: readonly GroupSummary[]): Html {
 		const { heading, titleColumn, empty, kind } = this.#table;
 		if (groups.length === 0) {
-			return html`<h2>${heading}</h2>
-<p class="muted">${empty}</p>`;
+			return panel(html`${heading}`, html`<p class="muted">${empty}</p>`);
 		}
-		return html`<h2>${heading}</h2>
-<table>
+		return panel(
+			html`${heading}`,
+			html`<table>
 <thead><tr><th>${kind.heading}</th><th>${titleColumn}</th><th>State</th><th>Work items</th></tr></thead>
 <tbody>${groups.map((group) => this.#row(group))}</tbody>
-</table>`;
+</table>`,
+		);
 	}
 
 	#row(group: GroupSummary): Html {
-		return html`<tr><td>${this.#links.titledLink(group)}</td><td>${group.title}</td><td>${groupStateMark(group.state)}</td><td class="number">${progressCell(group.counts)}</td></tr>
+		return html`<tr><td>${this.#links.titledLink(group)}</td><td>${group.title}</td><td>${groupStateMark(group.state)}</td><td class="progress">${progressCell(group.counts)}</td></tr>
 `;
 	}
 }

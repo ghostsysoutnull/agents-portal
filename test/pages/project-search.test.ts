@@ -8,12 +8,10 @@ import {
 	task,
 } from "../api/portal.ts";
 
-const FORM = `<h2>Search</h2>
-<form class="search" method="get" action="/projects/AP">
+const FORM = `<form class="search" method="get" action="/projects/AP">
 <input type="search" name="search" value="" aria-label="Search this project" placeholder="Words of a work item, a note or a handoff">
 <button type="submit">Search</button>
-</form>
-`;
+</form>`;
 
 const TABLE_HEAD =
 	'<table class="matches">\n<thead><tr><th>Found</th><th>In</th><th>Line</th></tr></thead>';
@@ -23,15 +21,24 @@ async function searchPage(portal: Portal, query: string): Promise<string> {
 	return text;
 }
 
-// The part of the page from the heading Search to the next heading.
+// The panel Search, from its heading to its end. Empty when the page has none.
 function searchSectionOf(page: string): string {
 	const start = page.indexOf("<h2>Search</h2>");
-	return page.slice(start, page.indexOf("<h2>", start + 1));
+	return start === -1
+		? ""
+		: page.slice(start, page.indexOf("</section>", start));
 }
 
-function withoutSearchSection(page: string): string {
-	const section = searchSectionOf(page);
-	return page.replace(section, "");
+// The box and its button, in the head.
+function formOf(page: string): string {
+	const start = page.indexOf('<form class="search"');
+	return page.slice(start, page.indexOf("</form>", start) + "</form>".length);
+}
+
+function withoutSearch(page: string): string {
+	return page
+		.replace(`<section class="panel">${searchSectionOf(page)}</section>`, "")
+		.replace(formOf(page), "");
 }
 
 function rowsOf(section: string): string[] {
@@ -45,13 +52,25 @@ async function portalWithZebraItem(): Promise<Portal> {
 	return portal;
 }
 
-test("with no search the section is first, with the form and nothing under it", async () => {
+test("with no search the box is in the head and there is no panel Search", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const { text } = await portal.getPage("/projects/AP");
 
-	assert.equal(searchSectionOf(text), `${FORM}\n`);
-	assert.match(text, /<\/div>\n<p[^>]*>Commits[^\n]*\n<h2>Search<\/h2>/);
+	assert.equal(formOf(text), FORM);
+	assert.equal(searchSectionOf(text), "");
+	assert.match(text, /<\/header>\n\n<div class="two">/);
+});
+
+test("with a search the panel Search comes first, before Now", async () => {
+	const portal = await portalWithZebraItem();
+
+	const text = await searchPage(portal, "zebra");
+
+	assert.match(
+		text,
+		/<\/header>\n<section class="panel"><h2>Search<\/h2>[\s\S]*<h2>Now<\/h2>/,
+	);
 });
 
 for (const query of ["", "+++", "%20%09"]) {
@@ -71,7 +90,10 @@ test("one work item found by its title has the line for one match and its row", 
 
 	const section = searchSectionOf(await searchPage(portal, "zebra"));
 
-	assert.match(section, /<\/form>\n<p>1 match for &quot;zebra&quot;\.<\/p>\n/);
+	assert.match(
+		section,
+		/<h2>Search<\/h2><div class="panel-body">\n<p>1 match for &quot;zebra&quot;\.<\/p>\n/,
+	);
 	assert.ok(section.includes(TABLE_HEAD));
 	assert.deepEqual(rowsOf(section), [
 		'<tr><td><a href="/projects/AP/items/AP-1">AP-1</a> <span class="mark violet">task</span> <span class="mark grey">open</span> A zebra crossing</td><td>title</td><td></td></tr>',
@@ -226,7 +248,7 @@ test("a word that only a work item of another project has finds nothing", async 
 
 	assert.match(
 		section,
-		/<\/form>\n<p class="muted">Nothing found for &quot;XY&quot;\.<\/p>\n$/,
+		/<div class="panel-body">\n<p class="muted">Nothing found for &quot;XY&quot;\.<\/p>\n<\/div>$/,
 	);
 });
 
@@ -265,11 +287,10 @@ test("the box holds the text as given, and the text and the line are written as 
 	const portal = await portalWithZebraItem();
 	await portal.post("/projects/AP/items/AP-1/note", { text: `<b>"x"&` });
 
-	const section = searchSectionOf(
-		await searchPage(portal, encodeURIComponent(`<b>"x"&`)),
-	);
+	const page = await searchPage(portal, encodeURIComponent(`<b>"x"&`));
+	const section = searchSectionOf(page);
 
-	assert.match(section, /value="&lt;b&gt;&quot;x&quot;&amp;"/);
+	assert.match(formOf(page), /value="&lt;b&gt;&quot;x&quot;&amp;"/);
 	assert.match(
 		section,
 		/1 match for &quot;&lt;b&gt;&quot;x&quot;&amp;&quot;\./,
@@ -283,9 +304,10 @@ test("the box holds the text as given, and the text and the line are written as 
 test("a text keeps its spaces, in the box and between the quotes", async () => {
 	const portal = await portalWithZebraItem();
 
-	const section = searchSectionOf(await searchPage(portal, "+zebra+"));
+	const page = await searchPage(portal, "+zebra+");
+	const section = searchSectionOf(page);
 
-	assert.ok(section.includes('value=" zebra "'));
+	assert.ok(formOf(page).includes('value=" zebra "'));
 	assert.ok(section.includes("1 match for &quot; zebra &quot;."));
 });
 
@@ -305,19 +327,17 @@ test("a search leaves every other section as it is without one", async () => {
 
 	const searched = await portal.getPage("/projects/AP?search=zebra");
 
-	assert.equal(
-		withoutSearchSection(searched.text),
-		withoutSearchSection(plain.text),
-	);
+	assert.equal(withoutSearch(searched.text), withoutSearch(plain.text));
 });
 
 test("a text with plus, ampersand and hash in one word finds the line that holds it", async () => {
 	const portal = await portalWithZebraItem();
 	await portal.post("/projects/AP/items", task("Odd a+b&c#d word"));
 
-	const section = searchSectionOf(await searchPage(portal, "a%2Bb%26c%23d"));
+	const page = await searchPage(portal, "a%2Bb%26c%23d");
+	const section = searchSectionOf(page);
 
-	assert.ok(section.includes('value="a+b&amp;c#d"'));
+	assert.ok(formOf(page).includes('value="a+b&amp;c#d"'));
 	assert.match(rowsOf(section)[0] ?? "", /AP-2<\/a>.*Odd a\+b&amp;c#d word/);
 });
 

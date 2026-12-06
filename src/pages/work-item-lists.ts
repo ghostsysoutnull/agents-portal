@@ -3,6 +3,7 @@ import { SLICE } from "./group-kind.ts";
 import { GroupLinks } from "./group-links.ts";
 import { type Html, html } from "./html.ts";
 import { kindMark } from "./marks.ts";
+import { panel } from "./panel.ts";
 import type {
 	DoneItem,
 	ProjectWorkItem,
@@ -75,8 +76,8 @@ export class WorkItemLists {
 		if (items.length === 0 || this.#slices.length === 0) {
 			return listSection(OPEN, this.#openRows(items));
 		}
-		return html`<h2>${OPEN.heading}</h2>
-${this.#sliceGroups(items)}${this.#noSliceGroup(items)}`;
+		const groups = html`${this.#sliceGroups(items)}${this.#noSliceGroup(items)}`;
+		return panel(html`${OPEN.heading}`, openTable(groups));
 	}
 
 	// Newest first.
@@ -100,21 +101,22 @@ ${this.#sliceGroups(items)}${this.#noSliceGroup(items)}`;
 				return [];
 			}
 			return [
-				html`<h3>${this.#sliceLinks.headingLink(number)}: ${title}</h3>
-${workItemTable(OPEN.columns, this.#openRows(inSlice))}
-`,
+				groupRow(html`${this.#sliceLinks.headingLink(number)}: ${title}`),
+				...this.#openRows(inSlice),
 			];
 		});
 	}
 
 	// Left out when every open work item is in a slice.
-	#noSliceGroup(items: readonly ProjectWorkItem[]): Html | string {
+	#noSliceGroup(items: readonly ProjectWorkItem[]): Html[] {
 		const inNoSlice = items.filter((item) => item.slice === undefined);
 		if (inNoSlice.length === 0) {
-			return "";
+			return [];
 		}
-		return html`<h3>In no slice: ${workItemCount(inNoSlice.length)}</h3>
-${workItemTable(OPEN.columns, this.#openRows(inNoSlice))}`;
+		return [
+			groupRow(html`In no slice: ${workItemCount(inNoSlice.length)}`),
+			...this.#openRows(inNoSlice),
+		];
 	}
 
 	#openRows(items: readonly ProjectWorkItem[]): Html[] {
@@ -149,11 +151,9 @@ function listSection(
 	rows: readonly Html[],
 ): Html {
 	if (rows.length === 0) {
-		return html`<h2>${heading}</h2>
-<p class="muted">${empty}</p>`;
+		return panel(html`${heading}`, html`<p class="muted">${empty}</p>`);
 	}
-	return html`<h2>${heading}</h2>
-${workItemTable(columns, rows)}`;
+	return panel(html`${heading}`, workItemTable(columns, rows));
 }
 
 // Id, kind and title, then the columns of the section.
@@ -165,4 +165,18 @@ function workItemTable(
 <thead><tr><th>Id</th><th>Kind</th><th>Title</th>${columns.map((column) => html`<th>${column}</th>`)}</tr></thead>
 <tbody>${rows}</tbody>
 </table>`;
+}
+
+// One table for all of Open: a group is a row across its three columns, and
+// its work items follow it.
+function openTable(rows: Html): Html {
+	return html`<table class="open">
+<thead><tr><th>Id</th><th>Kind</th><th>Title</th></tr></thead>
+<tbody>${rows}</tbody>
+</table>`;
+}
+
+function groupRow(heading: Html): Html {
+	return html`<tr class="group"><td colspan="3">${heading}</td></tr>
+`;
 }

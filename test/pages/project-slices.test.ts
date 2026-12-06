@@ -41,7 +41,7 @@ test("the section Slices comes after Last handoff and before Epics", async () =>
 
 	assert.match(
 		text,
-		/<h2>Last handoff<\/h2>[\s\S]*<h2>Slices<\/h2>\n<p class="muted">No slices\.<\/p>\n<h2>Epics<\/h2>/,
+		/<h2>Last handoff<\/h2>[\s\S]*<h2>Slices<\/h2><div class="panel-body">\n<p class="muted">No slices\.<\/p>\n<\/div><\/section>\n<section class="panel"><h2>Epics<\/h2>/,
 	);
 });
 
@@ -54,11 +54,11 @@ test("each slice is a row in their order: linked, its title, its state as a mark
 
 	assert.match(
 		sectionOf(text, "Slices"),
-		/<tr><td><a href="\/projects\/AP\/slices\/2" title="You see the second thing">slice 2<\/a><\/td><td>You see the second thing<\/td><td><span class="mark grey">open<\/span><\/td><td class="number"><span class="muted">no work items<\/span><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/slices\/1" title="You see the first thing">slice 1<\/a><\/td><td>You see the first thing<\/td><td><span class="mark grey">open<\/span><\/td><td class="number">0 of 1<span class="bar">/,
+		/<tr><td><a href="\/projects\/AP\/slices\/2" title="You see the second thing">slice 2<\/a><\/td><td>You see the second thing<\/td><td><span class="mark grey">open<\/span><\/td><td class="progress"><span class="muted">no work items<\/span><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/slices\/1" title="You see the first thing">slice 1<\/a><\/td><td>You see the first thing<\/td><td><span class="mark grey">open<\/span><\/td><td class="progress"><span class="meter l1"><span class="meter-fill" style="width:0%"><\/span><span class="pct">0%<\/span><\/span><span class="count-of">0 of 1<\/span>/,
 	);
 });
 
-test("a slice's bar is filled as far as its work items are done", async () => {
+test("a slice's bar holds the share of its work items done", async () => {
 	const portal = await portalWithTwoSlices();
 	await place(portal, "AP-1", 1);
 	await place(portal, "AP-2", 1);
@@ -69,7 +69,7 @@ test("a slice's bar is filled as far as its work items are done", async () => {
 
 	assert.match(
 		sectionOf(text, "Slices"),
-		/<td><span class="mark blue">under way<\/span><\/td><td class="number">1 of 2<span class="bar"><span class="bar-filled" style="width:50%"><\/span><\/span><\/td>/,
+		/<td><span class="mark blue">under way<\/span><\/td><td class="progress"><span class="meter l2"><span class="meter-fill" style="width:50%"><\/span><span class="pct">50%<\/span><\/span><span class="count-of">1 of 2<\/span><\/td>/,
 	);
 });
 
@@ -122,7 +122,7 @@ test("the open work is grouped under its slices in their order, then the work it
 
 	assert.match(
 		sectionOf(text, "Open"),
-		/<h3><a href="\/projects\/AP\/slices\/2">Slice 2<\/a>: You see the second thing<\/h3>\n<table>\n<thead>[^\n]*\n<tbody><tr>.*AP-1[^\n]*\n<\/tbody>\n<\/table>\n<h3><a href="\/projects\/AP\/slices\/1">Slice 1<\/a>: You see the first thing<\/h3>\n<table>\n<thead>[^\n]*\n<tbody><tr>.*AP-3[^\n]*\n<\/tbody>\n<\/table>\n<h3>In no slice: 1 work item<\/h3>\n<table>\n<thead>[^\n]*\n<tbody><tr>.*AP-2/,
+		/<tbody><tr class="group"><td colspan="3"><a href="\/projects\/AP\/slices\/2">Slice 2<\/a>: You see the second thing<\/td><\/tr>\n<tr>.*AP-1[^\n]*\n<tr class="group"><td colspan="3"><a href="\/projects\/AP\/slices\/1">Slice 1<\/a>: You see the first thing<\/td><\/tr>\n<tr>.*AP-3[^\n]*\n<tr class="group"><td colspan="3">In no slice: 1 work item<\/td><\/tr>\n<tr>.*AP-2/,
 	);
 });
 
@@ -146,7 +146,7 @@ test("inside a group the work items are in the order set, and one put first is t
 
 	assert.match(
 		sectionOf(text, "Open"),
-		/Slice 1<\/a>[^\n]*\n<table>\n<thead>[^\n]*\n<tbody><tr>.*AP-3[^\n]*\n<tr>.*AP-1[^\n]*\n<\/tbody>\n<\/table>\n<h3>In no slice: 1 work item<\/h3>\n<table>\n<thead>[^\n]*\n<tbody><tr>.*AP-2/,
+		/Slice 1<\/a>[^\n]*\n<tr>.*AP-3[^\n]*\n<tr>.*AP-1[^\n]*\n<tr class="group"><td colspan="3">In no slice: 1 work item<\/td><\/tr>\n<tr>.*AP-2/,
 	);
 });
 
@@ -155,7 +155,10 @@ test("the open work items in no slice are counted in their heading", async () =>
 
 	const text = await page(portal);
 
-	assert.match(sectionOf(text, "Open"), /<h3>In no slice: 3 work items<\/h3>/);
+	assert.match(
+		sectionOf(text, "Open"),
+		/<td colspan="3">In no slice: 3 work items<\/td>/,
+	);
 });
 
 test("a slice with no open work item has no group", async () => {
@@ -189,16 +192,19 @@ test("with no open work item, a project with slices says so in one line", async 
 
 	assert.match(
 		sectionOf(text, "Open"),
-		/^<h2>Open<\/h2>\n<p class="muted">No work item is open\.<\/p>/,
+		/^<h2>Open<\/h2><div class="panel-body">\n<p class="muted">No work item is open\.<\/p>/,
 	);
 });
 
-test("in a project with no slices the open work is one table with no heading", async () => {
+test("in a project with no slices the open work is one table with no group row", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const text = await page(portal);
 
-	assert.match(sectionOf(text, "Open"), /^<h2>Open<\/h2>\n<table>/);
+	assert.match(
+		sectionOf(text, "Open"),
+		/^<h2>Open<\/h2><div class="panel-body">\n<table>(?:(?!class="group")[\s\S])*<\/table>/,
+	);
 });
 
 test("the Item page names the slice of its work item in its first line, after the project, linked, with its title", async () => {
@@ -272,7 +278,7 @@ test("a slice's title arrives escaped in the heading of its group of open work",
 
 	const text = await page(portal);
 
-	assert.ok(sectionOf(text, "Open").includes(`Slice 1</a>: ${ESCAPED}</h3>`));
+	assert.ok(sectionOf(text, "Open").includes(`Slice 1</a>: ${ESCAPED}</td>`));
 });
 
 test("a slice's title arrives escaped in the Item page's slice line", async () => {

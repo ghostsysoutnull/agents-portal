@@ -47,32 +47,40 @@ test("the Project page of a project that does not exist says so, as a page", asy
 	assert.match(page.text, /There is no project with the key NOPE/);
 });
 
-test("the head has the name and the key, when the page was loaded, the Activity page, the Quality page and the counts", async () => {
+test("the head has the name and the key, the counts, the links, and the commits not pushed", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+
+	const page = await projectPage(portal);
+
+	assert.match(
+		page,
+		/<header class="page-head project-head">\n<div class="title">\n<h1>Agents Portal <span class="key">AP<\/span><\/h1>\n<div class="figures mini"><div class="figure grey"><span class="figure-number">1<\/span> open<\/div><div class="figure amber"><span class="figure-number">1<\/span> started<\/div><div class="figure green"><span class="figure-number">0<\/span> done<\/div><\/div>\n<div class="links"><a href="\/projects\/AP\/activity">Activity<\/a> <span class="muted">·<\/span> <a href="\/projects\/AP\/totals">Quality<\/a><\/div>\n<div class="muted small">/,
+	);
+});
+
+test("the head says when the page was loaded as a clock, with the pointer text that says it does not update", async () => {
+	const portal = await portalWithTwoSessions();
 	portal.atMinute(3);
 
 	const page = await projectPage(portal);
 
 	assert.match(
 		page,
-		/<h1>Agents Portal <span class="muted">AP<\/span><\/h1>\n<p class="muted">As of <span class="time">12:03:00<\/span>\. Reload to see it as it is now\.<\/p>\n<p><a href="\/projects\/AP\/activity">AP Activity<\/a><\/p>\n<p><a href="\/projects\/AP\/totals">AP Quality<\/a><\/p>\n<div class="figures">/,
+		/<div class="freshness asof" title="This page does not update itself\. Reload to see it as it is now\."><span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>03<span class="colon">:<\/span>00<\/span> <span class="muted small">· reload to see it now<\/span><\/div>\n<form class="search"/,
 	);
+	assert.doesNotMatch(page, /Reload to see it as it is now\.<\/p>/);
 });
 
-test("the head shows the counts as three figures, each in the colour of its status", async () => {
+test("the head has no link above the title and no Search section", async () => {
 	const portal = await portalWithTwoSessions();
-	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
 
 	const page = await projectPage(portal);
 
-	assert.match(
-		page,
-		/<div class="figures"><div class="figure grey"><span class="figure-number">1<\/span> open<\/div><div class="figure amber"><span class="figure-number">1<\/span> started<\/div><div class="figure green"><span class="figure-number">0<\/span> done<\/div><\/div>/,
-	);
+	assert.doesNotMatch(page, /AP Activity|AP Quality|<h2>Search<\/h2>/);
 });
 
-test("the sections come in their order, each saying when it has nothing", async () => {
+test("the sections are panels, Now beside Last handoff and Slices beside Epics, then the rest in their order, each saying when it has nothing", async () => {
 	const portal = new Portal();
 	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
 
@@ -80,7 +88,7 @@ test("the sections come in their order, each saying when it has nothing", async 
 
 	assert.match(
 		page,
-		/<h2>Now<\/h2>\n<p class="muted">No session is live\.<\/p>[\s\S]*<h2>Last handoff<\/h2>\n<p class="muted">No handoff yet\.<\/p>[\s\S]*<h2>Started<\/h2>\n<p class="muted">No work item is started\.<\/p>[\s\S]*<h2>Open<\/h2>\n<p class="muted">No work item is open\.<\/p>[\s\S]*<h2>Recently done<\/h2>\n<p class="muted">No work item is done yet\.<\/p>[\s\S]*<h2>Recent sessions<\/h2>\n<p class="muted">No sessions yet\.<\/p>/,
+		/<div class="two">\n<section class="panel"><h2>Now<\/h2><div class="panel-body">\n<p class="muted">No session is live\.<\/p>[\s\S]*<h2>Last handoff<\/h2>[\s\S]*No handoff yet\.[\s\S]*<\/div>\n<div class="two">\n<section class="panel"><h2>Slices<\/h2>[\s\S]*<h2>Epics<\/h2>[\s\S]*<\/div>\n<section class="panel"><h2>Started<\/h2><div class="panel-body">\n<p class="muted">No work item is started\.<\/p>[\s\S]*<h2>Open<\/h2><div class="panel-body">\n<p class="muted">No work item is open\.<\/p>[\s\S]*<h2>Recently done<\/h2><div class="panel-body">\n<p class="muted">No work item is done yet\.<\/p>[\s\S]*<h2>Recent sessions<\/h2><div class="panel-body">\n<p class="muted">No sessions yet\.<\/p>/,
 	);
 });
 
@@ -136,7 +144,7 @@ test("the sessions found dead are below the live ones, with the work item they h
 	);
 });
 
-test("the last handoff names its session and when, then Done and Learned folded and Left open", async () => {
+test("the last handoff is a card: its session, handed off at and the time as a clock, then Done and Learned folded and Left open", async () => {
 	const portal = await portalWithTwoSessions();
 	portal.atMinute(5);
 	await portal.post("/projects/AP/sessions/2/handoff", handoffSections());
@@ -145,7 +153,7 @@ test("the last handoff names its session and when, then Done and Learned folded 
 
 	assert.match(
 		handoff,
-		/<p class="muted">session 2, at <span class="time">12:05:00<\/span><\/p>\n<details>\n<summary>Done<\/summary>\n[\s\S]*<\/details>\n<h3>Left<\/h3>\n<p class="text">What is left\.<\/p>\n[\s\S]*<details>\n<summary>Learned<\/summary>/,
+		/<div class="session-head"><span class="name">Session 2<\/span><span class="muted">handed off at<\/span> <span class="clock time">12<span class="colon">:<\/span>05<span class="colon">:<\/span>00<\/span><\/div>\n<div class="handoff-body">\n<details>\n<summary>Done<\/summary>\n[\s\S]*<\/details>\n<h3>Left<\/h3>\n<p class="text">What is left\.<\/p>\n[\s\S]*<details>\n<summary>Learned<\/summary>/,
 	);
 });
 

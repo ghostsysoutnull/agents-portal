@@ -707,6 +707,10 @@ from another part of this doc, this part holds.
   only all done reads 100%. "6 of 9" follows the bar, small and muted. A slice with no
   work items reads "no work items", with no bar, as before. The fill is dark enough for
   the share to stand at 7 to 1.
+- **The bar's green rises with the share,** in four steps: under 34%, 34% to 66%, 67% to
+  99%, and 100%, from a dim green to the brightest, with its rim brighter at each step.
+  Only 100% has the full green rim and the glow. Added at the human's word, while it
+  was built.
 
 **The Quality page, exactly**
 

@@ -14,15 +14,33 @@ export function progressText(counts: GroupCounts): string {
 	return `${counts.done} of ${total} ${workItems} done`;
 }
 
+// The share of work items done that ends each step of the bar's green, from the
+// first step up to the one before the last. Only all done is the last.
+const FIRST_STEP_END = 33;
+const SECOND_STEP_END = 66;
+const THIRD_STEP_END = 99;
+const STEP_LIMITS = [FIRST_STEP_END, SECOND_STEP_END, THIRD_STEP_END];
+
 // How far a slice or an epic is in a table's cell, such as "4 of 5", with a
-// bar filled as far as the work items are done, or "no work items".
+// bar that holds its share, such as "80%", or "no work items".
 export function progressCell(counts: GroupCounts): Html {
 	const total = totalOf(counts);
 	if (total === 0) {
 		return html`<span class="muted">no work items</span>`;
 	}
-	const donePercent = Math.round((counts.done / total) * PERCENT);
-	return html`${counts.done} of ${total}<span class="bar"><span class="bar-filled" style="width:${donePercent}%"></span></span>`;
+	const share = shareDone(counts.done, total);
+	return html`<span class="${meterClasses(share)}"><span class="meter-fill" style="width:${share}%"></span><span class="pct">${share}%</span></span><span class="count-of">${counts.done} of ${total}</span>`;
+}
+
+// Rounded down, so that only all done reads 100%.
+function shareDone(done: number, total: number): number {
+	return Math.floor((done * PERCENT) / total);
+}
+
+// "l1" to "l4": the step of green the share reaches. Only 100% is "full".
+function meterClasses(share: number): string {
+	const step = STEP_LIMITS.filter((limit) => share > limit).length + 1;
+	return share === PERCENT ? `meter full l${step}` : `meter l${step}`;
 }
 
 function totalOf({ open, started, done }: GroupCounts): number {

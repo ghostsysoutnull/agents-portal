@@ -37,7 +37,7 @@ test("the head of the Project page counts the archived as a fourth figure, in gr
 
 	assert.match(
 		page,
-		/<div class="figures"><div class="figure grey"><span class="figure-number">1<\/span> open<\/div><div class="figure amber"><span class="figure-number">0<\/span> started<\/div><div class="figure green"><span class="figure-number">0<\/span> done<\/div><div class="figure grey"><span class="figure-number">1<\/span> archived<\/div><\/div>/,
+		/<div class="figures mini"><div class="figure grey"><span class="figure-number">1<\/span> open<\/div><div class="figure amber"><span class="figure-number">0<\/span> started<\/div><div class="figure green"><span class="figure-number">0<\/span> done<\/div><div class="figure grey"><span class="figure-number">1<\/span> archived<\/div><\/div>/,
 	);
 });
 
@@ -63,7 +63,7 @@ test("no list of the Project page names an archived work item", async () => {
 	assert.doesNotMatch(page, /AP-1\b|AP-2\b/);
 	assert.match(
 		page,
-		/<h2>Open<\/h2>\n<p class="muted">No work item is open\.<\/p>/,
+		/<h2>Open<\/h2><div class="panel-body">\n<p class="muted">No work item is open\.<\/p>/,
 	);
 });
 

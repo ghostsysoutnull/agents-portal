@@ -1,10 +1,12 @@
+import { clockHtml } from "./clock-html.ts";
 import { type Html, html } from "./html.ts";
+import { panel } from "./panel.ts";
 import type { HandoffAnswer } from "./project-answer.ts";
 import { isBlank, isListEntry, linesText, PLAIN_LINES } from "./text-lines.ts";
 import type { TimeText } from "./time-text.ts";
 
-// The project's last handoff: its session, when, and what was done, what is
-// left and what was learned. Left is open; Done and Learned are folded.
+// The project's last handoff, as a card: its session, when, and what was done,
+// what is left and what was learned. Left is open; Done and Learned are folded.
 export class LastHandoffSection {
 	readonly #times: TimeText;
 
@@ -14,15 +16,21 @@ export class LastHandoffSection {
 
 	render(handoff?: HandoffAnswer): Html {
 		if (handoff === undefined) {
-			return html`<h2>Last handoff</h2>
-<p class="muted">No handoff yet.</p>`;
+			return panel(
+				html`Last handoff`,
+				html`<p class="muted">No handoff yet.</p>`,
+			);
 		}
 		const { session, at, done, left, learned } = handoff;
-		return html`<h2>Last handoff</h2>
-<p class="muted">session ${session}, at <span class="time">${this.#times.clockTime(at)}</span></p>
+		return panel(
+			html`Last handoff`,
+			html`<div class="session handoff"><div class="session-head"><span class="name">Session ${session}</span><span class="muted">handed off at</span> ${clockHtml(this.#times.clockTime(at), "time")}</div>
+<div class="handoff-body">
 ${foldedPart("Done", done)}
 ${openPart("Left", left)}
-${foldedPart("Learned", learned)}`;
+${foldedPart("Learned", learned)}
+</div></div>`,
+		);
 	}
 }
 

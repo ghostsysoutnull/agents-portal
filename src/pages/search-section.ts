@@ -1,6 +1,6 @@
 import { type Html, html } from "./html.ts";
 import { kindMark, statusMark } from "./marks.ts";
-import { projectPath } from "./project-paths.ts";
+import { panel } from "./panel.ts";
 import type {
 	HandoffMatch,
 	SearchAnswer,
@@ -9,7 +9,7 @@ import type {
 import type { TimeText } from "./time-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
-// The box that searches the project, and with a search, what it found.
+// What a search of the project found, as a panel.
 export class SearchSection {
 	readonly #times: TimeText;
 	readonly #project: string;
@@ -19,15 +19,8 @@ export class SearchSection {
 		this.#project = project;
 	}
 
-	// The text is the search as given, empty when there is none. The answer is
-	// there when the page searched.
-	render(text: string, answer?: SearchAnswer): Html {
-		return html`<h2>Search</h2>
-<form class="search" method="get" action="${projectPath(this.#project)}">
-<input type="search" name="search" value="${text}" aria-label="Search this project" placeholder="Words of a work item, a note or a handoff">
-<button type="submit">Search</button>
-</form>
-${answer === undefined ? html`` : this.#found(text, answer)}`;
+	render(text: string, answer: SearchAnswer): Html {
+		return panel(html`Search`, this.#found(text, answer));
 	}
 
 	#found(text: string, { matches, notShown }: SearchAnswer): Html {

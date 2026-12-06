@@ -39,7 +39,7 @@ test("the section Epics comes after Slices and before Started, saying when it ha
 
 	assert.match(
 		text,
-		/<h2>Slices<\/h2>[\s\S]*<h2>Epics<\/h2>\n<p class="muted">No epics\.<\/p>\n<h2>Started<\/h2>/,
+		/<h2>Slices<\/h2>[\s\S]*<h2>Epics<\/h2><div class="panel-body">\n<p class="muted">No epics\.<\/p>\n<\/div><\/section>\n<\/div>\n<section class="panel"><h2>Started<\/h2>/,
 	);
 });
 
@@ -62,11 +62,11 @@ test("each epic is a row in the order of their numbers: linked with its title un
 
 	assert.match(
 		sectionOf(text, "Epics"),
-		/<tr><td><a href="\/projects\/AP\/epics\/1" title="The first purpose">epic 1<\/a><\/td><td>The first purpose<\/td><td><span class="mark grey">open<\/span><\/td><td class="number"><span class="muted">no work items<\/span><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/epics\/2" title="The second purpose">epic 2<\/a><\/td><td>The second purpose<\/td><td><span class="mark grey">open<\/span><\/td><td class="number">0 of 1<span class="bar">/,
+		/<tr><td><a href="\/projects\/AP\/epics\/1" title="The first purpose">epic 1<\/a><\/td><td>The first purpose<\/td><td><span class="mark grey">open<\/span><\/td><td class="progress"><span class="muted">no work items<\/span><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/epics\/2" title="The second purpose">epic 2<\/a><\/td><td>The second purpose<\/td><td><span class="mark grey">open<\/span><\/td><td class="progress"><span class="meter l1"><span class="meter-fill" style="width:0%"><\/span><span class="pct">0%<\/span><\/span><span class="count-of">0 of 1<\/span>/,
 	);
 });
 
-test("an epic's bar is filled as far as its work items are done, its state all done when all are", async () => {
+test("an epic's bar holds the share of its work items done, its state all done when all are", async () => {
 	const portal = await portalWithTwoEpics();
 	await place(portal, "AP-1", { epic: 1 });
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
@@ -76,7 +76,7 @@ test("an epic's bar is filled as far as its work items are done, its state all d
 
 	assert.match(
 		sectionOf(text, "Epics"),
-		/<td><span class="mark green">all done<\/span><\/td><td class="number">1 of 1<span class="bar"><span class="bar-filled" style="width:100%"><\/span><\/span><\/td>/,
+		/<td><span class="mark green">all done<\/span><\/td><td class="progress"><span class="meter full l4"><span class="meter-fill" style="width:100%"><\/span><span class="pct">100%<\/span><\/span><span class="count-of">1 of 1<\/span><\/td>/,
 	);
 });
 

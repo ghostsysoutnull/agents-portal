@@ -2,6 +2,7 @@ import { type Html, html } from "./html.ts";
 import { lengthText } from "./length-text.ts";
 import { sessionEndMark } from "./marks.ts";
 import { moneyOf } from "./money-text.ts";
+import { panel } from "./panel.ts";
 import type { RecentSession, SessionAnswer } from "./project-answer.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
@@ -19,14 +20,18 @@ export class RecentSessionsSection {
 
 	render(sessions: readonly RecentSession[]): Html {
 		if (sessions.length === 0) {
-			return html`<h2>Recent sessions</h2>
-<p class="muted">No sessions yet.</p>`;
+			return panel(
+				html`Recent sessions`,
+				html`<p class="muted">No sessions yet.</p>`,
+			);
 		}
-		return html`<h2>Recent sessions</h2>
-<table>
+		return panel(
+			html`Recent sessions`,
+			html`<table>
 <thead><tr><th>Session</th><th>Agent</th><th>Started</th><th>How it ended</th><th class="number">Tokens</th><th class="number">Money (estimate)</th><th class="number">Working time</th></tr></thead>
 <tbody>${sessions.map((session) => this.#row(session))}</tbody>
-</table>`;
+</table>`,
+		);
 	}
 
 	#row(recent: RecentSession): Html {
