@@ -66,6 +66,14 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<FeedEntry["what"], Mark>> = {
 
 const RUNNING: Mark = { word: "running", colour: "green" };
 
+// Any other name, "human" and "sub-agent" included, is grey.
+const WHO_COLOURS: ReadonlyMap<string, MarkColour> = new Map([
+	["main", "violet"],
+	["developer", "blue"],
+	["reviewer", "amber"],
+	["tester", "green"],
+]);
+
 export function kindMark(kind: WorkItemKind): Html {
 	return markOf({ word: kind, colour: KIND_COLOURS[kind] });
 }
@@ -93,12 +101,24 @@ export function runningMark(): Html {
 	return markOf(RUNNING);
 }
 
+// Who found a fault, whose work it counts against, or a run, with what the
+// pointer shows when there is something.
+export function whoMark(name: string, pointerText?: string): Html {
+	return markOf({ word: name, colour: whoColour(name) }, pointerText);
+}
+
+export function whoColour(name: string): MarkColour {
+	return WHO_COLOURS.get(name) ?? "grey";
+}
+
 // A count of work items of one status, as a large number over the status, in
 // its colour.
 export function statusFigure(status: WorkItemStatus, count: number): Html {
 	return html`<div class="figure ${STATUS_COLOURS[status]}"><span class="figure-number">${count}</span> ${status}</div>`;
 }
 
-function markOf({ word, colour }: Mark): Html {
-	return html`<span class="mark ${colour}">${word}</span>`;
+function markOf({ word, colour }: Mark, pointerText?: string): Html {
+	const title =
+		pointerText === undefined ? html`` : html` title="${pointerText}"`;
+	return html`<span class="mark ${colour}"${title}>${word}</span>`;
 }

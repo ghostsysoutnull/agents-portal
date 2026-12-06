@@ -14,9 +14,13 @@ export function moneyText(usd: number): string {
 	return DOLLARS.format(usd);
 }
 
+type Priced = { readonly costUsd: number };
+
 // The money of some usage, summed over its totals.
-export function moneyOf(
-	usage: readonly { readonly costUsd: number }[],
-): string {
-	return moneyText(usage.reduce((sum, total) => sum + total.costUsd, 0));
+export function moneyOf(usage: readonly Priced[]): string {
+	return moneyText(costOf(usage));
+}
+
+export function costOf(usage: readonly Priced[]): number {
+	return usage.reduce((sum, total) => sum + total.costUsd, 0);
 }

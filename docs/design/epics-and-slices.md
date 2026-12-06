@@ -507,7 +507,7 @@ page was loaded, and a section with nothing in it saying so in one line.
   `GET /projects/{project}/slices/{slice}` alone. A slice the project does not have, or a
   `{slice}` that is not a whole number from 1, gets a page that says so, with 404. An
   unknown project is answered as on the other pages.
-- **The head** is, as on the Item page: the link to the Project page first, then
+- **The head** is, as the Item page's was until AP-73: the link to the Project page first, then
   "Slice 3" and the title, then the line that says when the page was loaded, then the
   state and how far it is, then the description with its line breaks kept. An empty
   description reads "No description."
@@ -554,6 +554,8 @@ page was loaded, and a section with nothing in it saying so in one line.
 
 - **The head gains one line,** after the kind and the status: "In slice 3:" and the
   slice's title, with "slice 3" linked. A work item in no slice reads "In no slice."
+  Changed on 2026-12-05, with AP-73: the slice is named in the first line of the head,
+  after the project. [The pages](pages.md), "The Item page at a glance", has it.
 
 **The Activity page**
 

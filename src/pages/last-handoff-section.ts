@@ -1,8 +1,7 @@
 import { type Html, html } from "./html.ts";
 import type { HandoffAnswer } from "./project-answer.ts";
+import { isBlank, isListEntry, linesText, PLAIN_LINES } from "./text-lines.ts";
 import type { TimeText } from "./time-text.ts";
-
-const LIST_ENTRY = "- ";
 
 // The project's last handoff: its session, when, and what was done, what is
 // left and what was learned. Left is open; Done and Learned are folded.
@@ -50,41 +49,10 @@ function openPart(name: string, text: string): Html {
 ${handoffText(text)}`;
 }
 
-// A line that starts with "- " is an entry of a list; any other line is shown
-// as it is, and a blank one only parts what comes before it from what comes
-// after. An id in the text is text, and is not linked.
+// By the rule for lines. An id in the text is text, and is not linked.
 function handoffText(text: string): Html {
 	if (isBlank(text)) {
 		return html`<p class="muted">Nothing.</p>`;
 	}
-	const blocks: Html[] = [];
-	let entries: string[] = [];
-	for (const line of text.split("\n")) {
-		if (isListEntry(line)) {
-			entries.push(line.slice(LIST_ENTRY.length));
-			continue;
-		}
-		blocks.push(listOf(entries));
-		entries = [];
-		if (!isBlank(line)) {
-			blocks.push(html`<p class="text">${line}</p>\n`);
-		}
-	}
-	return html`${blocks}${listOf(entries)}`;
-}
-
-// Nothing for no entries.
-function listOf(entries: readonly string[]): Html {
-	if (entries.length === 0) {
-		return html``;
-	}
-	return html`<ul>${entries.map((entry) => html`<li>${entry}</li>\n`)}</ul>\n`;
-}
-
-function isListEntry(line: string): boolean {
-	return line.startsWith(LIST_ENTRY);
-}
-
-function isBlank(text: string): boolean {
-	return text.trim() === "";
+	return linesText(text.split("\n"), PLAIN_LINES);
 }

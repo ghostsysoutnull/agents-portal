@@ -1,24 +1,49 @@
+import { ClaimsBar } from "./claims-bar.ts";
+import { ClaimsTable } from "./claims-table.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
 import { lengthText } from "./length-text.ts";
+import type { TimeText } from "./time-text.ts";
 
-// A work item's working time, waiting, and elapsed time once it is done.
-// Without runs there is no data, which is not the same as none.
-export function itemTimeSection({
-	time,
-	claims,
-	runs,
-}: Pick<ItemAnswer, "time" | "claims" | "runs">): Html {
-	if (claims.length === 0) {
-		return html`<h2>Time</h2>
-<p class="muted">Never claimed.</p>`;
+type TimeOfWorkItem = Pick<ItemAnswer, "time" | "runs">;
+
+// A work item's working time, waiting, and elapsed time once it is done, then
+// its claims, as a bar and as a table. Without runs there is no data, which is
+// not the same as none.
+export class ItemTimeSection {
+	readonly #times: TimeText;
+
+	constructor(times: TimeText) {
+		this.#times = times;
 	}
-	const working = runs.length === 0 ? "no data" : lengthText(time.workingMs);
-	const waiting = runs.length === 0 ? "no data" : lengthText(time.waitingMs);
-	const elapsed =
-		time.elapsedMs === undefined
-			? html``
-			: html` Elapsed: ${lengthText(time.elapsedMs)}.`;
-	return html`<h2>Time</h2>
-<p>Working time: ${working}. Waiting: ${waiting}.${elapsed}</p>`;
+
+	render(answer: ItemAnswer): Html {
+		if (answer.claims.length === 0) {
+			return html`<h2>Time</h2>
+<p class="muted">Never claimed.</p>`;
+		}
+		return html`<h2>Time</h2>
+${timeLine(answer)}
+${new ClaimsBar(this.#times).render(answer)}${new ClaimsTable(this.#times).render(answer.claims)}`;
+	}
+}
+
+function timeLine(answer: TimeOfWorkItem): Html {
+	const elapsed = elapsedText(answer);
+	const elapsedSentence =
+		elapsed === undefined ? html`` : html` Elapsed: ${elapsed}.`;
+	return html`<p>Working time: ${workingTimeText(answer)}. Waiting: ${waitingText(answer)}.${elapsedSentence}</p>`;
+}
+
+export function workingTimeText({ time, runs }: TimeOfWorkItem): string {
+	return runs.length === 0 ? "no data" : lengthText(time.workingMs);
+}
+
+function waitingText({ time, runs }: TimeOfWorkItem): string {
+	return runs.length === 0 ? "no data" : lengthText(time.waitingMs);
+}
+
+// Only once the work item is done.
+export function elapsedText({ time }: TimeOfWorkItem): string | undefined {
+	return time.elapsedMs === undefined ? undefined : lengthText(time.elapsedMs);
 }

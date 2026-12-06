@@ -5,8 +5,10 @@ import type {
 	RunOnWorkItem,
 } from "./item-answer.ts";
 import { lengthText } from "./length-text.ts";
+import { whoColour, whoMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
-import { moneyOf } from "./money-text.ts";
+import { costOf, moneyOf } from "./money-text.ts";
+import { percentOf } from "./percent.ts";
 import { tokensFigure } from "./tokens-figure.ts";
 
 // The full mix of what was spent on a work item: one row for each run, in the
@@ -25,20 +27,36 @@ export function costSection({
 ${costTable(runs)}`;
 }
 
+// The money of all the runs, or "no data" for none.
+export function totalMoneyText(runs: readonly RunOnWorkItem[]): string {
+	return runs.length === 0 ? "no data" : moneyOf(usageOf(runs));
+}
+
+function usageOf(runs: readonly RunOnWorkItem[]): PricedUsageTotal[] {
+	return runs.flatMap((run) => run.usage);
+}
+
 function costTable(runs: readonly RunOnWorkItem[]): Html {
-	const usage = runs.flatMap((run) => run.usage);
+	const usage = usageOf(runs);
+	const totalCost = costOf(usage);
 	return html`<table>
-<thead><tr><th>Session</th><th>Run</th><th>Model and effort</th><th class="number">Tokens</th><th class="number">Money (estimate)</th><th class="number">Working time</th></tr></thead>
-<tbody>${runs.map(runRow)}
-<tr><th colspan="3">Total</th><td class="number">${tokensFigure(usage)}</td><td class="number">${moneyOf(usage)}</td><td></td></tr>
+<thead><tr><th>Run</th><th>Session</th><th>Model and effort</th><th class="number">Tokens</th><th class="number">Money (estimate)</th><th>Share</th><th class="number">Working time</th></tr></thead>
+<tbody>${runs.map((run) => runRow(run, totalCost))}
+<tr><th colspan="3">Total</th><td class="number">${tokensFigure(usage)}</td><td class="number">${moneyOf(usage)}</td><td></td><td></td></tr>
 </tbody>
 </table>`;
 }
 
-// A run that used several models or efforts has a line for each.
-function runRow(run: RunOnWorkItem): Html {
+// A run that used several models or efforts has a line for each, and one
+// share.
+function runRow(run: RunOnWorkItem, totalCost: number): Html {
 	const { usage } = run;
-	return html`<tr><td>${run.session}</td><td>${runName(run)}</td><td>${usage.map(modelAndEffortLine)}</td><td class="number">${usage.map(tokensLine)}</td><td class="number">${usage.map(moneyLine)}</td><td class="number">${lengthText(run.workingMs)}</td></tr>
+	const name = runName(run);
+	const share =
+		totalCost === 0
+			? html``
+			: shareOf(name, percentOf(costOf(usage), totalCost, 0));
+	return html`<tr><td>${whoMark(name)}</td><td>${run.session}</td><td>${usage.map(modelAndEffortLine)}</td><td class="number">${usage.map(tokensLine)}</td><td class="number">${usage.map(moneyLine)}</td><td class="share">${share}</td><td class="number">${lengthText(run.workingMs)}</td></tr>
 `;
 }
 
@@ -47,6 +65,12 @@ function runName({ subAgentId, subAgentType }: RunOnWorkItem): string {
 		return "main";
 	}
 	return subAgentType ?? "sub-agent";
+}
+
+// In whole percent, a half rounded upward, with a bar filled that far in the
+// colour of the run's mark.
+function shareOf(name: string, percent: number): Html {
+	return html`<span class="bar"><span class="bar-filled ${whoColour(name)}" style="width:${percent}%"></span></span> ${percent}%`;
 }
 
 function modelAndEffortLine({ model, effort }: PricedUsageTotal): Html {

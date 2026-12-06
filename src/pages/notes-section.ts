@@ -1,9 +1,12 @@
+import { countedHeading } from "./counted-heading.ts";
 import { type Html, html } from "./html.ts";
 import type { NoteAnswer } from "./item-answer.ts";
+import { textInParts } from "./text-in-parts.ts";
 import type { TimeText } from "./time-text.ts";
 import { whoText } from "./who-text.ts";
 
-// A work item's notes, oldest first, each keeping its line breaks.
+// The notes listed under Notes, oldest first, each a card with its text in
+// parts.
 export class NotesSection {
 	readonly #times: TimeText;
 
@@ -16,13 +19,18 @@ export class NotesSection {
 			return html`<h2>Notes</h2>
 <p class="muted">No notes.</p>`;
 		}
-		return html`<h2>Notes</h2>
-${notes.map((note) => this.#note(note))}`;
+		return html`${countedHeading("Notes", notes.length)}
+${notes.map((note) => this.#card(note))}`;
 	}
 
-	#note({ at, actor, text }: NoteAnswer): Html {
-		return html`<p class="muted"><span class="time">${this.#times.clockTime(at)}</span>, ${whoText(actor)}</p>
-<p class="text">${text}</p>
+	#card(note: NoteAnswer): Html {
+		return html`<section class="card note">${noteByline(this.#times, note)}
+${textInParts(note.text)}</section>
 `;
 	}
+}
+
+// The clock time of a note and who added it.
+export function noteByline(times: TimeText, { at, actor }: NoteAnswer): Html {
+	return html`<p class="muted byline"><span class="time">${times.clockTime(at)}</span>, ${whoText(actor)}</p>`;
 }

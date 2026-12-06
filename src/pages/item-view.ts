@@ -1,12 +1,14 @@
-import { ClaimsSection } from "./claims-section.ts";
 import { costSection } from "./cost-section.ts";
 import { DefectSections } from "./defect-sections.ts";
 import { FindingsSection } from "./findings-section.ts";
-import { asOfLine, descriptionLine, projectLinkLine } from "./head-lines.ts";
+import { asOfSentence, projectLink } from "./head-lines.ts";
 import { HistorySection } from "./history-section.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
-import { itemTimeSection } from "./item-time-section.ts";
+import { itemFigures } from "./item-figures.ts";
+import { itemNotesOf } from "./item-notes.ts";
+import { ItemTexts } from "./item-texts.ts";
+import { ItemTimeSection } from "./item-time-section.ts";
 import { kindMark, statusMark } from "./marks.ts";
 import { NotesSection } from "./notes-section.ts";
 import { framedPage } from "./page-frame.ts";
@@ -33,41 +35,37 @@ export class ItemView {
 
 	#main(): Html {
 		const answer = this.#answer;
+		const times = this.#times;
+		const notes = itemNotesOf(answer);
 		const defectSections = new DefectSections(this.#project);
-		const history = new HistorySection(
-			this.#times,
-			this.#project,
-			answer.item.id,
-		);
+		const history = new HistorySection(times, this.#project, answer.item.id);
 		return html`${this.#head()}
-${new NotesSection(this.#times).render(answer.notes)}
-${new FindingsSection(this.#times).render(answer.findings, answer.rework)}
-${new ClaimsSection(this.#times).render(answer.claims)}
-${itemTimeSection(answer)}
+${itemFigures(answer)}
+${new ItemTexts(times).render(answer.item.description, notes.closing)}
+${new NotesSection(times).render(notes.listed)}
+${new FindingsSection(times).render(answer.findings, answer.rework)}
+${new ItemTimeSection(times).render(answer)}
 ${costSection(answer)}
 ${defectSections.renderCause(answer)}
 ${defectSections.renderDefectsCaused(answer.defectsCaused)}
 ${history.render(answer.history)}`;
 	}
 
-	// The link to its project, the id and the title, when it was loaded, the
-	// kind and the status, its slice, then the description.
+	// Its project and its slice, the id and the title, then the kind and the
+	// status and when it was loaded.
 	#head(): Html {
 		const { asOf, item } = this.#answer;
-		return html`${projectLinkLine(this.#project)}
-<h1>${item.id} ${item.title}</h1>
-${asOfLine(this.#times, asOf)}
-<p>${kindMark(item.kind)} ${statusMark(item.status)}</p>
-${this.#sliceLine()}
-${descriptionLine(item.description)}`;
+		return html`<p class="crumbs">${projectLink(this.#project)} <span class="sep">/</span> ${this.#sliceText()}</p>
+<h1 class="item-title"><span class="id">${item.id}</span> ${item.title}</h1>
+<p class="under-title">${kindMark(item.kind)} ${statusMark(item.status)} <span class="muted">${asOfSentence(this.#times, asOf)}</span></p>`;
 	}
 
-	// Such as "In slice 3: You see the thing", or "In no slice."
-	#sliceLine(): Html {
+	// Such as "slice 3: You see the thing", or "in no slice".
+	#sliceText(): Html {
 		const { slice } = this.#answer;
 		if (slice === undefined) {
-			return html`<p>In no slice.</p>`;
+			return html`in no slice`;
 		}
-		return html`<p>In ${sliceLink(this.#project, slice.number)}: ${slice.title}</p>`;
+		return html`${sliceLink(this.#project, slice.number)}: ${slice.title}`;
 	}
 }

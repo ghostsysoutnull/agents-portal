@@ -1,7 +1,7 @@
 # Design: the pages
 
 Status: agreed on 2026-12-04. The sixth page, Activity, was added and agreed on
-2026-12-05.
+2026-12-05. The look of the Item page was agreed on 2026-12-05, with AP-73.
 
 Part 5 of the design, and the last. It says which pages the first version has and what
 each one shows. It does not say how they look; that is decided when building. It builds
@@ -213,7 +213,8 @@ first four hold for every page.
 **Settled while building the Item page**
 
 Settled on 2026-12-05, with AP-21. The Item page is the first page of one thing, and the
-first that does not update itself.
+first that does not update itself. Its form was changed on 2026-12-05, with AP-73: where
+"The Item page at a glance" below differs from a rule here, that part holds.
 
 - **Its address** is `/projects/{project}/items/{item}`. A work item that does not exist,
   or that is of another project, gets a page that says so, with 404.
@@ -335,8 +336,9 @@ the theme followed the system's setting.
   | A work item's status | open grey `#b4bfcc`, started amber `#ffc857`, done green `#7ee787` |
   | A slice's state | open grey, under way blue, to be checked amber, done green. "Done" comes with closing a slice. |
   | How a session ended | live green, handed off grey, found dead red |
+  | Who found a fault, whose work a fault counts against, and a run. Added with AP-73. | main violet, developer blue, reviewer amber, tester green, any other name grey, "human" and "sub-agent" included |
 
-- **A mark is used wherever a page shows one of these four** beside the thing it belongs
+- **A mark is used wherever a page shows one of the first four** beside the thing it belongs
   to: in a table's cell, and in the head of the Item page and of the Slice page. Inside
   a sentence, such as in the feed, the word stays plain.
 - **A table's rows** light up under the pointer. Figures stand right.
@@ -434,3 +436,234 @@ runs listed every sub-agent a session ever started.
 - **A sub-agent that is still running** keeps its line for the start.
 - **The feed's 50 lines are counted after this,** so a finished sub-agent takes one of
   them, not two.
+
+**The Item page at a glance**
+
+Settled on 2026-12-05, with AP-73, at the human's word, on a sample of the page that the
+human saw. Until then the page showed its description and its notes as blocks of plain
+text, its cost and its time only far down, and one line of history many times over.
+
+The page shows what it showed before. Only the form changes. Where this part differs
+from "Settled while building the Item page", from "The look" or from the Item page's
+line in [epics and slices](epics-and-slices.md), this part holds. The page of a work
+item that does not exist, and the Slice page, stay as they are.
+
+*The order*
+
+- **From the top:** the head, the figures, the description and the closing note, then
+  the sections Notes, Findings, Time, Cost, Cause, Defects caused, History.
+- **Claims is no section of its own any more.** Its table is in Time.
+- **Cause and Defects caused stay as they are.** Cause is on a defect only, as before.
+- **The section of commits,** which AP-58 brings, stands after Defects caused and
+  before History, as [commits and pushes](commits-and-pushes.md) says.
+
+*The head*
+
+- **The first line** is muted and small. It has the project's key, linked to the Project
+  page, then " / ", then the slice: "slice 3", linked, a colon and the slice's title. A
+  work item in no slice has "in no slice" there. The line "In slice 3: …" under the
+  marks, and "In no slice.", are gone.
+- **The title** has the id first, muted, then the title. The tab's title stays as it is.
+- **Under the title is one line:** the mark of the kind, the mark of the status, then,
+  muted, the sentence that says when the page was loaded, worded as before.
+
+*The figures*
+
+A row of figures follows the head. Each is a large number over its words. The number is
+in the colour of text and the words are muted.
+
+| Words | Number | When it is there |
+| --- | --- | --- |
+| "working time" | The working time, as Time writes it: a length, or "no data". | Always |
+| "elapsed" | The elapsed time, as Time writes it. | When the answer's `time` has `elapsedMs` |
+| "cost (estimate)" | The total money of Cost, or "no data" for a work item with no runs. | Always |
+| "faults found", or "fault found" for one | How many findings count against someone. A rejected finding is not counted. | Always |
+| "rework, at least (estimate)" | The money of `rework`, as the rework line writes it. | When the `usage` of `rework` has at least one entry |
+
+- **They stand in the order of the table.**
+- **The number of faults is red when it is above zero,** as the mark "finding" is.
+- **A work item that was never claimed has no row of figures.**
+
+*A text in parts*
+
+The description, the closing note and each note are written in the shape that
+[the texts](texts.md) give them. The page shows that shape.
+
+- **A blank line** is a line with nothing on it, or with white space only: spaces, tabs
+  and the like. White space at the end of a line, such as the line end of a text
+  written on Windows, is not part of the line.
+- **A text is cut into blocks** at each run of one or more blank lines. Blank lines at
+  its start and at its end are dropped.
+- **The first block is shown whole,** a little larger and in semi-bold, each of its
+  lines on a line of its own. In a text of the shape it is the one first line. The rule
+  for lines is not used in it: a line that starts with "- " stays as it is.
+- **A later block is a part** when its first line starts with one of the labels below
+  and a colon, and the colon ends the line or has a space after it. The label is shown
+  without its colon, as a small heading in capitals, in the colour of links. What
+  stands after the colon and its space on that line is shown as a paragraph under the
+  heading, when there is something. Each further line of the block is shown by the rule
+  for lines.
+- **The labels:** You get, Includes, Before it, Left out, More, Seen, Expected, Not
+  known, Done, Checked, Design, Done so far, Next, Watch out. A label is matched as it
+  is written here, capitals included. They are the labels of the texts doc: a label that
+  is added there is added here.
+- **A later block that is no part** is shown by the rule for lines, all of it.
+- **The rule for lines** is the one of the last handoff on the Project page. A line that
+  starts with "- " is an entry of a list and is shown without the "- ". Entries that
+  follow one another are one list. Any other line is shown as it is, as a paragraph of
+  its own. The two rules that follow are of the Item page's texts only: the last
+  handoff on the Project page stays as it is.
+- **An entry's subject is shown in bold,** with its colon. An entry has a subject when
+  it holds ": ", and what stands before the first ": " is 30 characters at most and
+  holds no full stop. "Tests: 1,434 tests pass." has the subject "Tests". The subject is
+  found in the entry as it is written, backticks included.
+- **A command is shown as code.** In every line of such a text, what stands between two
+  backticks is shown as code, without the two backticks, when there is at least one
+  character between them. They are paired from the left of the line. A backtick with no
+  partner on its line stays as it is. In an entry with a subject, the subject and what
+  follows it are each read for code by themselves, so no code runs across the subject's
+  colon.
+- **The part "More"** is muted and smaller, with a line above it.
+- **Nothing else is read as a form.** An id in a text is text and is not linked.
+  Everything is escaped, as before.
+- **A description that is empty, or of blank lines only,** reads "No description.", as
+  a muted line, and has no card.
+
+*The description and the closing note*
+
+- **Each is a card:** a raised surface with a line around it, and at its top a small
+  muted heading in capitals, "Description" or "Closing note". The text is shown in parts.
+- **The closing note is the note that was added right before the work item was
+  finished.** A finish records the closing note, then the cause of a defect when it has
+  one, then the finish. So, in the answer's `history`, start at the `item-finished`
+  event and go one event back, and one more when that event is a `cause-recorded`. The
+  event reached is the closing note's when it is a `note-added` of the same session as
+  the `item-finished`. The note is the one of `notes` that this event added. The two
+  are in the same order, so the third `note-added` of `history` added the third note of
+  `notes`.
+- **A work item has no closing note** when it is not done, or when the event reached is
+  anything else: another kind of event, a note of another session, or a note of an API
+  caller. Its notes are then all under Notes. A work item that a handoff marked done is
+  told by the same rule.
+- **A note that a session added, and then finished the work item with no closing
+  note,** is taken as the closing note. The record has nothing that tells the two
+  apart, and such a note says how the work ended.
+- **A note added after the finish** is under Notes.
+- **The card of the closing note** has, under its heading, the clock time of the note
+  and who added it, muted, as a note has. Its left side has a green line.
+- **The two cards stand side by side** when there are two and the page is wide enough
+  for two columns of 24rem each, and one under the other when it is not.
+- **A card that stands alone is at most 46rem wide:** the description with no closing
+  note, and the closing note under the line "No description."
+
+*Notes*
+
+- **The closing note is not listed again** under Notes.
+- **The heading is "Notes",** followed by the count of the notes listed, muted, when
+  there is at least one.
+- **Each note is a card:** its clock time and who added it, muted, then its text in
+  parts. Oldest first, as before.
+- **With no note listed** the section reads "No notes.", as before. That is so too when
+  the only note is the closing note.
+
+*Findings*
+
+- **The heading is "Findings",** followed by the count of the findings, rejected ones
+  included, muted, when there is at least one.
+- **A tally is the first line,** when there is at least one finding: "Counts against:
+  main 12, developer 4, rejected 1. Found by: reviewer 16, human 1." Each name is a mark
+  for who, as "The look" has them, and its count follows it. In each half the names
+  stand by their count, the largest first, and names with the same count in the order
+  of the alphabet. "Found by" counts every finding, rejected ones included. "Counts
+  against" counts the findings that count against that name.
+- **A withdrawn finding is counted nowhere:** the answer's `findings` does not have it.
+- **"rejected" is the last of the first half,** as a muted word and no mark, with the
+  count of the rejected findings. With no rejected finding it is left out. With rejected
+  findings only, the half reads "Counts against: rejected 2."
+- **The rework line follows the tally,** worded as before. With no findings the section
+  reads "No findings.", then the rework line, as before.
+- **The table's columns:** "#" for the finding's number, What was wrong, Counts
+  against, Found by, When.
+- **Counts against and Found by are marks for who.** The model and effort of the side
+  are no longer beside the name. They are shown under the pointer: "claude-opus-5-5,
+  medium", or "claude-opus-5-5" with no effort, with ", mixed" after it when the side is
+  mixed. A side with no model has nothing under the pointer.
+- **A rejected finding** reads "rejected" in Counts against, as a muted word and no
+  mark.
+
+*Time*
+
+- **The first line is as before:** "Working time: 15 min. Waiting: 12 s. Elapsed: 32
+  min.", with "no data" by the rule from before.
+- **Then a bar, then the table of claims:** Held by, From, To, For. Held by is such as
+  "session 10". The rest is as before, and the table has no heading of its own.
+- **A work item that was never claimed** reads "Never claimed." in place of the first
+  line, as before, and has no bar and no table. "No claims." is gone.
+- **The bar** runs from when the work item was created, the `at` of the first event of
+  `history`, to when it was finished, the `at` of its `item-finished` event. For a work
+  item that is not finished it runs to the time of the answer.
+- **Each claim is a filled stretch of the bar,** in green, from its `beganAt` to its
+  `endedAt`, or to the time of the answer when it is still held. Where it starts and how
+  wide it is are written as percentages of the bar's length, each rounded to the
+  nearest of two decimals. A width that is then under 0.5 is written as 0.50, so that a
+  short claim can be seen. When the start and the width then add up to more than 100,
+  the start is moved back until they add up to 100. The session, such as "session 10",
+  is shown under the pointer.
+- **Under the bar is a muted line:** at its left the clock time of the bar's start and
+  "created"; at its right "finished" and the clock time of the bar's end, or "now" and
+  that time for a work item that is not finished.
+- **The bar is for the eye only.** It is hidden from a screen reader, with
+  `aria-hidden="true"`, and the table says the same.
+- **A bar whose start and end are one moment** is left out, with its line.
+
+*Cost*
+
+- **The columns:** Run, Session, Model and effort, Tokens, Money (estimate), Share,
+  Working time.
+- **Run is a mark for who:** "main", the sub-agent's type, or "sub-agent" while the type
+  is not known.
+- **Share is the run's money as a part of the total money,** in whole percent, rounded
+  to the nearest, and a half upward. It is counted from the money as the answer has it,
+  not from the figures of two decimals. The cell has a bar filled that far, in the
+  colour of the run's mark, then the figure, such as "37%". The shares need not add up
+  to 100. The cell stands left, bar first: it is the one figure of the page that does
+  not stand right.
+- **A half is a half as a human reads it:** a share of 28.5 is 29, also when the
+  machine's arithmetic makes it a hair less.
+- **A run of several models has one share,** for the run.
+- **When the total money is zero,** every Share is empty. The row of the total has no
+  share.
+- **The rest is as before:** the lines inside a row, the row of the total, and "no
+  data" or "never claimed" in place of the table.
+
+*History*
+
+- **The lines are made as before.** Then lines that follow one another, of the same who
+  and the same sentence, become one row, when the sentence is one of these:
+
+  | One | Several |
+  | --- | --- |
+  | "added a note" | "added 3 notes" |
+  | "recorded a finding" | "recorded 10 findings" |
+  | "rejected a finding" | "rejected 2 findings" |
+  | "withdrew a finding" | "withdrew 2 findings" |
+
+- **Such a row** has the clock time of the first line, who, and the sentence for
+  several with the count of the lines. Then, muted, "until" and the clock time of the
+  last line. When the two clock times read the same, "until" and its time are left out.
+- **Any other sentence is never folded,** however often it follows itself.
+- **The texts are not lost:** each note and each finding is in its own section, with
+  its time.
+- **The heading of History has no count:** its rows are fewer than its events.
+
+*The marks for who*
+
+- **They are used on the Item page only,** in Findings and in Cost. The other pages name
+  a session's runs and a finding's sides as before.
+
+*Widths*
+
+- **A text is at most 46rem wide,** as before. A card of the description that stands
+  alone, and a card of a note, keep to that.
+- **The tables of claims and of History are as wide as what they hold,** not as the
+  page.

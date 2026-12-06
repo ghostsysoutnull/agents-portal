@@ -187,7 +187,7 @@ test("in a project with no slices the open work is one table with no heading", a
 	assert.match(sectionOf(text, "Open"), /^<h2>Open<\/h2>\n<table>/);
 });
 
-test("the Item page names the slice of its work item, linked, with its title", async () => {
+test("the Item page names the slice of its work item in its first line, after the project, linked, with its title", async () => {
 	const portal = await portalWithTwoSlices();
 	await place(portal, "AP-1", 2);
 
@@ -195,19 +195,21 @@ test("the Item page names the slice of its work item, linked, with its title", a
 
 	assert.match(
 		text,
-		/<p><span class="mark violet">task<\/span> <span class="mark grey">open<\/span><\/p>\n<p>In <a href="\/projects\/AP\/slices\/2">slice 2<\/a>: You see the second thing<\/p>/,
+		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> <a href="\/projects\/AP\/slices\/2">slice 2<\/a>: You see the second thing<\/p>/,
 	);
+	assert.doesNotMatch(text, /In slice/);
 });
 
-test("the Item page of a work item in no slice says so", async () => {
+test("the Item page of a work item in no slice says so in its first line", async () => {
 	const portal = await portalWithTwoSlices();
 
 	const text = await page(portal, "/projects/AP/items/AP-1");
 
 	assert.match(
 		text,
-		/<p><span class="mark violet">task<\/span> <span class="mark grey">open<\/span><\/p>\n<p>In no slice\.<\/p>/,
+		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> in no slice<\/p>/,
 	);
+	assert.doesNotMatch(text, /In no slice\./);
 });
 
 test("the Activity page links the slices of its feed", async () => {

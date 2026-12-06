@@ -10,8 +10,9 @@ import type {
 	ReworkAnswer,
 	RunOnWorkItem,
 } from "../../src/pages/item-answer.ts";
-import { itemTimeSection } from "../../src/pages/item-time-section.ts";
+import { ItemTimeSection } from "../../src/pages/item-time-section.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
+import { atMinute, created, itemAnswer } from "./item-answers.ts";
 
 const at = "2026-12-04T12:00:00Z";
 const noRework: ReworkAnswer = { usage: [], workingMs: 0 };
@@ -56,21 +57,27 @@ function finding(fields: Partial<FindingAnswer>): FindingAnswer {
 	};
 }
 
-test("a side of a finding with a model reads with its model and effort", () => {
+test("a side of a finding with a model has its model and effort under the pointer", () => {
 	const page = findingsOf([
 		finding({ foundByModel: "claude-opus-5-5", foundByEffort: "medium" }),
 	]);
 
-	assert.match(page, /<td>reviewer \(claude-opus-5-5, medium\)<\/td>/);
+	assert.match(
+		page,
+		/<td><span class="mark amber" title="claude-opus-5-5, medium">reviewer<\/span><\/td>/,
+	);
 });
 
-test("a side of a finding with a model and no effort reads with its model", () => {
+test("a side of a finding with a model and no effort has its model under the pointer", () => {
 	const page = findingsOf([finding({ foundByModel: "claude-opus-5-5" })]);
 
-	assert.match(page, /<td>reviewer \(claude-opus-5-5\)<\/td>/);
+	assert.match(
+		page,
+		/<td><span class="mark amber" title="claude-opus-5-5">reviewer<\/span><\/td>/,
+	);
 });
 
-test("a mixed side of a finding reads mixed after its model", () => {
+test("a mixed side of a finding has mixed after its model under the pointer", () => {
 	const page = findingsOf([
 		finding({
 			countsAgainstModel: "claude-fable-5-2",
@@ -79,7 +86,16 @@ test("a mixed side of a finding reads mixed after its model", () => {
 		}),
 	]);
 
-	assert.match(page, /<td>main \(claude-fable-5-2, high\) mixed<\/td>/);
+	assert.match(
+		page,
+		/<td><span class="mark violet" title="claude-fable-5-2, high, mixed">main<\/span><\/td>/,
+	);
+});
+
+test("a side of a finding with no model has nothing under the pointer", () => {
+	const page = findingsOf([finding({})]);
+
+	assert.doesNotMatch(page, /title=/);
 });
 
 test("rework reads its tokens, money and working time", () => {
@@ -94,16 +110,25 @@ test("rework reads its tokens, money and working time", () => {
 	);
 });
 
-test("a run of a work item has its session, name, model and effort, tokens, money and working time", () => {
+test("a run of a work item has its name as a mark, its session, model and effort, tokens, money, share and working time", () => {
 	const page = costSection({ runs: [run({})], claims: [] }).toString();
 
 	assert.match(
 		page,
-		/<tr><td>6<\/td><td>main<\/td><td><div>claude-opus-5-5, medium<\/div><\/td><td class="number"><div><span title="[^"]*">1,000<\/span><\/div><\/td><td class="number"><div>\$1\.50<\/div><\/td><td class="number">1 min<\/td><\/tr>/,
+		/<tr><td><span class="mark violet">main<\/span><\/td><td>6<\/td><td><div>claude-opus-5-5, medium<\/div><\/td><td class="number"><div><span title="[^"]*">1,000<\/span><\/div><\/td><td class="number"><div>\$1\.50<\/div><\/td><td class="share">.*?100%<\/td><td class="number">1 min<\/td><\/tr>/,
 	);
 });
 
-test("a sub-agent's run is named by its type, or sub-agent while it is not known", () => {
+test("the columns of Cost are Run, Session, Model and effort, Tokens, Money, Share and Working time", () => {
+	const page = costSection({ runs: [run({})], claims: [] }).toString();
+
+	assert.match(
+		page,
+		/<thead><tr><th>Run<\/th><th>Session<\/th><th>Model and effort<\/th><th class="number">Tokens<\/th><th class="number">Money \(estimate\)<\/th><th>Share<\/th><th class="number">Working time<\/th><\/tr><\/thead>/,
+	);
+});
+
+test("a sub-agent's run is marked by its type, or sub-agent while it is not known", () => {
 	const page = costSection({
 		runs: [
 			run({ subAgentId: "a1", subAgentType: "reviewer" }),
@@ -114,7 +139,7 @@ test("a sub-agent's run is named by its type, or sub-agent while it is not known
 
 	assert.match(
 		page,
-		/<td>6<\/td><td>reviewer<\/td>[\s\S]*<td>6<\/td><td>sub-agent<\/td>/,
+		/<td><span class="mark amber">reviewer<\/span><\/td><td>6<\/td>[\s\S]*<td><span class="mark grey">sub-agent<\/span><\/td><td>6<\/td>/,
 	);
 });
 
@@ -137,7 +162,7 @@ test("a run that used several models has a line for each, with its own tokens an
 	);
 });
 
-test("the last row of Cost is the total of tokens and money, without working time", () => {
+test("the last row of Cost is the total of tokens and money, without share and working time", () => {
 	const page = costSection({
 		runs: [run({}), run({ subAgentId: "a1" })],
 		claims: [],
@@ -145,7 +170,7 @@ test("the last row of Cost is the total of tokens and money, without working tim
 
 	assert.match(
 		page,
-		/<tr><th colspan="3">Total<\/th><td class="number"><span title="[^"]*">2,000<\/span><\/td><td class="number">\$3\.00<\/td><td><\/td><\/tr>/,
+		/<tr><th colspan="3">Total<\/th><td class="number"><span title="[^"]*">2,000<\/span><\/td><td class="number">\$3\.00<\/td><td><\/td><td><\/td><\/tr>/,
 	);
 });
 
@@ -156,11 +181,15 @@ test("the money of Cost is headed as an estimate", () => {
 });
 
 test("the time of a work item with runs is its working time, waiting and elapsed time, written as lengths", () => {
-	const page = itemTimeSection({
-		time: { workingMs: 821_288, waitingMs: 2_337, elapsedMs: 90_061_473 },
-		claims: [{ session: 6, beganAt: at, endedAt: at }],
-		runs: [run({})],
-	}).toString();
+	const page = new ItemTimeSection(new TimeText("UTC", at))
+		.render(
+			itemAnswer({
+				time: { workingMs: 821_288, waitingMs: 2_337, elapsedMs: 90_061_473 },
+				claims: [{ session: 6, beganAt: at, endedAt: at }],
+				runs: [run({})],
+			}),
+		)
+		.toString();
 
 	assert.match(
 		page,
@@ -249,4 +278,34 @@ test("the history of a work item has no mark for what happened and no heading of
 		["claimed", "finished"],
 	);
 	assert.doesNotMatch(history.toString(), /class="mark|group-heading/);
+});
+
+function timeSectionOf(
+	answer: Parameters<ItemTimeSection["render"]>[0],
+): string {
+	return new ItemTimeSection(new TimeText("UTC", answer.asOf))
+		.render(answer)
+		.toString();
+}
+
+test("a work item never claimed reads Never claimed under Time, with no bar and no table", () => {
+	const section = timeSectionOf(itemAnswer({}));
+
+	assert.equal(section, '<h2>Time</h2>\n<p class="muted">Never claimed.</p>');
+});
+
+test("under the line of Time come the bar, then the table of claims with no heading of its own", () => {
+	const section = timeSectionOf(
+		itemAnswer({
+			asOf: atMinute(10),
+			history: [created()],
+			claims: [{ session: 10, beganAt: atMinute(5) }],
+		}),
+	);
+
+	assert.match(
+		section,
+		/<\/p>\n<div class="timeline" aria-hidden="true">[\s\S]*<\/p>\n<table class="narrow">\n<thead><tr><th>Held by<\/th><th>From<\/th><th>To<\/th><th>For<\/th><\/tr><\/thead>/,
+	);
+	assert.doesNotMatch(section, /<h3>|Claims/);
 });
