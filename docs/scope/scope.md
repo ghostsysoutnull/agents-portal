@@ -5,6 +5,7 @@ added and agreed on 2026-12-05.
 Review findings were added and agreed on 2026-12-05.
 Epics and slices were added and agreed on 2026-12-05.
 Commits and pushes were added and agreed on 2026-12-05.
+Telegram was added and agreed on 2026-12-06.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -19,7 +20,8 @@ Agreed on 2026-12-04.
 - **Who uses it:** one human, with Claude Code agents, on their own projects. This portal
   is one of those projects.
 - **How humans see it:** web pages that only show. Humans change things through agents or
-  the API.
+  the API. Added on 2026-12-06: one switch on the Activity page is the first thing a
+  human changes on a page, and Telegram is a second place to read and to answer.
 
 ## In the first version
 
@@ -42,6 +44,94 @@ Agreed on 2026-12-04.
 | Projects | Several projects in one flat list. |
 | Setup by agents | An agent creates a project and sets up its repository. The human's only steps belong to Claude Code: approving the repository's MCP server once, and switching telemetry on once per machine. Every other action in the portal is open to agents too. Rare actions such as setup add no weight to an ordinary session. |
 | The record | Nothing recorded is erased. Removing means archiving, and every change is itself recorded. |
+| Telegram | Added on 2026-12-06. The human follows a project and answers the agents' questions on Telegram, while a switch on the Activity page is on. "Telegram" below has it in full. |
+
+## Telegram
+
+Added and agreed on 2026-12-06, at the human's word.
+
+The human keeps the work going while away from the terminal: they see on Telegram what
+happens in a project, answer what the agents ask, and look things up. It follows the
+vision's principle 11. Telegram is an extra way, never the only one. Everything an agent
+asks is asked at the terminal too, and the human may never answer on Telegram.
+
+**The switch**
+
+- **A switch on a project's Activity page turns Telegram on and off** for that project.
+  A project starts with it off.
+- **Off:** the portal sends nothing to Telegram and reads nothing from it. Agents work
+  as they do today, and make no call more.
+- **On:** the three things below.
+- **The human connects the portal to Telegram once,** before a switch can be turned on.
+  The portal then talks to that one Telegram account, and answers no other.
+
+**Messages for what happens**
+
+- **The portal sends a message when** a session took the lead, handed off or was found
+  dead, when a work item was claimed or finished, when a defect was filed, when a slice
+  was closed, and when commits were pushed.
+- **Each message names its project, its session and its work item,** with the work
+  item's title. A finish and a handoff carry their first line.
+- **It comes from the record.** The agents do nothing for it.
+- **Not sent:** notes, findings, edits, single commits, sub-agents, and changes to epics
+  and slices other than a close. The Activity page has them.
+
+**Questions**
+
+- **An agent that asks the human a question asks it at the terminal, as today, and
+  sends the same question to the portal.** The portal sends it to Telegram, with the
+  session and the work item that ask, and with each option as a button.
+- **The human answers at the terminal or on Telegram.** The answer that comes first
+  holds. On Telegram it is a button or a typed text.
+- **Answered on Telegram:** the session that asked gets the answer and goes on, and its
+  terminal shows the answer.
+- **Answered at the terminal:** the message on Telegram says so, and its buttons answer
+  nothing any more.
+- **Not answered on Telegram:** the session waits at the terminal, as today. Nothing is
+  decided for the human, and no time limit runs.
+- **Several sessions can each have a question open.** An answer goes to the question it
+  was given under.
+- **Each question is recorded:** its text and options, its work item, when it was asked,
+  the answer, when it came and where it was given. The time between the two counts as
+  waiting on a human. Showing that apart stays in "Later", under "Waiting split by
+  cause".
+- **The pages show it:** the Activity page lists the questions that wait for an answer,
+  the feed has a line for a question asked and for one answered, and a work item's page
+  shows its questions with their answers.
+- **Only while the switch is on.** With it off, no question is sent to the portal and
+  none is recorded.
+
+**The menu**
+
+- **The human sends the portal a command on Telegram and gets a menu of buttons.**
+- **It shows,** for a project: its work items counted by status and the slice under way,
+  the live sessions and what each holds, the questions that wait for an answer, the last
+  handoff, and the open defects.
+- **With several projects switched on, the menu asks which one first.**
+- **It changes one thing only:** it can turn the switch off. The switch is turned on
+  again on the Activity page, because with it off the portal reads nothing from
+  Telegram.
+
+**What leaves the machine while the switch is on**
+
+The titles of work items, the first lines of finishes and handoffs, the agents'
+questions and the human's answers pass through Telegram's servers. Nothing of the code
+does.
+
+**What it does not reach**
+
+- **Claude Code's own prompts,** such as the one that asks whether a command may run.
+  They do not pass through the portal, and stay at the terminal.
+- **A session that stopped without asking through the portal.** It waits at the terminal
+  until the human types there.
+- **A session of an agent other than Claude Code.** Taking an answer to a session that
+  waits is built for Claude Code only, as usage capture is.
+
+**The order it is built in**
+
+1. The switch, and the messages for what happens.
+2. Questions and answers.
+3. The menu.
 
 ## Later
 
@@ -57,6 +147,10 @@ Agreed on 2026-12-04.
 | Pages where humans create and edit work | The first version's pages only show. |
 | Muninn as a name or logo | The project is named Agents Portal. Muninn, one of Odin's two ravens, whose name means "memory", is kept for later use, perhaps as the logo. Noted on 2026-12-04. |
 | Agents other than Claude Code | Claude Code is the first. The API is open to others from the start, but usage capture is built for Claude Code only. |
+| New work given to an agent from Telegram | Added on 2026-12-06. The human answers and reads there first. An instruction that no agent asked for is a larger thing. |
+| Answering Claude Code's own prompts from Telegram | Added on 2026-12-06. They do not pass through the portal. |
+| Choosing which messages Telegram gets | Added on 2026-12-06. One fixed list first. |
+| A way other than Telegram to reach the human | Added on 2026-12-06. The questions and their answers are recorded on the portal, whatever carries them, so another way can be added. |
 
 ## Out
 

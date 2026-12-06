@@ -1,7 +1,8 @@
 # Vision
 
 Status: agreed on 2026-12-04. Epics and slices, in "How projects are organized", were
-added and agreed on 2026-12-05.
+added and agreed on 2026-12-05. Reaching the human away from the terminal was added
+and agreed on 2026-12-06.
 
 ## What it is
 
@@ -40,6 +41,9 @@ project built in pieces that show nothing leaves the human unable to watch or to
   produced the work, so nobody can tell whether a cheaper model is good enough or a
   stronger one is worth it. Nobody can tell where the time went either: to the agent
   working, or to work waiting.
+- **Work stops when the human leaves the terminal.** An agent that needs an answer waits
+  until the human sits down again. From anywhere else the human cannot see that it
+  waits, or what it asks. Added on 2026-12-06.
 
 ## The two pillars
 
@@ -84,6 +88,15 @@ project built in pieces that show nothing leaves the human unable to watch or to
    trusted.
 10. **Any agent can take part.** The portal serves any agent that can use MCP or REST.
     Claude Code is the first.
+11. **A human away from the terminal can follow the work and answer the agents.**
+    Added on 2026-12-06. The portal sends the human what happens in a project and
+    what the agents ask, to where the human is, and takes the human's answer back to the
+    agent that asked. The human switches this on and off. While it is off, the portal
+    sends nothing outside the machine and listens to nothing from outside it. It is an
+    extra way, never the only one: a question is always asked at the terminal too, the
+    answer that comes first holds, and no agent depends on an answer from away. Each
+    question and its answer are recorded, so that waiting on a human is measured and not
+    guessed.
 
 ## What success looks like
 
@@ -101,6 +114,8 @@ project built in pieces that show nothing leaves the human unable to watch or to
 - A human can read all of this for one project, for a group of projects, or for
   everything.
 - The portal's own share of a session's tokens stays small, and a human can see it.
+- A human away from the terminal sees what the agents do and what they ask, and an
+  answer given there lets the agent that asked go on. Added on 2026-12-06.
 
 ## What it is not
 
@@ -112,3 +127,5 @@ project built in pieces that show nothing leaves the human unable to watch or to
 - Not a system that picks the model and effort by itself. That choice stays with humans.
 - Not a forecasting tool. It shows where time went and promises no dates.
 - Not a tracker that agents update step by step. Heavy bookkeeping is a design failure.
+- Not a chat that the work depends on. The human may never answer from away, and then
+  everything goes as it does at the terminal alone. Added on 2026-12-06.
