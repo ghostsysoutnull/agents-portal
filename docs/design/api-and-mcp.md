@@ -41,7 +41,7 @@ Eight tools: seven for everyday work and one for rare changes. `finding` was add
 | `finish` | Marks the held item done. Can carry a closing note. For a defect, carries the cause item. | A one-line confirmation. |
 | `defect` | Files a defect without claiming it. | The new item's id. |
 | `finding` | Records a finding on the held item: a fault that a review or a check caught, or a report of one that was rejected. | A one-line confirmation, with the finding's number. |
-| `look_up` | Returns one item's detail by id, or searches by text. | The detail, or a short capped list of matches. |
+| `look_up` | Returns one item's detail by id, or searches by text. The search was built on 2026-12-06, with AP-24: "Search" below. | The detail, or a short capped list of matches. |
 | `handoff` | Records done, left and learned, marks the finished items done, and ends the session. | A one-line confirmation. |
 | `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
 
@@ -65,10 +65,137 @@ them even when the handoff that carried them is long gone.
 
 `look_up` with a text searches a project's items, notes and handoffs. It can be narrowed
 by kind and status. Each match is one line: the item's id, kind, status and title, and the
-line that matched. The list is capped.
+line that matched. The list is capped. Since AP-24: a handoff is a match too, and its
+line has its session and its time in place of an id and a title, as "The tool" below
+says.
 
 Agents need it for two things: checking whether a defect was already filed, and finding
 the item that caused one.
+
+**The rules of the search**
+
+Settled on 2026-12-06, with AP-24. They hold for the `look_up` tool with a text, for
+`GET /projects/{project}/search`, and for the text filter of
+`GET /projects/{project}/items`.
+
+*What is searched, and what matches*
+
+- **The texts searched** are, for each work item of the project, its title, its
+  description and each of its notes, and for each handoff of the project, its three
+  parts: done, left and learned. A closing note is a note, and is searched as one.
+  Findings are not searched.
+- **The search text is split into words** at white space. White space is what
+  JavaScript's `\s` is: spaces, tabs, line breaks, the no-break space and the like.
+- **A text with no word,** the empty one and one of white space alone, is refused at
+  both doors: by the address with 400, and by the tool with the address's line, as
+  every refusal of the API is passed on. The record itself finds nothing for such a
+  text: no match, and no work item for the filter.
+- **A text searched is split into lines** at its line breaks: `\r\n`, `\r` or `\n`, as
+  the texts read back are split. A title is one line.
+- **A line matches when it holds every word,** each as a part of the line, anywhere in
+  it and in any order: "hand none" matches "An empty handoff reads none". Letters are
+  compared with no regard to capitals: the word and the line are both put in small
+  letters, with JavaScript's `toLowerCase`, and then compared as they are. Nothing else
+  is folded and nothing is normalised: "é" is not "e".
+- **A word is taken as it is written.** A ".", a "*", a "%" or a "_" in it stands for
+  itself.
+- **The words must be in one line.** Two words on two lines of a description do not
+  match, and neither do two words in two texts of one work item, or in two parts or on
+  two lines of one handoff.
+
+*The matches*
+
+- **A work item is one match at most,** and so is a handoff: the first of its lines that
+  matches. A work item's lines are looked at in this order: its title, its description
+  from the top, then its notes, oldest first, each from the top. A handoff's: done, left,
+  learned, each from the top.
+- **A work item's match** is `item`, its id, `kind`, `status` and `title` as they are
+  now, `where`, one of `title`, `description` and `note`, and `line`.
+- **A handoff's match** is `session`, the number of the session that handed off, `at`,
+  `where`, one of `done`, `left` and `learned`, and `line`.
+- **`line` is the line that matched,** without the white space at its start and its end.
+  For `where` `title` it is the title, without that white space too, while `title` is
+  the title as it is.
+- **The order:** the work items' matches first, in the order the work items were
+  created, then the handoffs' matches, newest first. Of two handoffs of one moment, the
+  one recorded later comes first, as on `GET /projects/{project}/handoffs`.
+- **At most 20 matches are answered,** the first 20 of that order, with `notShown`, the
+  number of matches beyond them, 0 when there is none.
+- **`kind` and `status` narrow the search** to the work items of that kind, of that
+  status, or of both when both are given. With either of them no handoff is a match.
+- **A search finds nothing of another project.**
+
+*The address*
+
+- **`GET /projects/{project}/search`** takes `text`, which is needed, and `kind` and
+  `status`, each taken or left. It answers 200 with `matches` and `notShown`. With
+  nothing found `matches` is empty and `notShown` is 0.
+- **It is refused with 400** when `text` is missing or has no word, when `kind` is not
+  one of feature, defect and task, or `status` not one of open, started and done. A
+  project that does not exist is refused with 404.
+- **Which refusal comes first:** with no session named, the 400, then the project's 404.
+  With a session named, the refusals every read with a session has come before the 400:
+  404 for a project or a session that does not exist, 409 for a session that has ended.
+  When two fields do not fit, the line names one of them, and no test pins which.
+- **The line for a text with no word** is the one every input that does not fit has,
+  with "a search text has at least one word" as what is wrong at `text`.
+- **It is a read:** it records nothing with no session, and with one it is that
+  session's sign of life, as every `GET` is.
+
+*The text filter on the list of work items*
+
+- **`GET /projects/{project}/items` takes `text`,** beside `kind` and `status`. With it
+  the list keeps the work items that the search would match by their title, their
+  description or a note, by the same rule of words and lines.
+- **The list is as without it:** whole work items under `items`, in the order created,
+  and not capped. No line that matched is named.
+- **A `text` with no word is refused with 400,** as in the search, and the refusals
+  come in the same order.
+
+*The tool*
+
+- **`look_up` takes `item` or `text`,** one of the two, each a text of at least one
+  character. With both, or with neither, it is refused: "Give `item` to read a work
+  item, or `text` to search, and not both."
+- **`kind` and `status` are taken with `text` only.** With `item` they are refused:
+  "`kind` and `status` narrow a search: give them with `text`." When both refusals
+  apply, the one on `item` and `text` is the answer.
+- **These two refusals are the tool's own:** it makes them before it calls the API. So
+  neither is the session's sign of life, and neither can tell a session that it was
+  taken for dead. The call is measured as every call of a tool is.
+- **An input that does not fit comes before them:** a `kind` or a `status` that is not
+  one of its values, or an `item` or a `text` that is not a text of at least one
+  character, is refused as every input of a tool that does not fit.
+- **A `text` with no word passes the tool** and is refused by the address, so with an
+  `item` beside it the tool's own refusal is the answer.
+- **With `text` the tool calls** `GET /projects/{project}/search` with the session, so
+  the search is the session's sign of life, as reading a work item is.
+- **The tool says what it does:** "Read a work item's detail by id, or search the
+  project by text." Its fields: `item`, "Work item id, to read one work item"; `text`,
+  "Words to search for, in place of item: finds the work items, notes and handoffs with
+  a line that holds every word"; `kind`, "With text: only work items of this kind";
+  `status`, "With text: only work items of this status".
+- **The answer is plain text,** a section "Matches" as the briefing's sections are: a
+  heading and one line for each match, each starting with "- ", or "Matches: none".
+- **A work item's line** is its id, kind, status and title, as "AP-47 defect, done:"
+  and the title, then " | ", `where`, ": " and `line`. The status stands alone: a
+  search's line does not say who holds a started work item, which only the first line
+  of a detail does. In full:
+  "- AP-47 defect, done: An empty part reads nothing | note: Seen by a reviewer". A match
+  in the title ends after the title.
+- **A handoff's line** is "handoff of session 15, at " and the time, then " | ", `where`,
+  ": " and `line`: "- handoff of session 15, at 2026-12-06T16:10:23Z | left: Next: the
+  human chooses."
+- **When matches are not shown, the section's last line says** "- and 4 more: narrow
+  the search". It starts with "- " as the lines of the matches do, as the briefing's
+  line that counts its open items does.
+
+*Left out*
+
+- **A search box on the Project page.** It reads this address, and is a work item of
+  its own.
+- **A ranking.** The matches are in the order above, whatever they match best.
+- **Findings and commits' messages** are not searched.
 
 ### Settled while building
 
@@ -95,7 +222,7 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 | `finish` | `session`, and `closingNote` and `cause` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finish` |
 | `defect` | `session`, `title`, `description` | `POST .../items` |
 | `finding` | `session`, `foundBy`, `text`, and one of `countsAgainst` and `rejected`, and `foundByRun` and `countsAgainstRun` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finding` |
-| `look_up` | `session`, `item` | `GET .../items/{item}` |
+| `look_up` | `session`, and `item`, or else `text` with `kind` and `status` if any. The search was added on 2026-12-06, with AP-24. | `GET .../items/{item}`, or `GET .../search` |
 | `handoff` | `session`, `done`, `left`, `learned`, and `itemsDone` and `itemsLeft` if any | `POST .../sessions/{session}/handoff` |
 
 **What each tool answers**
@@ -133,7 +260,8 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
   its description. The server also gives its instructions when an agent connects: the
   rules for every text.
 
-`look_up` by text and the `manage` tool come with S4-01 and S4-02.
+`look_up` by text and the `manage` tool come with S4-01 and S4-02. Since AP-24, built
+on 2026-12-06, `look_up` searches by text; `manage` still comes with S4-02.
 
 **Who holds a work item, in `look_up`**
 
@@ -172,7 +300,8 @@ detail's first line is the second line of the answer.
   other tool writes a work item's detail.
 - **Nothing else of `look_up` changes:** what it takes, its refusals, the sign of life
   it records for the session that asks, and the lines after the first. REST answers
-  nothing new, and the briefing is as it was.
+  nothing new, and the briefing is as it was. Since AP-24, on 2026-12-06, `look_up`
+  takes a `text` to search with, and a line of a search names no holder: "Search" above.
 
 **The registration and the skills**
 
@@ -213,12 +342,12 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects` | All projects. |
 | `GET /projects/{project}` | One project, with counts of its items by status. |
 | `GET /projects/{project}/briefing` | The briefing a lead would get, without opening a session. |
-| `GET /projects/{project}/items` | Items, filtered by kind, status and text. |
+| `GET /projects/{project}/items` | Items, filtered by kind, status and text. The text filter was built on 2026-12-06, with AP-24: "Search" above. |
 | `GET /projects/{project}/items/{item}` | One item: detail, notes, history, cost and time, its cause if it is a defect, and the defects it caused. |
 | `GET /projects/{project}/sessions` | Sessions, live, ended and dead. |
 | `GET /projects/{project}/sessions/{session}` | One session: runs, claims, cost and time, and its handoff. |
 | `GET /projects/{project}/handoffs` | Handoffs, newest first. |
-| `GET /projects/{project}/search` | Text search over items, notes and handoffs. |
+| `GET /projects/{project}/search` | Text search over items, notes and handoffs. Built on 2026-12-06, with AP-24: "Search" above. |
 | `GET /projects/{project}/totals` | Cost, time and defects, grouped by kind of work, model and effort. |
 | `GET /projects/{project}/events` | The log itself, from a given time. |
 | `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. |
@@ -911,7 +1040,6 @@ its open work items in this order.
 
 | Address | Comes with |
 | --- | --- |
-| The text filter on items, and `search` | S4-01 |
 | `totals` | Slice 2: AP-8, then AP-37 and AP-38 |
 | `release` and `cause`, and the `manage` tool | S4-02. `edit` was built ahead, with AP-41 |
 | The two `archive` addresses | S4-04 |

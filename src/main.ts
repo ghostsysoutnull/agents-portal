@@ -28,6 +28,7 @@ import { RecentSessions } from "./record/recent-sessions.ts";
 import { Reports } from "./record/reports.ts";
 import { Rework } from "./record/rework.ts";
 import { Runs } from "./record/runs.ts";
+import { Search } from "./record/search.ts";
 import { Sessions } from "./record/sessions.ts";
 import { SignsOfLife } from "./record/signs-of-life.ts";
 import { DEFAULT_SILENCE_LIMIT, Silence } from "./record/silence.ts";
@@ -84,6 +85,7 @@ export function assembleRecord(
 		totals: new Totals(log, projects, silence),
 		activityFeed: new ActivityFeed(log, projects, silence),
 		commits: new Commits(log, projects, silence),
+		search: new Search(log),
 	};
 }
 

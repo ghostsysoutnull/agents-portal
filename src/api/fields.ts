@@ -41,6 +41,12 @@ export const cause = z.string().min(1);
 
 export const text = z.string().min(1);
 
+// The search splits a text into words at white space, so a text has a word
+// when it has a character that is not white space.
+export const searchText = z
+	.string()
+	.regex(/\S/, "a search text has at least one word");
+
 export const title = text.regex(
 	/^[^\r\n]*$/,
 	"a title is one line: write it without a line break",

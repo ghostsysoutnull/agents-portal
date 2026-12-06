@@ -16,6 +16,7 @@ import {
 } from "./refusals.ts";
 import type { ReportLines } from "./report-lines.ts";
 import { RepositoryAddresses } from "./repository-addresses.ts";
+import { SearchAddress } from "./search-address.ts";
 import { SessionAddresses } from "./session-addresses.ts";
 import { recordSignOfLifeOnReads } from "./session-reads.ts";
 import { SliceAddresses } from "./slice-addresses.ts";
@@ -108,6 +109,7 @@ function buildApi(record: PortalRecord): Hono<PortalEnv> {
 	new ActivityAddress(record).addTo(api);
 	new TotalsAddress(record).addTo(api);
 	new RepositoryAddresses(record).addTo(api);
+	new SearchAddress(record).addTo(api);
 	api.notFound(answerNoAddress);
 	api.onError(answerRefusal(record.projects));
 	return api;

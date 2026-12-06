@@ -27,12 +27,14 @@ export class ProjectApi {
 		this.#project = project;
 	}
 
-	// A read names its session, so that it is a sign of life.
+	// A read names its session, so that it is a sign of life. The query's
+	// values that are absent are left out.
 	async get<Answer>(
 		pathSegments: readonly string[],
 		session: number,
+		query: Readonly<Record<string, string | undefined>> = {},
 	): Promise<Answer> {
-		const path = `${this.#pathOf(pathSegments)}?session=${session}`;
+		const path = `${this.#pathOf(pathSegments)}?${queryOf({ ...query, session: String(session) })}`;
 		return this.#call(path, { method: "GET" });
 	}
 
@@ -90,4 +92,11 @@ export class ProjectApi {
 		}
 		return answer as Answer;
 	}
+}
+
+function queryOf(values: Readonly<Record<string, string | undefined>>): string {
+	const present = Object.entries(values).flatMap(([name, value]) =>
+		value === undefined ? [] : [[name, value]],
+	);
+	return new URLSearchParams(present).toString();
 }

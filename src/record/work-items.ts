@@ -36,6 +36,23 @@ export type WorkItem = {
 	readonly epic?: number;
 };
 
+// A kind, a status or both that a list or a search keeps work items of. With
+// neither, every work item is kept.
+export type WorkItemNarrowing = {
+	readonly kind?: WorkItemKind;
+	readonly status?: WorkItemStatus;
+};
+
+export function isNarrowedTo(
+	{ kind, status }: WorkItem,
+	narrowing: WorkItemNarrowing,
+): boolean {
+	return (
+		(narrowing.kind === undefined || narrowing.kind === kind) &&
+		(narrowing.status === undefined || narrowing.status === status)
+	);
+}
+
 export type DoneWorkItem = WorkItem & { readonly doneAt: Temporal.Instant };
 
 // Of the editable values, those the edit names.

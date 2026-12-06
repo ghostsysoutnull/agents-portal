@@ -1,4 +1,4 @@
-import type { Actor, NewEvent } from "./event.ts";
+import type { Actor, NewEvent, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { WorkItems } from "./work-items.ts";
@@ -31,12 +31,24 @@ export class Notes {
 	getAll(itemId: string): readonly Note[] {
 		this.#workItems.get(itemId);
 		const events = this.#log.getEvents(projectKeyOf(itemId));
-		return events.flatMap((event) =>
-			event.kind === "note-added" && event.details.item === itemId
-				? [{ text: event.details.text, actor: event.actor, at: event.at }]
-				: [],
-		);
+		return notesByWorkItemIn(events).get(itemId) ?? [];
 	}
+}
+
+// For a caller that reads the project's events itself, such as the search:
+// the notes of each work item, oldest first.
+export function notesByWorkItemIn(
+	events: readonly RecordedEvent[],
+): ReadonlyMap<string, readonly Note[]> {
+	const notes = new Map<string, Note[]>();
+	for (const event of events) {
+		if (event.kind === "note-added") {
+			const { item, text } = event.details;
+			const note = { text, actor: event.actor, at: event.at };
+			notes.set(item, [...(notes.get(item) ?? []), note]);
+		}
+	}
+	return notes;
 }
 
 // For a caller that adds the event together with others, so that the shape of

@@ -156,7 +156,7 @@ function handoffEvent({
 }
 
 // Oldest first, as the events are.
-function handoffsIn(events: readonly RecordedEvent[]): Handoff[] {
+export function handoffsIn(events: readonly RecordedEvent[]): Handoff[] {
 	return events.flatMap((event) =>
 		event.kind === "handoff-recorded" && event.actor.kind === "session"
 			? [{ session: event.actor.session, ...event.details, at: event.at }]

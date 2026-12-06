@@ -312,7 +312,8 @@ time and the line that says when the page was loaded hold here too.
   Since AP-52 a section "Slices" comes after Last handoff, and the open work is listed
   under its slice. Since AP-80 a section "Epics" comes after Slices.
 - **Search is left out** until the `search` address is built, with S4-01. The page does
-  not name it.
+  not name it. Since AP-24, on 2026-12-06, the address is built; the page's search box
+  is a work item of its own, and until it is built the page still does not name it.
 - **Now** lists each live session, oldest first: "session 7", its agent, the work item
   it holds and for how long, or "holds nothing", and its last sign of life as a clock
   time and how long ago. Below them, the sessions found dead since the last handoff:

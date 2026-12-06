@@ -38,6 +38,10 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
 - **Read a work item without claiming it** with `look_up`. For a started work item, the
   line with its status says which session holds it, or `not held`. Its notes are what
   earlier sessions left for whoever takes it next.
+- **Search before you file a defect or name a cause:** `look_up` with `text` in place
+  of `item` finds the work items, notes and handoffs with a line that holds every word
+  of it. `kind` and `status` narrow it to work items of that kind and status, and then
+  no handoff is found.
 - **When a work item is done and checked, call `finish`.** For a defect, pass `cause`:
   the id of the work item that introduced the fault, or `unknown` when you cannot tell.
 - **A fault in done work that you are not fixing now** is filed with `defect`. Done work

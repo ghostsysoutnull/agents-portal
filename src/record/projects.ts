@@ -29,16 +29,29 @@ export class Projects {
 	}
 
 	get(key: string): Project {
-		const project = this.#find(key);
-		if (!project) {
-			throw new UnknownProjectError(key);
-		}
-		return project;
+		return getProjectIn(this.#log.getEvents(key), key);
 	}
 
 	#find(key: string): Project | undefined {
-		return this.#log.getEvents(key).flatMap(toProjects)[0];
+		return findProjectIn(this.#log.getEvents(key));
 	}
+}
+
+// For a caller that reads the project's events itself, so that it reads them
+// once. Refuses a project that does not exist.
+export function getProjectIn(
+	events: readonly RecordedEvent[],
+	key: string,
+): Project {
+	const project = findProjectIn(events);
+	if (!project) {
+		throw new UnknownProjectError(key);
+	}
+	return project;
+}
+
+function findProjectIn(events: readonly RecordedEvent[]): Project | undefined {
+	return events.flatMap(toProjects)[0];
 }
 
 function toProjects(event: RecordedEvent): Project[] {

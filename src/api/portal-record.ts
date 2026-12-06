@@ -14,6 +14,7 @@ import type { RecentSessions } from "../record/recent-sessions.ts";
 import type { Reports } from "../record/reports.ts";
 import type { Rework } from "../record/rework.ts";
 import type { Runs } from "../record/runs.ts";
+import type { Search } from "../record/search.ts";
 import type { Sessions } from "../record/sessions.ts";
 import type { SignsOfLife } from "../record/signs-of-life.ts";
 import type { SliceStandings } from "../record/slice-standings.ts";
@@ -49,4 +50,5 @@ export type PortalRecord = {
 	readonly totals: Totals;
 	readonly activityFeed: ActivityFeed;
 	readonly commits: Commits;
+	readonly search: Search;
 };

@@ -81,6 +81,27 @@ export type FinishAnswer = { readonly item: WorkItemAnswer };
 
 export type SessionAnswer = { readonly item?: WorkItemAnswer };
 
+export type WorkItemMatchAnswer = {
+	readonly item: string;
+	readonly kind: string;
+	readonly status: string;
+	readonly title: string;
+	readonly where: "title" | "description" | "note";
+	readonly line: string;
+};
+
+export type HandoffMatchAnswer = {
+	readonly session: number;
+	readonly at: string;
+	readonly where: "done" | "left" | "learned";
+	readonly line: string;
+};
+
+export type SearchAnswer = {
+	readonly matches: readonly (WorkItemMatchAnswer | HandoffMatchAnswer)[];
+	readonly notShown: number;
+};
+
 export type Refusal = {
 	readonly refusal: string;
 	// Present when the project named does not exist.
