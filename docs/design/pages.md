@@ -740,9 +740,20 @@ until AP-137.
     last and muted. An empty description reads "No description.", as before.
   - **"Work items",** a panel with "6 of 9 done" after its title, and the table as
     before. In it the id, the marks, the epic and the headings do not wrap.
-- **History** is a panel across the page, with its table as before.
-- **The tab's title,** the page of a slice the project does not have, and every word of
-  the tables stay as they are.
+- **History** is a panel across the page, with its table as before, and three things
+  more, all from the same answer. Added at the human's word, while it was built.
+  - **A line of another day** than the answer's `asOf` has its date before the time:
+    "2026-12-05 18:49:58", as in the Project page's Recent sessions. A line of that day
+    keeps the time alone.
+  - **A work item named in a line** is followed by its title, muted, in brackets:
+    "placed AP-105 (The portal is connected to your Telegram account with one command)
+    in it". The title comes from the answer's `items`; a work item that is not in it,
+    such as one moved out since, has its id alone.
+  - **An edit of the title** names the new title: `changed the title to "…"`, and with
+    the description too, `changed the title to "…" and the description`. An edit of the
+    description alone reads "changed the description", as before.
+- **The tab's title,** the page of a slice the project does not have, and every other
+  word of the tables stay as they are.
 
 **The Quality page, exactly**
 
