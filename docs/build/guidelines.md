@@ -172,7 +172,7 @@ The service runs the code that is in the main folder at the moment of the restar
   `ListAgents` and writes to it with `SendMessage`, naming the commits. It does not ask
   the human to carry the message. Only when no session is live in the main folder does
   it say in "left" that the portal still runs the older code. Added on 2026-12-05, with
-  AP-76: in session 12 the human was told to pass the word on, and was angry.
+  AP-77: in session 12 the human was told to pass the word on, and was angry.
 - **A call to the portal that fails while the other session restarts it** is made again
   after 10 seconds. A restart takes a few seconds, and each call stands alone. Only when
   it fails again is the portal down, and the human is told.
@@ -228,7 +228,7 @@ just give me what I need now". These rules are the lead's reading of that.
 - **What the human agreed is not shown or asked again.** After a go-ahead on a sample,
   the lead builds it and speaks of it once more: when it is live, with where to find
   it. It offers no second look before the commit, and no file to open in place of the
-  real page. Added on 2026-12-05, with AP-76: in session 12 the human answered such an
+  real page. Added on 2026-12-05, with AP-77: in session 12 the human answered such an
   offer with "why are you showing me this again?" and "I had approved this already".
 - **Before agents start on a work item, the lead says once how many steps it has** and
   that each takes minutes, so that the human does not have to ask how it is going.
