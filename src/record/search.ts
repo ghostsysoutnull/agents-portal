@@ -20,13 +20,14 @@ export type WorkItemPart = "title" | "description" | "note";
 export type HandoffPart = "done" | "left" | "learned";
 
 // A text to search the work items of a project with.
-export type TextFilter = {
+type TextFilter = {
 	readonly project: string;
 	readonly text: string;
 };
 
 // With a kind or a status, only the work items of it are searched, and no
-// handoff.
+// handoff. The archived work items are searched only when their status is
+// asked for.
 export type SearchQuery = TextFilter & WorkItemNarrowing;
 
 export type WorkItemMatch = {
@@ -84,9 +85,10 @@ export class Search {
 	}
 
 	// Whole work items, in the order created, and not capped.
-	findWorkItems({ project, text }: TextFilter): readonly WorkItem[] {
-		const words = new SearchWords(text);
-		return searchedWorkItemsIn(this.#getEventsOf(project))
+	findWorkItems(query: SearchQuery): readonly WorkItem[] {
+		const words = new SearchWords(query.text);
+		return searchedWorkItemsIn(this.#getEventsOf(query.project))
+			.filter(({ workItem }) => isNarrowedTo(workItem, query))
 			.filter(({ texts }) => words.findLine(texts) !== undefined)
 			.map(({ workItem }) => workItem);
 	}

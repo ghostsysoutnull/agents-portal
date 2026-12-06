@@ -55,6 +55,10 @@ export class FeedSentences {
 				return this.#about("claimed", entry);
 			case "item-finished":
 				return this.#about("finished", entry);
+			case "item-archived":
+				return this.#about("archived", entry);
+			case "item-restored":
+				return this.#broughtBack(entry);
 			case "item-edited":
 				return this.#about(changedText(entry.changed), entry, "of");
 			case "note-added":
@@ -106,6 +110,14 @@ export class FeedSentences {
 		const before =
 			preposition === undefined ? says : html`${says} ${preposition}`;
 		return html`${before} ${this.#name(named.item, named.itemTitle)}`;
+	}
+
+	// Such as "brought AP-7 back", or "brought back" on AP-7's own page.
+	#broughtBack(named: NamedWorkItem): Html {
+		if (named.item === this.#ownItem) {
+			return html`brought back`;
+		}
+		return html`brought ${this.#name(named.item, named.itemTitle)} back`;
 	}
 
 	#placedInSlice(placing: ItemPlacedDetails & NamedWorkItem): Html {

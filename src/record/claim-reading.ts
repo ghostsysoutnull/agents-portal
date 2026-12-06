@@ -38,6 +38,9 @@ export class ClaimReading {
 	readonly #held = new Map<number, Claim>();
 	readonly #ended: EndedClaim[] = [];
 	readonly #lapsed = new Map<number, string>();
+	// The sessions whose lapsed claim's work item was archived since: an archive
+	// ends every claim on its work item for good.
+	readonly #forfeited = new Set<number>();
 	readonly #lastSignsOfLife = new Map<number, Temporal.Instant>();
 	readonly #showing = new SignOfLifeShowing();
 
@@ -57,7 +60,9 @@ export class ClaimReading {
 			event.actor.kind === "session"
 		) {
 			this.#end(event.actor.session, event.at);
-			this.#lapsed.delete(event.actor.session);
+			this.#forgetLapsed(event.actor.session);
+		} else if (event.kind === "item-archived") {
+			this.#forfeitLapsedOn(event.details.item);
 		}
 	}
 
@@ -83,6 +88,11 @@ export class ClaimReading {
 	// The claims of the sessions that have shown no sign of life since.
 	getLapsed(): readonly LapsedClaim[] {
 		return [...this.#lapsed].map(([session, item]) => ({ session, item }));
+	}
+
+	// Whether the session's lapsed claim was ended for good by an archive.
+	isLapsedClaimForfeited(session: number): boolean {
+		return this.#forfeited.has(session);
 	}
 
 	// Oldest first, by when they ended.
@@ -125,7 +135,20 @@ export class ClaimReading {
 		const session = this.#showing.sessionShown();
 		if (session !== undefined) {
 			this.#lastSignsOfLife.set(session, event.at);
-			this.#lapsed.delete(session);
+			this.#forgetLapsed(session);
+		}
+	}
+
+	#forgetLapsed(session: number): void {
+		this.#lapsed.delete(session);
+		this.#forfeited.delete(session);
+	}
+
+	#forfeitLapsedOn(item: string): void {
+		for (const [session, lapsedItem] of this.#lapsed) {
+			if (lapsedItem === item) {
+				this.#forfeited.add(session);
+			}
 		}
 	}
 

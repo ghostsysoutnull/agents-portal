@@ -21,7 +21,11 @@ import { getTitledThingIn, type TitledKind } from "./titled-things.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
 import { valuesThatDiffer } from "./values-that-differ.ts";
 
-export type WorkItemStatus = "open" | "started" | "done";
+// The statuses a work item moves through, in order. An archived work item
+// keeps the one it had, and has it again when it is brought back.
+export type ProgressStatus = "open" | "started" | "done";
+
+export type WorkItemStatus = ProgressStatus | "archived";
 
 export type WorkItem = {
 	readonly id: string;
@@ -37,19 +41,26 @@ export type WorkItem = {
 };
 
 // A kind, a status or both that a list or a search keeps work items of. With
-// neither, every work item is kept.
+// neither, every work item that is not archived is kept: the archived are kept
+// only when their status is asked for.
 export type WorkItemNarrowing = {
 	readonly kind?: WorkItemKind;
 	readonly status?: WorkItemStatus;
 };
 
+// The work items of a project that a list keeps.
+export type ProjectNarrowing = { readonly project: string } & WorkItemNarrowing;
+
 export function isNarrowedTo(
 	{ kind, status }: WorkItem,
 	narrowing: WorkItemNarrowing,
 ): boolean {
+	const isStatusKept =
+		narrowing.status === undefined
+			? status !== "archived"
+			: narrowing.status === status;
 	return (
-		(narrowing.kind === undefined || narrowing.kind === kind) &&
-		(narrowing.status === undefined || narrowing.status === status)
+		(narrowing.kind === undefined || narrowing.kind === kind) && isStatusKept
 	);
 }
 
@@ -141,9 +152,11 @@ export class WorkItems {
 	// For a caller that adds the events together with others, so that the rule
 	// for a new item's id stays here. A work item created in a slice or an epic
 	// is placed in it by an event of its own, and the slice is looked for first.
+	// The archived are counted, so that no number is used twice.
 	draftCreation(workItem: NewWorkItem, actor: Actor): DraftedCreation {
 		const { project, slice, epic, ...described } = workItem;
-		const item = `${project}-${this.getAll(project).length + 1}`;
+		const everCreated = workItemsIn(this.#getEventsOf(project)).length;
+		const item = `${project}-${everCreated + 1}`;
 		const created: NewEvent = {
 			project,
 			actor,
@@ -232,9 +245,29 @@ export class WorkItems {
 		}
 	}
 
-	// In the order created.
+	// In the order created, without the archived.
 	getAll(projectKey: string): readonly WorkItem[] {
+		return this.getNarrowed({ project: projectKey });
+	}
+
+	// In the order created, the archived included.
+	getAllWithArchived(projectKey: string): readonly WorkItem[] {
 		return workItemsIn(this.#getEventsOf(projectKey));
+	}
+
+	// In the order created.
+	getArchived(projectKey: string): readonly WorkItem[] {
+		return this.getNarrowed({ project: projectKey, status: "archived" });
+	}
+
+	// In the order created.
+	getNarrowed({
+		project,
+		...narrowing
+	}: ProjectNarrowing): readonly WorkItem[] {
+		return workItemsIn(this.#getEventsOf(project)).filter((workItem) =>
+			isNarrowedTo(workItem, narrowing),
+		);
 	}
 
 	// In the order of the open work.
@@ -316,13 +349,26 @@ function namesWorkItem(event: RecordedEvent, id: string): boolean {
 	);
 }
 
-// In the order they were created.
+// In the order they were created, the archived included.
 export function workItemsIn(events: readonly RecordedEvent[]): WorkItem[] {
 	const workItems = new Map<string, WorkItem>();
+	const archived = new Set<string>();
 	for (const event of events) {
 		applyEvent(workItems, event);
+		applyArchiving(archived, event);
 	}
-	return [...workItems.values()];
+	return [...workItems.values()].map((workItem) =>
+		archived.has(workItem.id) ? { ...workItem, status: "archived" } : workItem,
+	);
+}
+
+// Keeps the ids of the archived work items as the event leaves them.
+function applyArchiving(archived: Set<string>, event: RecordedEvent): void {
+	if (event.kind === "item-archived") {
+		archived.add(event.details.item);
+	} else if (event.kind === "item-restored") {
+		archived.delete(event.details.item);
+	}
 }
 
 // The open work items of the events, in the order of the open work.

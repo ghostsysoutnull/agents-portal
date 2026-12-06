@@ -72,7 +72,9 @@ type WorkItemEntry = NamedWorkItem & {
 		| "item-created"
 		| "defect-filed"
 		| "item-claimed"
-		| "item-finished";
+		| "item-finished"
+		| "item-archived"
+		| "item-restored";
 };
 
 // A note's text is in the feed's entry only, not in a work item's history.

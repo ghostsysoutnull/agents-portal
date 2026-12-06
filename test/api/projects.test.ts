@@ -92,7 +92,7 @@ test("a project is answered with counts of its work items by status", async () =
 		[body.project, body.counts],
 		[
 			{ key: "AP", name: "Agents Portal" },
-			{ open: 1, started: 1, done: 0 },
+			{ open: 1, started: 1, done: 0, archived: 0 },
 		],
 	);
 });

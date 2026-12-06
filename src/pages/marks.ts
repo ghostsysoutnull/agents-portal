@@ -22,6 +22,7 @@ const STATUS_COLOURS: Readonly<Record<WorkItemStatus, MarkColour>> = {
 	open: "grey",
 	started: "amber",
 	done: "green",
+	archived: "grey",
 };
 
 // A slice's state is one of the first three, an epic's one of open, under way
@@ -64,6 +65,8 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"item-edited": CHANGE,
 	"item-placed": CHANGE,
 	"item-placed-in-epic": CHANGE,
+	"item-archived": CHANGE,
+	"item-restored": CHANGE,
 	"note-added": CHANGE,
 	"slice-created": CHANGE,
 	"slice-edited": CHANGE,

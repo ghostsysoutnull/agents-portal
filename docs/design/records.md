@@ -48,7 +48,8 @@ Each fact has one kind, so the state learns each fact from one place.
 | `item-released` | a claim is released by hand | item |
 | `item-finished` | an item is marked done | item |
 | `item-edited` | the title, description or kind changes | item, and of the three the new values that differ from the old ones |
-| `item-archived` | an item is archived | item |
+| `item-archived` | an item is archived | item. Built on 2026-12-06, with AP-27. |
+| `item-restored` | an archived item is brought back | item. Added on 2026-12-06, with AP-27. |
 | `note-added` | a note is added to an item | item, text |
 | `cause-recorded` | a defect's cause is recorded or corrected | item, cause item |
 | `order-set` | work items are put first in the order of open work | items, the ids of those work items in the order given. Built on 2026-12-06, with AP-26. |
@@ -170,7 +171,11 @@ project's first item is number 1.
 - **Open:** nobody has worked on it.
 - **Started:** it has been claimed at least once and is not done.
 - **Done:** an agent handed it off as finished.
-- **Archived:** removed from view, still in the record.
+- **Archived:** removed from view, still in the record. Built on 2026-12-06, with AP-27:
+  only an open item, or a started one that no session holds, is archived, and an
+  archived one can be brought back to the status it had. It is left out of every list
+  and every count of items. [The API](api-and-mcp.md), "Archiving a work item", has the
+  rules.
 
 A defect found in done work does not reopen that work. It is a new work item that points
 back to it.

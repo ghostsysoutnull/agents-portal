@@ -3,9 +3,9 @@ import type { EventLog } from "./event-log.ts";
 import { FindingAlreadyRejectedError } from "./finding-already-rejected-error.ts";
 import { requireFindingFits } from "./finding-fit.ts";
 import { FindingWithdrawnError } from "./finding-withdrawn-error.ts";
+import { requireOpenOrStarted } from "./open-or-started.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import { UnknownFindingError } from "./unknown-finding-error.ts";
-import { WorkItemDoneError } from "./work-item-done-error.ts";
 import type { WorkItems } from "./work-items.ts";
 
 // A fault, with whom it counts against, or a finding that is rejected, which
@@ -53,9 +53,7 @@ export class Findings {
 	// its number.
 	record(newFinding: NewFinding, actor: Actor): Finding {
 		const { item } = newFinding;
-		if (this.#workItems.get(item).status === "done") {
-			throw new WorkItemDoneError(item);
-		}
+		requireOpenOrStarted(this.#workItems.get(item));
 		requireFindingFits(newFinding);
 		const number = this.#read(item).length + 1;
 		this.#log.addAll(findingEvents(newFinding, number, actor));

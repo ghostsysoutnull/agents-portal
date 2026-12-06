@@ -67,7 +67,9 @@ show the difference because it knows only single work items.
 An epic is not closed. A new work item put into an epic that reads "all done" makes it
 read "under way" again.
 
-Archived work items count in neither.
+Archived work items count in neither. Built on 2026-12-06, with AP-27: an epic and a
+slice work out their state and their counts from the work items that are not archived,
+and list those alone. [The API](api-and-mcp.md), "Archiving a work item".
 
 ## Checking and closing a slice
 
@@ -89,6 +91,9 @@ The human's word is not needed to close a slice. (Question 1.)
 - **When the human finds a done slice is not there,** an agent reopens it and puts what
   is wrong or missing into it as work items. The reopening is recorded, so a slice shows
   how often it was closed too early.
+- **Archiving against a done slice is not settled.** Since AP-27 an archived work item
+  leaves its slice's list and comes back to it, and a done slice cannot be made yet. The
+  work item that builds the closing says what archiving does to a done slice.
 - **A done slice takes no work item and gives none up,** until it is reopened. A defect
   found later in its work, with the slice still good, goes into another slice or into
   none, and still counts against the done slice under "defects caused".
@@ -151,7 +156,9 @@ value that says which of the two an absent number means.
 | --- | --- | --- |
 | `item-placed-in-epic` | a work item is placed in an epic, moved to another, or taken out | item; epic, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none |
 
-Archiving an epic or a slice comes with AP-27, archiving.
+Archiving an epic or a slice comes with AP-27, archiving. Changed on 2026-12-06, at the
+human's word: AP-27 archives work items alone, and archiving an epic or a slice is a
+work item of its own.
 
 ## The tools
 

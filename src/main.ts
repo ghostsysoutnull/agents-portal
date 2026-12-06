@@ -12,6 +12,7 @@ import { Logger } from "./logging/logger.ts";
 import { McpEndpoint } from "./mcp/mcp-endpoint.ts";
 import { Pages } from "./pages/pages.ts";
 import { ActivityFeed } from "./record/activity-feed.ts";
+import { Archive } from "./record/archive.ts";
 import { Briefings } from "./record/briefings.ts";
 import { Claims } from "./record/claims.ts";
 import type { Clock } from "./record/clock.ts";
@@ -70,6 +71,7 @@ export function assembleRecord(
 		epicStandings: new EpicStandings(epics, workItems),
 		sessions,
 		claims,
+		archive: new Archive(log, workItems, claims),
 		handoffs,
 		notes: new Notes(log, workItems),
 		findings: new Findings(log, workItems),

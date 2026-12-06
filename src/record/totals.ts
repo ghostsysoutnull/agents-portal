@@ -100,7 +100,7 @@ function headlineOf(
 			defectWorkingMs: sum(defectWorkingTimes),
 		},
 		itemsDone: finishedIn(period.events).length,
-		defectsFound: defectsIn(workItemsIn(period.events)).length,
+		defectsFound: defectsFoundIn(period.events).length,
 		defectsWorkedOn: defectWorkingTimes.filter((ms) => ms > 0).length,
 		overhead: overheadOf(measuredIn(period.events), usage),
 	};
@@ -118,6 +118,14 @@ function sessionTimesOf(period: PeriodReading): SessionTime {
 
 function defectsIn(workItems: readonly WorkItem[]): WorkItem[] {
 	return workItems.filter((workItem) => workItem.kind === "defect");
+}
+
+// The defects filed in the period that are not archived. Whatever happened to
+// one after it was filed is in the period too, which ends now.
+function defectsFoundIn(events: readonly RecordedEvent[]): WorkItem[] {
+	return defectsIn(workItemsIn(events)).filter(
+		(defect) => defect.status !== "archived",
+	);
 }
 
 // The work items marked done when the events were recorded. A work item does

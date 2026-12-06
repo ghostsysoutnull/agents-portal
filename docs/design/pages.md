@@ -170,6 +170,8 @@ only page that updates itself.
   out. Added on 2026-12-05, with AP-78 and AP-79: [epics and slices](epics-and-slices.md),
   "The rules in full", has the sentences;
 - a defect was filed, or its cause was recorded;
+- a work item was archived or brought back. Added on 2026-12-06, with AP-27:
+  [the API](api-and-mcp.md), "Archiving a work item", has the sentences;
 - work items were put first in the open work. Added on 2026-12-06, with AP-26:
   [the API](api-and-mcp.md), "The order of open work", has the sentence;
 - a sub-agent started or finished;
@@ -306,6 +308,8 @@ time and the line that says when the page was loaded hold here too.
   [the API and MCP surface](api-and-mcp.md), "A project in answers".
 - **The head** is the project's name and key, the line that says when the page was
   loaded, a link to the Activity page, and the counts: "12 open, 1 started, 31 done".
+  Since AP-27, archived work items are counted after the three when there is one, and
+  are in none of the page's lists.
   Since AP-58 one line on the commits that are not pushed follows the counts:
   [commits and pushes](commits-and-pushes.md), "The pages (AP-58)".
 - **The sections, in this order:** Now, Last handoff, Started, Open, Recently done,
@@ -356,7 +360,7 @@ the theme followed the system's setting.
   | What | Word and colour |
   | --- | --- |
   | A work item's kind | feature blue `#6cb6ff`, defect red `#ff8a80`, task violet `#c9a5ff` |
-  | A work item's status | open grey `#b4bfcc`, started amber `#ffc857`, done green `#7ee787` |
+  | A work item's status | open grey `#b4bfcc`, started amber `#ffc857`, done green `#7ee787`, and since AP-27 archived grey, as open |
   | A slice's state | open grey, under way blue, to be checked amber, done green. "Done" comes with closing a slice. |
   | An epic's state. Added with AP-80. | open grey, under way blue, all done green |
   | How a session ended | live green, handed off grey, found dead red |
@@ -377,6 +381,8 @@ Each section shows what it showed before. Only the form changes.
 - **The head** has the counts as three figures side by side, each a large number over
   its word, in the colour of that status: "26 open", "2 started", "37 done". Since
   AP-58 the line on the commits that are not pushed stands under the three figures.
+  Since AP-27 a fourth figure, "2 archived", in grey, follows the three when a work
+  item is archived, and the line on the commits stands under the figures.
 - **Now** is a table: Session, Agent, Holds, For, Last sign of life. Holds is the work
   item's id, linked, its kind as a mark and its title, or "nothing".
 - **Last handoff** names its session and its time, then Done, Left and Learned. A line
@@ -455,7 +461,7 @@ below has what stands in their place.
   | Anything of a session: it took the lead, handed off, was found dead, came back | session | grey |
   | A commit was made, or commits arrived that were already pushed. Added with AP-58. | commit | violet |
   | Commits were pushed. Added with AP-58. | push | violet |
-  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited, and since AP-26 work items put first in the open work | change | grey |
+  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited, and since AP-26 work items put first in the open work, and since AP-27 a work item archived or brought back | change | grey |
 
 *Runs*
 

@@ -53,7 +53,7 @@ export class SignsOfLife {
 	}
 
 	#cameBackTo(project: string, session: number, item: string) {
-		const regained = this.#claims.isFree(item);
+		const regained = this.#claims.mayRegain({ session, item });
 		const events = regained
 			? [seenEvent(project, session), claimEvent(item, session)]
 			: [seenEvent(project, session)];

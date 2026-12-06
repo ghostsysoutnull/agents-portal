@@ -21,12 +21,18 @@ export class ProjectStanding {
 	}
 
 	getOf(project: string) {
-		const workItems = this.#record.workItems.getAll(project);
+		const everyWorkItem = this.#record.workItems.getAllWithArchived(project);
+		const workItems = everyWorkItem.filter(
+			(workItem) => workItem.status !== "archived",
+		);
 		const briefing = this.#record.briefings.getWithoutOpenWork(project);
 		const { lastHandoff } = briefing;
 		const commitsNotPushed = this.#record.commits.findNotPushed(project);
 		return {
-			counts: countByStatus(workItems),
+			counts: {
+				...countByStatus(workItems),
+				archived: everyWorkItem.length - workItems.length,
+			},
 			asOf: this.#record.log.now(),
 			sessions: liveSessionsOf(this.#record, project),
 			deadSessions: briefing.deadSessions,

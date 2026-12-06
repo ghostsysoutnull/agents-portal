@@ -43,7 +43,7 @@ Eight tools: seven for everyday work and one for rare changes. `finding` was add
 | `finding` | Records a finding on the held item: a fault that a review or a check caught, or a report of one that was rejected. | A one-line confirmation, with the finding's number. |
 | `look_up` | Returns one item's detail by id, or searches by text. The search was built on 2026-12-06, with AP-24: "Search" below. | The detail, or a short capped list of matches. |
 | `handoff` | Records done, left and learned, marks the finished items done, and ends the session. | A one-line confirmation. |
-| `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
+| `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive and since AP-27 bring back, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
 
 Every tool other than `lead` takes the session's number.
 
@@ -80,7 +80,8 @@ Settled on 2026-12-06, with AP-24. They hold for the `look_up` tool with a text,
 
 *What is searched, and what matches*
 
-- **The texts searched** are, for each work item of the project, its title, its
+- **The texts searched** are, for each work item of the project that is not archived
+  (since AP-27: "Archiving a work item" below), its title, its
   description and each of its notes, and for each handoff of the project, its three
   parts: done, left and learned. A closing note is a note, and is searched as one.
   Findings are not searched.
@@ -131,7 +132,8 @@ Settled on 2026-12-06, with AP-24. They hold for the `look_up` tool with a text,
   `status`, each taken or left. It answers 200 with `matches` and `notShown`. With
   nothing found `matches` is empty and `notShown` is 0.
 - **It is refused with 400** when `text` is missing or has no word, when `kind` is not
-  one of feature, defect and task, or `status` not one of open, started and done. A
+  one of feature, defect and task, or `status` not one of open, started and done, and
+  since AP-27 archived. A
   project that does not exist is refused with 404.
 - **Which refusal comes first:** with no session named, the 400, then the project's 404.
   With a session named, the refusals every read with a session has come before the 400:
@@ -279,6 +281,7 @@ detail's first line is the second line of the answer.
 | A claim on it has not ended | `AP-58 feature, started, held by session 15: {title}` |
 | No claim on it is open, and its status is `started` | `AP-58 feature, started, not held: {title}` |
 | No claim on it is open, and its status is `open` or `done` | `AP-58 feature, open: {title}`, as before |
+| It is archived. Added on 2026-12-06, with AP-27. | `AP-58 feature, archived: {title}` |
 
 - **The claim that has not ended** is the one without `endedAt` among the `claims` that
   `GET .../items/{item}` answers, and the session named is its `session`. "Claims in
@@ -376,7 +379,8 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/items/{item}/findings/{number}/reject` | Rejects a finding that was recorded as a fault. |
 | `POST /projects/{project}/items/{item}/findings/{number}/withdraw` | Withdraws a finding that was recorded by mistake. |
 | `POST /projects/{project}/items/{item}/cause` | Records or corrects a defect's cause. |
-| `POST /projects/{project}/items/{item}/archive` | Archives the item. |
+| `POST /projects/{project}/items/{item}/archive` | Archives the item. Built on 2026-12-06, with AP-27: "Archiving a work item" below. |
+| `POST /projects/{project}/items/{item}/restore` | Brings an archived item back. Added on 2026-12-06, with AP-27. |
 | `POST /projects/{project}/slices` | Creates a slice. Added on 2026-12-05, with AP-50, as the next two. |
 | `POST /projects/{project}/slices/{slice}/edit` | Changes a slice's title or description. |
 | `POST /projects/{project}/slice-order` | Sets the order of the project's slices. |
@@ -443,7 +447,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | 400 | The input does not fit: a field is missing or wrong, a section is too long, or a cause is missing, not allowed or not valid. |
 | 403 | The request's host is not the portal's own. |
 | 404 | The project, work item, session, slice or epic does not exist, a cause that names no work item included. For a project, the answer lists the projects that exist. |
-| 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, the session has ended, the project's key is taken, or a state of the repository names a commit the portal lacks and the state does not bring (added on 2026-12-05, with AP-63). |
+| 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, or since AP-27 archived, the session has ended, the project's key is taken, or a state of the repository names a commit the portal lacks and the state does not bring (added on 2026-12-05, with AP-63). |
 | 415 | A write that is not JSON. |
 
 **What each write takes and answers**
@@ -545,7 +549,7 @@ S4-02: until then an edit is made through REST.
 | Address | Answer |
 | --- | --- |
 | `GET /projects` | `projects` |
-| `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done`, and what the Project page shows: "A project in answers" below |
+| `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done`, and since AP-27 `archived`, and what the Project page shows: "A project in answers" below |
 | `GET .../briefing` | `briefing` |
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
 | `GET .../items/{item}` | `asOf`, `item`, `notes`, `findings`, `rework`, `claims`, `history`, `defectsCaused`, `runs`, `time`, `commits`, `slice` and `epic` when it is in one, each with `number` and `title`, and `cause` when it has one: the whole work item that caused it. `commits` was added on 2026-12-05, with AP-64: "The repository and its commits" below. |
@@ -717,11 +721,15 @@ and the weekly trends with AP-38.
   the four kinds of tokens and `costUsd` of all the usage on its work items, sub-agents
   included, the sums `workingMs`, `waitingMs` and `elapsedMs` of their time, and
   `defectsCaused`: the defects, filed at any time and done or not, whose cause is one of
-  its work items.
+  its work items. Since AP-27: no archived defect has a cause yet, as "Archiving a work
+  item" below says.
 - **The rows are ordered** by kind, as feature, defect, task, and within a kind as their
   first work item was created.
 - **A work item's kind** is the one it has at the time of the answer. Whether an archived
-  work item still counts is settled with the archive addresses, S4-04.
+  work item still counts is settled with the archive addresses, S4-04. Settled with
+  AP-27, on 2026-12-06: an archived defect is not among `defectsFound`, and what was
+  spent on an archived work item stays in every figure of usage and of time.
+  "Archiving a work item" below.
 - **The log is read once for an answer,** not once for each work item or session.
 
 **The `activity` address**
@@ -982,7 +990,8 @@ its open work items in this order.
   it has, as it is in the refusal of a work item that does not exist.
 - **Each id is under one sort.** "Not a work item" is an id that is not exactly the id
   of a work item of this project: the id of another project's work item is that, and so
-  is "ap-3" for AP-3. "Not open" is a work item of the project that is started or done.
+  is "ap-3" for AP-3. "Not open" is a work item of the project that is started or done,
+  and since AP-27 one that is archived.
   An id of these two sorts is named once under its sort, however often the body names
   it, and is not under "Named twice". "Named twice" has the open work items of the
   project that the body names more than once.
@@ -996,7 +1005,8 @@ its open work items in this order.
 - **Until an order is set, the open work is in the order the work items were created.**
   A work item created after an order was set goes last.
 - **A work item that is claimed leaves the open work,** and the others keep the order
-  they have. No work item becomes open again.
+  they have. No work item becomes open again, but for one: since AP-27 an archived work
+  item that was never claimed is open again when it is brought back, and goes last.
 - **The order is the project's own.** An order set in one project changes nothing in
   another.
 - **A slice has no part in it.** A work item that is placed in a slice, moved to another
@@ -1050,13 +1060,168 @@ its open work items in this order.
   named.
 - **The order through an MCP tool,** which comes with `manage`, in S4-02.
 
+**Archiving a work item**
+
+Settled on 2026-12-06, with AP-27, on three choices of the human: only work that is not
+done is archived, what was archived can be brought back, and archiving an epic or a
+slice is a work item of its own. Archiving a project is a work item of its own too. The
+`manage` tool still comes with S4-02: until then a work item is archived through REST.
+
+*The one rule*
+
+- **An archived work item is left out of every list and every count of work items.** A
+  place that names one work item by its id still names it, with the status "archived".
+  The one count that has it is the count of the archived, `archived` of a project's
+  `counts`.
+- **The lists and counts it leaves:** `open`, `started` and `done` of `counts`, and
+  `startedItems` and `openItems`, of `GET /projects/{project}`; the briefing's started and open items; the open work and
+  its order; `GET /projects/{project}/items` and a search, unless they ask for it as
+  below; the work items, the `counts` and the state of its slice and of its epic; and
+  in the totals `defectsFound`, the one figure there that counts work items.
+- **No archived defect has a cause today.** A cause is recorded when a defect is marked
+  done, and done work is not archived. So the `defectsCaused` of a work item's answer
+  and of a row of the totals hold no archived defect. When a cause can be recorded
+  earlier, with S4-02, an archived defect is left out of both.
+- **The places that still name it:** its own answer and its Item page, `look_up` with its
+  id, a defect's cause, the claims a session held, the work item a dead session held,
+  in the briefing and on the pages, the feed's lines, and a commit that names it.
+- **What was spent on it stays counted** wherever usage and time are counted: a
+  session's usage and time, and in the totals the headline `usage` and the whole of
+  `time`, `defectWorkingMs` included, and `defectsWorkedOn`, which counts by time
+  worked. Its usage is not "unassigned".
+- **Figures that are not built yet are settled when they are built:** the sums of a
+  slice and of an epic, the Projects page, and the Quality page. The findings of an
+  archived work item stay findings, and are counted as such.
+
+*Archiving: `POST /projects/{project}/items/{item}/archive`*
+
+- **It takes `session`,** taken or left, as for a note: with it the session is recorded
+  as who did it and the call is its sign of life, without it an API caller is. A body
+  that does not fit is refused with 400 before the sign of life.
+- **Any session of the project may archive, whatever it holds, and any API caller.** So
+  for bringing back.
+- **An open work item is archived, and a started one that no session holds.** A work
+  item whose claim lapsed with a dead session is not held.
+- **A dead session that asks to archive the work item it held is refused.** Its call is
+  its sign of life, which comes first and gives it the claim back, so the work item is
+  held by it.
+- **A work item that a session holds is refused with 409,** the session that asks
+  included: "Work item AP-5 is held by session 7: it can be archived when no session
+  holds it."
+- **A done work item is refused with 409:** "Work item AP-5 is done: done work is not
+  archived."
+- **It adds `item-archived`,** with the item. The work item's status is then "archived".
+- **A work item that is archived already adds no `item-archived`,** and is answered as
+  any other. With a session named it is still that session's sign of life.
+- **It is answered** with 200 and `item` alone, as an edit is: the work item as its own
+  answer has it under `item`, with the status "archived".
+
+*Bringing back: `POST /projects/{project}/items/{item}/restore`*
+
+- **It takes `session`,** as the archive does.
+- **It adds `item-restored`,** with the item. The work item is then open when it was
+  never claimed, started when it was, and held by no session. Its title, its notes, its
+  slice and its epic are as they are in the record, with what was changed while it was
+  archived.
+- **No session gets it back.** An archive ends every claim on the work item for good: a
+  dead session that held it and comes back does not get it back, whether it is still
+  archived or was brought back before the session returned.
+- **It is in every list again.** In a list in the order created it is at its own place.
+  In the order of open work it goes last, as a work item created at that moment does,
+  whatever place it had before.
+- **A work item that is not archived adds no `item-restored`,** a done one too, and is
+  answered as any other. With a session named it is still that session's sign of life.
+- **It is answered** with 200 and `item` alone, as the archive is.
+
+*Both addresses: which refusal comes first*
+
+- **The first of these that applies is the answer:** the body does not fit, 400; the
+  project does not exist, 404; the session is not one of the project, 404; the session
+  has ended, 409; the work item does not exist, 404; and for archiving alone, the work
+  item is done or held, 409. The first four record nothing, and the last two only the
+  sign of life.
+
+*What an archived work item takes, and what it refuses*
+
+- **A claim is refused with 409:** "Work item AP-5 is archived: restore it first." So is
+  a handoff that marks it done, whole, as a handoff with any refusal is, and so is a
+  finding recorded on it.
+- **In a handoff the archived refusal comes first for its work item:** the work items
+  marked done are judged in the order named, and for each one "archived" is judged
+  before held, never claimed and the cause.
+- **A dead session that comes back does not get an archived work item back,** as when
+  another session took it.
+- **A handoff may mark it done once it is brought back,** by a session that claimed it
+  before, the session whose claim the archive ended included, when no session holds
+  it: the handoff's own rule, "held, or never claimed", is as it was. What the archive
+  ends for good is the holding, not the having claimed.
+- **A cause may name it.** A finish or a handoff that names an archived work item as a
+  defect's cause is taken, as with any work item.
+- **An order of open work that names it** is refused, with its id under "Not open":
+  "Not open" is since AP-27 a work item of the project that is started, done or
+  archived.
+- **Everything else is taken as on any work item:** an edit of its title, description
+  or kind, a note, a note left by a handoff, a placing in a slice or in an epic, and a
+  finding of its own rejected or withdrawn.
+- **Its number is never used again.** A work item created after it gets the next number
+  that no work item of the project ever had.
+
+*Asking for the archived*
+
+- **`status` takes a fourth value, `archived`,** on `GET /projects/{project}/items`, on
+  `GET /projects/{project}/search` and in `look_up` with a text. With it the answer has
+  the archived work items alone, in the order created. With no `status`, and with any
+  other, it has none of them. `text` and `kind` narrow the archived as they narrow the
+  others: `GET /projects/{project}/items?status=archived&text=zebra` has the archived
+  work items that the text finds.
+- **A `status` that is not one of the four is refused with 400,** with the line every
+  input that does not fit has.
+- **A search with `status` `archived` finds no handoff,** as with any `status`.
+
+*In the answers*
+
+- **A work item's `status` is one of four:** `open`, `started`, `done`, `archived`.
+- **`counts` of `GET /projects/{project}` gains `archived`,** the number of archived work
+  items, 0 when there is none. Its `open`, `started` and `done` leave them out. The
+  `counts` of a slice and of an epic stay three numbers.
+- **A slice and an epic work out their state from the work items left.** One whose every
+  work item left is done reads "to be checked" or "all done", and one with none left
+  reads "open", as one with no work items.
+- **The feed gains two kinds of entry,** `item-archived` and `item-restored`, each with
+  `item`, `itemTitle` and `session` if one did it, as `note-added` has them.
+- **A work item's history has both,** as it has every event that names it.
+
+*On the pages and in the tools*
+
+- **The Project page's head counts the archived** as a fourth figure after the three,
+  built as they are: a large number over the word "archived", in grey, the colour of
+  its mark. With none archived the head has its three figures and names no archived.
+- **The status "archived" is a mark,** grey, on the work item's own Item page, under its
+  title. No row of a list has it, since the lists leave the work item out.
+- **The feed's sentences** are "archived AP-5" and "brought AP-5 back", each with the
+  work item named as every line of the feed names its work item. In the work item's own
+  history they read "archived" and "brought back". Their mark is "change", grey.
+- **`look_up` with the id** answers the detail, its first line with the status alone:
+  "AP-5 feature, archived: " and the title. It names no holder. The refusal's "restore
+  it first" is done through REST until `manage` is built.
+- **The tools' refusals** are REST's lines: `claim` on an archived work item, and
+  `handoff` that marks one done.
+
+*Left out*
+
+- **Archiving a project,** and an epic or a slice: each is a work item of its own.
+- **A list of the archived on a page.** The Project page counts them, and they are
+  reached by their id, or through `status` `archived`.
+- **A tool for agents to archive and to bring back with,** which comes with `manage`,
+  in S4-02.
+
 **What comes with later slices**
 
 | Address | Comes with |
 | --- | --- |
 | `totals` | Slice 2: AP-8, then AP-37 and AP-38 |
 | `release` and `cause`, and the `manage` tool | S4-02. `edit` was built ahead, with AP-41 |
-| The two `archive` addresses | S4-04 |
+| `archive` of a project | AP-98, a project can be archived and brought back. `archive` of a work item was built on 2026-12-06, with AP-27 |
 | The claims a session held before, on one session | S3-05 |
 | `activity` | AP-32, the Activity page |
 

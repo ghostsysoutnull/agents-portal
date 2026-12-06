@@ -1,4 +1,5 @@
 import type { ActivityFeed } from "../record/activity-feed.ts";
+import type { Archive } from "../record/archive.ts";
 import type { Briefings } from "../record/briefings.ts";
 import type { Claims } from "../record/claims.ts";
 import type { Commits } from "../record/commits.ts";
@@ -35,6 +36,7 @@ export type PortalRecord = {
 	readonly epicStandings: EpicStandings;
 	readonly sessions: Sessions;
 	readonly claims: Claims;
+	readonly archive: Archive;
 	readonly notes: Notes;
 	readonly findings: Findings;
 	readonly findingModels: FindingModels;

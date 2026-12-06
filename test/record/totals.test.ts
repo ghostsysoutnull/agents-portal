@@ -394,6 +394,76 @@ test("the defects worked on are those with working time inside a claim in the pe
 	assert.deepEqual([everything, sinceMinute5], [1, 0]);
 });
 
+// Session 1 works on a defect from minute 0 to 10, with one request of its
+// own, and then moves to a task. The defect is archived at minute 20.
+function recordWithArchivedDefect(): Setup & { readonly defect: string } {
+	const record = recordWithSessions();
+	const defect = create(record, "defect");
+	const task = create(record, "task");
+	claimWork(record, {
+		item: defect,
+		from: 0,
+		to: 10,
+		reports: [modelRequest(FIRST, 2, 6)],
+	});
+	claimWork(record, { item: task, from: 10, to: 20 });
+	record.archive.archiveWorkItem(defect, api);
+	return { ...record, defect };
+}
+
+test("an archived defect is not among the defects found", () => {
+	const record = recordWithArchivedDefect();
+
+	assert.equal(record.totals.getOf("AP").defectsFound, 0);
+});
+
+test("a defect filed and archived inside a period of days is not among its defects found, and is again when it is brought back", () => {
+	const record = recordWithSessions();
+	record.atMinute(5);
+	const defect = create(record, "defect");
+	record.atMinute(6);
+	record.archive.archiveWorkItem(defect, api);
+	const found = () => record.totals.getOfLastDays("AP", 1).defectsFound;
+	assert.equal(found(), 0);
+
+	record.atMinute(7);
+	record.archive.restoreWorkItem(defect, api);
+
+	assert.equal(found(), 1);
+});
+
+test("what was spent on an archived defect stays in the defects worked on and the defect working time", () => {
+	const record = recordWithArchivedDefect();
+
+	const { defectsWorkedOn, time } = record.totals.getOf("AP");
+
+	assert.deepEqual([defectsWorkedOn, time.defectWorkingMs], [1, 4 * MINUTE]);
+});
+
+test("what was spent on an archived work item stays in the usage and the working time, and is not unassigned", () => {
+	const record = recordWithArchivedDefect();
+
+	const { usage, unassigned, time } = record.totals.getOf("AP");
+
+	assert.deepEqual(
+		usage.map((total) => total.requests),
+		[1],
+	);
+	assert.deepEqual(unassigned, []);
+	assert.deepEqual([time.workingMs, time.unassignedWorkingMs], [4 * MINUTE, 0]);
+});
+
+test("a session's own usage keeps what it spent on an archived work item", () => {
+	const record = recordWithArchivedDefect();
+
+	const usage = record.runs.getOf("AP", 1).flatMap((run) => run.usage);
+
+	assert.deepEqual(
+		usage.map((entry) => entry.item),
+		[record.defect],
+	);
+});
+
 test("the overhead adds up the calls of every session recorded in the period", () => {
 	const record = recordWithSessions();
 	record.toolCalls.measure(call(1, 10, 30));

@@ -4,7 +4,7 @@ import type { ClaimOfWorkItem } from "../record/claims.ts";
 import type { Actor } from "../record/event.ts";
 import { projectKeyOf } from "../record/project-key-of.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
-import { isNarrowedTo, type WorkItem } from "../record/work-items.ts";
+import type { WorkItem } from "../record/work-items.ts";
 import { actorFor } from "./actors.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
 import { commitAnswer } from "./commit-answer.ts";
@@ -114,17 +114,12 @@ export class WorkItemAddresses {
 
 	#getAll(context: ProjectContext): Response {
 		const { text, ...narrowing } = readQuery(context, ItemsQuery);
-		const items = this.#findAll(context.req.param("project"), text).filter(
-			(workItem) => isNarrowedTo(workItem, narrowing),
-		);
+		const query = { project: context.req.param("project"), ...narrowing };
+		const items =
+			text === undefined
+				? this.#record.workItems.getNarrowed(query)
+				: this.#record.search.findWorkItems({ ...query, text });
 		return answer(context, { items });
-	}
-
-	// Those the text filter keeps, or all of them without a text.
-	#findAll(project: string, text: string | undefined): readonly WorkItem[] {
-		return text === undefined
-			? this.#record.workItems.getAll(project)
-			: this.#record.search.findWorkItems({ project, text });
 	}
 
 	async #create(context: ProjectContext): Promise<Response> {

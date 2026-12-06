@@ -2,9 +2,11 @@ import type { Context, ErrorHandler, Handler, NotFoundHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { CauseNotStatedError } from "../record/cause-not-stated-error.ts";
 import { CommitMissingError } from "../record/commit-missing-error.ts";
+import { DoneWorkItemNotArchivedError } from "../record/done-work-item-not-archived-error.ts";
 import { FindingAlreadyRejectedError } from "../record/finding-already-rejected-error.ts";
 import { FindingDoesNotFitError } from "../record/finding-does-not-fit-error.ts";
 import { FindingWithdrawnError } from "../record/finding-withdrawn-error.ts";
+import { HeldWorkItemNotArchivedError } from "../record/held-work-item-not-archived-error.ts";
 import { InvalidCauseError } from "../record/invalid-cause-error.ts";
 import { NotADefectError } from "../record/not-a-defect-error.ts";
 import { OpenWorkOrderDoesNotFitError } from "../record/open-work-order-does-not-fit-error.ts";
@@ -18,6 +20,7 @@ import { UnknownProjectError } from "../record/unknown-project-error.ts";
 import { UnknownSessionError } from "../record/unknown-session-error.ts";
 import { UnknownTitledThingError } from "../record/unknown-titled-thing-error.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
+import { WorkItemArchivedError } from "../record/work-item-archived-error.ts";
 import { WorkItemDoneError } from "../record/work-item-done-error.ts";
 import { WorkItemHeldError } from "../record/work-item-held-error.ts";
 import { WorkItemNeverClaimedError } from "../record/work-item-never-claimed-error.ts";
@@ -58,6 +61,9 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[WorkItemDoneError, RULE_REFUSES],
 	[WorkItemNotHeldError, RULE_REFUSES],
 	[WorkItemNeverClaimedError, RULE_REFUSES],
+	[WorkItemArchivedError, RULE_REFUSES],
+	[HeldWorkItemNotArchivedError, RULE_REFUSES],
+	[DoneWorkItemNotArchivedError, RULE_REFUSES],
 	[SessionEndedError, RULE_REFUSES],
 	[FindingAlreadyRejectedError, RULE_REFUSES],
 	[FindingWithdrawnError, RULE_REFUSES],

@@ -8,6 +8,7 @@ export const WORK_ITEM_STATUSES = [
 	"open",
 	"started",
 	"done",
+	"archived",
 ] as const satisfies readonly WorkItemStatus[];
 
 export const projectKey = z

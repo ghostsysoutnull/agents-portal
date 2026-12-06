@@ -62,6 +62,7 @@ export type ProjectAnswer = {
 		readonly open: number;
 		readonly started: number;
 		readonly done: number;
+		readonly archived: number;
 	};
 	readonly asOf: string;
 	readonly sessions: readonly ProjectLiveSession[];

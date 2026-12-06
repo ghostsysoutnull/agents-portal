@@ -11,6 +11,7 @@ import { projectKeyOf } from "./project-key-of.ts";
 import { SectionTooLongError } from "./section-too-long-error.ts";
 import type { Sessions } from "./sessions.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
+import { WorkItemArchivedError } from "./work-item-archived-error.ts";
 import { WorkItemHeldError } from "./work-item-held-error.ts";
 import { WorkItemNeverClaimedError } from "./work-item-never-claimed-error.ts";
 import type { WorkItem, WorkItems } from "./work-items.ts";
@@ -95,6 +96,9 @@ export class Handoffs {
 		const finishings: Finishing[] = [];
 		for (const { item, cause } of handoff.itemsDone) {
 			const workItem = this.#getInProject(handoff.project, item);
+			if (workItem.status === "archived") {
+				throw new WorkItemArchivedError(item);
+			}
 			const isNamedAlready = finishings.some((named) => named.item === item);
 			if (workItem.status !== "done" && !isNamedAlready) {
 				this.#requireMayMarkDone(handoff, item);
@@ -119,10 +123,8 @@ export class Handoffs {
 		return this.#workItems.get(item);
 	}
 
-	#requireMayMarkDone({ project, session }: NewHandoff, item: string): void {
-		const holder = this.#claims
-			.getHeld(project)
-			.find((claim) => claim.item === item)?.session;
+	#requireMayMarkDone({ session }: NewHandoff, item: string): void {
+		const holder = this.#claims.findHolder(item);
 		if (holder !== undefined && holder !== session) {
 			throw new WorkItemHeldError(item, holder);
 		}

@@ -29,6 +29,8 @@ export type FeedWhat =
 	| "item-edited"
 	| "item-placed"
 	| "item-placed-in-epic"
+	| "item-archived"
+	| "item-restored"
 	| "note-added"
 	| "order-set"
 	| "cause-recorded"
@@ -240,6 +242,8 @@ function entriesOf(
 			return [itemEntry(event, whatCreated(event.details.kind))];
 		case "item-claimed":
 		case "item-finished":
+		case "item-archived":
+		case "item-restored":
 			return [itemEntry(event, event.kind)];
 		case "note-added":
 			return [{ ...itemEntry(event, event.kind), text: event.details.text }];

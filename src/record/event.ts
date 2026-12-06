@@ -108,6 +108,14 @@ export type EventBody =
 			readonly details: { readonly item: string; readonly cause: string };
 	  }
 	| {
+			readonly kind: "item-archived";
+			readonly details: { readonly item: string };
+	  }
+	| {
+			readonly kind: "item-restored";
+			readonly details: { readonly item: string };
+	  }
+	| {
 			readonly kind: "note-added";
 			readonly details: { readonly item: string; readonly text: string };
 	  }

@@ -7,9 +7,9 @@ import type { Actor, NewEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { FinishRules, finishingEvents } from "./finish-rules.ts";
 import { noteEvent } from "./notes.ts";
+import { isOpenOrStarted, requireOpenOrStarted } from "./open-or-started.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { Sessions } from "./sessions.ts";
-import { WorkItemDoneError } from "./work-item-done-error.ts";
 import { WorkItemHeldError } from "./work-item-held-error.ts";
 import { WorkItemNotHeldError } from "./work-item-not-held-error.ts";
 import type { NewWorkItem, WorkItems } from "./work-items.ts";
@@ -53,10 +53,8 @@ export class Claims {
 		const project = projectKeyOf(item);
 		const workItem = this.#workItems.get(item);
 		this.#sessions.requireNotEnded(project, session);
-		if (workItem.status === "done") {
-			throw new WorkItemDoneError(item);
-		}
-		const holder = this.#findHolder(project, item);
+		requireOpenOrStarted(workItem);
+		const holder = this.findHolder(item);
 		if (holder === undefined) {
 			this.#log.add(claimEvent(item, session));
 		} else if (holder !== session) {
@@ -103,12 +101,29 @@ export class Claims {
 		return this.#read(projectKey).getLapsed();
 	}
 
-	// Free to claim: not done, and held by no session.
+	// Free to claim: open or started, and held by no session.
 	isFree(item: string): boolean {
 		return (
-			this.#workItems.get(item).status !== "done" &&
-			this.#findHolder(projectKeyOf(item), item) === undefined
+			isOpenOrStarted(this.#workItems.get(item)) &&
+			this.findHolder(item) === undefined
 		);
+	}
+
+	// A session that comes back regains the work item its claim lapsed on, when
+	// the work item is free and was not archived since.
+	mayRegain({ session, item }: LapsedClaim): boolean {
+		return (
+			this.isFree(item) &&
+			!this.#read(projectKeyOf(item)).isLapsedClaimForfeited(session)
+		);
+	}
+
+	// The session that holds the work item, if one does. The caller has read
+	// the work item, which refuses a project that does not exist.
+	findHolder(item: string): number | undefined {
+		return this.#read(projectKeyOf(item))
+			.getHeld()
+			.find((claim) => claim.item === item)?.session;
 	}
 
 	hasClaimed(session: number, item: string): boolean {
@@ -132,13 +147,9 @@ export class Claims {
 	}
 
 	#requireHeldBy(session: number, item: string): void {
-		if (this.#findHolder(projectKeyOf(item), item) !== session) {
+		if (this.findHolder(item) !== session) {
 			throw new WorkItemNotHeldError(item, session);
 		}
-	}
-
-	#findHolder(project: string, item: string): number | undefined {
-		return this.getHeld(project).find((claim) => claim.item === item)?.session;
 	}
 }
 

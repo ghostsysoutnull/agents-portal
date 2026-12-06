@@ -3,8 +3,8 @@ import { OpenWorkOrderDoesNotFitError } from "./open-work-order-does-not-fit-err
 
 // The ids of every work item of the events, in the order of the open work.
 // Until an order is set they are in the order created, and a work item created
-// after one was set goes last. A work item that left the open work keeps a
-// place here, which the open work does not show.
+// or brought back after one was set goes last. A work item that left the open
+// work keeps a place here, which the open work does not show.
 export function workItemOrderIn(
 	events: readonly RecordedEvent[],
 ): readonly string[] {
@@ -12,11 +12,17 @@ export function workItemOrderIn(
 	for (const event of events) {
 		if (event.kind === "item-created") {
 			order.push(event.details.item);
+		} else if (event.kind === "item-restored") {
+			order = putLast(event.details.item, order);
 		} else if (event.kind === "order-set") {
 			order = putFirst(event.details.items, order);
 		}
 	}
 	return order;
+}
+
+function putLast(last: string, order: readonly string[]): string[] {
+	return [...order.filter((id) => id !== last), last];
 }
 
 function putFirst(

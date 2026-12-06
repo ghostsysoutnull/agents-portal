@@ -39,7 +39,7 @@ The briefing has a fixed shape and stays about one page long.
 | Last handoff | The most recent handoff in the project: done, left, learned, and when. |
 | Dead sessions | Each session found dead since that handoff: the item it held and its last sign of life. |
 | Claims | Items held right now by other live sessions. |
-| Started items | Kind and title of every item that was started and is not done. |
+| Started items | Kind and title of every item that was started and is not done. Since AP-27, built on 2026-12-06, an archived item is in neither this list nor the next. |
 | Open items | Kind and title of the first open items in the project's order of open work, and a count of the rest. |
 
 The briefing carries titles only. The full detail of one item is fetched with a separate
@@ -81,7 +81,8 @@ A new project's first briefing is empty: no handoff and no items.
 Settled while building, on 2026-12-05:
 
 - **A claim on a done item is refused.** Done work is never reopened, so the refusal tells
-  the agent to file a defect.
+  the agent to file a defect. Since AP-27 a claim on an archived item is refused too,
+  and tells the agent to restore it first.
 - **A session that claims the item it already holds** is not refused. Its claim goes on
   as it was.
 - **Only the session that holds an item can finish it.**
@@ -118,7 +119,8 @@ Agreed on 2026-12-05:
   [Capture](capture.md) sets that time.
 - **No timer is needed.** Whether a session is dead is worked out from the log whenever
   the state is read.
-- **Its claim** ends at the last sign of life. Its item stays started.
+- **Its claim** ends at the last sign of life. Its item stays started. Since AP-27 the
+  item can then be archived, and the session does not get it back when it returns.
 - **The next briefing names it,** with the item it held, so the new agent checks the real
   state of the code before continuing.
 - **Coming back:** a session taken for dead that calls again is alive again. If its item
