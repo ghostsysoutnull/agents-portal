@@ -220,6 +220,11 @@ just give me what I need now". These rules are the lead's reading of that.
   work items, and which of them are done.
 - **When the human asks for a thing now,** the lead gives what works now, says what it
   is not, and files the lasting form as a work item.
+- **A question comes last in the reply, and stands on its own.** The human may read
+  nothing else. Each option says what is done and what the human gets from it, and what
+  it pushes back. No option names a work item by its id alone, or a thing by its place,
+  such as "the two things". Added on 2026-12-05, in session 11, when the human answered
+  a question placed in the middle of a reply with "make questions properly".
 
 ## How one work item is built
 
