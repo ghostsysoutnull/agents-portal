@@ -561,7 +561,8 @@ page was loaded, and a section with nothing in it saying so in one line.
 **The Project page**
 
 - **The sections, in this order:** Now, Last handoff, Slices, Started, Open, Recently
-  done, Recent sessions. Since AP-80, Epics comes after Slices.
+  done, Recent sessions. Since AP-80, Epics comes after Slices. Since AP-96, Search
+  comes first, before Now.
 - **Slices:** one row for each slice, in their order: "slice 3" linked, the title, the
   state and how far it is. With none: "No slices."
 - **Started and Recently done:** a work item in a slice has ", in slice 3" at the end of
@@ -870,7 +871,7 @@ line.
 **The Project page**
 
 - **The sections, in this order:** Now, Last handoff, Slices, Epics, Started, Open,
-  Recently done, Recent sessions.
+  Recently done, Recent sessions. Since AP-96, Search comes first, before Now.
 - **Epics** is a table, one row for each epic, in the order of their numbers: Epic, What
   it is for, State, Work items. Epic is "epic 2", linked. What it is for is the title.
   State is a mark. Work items is "4 of 4", with a bar that is filled as far as the work

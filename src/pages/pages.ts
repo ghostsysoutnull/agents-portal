@@ -14,11 +14,13 @@ import {
 	activityPath,
 	itemPath,
 	projectPath,
+	searchPath,
 	totalsPath,
 } from "./project-paths.ts";
 import { ProjectView } from "./project-view.ts";
 import { findPeriod } from "./quality-period.ts";
 import { QualityView } from "./quality-view.ts";
+import type { SearchAnswer } from "./search-answer.ts";
 import type { SliceAnswer } from "./slice-answer.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";
 
@@ -71,6 +73,9 @@ const FOUND = 200;
 const NOT_FOUND = 404;
 const BAD_REQUEST = 400;
 
+// The API's own rule for a search text that has a word.
+const HAS_A_WORD = /\S/;
+
 // The portal's pages, each made from what its REST address answers.
 export class Pages {
 	readonly #api: RestApi;
@@ -82,16 +87,28 @@ export class Pages {
 		this.#timeZone = timeZone;
 	}
 
-	async serveProject(project: string): Promise<Response> {
+	// The search is the address's `search`, as given. Without a word in it the
+	// page does not search: the search address refuses such a text.
+	async serveProject(project: string, search = ""): Promise<Response> {
 		const read = await this.#read(projectPath(project));
 		if (!read.found) {
 			return pageResponse(unknownProjectPage(read.body.refusal), NOT_FOUND);
 		}
 		const answer = read.body as ProjectAnswer;
-		return pageResponse(
-			new ProjectView(answer, this.#timeZone).render(),
-			FOUND,
-		);
+		const text = HAS_A_WORD.test(search) ? search : "";
+		const searched =
+			text === "" ? undefined : await this.#search(project, text);
+		const view = new ProjectView(answer, this.#timeZone, {
+			text,
+			answer: searched,
+		});
+		return pageResponse(view.render(), FOUND);
+	}
+
+	// The project is known by now, so its search is found.
+	async #search(project: string, text: string): Promise<SearchAnswer> {
+		const read = await this.#read(searchPath(project, text));
+		return read.body as SearchAnswer;
 	}
 
 	async serveActivity(project: string): Promise<Response> {

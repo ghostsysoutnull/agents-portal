@@ -20,6 +20,11 @@ export function epicPath(project: string, epic: number | string): string {
 	return `${projectPath(project)}/epics/${encodeURIComponent(epic)}`;
 }
 
+// The API's search of a project, for a text as given.
+export function searchPath(project: string, text: string): string {
+	return `${projectPath(project)}/search?text=${encodeURIComponent(text)}`;
+}
+
 // The Quality page, and the totals it is made from. With no days, everything.
 export function totalsPath(project: string, days?: string): string {
 	const path = `${projectPath(project)}/totals`;

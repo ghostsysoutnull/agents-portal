@@ -197,7 +197,8 @@ Settled on 2026-12-06, with AP-24. They hold for the `look_up` tool with a text,
 *Left out*
 
 - **A search box on the Project page.** It reads this address, and is a work item of
-  its own.
+  its own. Built on 2026-12-06, with AP-96: [the pages](pages.md), "The Project page's
+  search box (AP-96)".
 - **A ranking.** The matches are in the order above, whatever they match best.
 - **Findings and commits' messages** are not searched.
 

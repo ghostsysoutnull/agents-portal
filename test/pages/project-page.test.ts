@@ -84,14 +84,6 @@ test("the sections come in their order, each saying when it has nothing", async 
 	);
 });
 
-test("the page does not name a search", async () => {
-	const portal = await portalWithTwoSessions();
-
-	const page = await projectPage(portal);
-
-	assert.doesNotMatch(page, /search/i);
-});
-
 test("a value from the record arrives escaped", async () => {
 	const portal = new Portal();
 	await portal.post("/projects", {

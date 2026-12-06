@@ -36,6 +36,11 @@ tbody tr:hover { background:var(--tint); }
 summary { cursor:pointer; font-weight:600; margin:1.2em 0 .5em; }
 code { background:var(--tint); padding:.1em .3em; border-radius:4px;
   font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+form.search { display:flex; gap:.5rem; margin:.5em 0; }
+form.search input, form.search button { background:var(--tint); color:var(--fg);
+  border:1px solid var(--line); border-radius:4px; padding:.3em .6em; font:inherit; }
+form.search input { width:24rem; max-width:100%; }
+table.matches th:first-child { width:40%; }
 .muted { color:var(--muted); }
 .text { white-space:pre-wrap; }
 .said { font-size:.85rem; margin-top:.15em; }

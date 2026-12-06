@@ -9,6 +9,8 @@ import { framedPage } from "./page-frame.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
 import { activityPath, totalsPath } from "./project-paths.ts";
 import { RecentSessionsSection } from "./recent-sessions-section.ts";
+import type { SearchAnswer } from "./search-answer.ts";
+import { SearchSection } from "./search-section.ts";
 import { TimeText } from "./time-text.ts";
 import { WorkItemLists } from "./work-item-lists.ts";
 
@@ -17,9 +19,19 @@ import { WorkItemLists } from "./work-item-lists.ts";
 export class ProjectView {
 	readonly #answer: ProjectAnswer;
 	readonly #times: TimeText;
+	readonly #searchText: string;
+	readonly #search?: SearchAnswer;
 
-	constructor(answer: ProjectAnswer, timeZone: string) {
+	// The search text is empty, and there is no search answer, when the page
+	// did not search.
+	constructor(
+		answer: ProjectAnswer,
+		timeZone: string,
+		search: { readonly text: string; readonly answer?: SearchAnswer },
+	) {
 		this.#answer = answer;
+		this.#searchText = search.text;
+		this.#search = search.answer;
 		this.#times = new TimeText(timeZone, answer.asOf);
 	}
 
@@ -32,6 +44,7 @@ export class ProjectView {
 		const { key } = answer.project;
 		const lists = new WorkItemLists(this.#times, key, answer.slices);
 		return html`${this.#head()}
+${new SearchSection(this.#times, key).render(this.#searchText, this.#search)}
 ${new NowSection(this.#times, key).render(answer.sessions, answer.deadSessions)}
 ${new LastHandoffSection(this.#times).render(answer.lastHandoff)}
 ${new GroupsSection(SLICES, key).render(answer.slices)}

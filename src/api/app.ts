@@ -34,7 +34,7 @@ export type McpEndpoint = {
 
 // The portal's pages, each served as a whole HTML document.
 export type ProjectPages = {
-	serveProject(project: string): Promise<Response>;
+	serveProject(project: string, search?: string): Promise<Response>;
 	serveActivity(project: string): Promise<Response>;
 	serveQuality(project: string, days?: string): Promise<Response>;
 	serveItem(project: string, item: string): Promise<Response>;
@@ -82,7 +82,10 @@ export function buildApp({
 	app.all("/mcp/:project", answerMcpMethodNotAllowed);
 	new TelemetryAddress(record, reportLines).addTo(app);
 	app.get("/projects/:project", (context) =>
-		pages.serveProject(context.req.param("project")),
+		pages.serveProject(
+			context.req.param("project"),
+			context.req.query("search"),
+		),
 	);
 	app.get("/projects/:project/activity", (context) =>
 		pages.serveActivity(context.req.param("project")),

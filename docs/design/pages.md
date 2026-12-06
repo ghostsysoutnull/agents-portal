@@ -60,7 +60,7 @@ Where one project stands. It is the briefing an agent gets, written out for a hu
 | Open | Open items in their order, with kind and title. |
 | Recently done | The last items marked done. |
 | Recent sessions | The last twenty sessions: how each ended, its cost and its working time. |
-| Search | A text search over the project's items, notes and handoffs. |
+| Search | A text search over the project's items, notes and handoffs. Built on 2026-12-06, with AP-96, as the page's first section: "The Project page's search box (AP-96)" below. |
 
 Older sessions and handoffs have no list page of their own. They are reached through item
 pages and through the API.
@@ -239,6 +239,9 @@ first four hold for every page.
 
 - **A page's address** is the REST address without `/api`: the Activity page is
   `/projects/{project}/activity`. It stands behind the same door as REST.
+  Since AP-96 the Project page with a `search` reads a second REST address too,
+  `GET /projects/{project}/search`, under a name of its own, `text`: "The Project
+  page's search box (AP-96)" below.
 - **A page is made on the server,** from what its REST address answers, read inside the
   portal with no second trip over the network. Everything that comes from the record is
   escaped.
@@ -333,6 +336,8 @@ time and the line that says when the page was loaded hold here too.
 - **Its address** is `/projects/{project}`, made from `GET /projects/{project}` alone.
   That address gains what the page shows:
   [the API and MCP surface](api-and-mcp.md), "A project in answers".
+  Since AP-96 the address takes `search`, and with a search the page is made from
+  `GET /projects/{project}/search` too: "The Project page's search box (AP-96)" below.
 - **The head** is the project's name and key, the line that says when the page was
   loaded, a link to the Activity page, and the counts: "12 open, 1 started, 31 done".
   Since AP-20 a link to the Quality page follows the link to the Activity page: "The
@@ -344,10 +349,13 @@ time and the line that says when the page was loaded hold here too.
 - **The sections, in this order:** Now, Last handoff, Started, Open, Recently done,
   Recent sessions. Each is always there, and one with nothing in it says so in one line.
   Since AP-52 a section "Slices" comes after Last handoff, and the open work is listed
-  under its slice. Since AP-80 a section "Epics" comes after Slices.
+  under its slice. Since AP-80 a section "Epics" comes after Slices. Since AP-96 a
+  section "Search" comes first, before Now.
 - **Search is left out** until the `search` address is built, with S4-01. The page does
   not name it. Since AP-24, on 2026-12-06, the address is built; the page's search box
   is a work item of its own, and until it is built the page still does not name it.
+  Since AP-96, on 2026-12-06, the box is built: "The Project page's search box (AP-96)"
+  below.
 - **Now** lists each live session, oldest first: "session 7", its agent, the work item
   it holds and for how long, or "holds nothing", and its last sign of life as a clock
   time and how long ago. Below them, the sessions found dead since the last handoff:
@@ -369,6 +377,160 @@ time and the line that says when the page was loaded hold here too.
   link to the Project page, in their heads. The Item page's link to the Activity page
   goes, on the page of an unknown work item too: the Project page has it. Sessions get
   their links with the Session page.
+
+**The Project page's search box (AP-96)**
+
+Settled on 2026-12-06, with AP-96. Until then the search was reached only by an agent,
+with `look_up`, or by typing the API's address. The search itself is as AP-24 built it:
+[the API and MCP surface](api-and-mcp.md), "Search". Nothing of it changes, and neither
+does any answer of the API.
+
+*The address*
+
+- **The page's address takes `search`:** `/projects/{project}?search=hand+none`. It is
+  taken or left. Given more than once, the first one counts, and no test pins that.
+- **A search text has a word** when it holds a character that is not white space, by
+  the API's own rule: JavaScript's `\S`.
+- **With no `search`, and with one that has no word,** the page is the page without a
+  search: the box is empty, nothing stands under it, and the search address is not
+  asked. So `?search=` and `?search=+++` are that page, with status 200.
+- **With a `search` that has a word,** the page first reads `GET /projects/{project}`,
+  as before, and then `GET /projects/{project}/search` with `text`, the search text as
+  it was given, nothing trimmed, and with no `kind`, no `status` and no session. So a
+  search from the page records nothing, and is nobody's sign of life.
+- **The text is put into that address with `encodeURIComponent`,** so that the search
+  gets each character of it: a "+", an "&" and a "#" stand for themselves. The plus
+  sign that a form writes for a space is a space already when the page gets the text.
+- **A project that does not exist** gets the page "No such project" with 404, as
+  before, with a `search` too. The search address is not asked then.
+- **The two answers are of two moments,** a few milliseconds apart. The line "As of"
+  says the first, and a handoff's time is written against it.
+
+*The section*
+
+- **"Search" is the page's first section,** between the head and Now, under
+  `<h2>Search</h2>`. It is always there.
+- **The box** is a form that asks for the page itself:
+  `<form class="search" method="get" action="/projects/AP">`, with the project's key
+  in the address as every link of the page has it. In it, in this order: one
+  `<input type="search" name="search">` with `aria-label="Search this project"` and
+  `placeholder="Words of a work item, a note or a handoff"`, and one
+  `<button type="submit">Search</button>`.
+- **The box holds the search text** as it was given, as the input's `value`, when the
+  text has a word. Otherwise the input has an empty `value`.
+- **Without a search nothing follows the form** in the section.
+
+*What stands under the box, with a search*
+
+`total` below is the number of `matches` plus `notShown`. "zebra" stands for the search
+text as it was given, between two straight double quotes.
+
+- **Nothing found,** when `matches` is empty: one muted line, `Nothing found for
+  "zebra".`, and no table.
+- **Found, and all shown,** when `notShown` is 0: one line, `1 match for "zebra".` for
+  one, and `3 matches for "zebra".` for more, then the table.
+- **Found, and some not shown,** when `notShown` is more than 0: one line, `The first 20
+  of 24 matches for "zebra". Narrow the search to see the others.`, then the table. Its
+  first number is the number of `matches`, and its second is `total`.
+- **The line is not muted** when something was found. Each of the three lines is a
+  paragraph of its own, and ends with a full stop.
+- **The table** has one row for each match, in the order of the answer, and three
+  columns, headed `Found`, `In` and `Line`.
+
+*A work item's row*
+
+- **`Found`:** the id, linked to its Item page and not in bold, then the kind as a
+  mark, the status as a mark, and the title as it is, each after one space: as the
+  section "Now" of this page names the work item a session holds, with the status's
+  mark added after the kind's. The cell is one line: it names no slice and no epic,
+  which a match does not have.
+- **`In`:** `where` as the answer has it: `title`, `description` or `note`.
+- **`Line`:** `line` as the answer has it, as plain text. For `where` `title` the cell
+  is empty: the title stands in the first cell already.
+- **An archived work item is never in the table:** the page asks with no `status`, and
+  such a search finds none. So the mark "archived" is a case the answer cannot give
+  here, and has no test.
+
+*A handoff's row*
+
+- **`Found`:** `handoff of session 15, at ` and its time as a clock time, in a
+  `<span class="time">`, as the section "Last handoff" writes a time: with the date
+  before it when it is not the day the page was loaded. Nothing in the cell is linked:
+  a handoff has no page, and sessions get their links with the Session page.
+- **`In`:** `where` as the answer has it: `done`, `left` or `learned`.
+- **`Line`:** `line` as the answer has it, as plain text.
+
+*Every row*
+
+- **A line is shown as it is:** an id in it is text and is not linked, and a "- " at
+  its start stays. It is one line, so it has no line break. A long one wraps.
+- **Nothing in the table is muted,** and the marks are the two of a work item's row.
+- **A text from the record or from the address is written as text.** A search text or
+  a line such as `<b>"x"&` shows as those characters, in the box, in the line above the
+  table and in the table.
+
+*What it costs*
+
+- **A search adds one read of the record** to the page. Measured on a copy of the real
+  record on 2026-12-06, with 110 work items, on a portal that nothing else asked: the
+  search address answered in 0.06 to 0.07 seconds, for a text with 7 matches, for one
+  with 132 and for one with none. The project's own answer took 3.2 seconds, which
+  AP-33, the portal stays fast as its record grows, has.
+- **The page does not ask again by itself.** It searches when the human sends the form.
+
+*The older tests that change*
+
+- **`test/pages/project-commits.test.ts`** has two tests that pin `<h2>Now</h2>`
+  straight after the line on the commits. They pin `<h2>Search</h2>` there now.
+- **`test/pages/project-page.test.ts`** has the test "the page does not name a
+  search", which holds no longer. It goes, and the case "no `search`" below stands in
+  its place.
+- **No other test breaks:** no answer of the API changes, and the other tests of the
+  page find a section by its heading.
+
+*The tests it has*
+
+On the page, each with a real answer of a portal of the tests:
+
+- no `search`: the section is first, with the form word for word, an empty box and
+  nothing under it;
+- `?search=` and a `search` of white space alone: the same page as with no `search`,
+  with 200;
+- one work item found by its title: the line for one match, its row with the link, the
+  two marks and the title, `title` and an empty third cell;
+- an open, a started and a done work item found: each with the mark of its status;
+- a work item found by its description, and one by a note: `description` and `note`,
+  and the line;
+- a handoff found in each of its three parts: the cell's words, its time, `done`,
+  `left` and `learned`, and the line; a handoff of another day has the date;
+- work items and handoffs together: the rows in the answer's order, and the line for
+  many;
+- more than 20 matches: the line with both numbers, and 20 rows;
+- exactly 20 matches: the line for many, `20 matches for`, and not "The first";
+- a line that starts with "- " and names an id: the "- " stays, and the id is not
+  linked;
+- a word that only a work item of another project has: nothing found;
+- nothing found: the muted line, and no table;
+- `?search=hand+none` and `?search=hand%20none` find the same: the plus sign of a form
+  is a space;
+- words in capitals find a line in small letters;
+- the box holds the text as given, and a text and a line with `<`, `"` and `&` are
+  written as text;
+- `?search=+zebra+` keeps its two spaces, in the box and between the quotes of the
+  line;
+- a text with "+", "&" and "#" in one word, sent as `%2B`, `%26` and `%23`, finds the
+  line that holds that word;
+- a project that does not exist, with a `search`: the page "No such project", 404;
+- a search from the page adds no event to the record;
+- each other section of the page is as without the search: the page with a `search`,
+  without its section "Search", is the page without one.
+
+*Left out*
+
+- **Narrowing by kind and by status,** which the address takes. So the box finds no
+  archived work item.
+- **The words marked in the line,** and a search while typing.
+- **A box on any other page.**
 
 **The look**
 
@@ -413,6 +575,11 @@ Each section shows what it showed before. Only the form changes.
   AP-58 the line on the commits that are not pushed stands under the three figures.
   Since AP-27 a fourth figure, "2 archived", in grey, follows the three when a work
   item is archived, and the line on the commits stands under the figures.
+- **Search,** since AP-96, is the box and its button side by side, and with a search
+  one line and a table under them: Found, In, Line. The box and the button have the
+  page's colours, not the browser's: the raised surface `#161a20`, the text `#f2f5f8`
+  and a line of `#3d4654` around each, in the page's font. The box is wide enough for a
+  few words. No test pins a style.
 - **Now** is a table: Session, Agent, Holds, For, Last sign of life. Holds is the work
   item's id, linked, its kind as a mark and its title, or "nothing".
 - **Last handoff** names its session and its time, then Done, Left and Learned. A line
