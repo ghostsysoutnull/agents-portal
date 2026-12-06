@@ -4,6 +4,13 @@ import type { CommitAnswer } from "../../src/pages/commit-answer.ts";
 import { CommitsSection } from "../../src/pages/commits-section.ts";
 import { ItemView } from "../../src/pages/item-view.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
+import { type Portal, portalWithTwoSessions } from "../api/portal.ts";
+import {
+	main,
+	originMain,
+	sendState,
+	stateCommit,
+} from "../api/repository-states.ts";
 import { itemAnswer, noon } from "./item-answers.ts";
 import { bodyRowsOf } from "./table-rows.ts";
 
@@ -146,4 +153,66 @@ test("the section is there on a done defect", () => {
 	const page = new ItemView("AP", doneDefect, "UTC").render().toString();
 
 	assert.match(page, /<h2>Commits <span class="count">1<\/span><\/h2>/);
+});
+
+const ofAp1 = "a".repeat(40);
+
+// The project AP with its task AP-1 claimed by session 1, and a state of its
+// repository with a commit of AP-1 on main, not pushed.
+async function portalWithACommitOfAp1(): Promise<Portal> {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	await sendState(
+		portal,
+		[stateCommit(ofAp1, [], { message: "AP-1: a change" })],
+		[main(ofAp1)],
+	);
+	return portal;
+}
+
+// The section Commits of AP-1's Item page as the portal gives it.
+async function commitsSectionOfPortal(portal: Portal): Promise<string> {
+	const { text } = await portal.getPage("/projects/AP/items/AP-1");
+	return /<h2>Commits[\s\S]*?(<\/table>|<\/p>)/.exec(text)?.[0] ?? "";
+}
+
+test("the section reads a commit not pushed from what the work item address answers", async () => {
+	const portal = await portalWithACommitOfAp1();
+
+	const section = await commitsSectionOfPortal(portal);
+
+	assert.deepEqual(bodyRowsOf(section), [
+		[
+			"12:00:00",
+			"aaaaaaa",
+			"main",
+			"AP-1: a change",
+			"session 1",
+			"not pushed",
+		],
+	]);
+});
+
+test("the section reads a commit as pushed once the work item address answers it so", async () => {
+	const portal = await portalWithACommitOfAp1();
+	await sendState(portal, [], [main(ofAp1), originMain(ofAp1)]);
+
+	const section = await commitsSectionOfPortal(portal);
+
+	assert.deepEqual(bodyRowsOf(section), [
+		["12:00:00", "aaaaaaa", "main", "AP-1: a change", "session 1", "pushed"],
+	]);
+});
+
+test("the section reads the author of a commit no session made from what the work item address answers", async () => {
+	const portal = await portalWithTwoSessions();
+	await sendState(
+		portal,
+		[stateCommit(ofAp1, [], { message: "AP-1: a change" })],
+		[main(ofAp1)],
+	);
+
+	const section = await commitsSectionOfPortal(portal);
+
+	assert.equal(bodyRowsOf(section)[0]?.[4], "Ada Lovelace");
 });

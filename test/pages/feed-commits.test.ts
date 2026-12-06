@@ -10,6 +10,13 @@ import type {
 import { ActivityView } from "../../src/pages/activity-view.ts";
 import { FeedSection } from "../../src/pages/feed-section.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
+import { type Portal, portalWithTwoSessions } from "../api/portal.ts";
+import {
+	main,
+	originMain,
+	sendState,
+	stateCommit,
+} from "../api/repository-states.ts";
 import { bodyRowsOf } from "./table-rows.ts";
 
 const at = "2026-12-04T12:00:00Z";
@@ -238,4 +245,79 @@ test("the Activity page shows each entry of the feed it is answered", () => {
 	const page = new ActivityView("AP", answer, "UTC").render().toString();
 
 	assert.equal(page.match(/<tr><td class="time">/g)?.length, 50);
+});
+
+const pushedFirst = "a".repeat(40);
+const bySession = "b".repeat(40);
+const namingNone = "c".repeat(40);
+
+// The project AP with its task AP-1 claimed by session 1, and two states of
+// its repository: the first brings a commit that arrived pushed, then on main
+// a commit of AP-1 and one that names no work item; the second pushes both.
+async function portalWithCommitsAndAPush(): Promise<Portal> {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	await sendState(
+		portal,
+		[
+			stateCommit(pushedFirst, [], { message: "AP-1: the start" }),
+			stateCommit(bySession, [pushedFirst], { message: "AP-1: a change" }),
+			stateCommit(namingNone, [bySession], { message: "Tidy the docs" }),
+		],
+		[main(namingNone), originMain(pushedFirst)],
+	);
+	await sendState(portal, [], [main(namingNone), originMain(namingNone)]);
+	return portal;
+}
+
+// The rows of the Activity page's feed as the portal gives it.
+async function feedRowsOfPortal(): Promise<string[]> {
+	const portal = await portalWithCommitsAndAPush();
+	const { text } = await portal.getPage("/projects/AP/activity");
+	const rows = text.match(/<tr><td class="time">.*<\/tr>/g) ?? [];
+	return rows.map(
+		(row) => bodyRowsOf(`<tbody>${row}</tbody>`)[0]?.join(" | ") ?? "",
+	);
+}
+
+test("the page reads the commits that arrived pushed from what the activity address answers", async () => {
+	const rows = await feedRowsOfPortal();
+
+	assert.ok(
+		rows.includes(
+			"12:00:00 |  | commit 1 commit arrived that was already pushed",
+		),
+		rows.join("\n"),
+	);
+});
+
+test("the page reads a commit made by a session from what the activity address answers", async () => {
+	const rows = await feedRowsOfPortal();
+
+	assert.ok(
+		rows.includes(
+			"12:00:00 | session 1 | commit committed bbbbbbb on main: AP-1: a change",
+		),
+		rows.join("\n"),
+	);
+});
+
+test("the page reads a commit that names no work item from what the activity address answers", async () => {
+	const rows = await feedRowsOfPortal();
+
+	assert.ok(
+		rows.includes(
+			"12:00:00 | Ada Lovelace | commit committed ccccccc on main: Tidy the docs (names no work item)",
+		),
+		rows.join("\n"),
+	);
+});
+
+test("the page reads a push from what the activity address answers", async () => {
+	const rows = await feedRowsOfPortal();
+
+	assert.ok(
+		rows.includes("12:00:00 |  | push 2 commits were pushed to origin/main"),
+		rows.join("\n"),
+	);
 });
