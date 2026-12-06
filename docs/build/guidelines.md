@@ -130,11 +130,21 @@ hold.
 - **Before each claim, when nothing in the folder is uncommitted:** `git fetch origin`,
   then `git rebase origin/main`. It is after the human's go-ahead, so the start of a
   session stays as it is, and the work begins on what the other session pushed.
-- **With changes that are not committed, nothing is taken in.** They are settled first:
-  they are what a session that ended badly left.
+- **At the start of a session, with changes that are not committed, nothing is taken
+  in.** They are settled first: they are what a session that ended badly left.
 - **In the main folder, the portal is restarted** when the commits that came in changed
   `src/`. `git log --oneline HEAD..origin/main -- src/`, run before the rebase, lists
   them.
+- **When the other session asks the main folder for a restart, it is done at once,** in
+  the middle of a work item too, as long as nothing under `src/` is uncommitted there
+  and the folder has no commit of its own that is not pushed:
+  `git fetch origin`, then `git merge --ff-only origin/main`, then the restart. The
+  merge works beside changes in other files. A file changed on both sides stops it: its
+  changes are put aside with `git diff <file>` into a patch, the file is put back with
+  `git checkout`, and the patch is laid on again with `git apply --3way` after the
+  merge. A developer or a reviewer at work in the folder is told that the code moved.
+  Changed on 2026-12-05, with AP-76: the human waited for a restart behind the main
+  folder's whole work item, and asked why.
 
 **Committing and pushing**
 
@@ -163,8 +173,11 @@ In either folder, once the work item's checks pass:
 
 The service runs the code that is in the main folder at the moment of the restart.
 
-- **Only a session in the main folder restarts it,** and only when nothing in its folder
-  is uncommitted: at its end as before, and when it took in commits that changed `src/`.
+- **Only a session in the main folder restarts it,** and only when nothing under `src/`
+  is uncommitted in its folder: at its end as before, when it took in commits that
+  changed `src/`, and at once when the other session asks for it.
+- **A session in the second folder asks for it,** with one message to the session in the
+  main folder that names its commits, as soon as it pushed a change to `src/`.
 - **A session in the second folder never restarts it.** A restart from there would run
   whatever the other session has half built.
 - **When its own commits changed `src/`, it asks the session in the main folder itself**
