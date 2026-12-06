@@ -69,7 +69,6 @@ type Headline = Omit<
 	| "rows"
 	| "agents"
 	| "defects"
-	| "defectsFound"
 	| "overhead"
 	| "faultsCaught"
 	| "findingsRejected"
@@ -121,15 +120,14 @@ export class Totals {
 		);
 		return {
 			...period,
-			...headlineOf(inPeriod, workItems),
-			defectsFound: defectsFound.length,
+			...headlineOf(inPeriod, workItems, defectsFound.length),
 			overhead: overheadOf(measuredIn(inPeriod.events), inPeriod.usage),
 			faultsCaught: findingTotals.faultsCaught,
 			findingsRejected: findingTotals.findingsRejected,
 			rework: reworkIn(readings, period.from),
 			rows: rowsOf(work, workItems, done),
 			agents: agentRowsOf(work, period.from),
-			defects: defectRowsOf(work, defectsFoundIn(inPeriod.events), workItems),
+			defects: defectRowsOf(work, defectsFound, workItems),
 			faultsBy: findingTotals.faultsBy,
 			finders: findingTotals.finders,
 		};
@@ -140,6 +138,7 @@ export class Totals {
 function headlineOf(
 	period: PeriodReading,
 	workItems: readonly WorkItem[],
+	defectsFound: number,
 ): Headline {
 	const { usage } = period;
 	const defectWorkingTimes = defectsIn(workItems).map(
@@ -155,6 +154,7 @@ function headlineOf(
 			defectWorkingMs: sum(defectWorkingTimes),
 		},
 		itemsDone: finishedIn(period.events).length,
+		defectsFound,
 		defectsWorkedOn: defectWorkingTimes.filter((ms) => ms > 0).length,
 	};
 }

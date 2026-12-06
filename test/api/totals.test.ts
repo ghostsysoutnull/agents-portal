@@ -285,23 +285,36 @@ test("the totals of the last 7 days leave out the findings recorded before them"
 	});
 });
 
-test("the totals answer has its keys from the overhead on in the order of the design", async () => {
+const KEYS_AFTER_THE_PERIOD = [
+	"usage",
+	"unassigned",
+	"time",
+	"itemsDone",
+	"defectsFound",
+	"defectsWorkedOn",
+	"overhead",
+	"faultsCaught",
+	"findingsRejected",
+	"rework",
+	"rows",
+	"agents",
+	"defects",
+	"faultsBy",
+	"finders",
+];
+
+test("the totals answer has its keys in the order of the design", async () => {
 	const portal = await portalWithFaultAndRejectedFinding();
 
 	const { body } = await portal.get("/projects/AP/totals");
 
-	assert.deepEqual(
-		Object.keys(body).slice(Object.keys(body).indexOf("overhead")),
-		[
-			"overhead",
-			"faultsCaught",
-			"findingsRejected",
-			"rework",
-			"rows",
-			"agents",
-			"defects",
-			"faultsBy",
-			"finders",
-		],
-	);
+	assert.deepEqual(Object.keys(body), ["to", ...KEYS_AFTER_THE_PERIOD]);
+});
+
+test("the totals answer of a period has the key of its start right after the key of its end", async () => {
+	const portal = await portalWithFaultAndRejectedFinding();
+
+	const { body } = await portal.get("/projects/AP/totals?days=7");
+
+	assert.deepEqual(Object.keys(body), ["to", "from", ...KEYS_AFTER_THE_PERIOD]);
 });
