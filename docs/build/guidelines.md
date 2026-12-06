@@ -450,6 +450,35 @@ commit on GitHub, and AP-97, the Activity page says how long each run took. Of t
 21, 13 were kinds the lists had already: older lines of a doc left as they were, and a
 rule with no case in its list of tests.
 
+For a rule that changes what a list or a count holds:
+
+- **Every reader is named, in or out.** The lead searches the code for each place that
+  reads the same things, and the block says for each list, count and place whether the
+  changed thing is in it. A figure that is not built yet is named as left to the work
+  item that builds it.
+- **Two rules that meet are run through by hand:** the new rule with each older rule on
+  the same thing, in each order. "It comes back at the place it had" met "an order that
+  changes nothing is not recorded", and did not hold.
+- **A read that names a session has its refusals in order too:** the input, the
+  project, the session, and only then the thing read.
+- **A tool's own refusal comes before any call of the API,** so it records no sign of
+  life. The rule says so.
+
+For the brief:
+
+- **A test on a real answer is asked for,** for each page and each tool, and a test
+  that every other list stays as it was.
+- **Each figure the block names has a test asked for,** with a period of days where the
+  figure has one.
+
+The lines on a list or a count and on the brief were added on 2026-12-06, after session
+17. The faults against the lead did not fall: 9 on AP-26, the order of open work, 4 on
+AP-47, an empty part of the last handoff reads "none", 20 on AP-24, the search by text,
+and 17 on AP-27, a work item can be archived and brought back. Older lines of a doc
+left as they were came back on all four, though the list has them: the search of the
+docs must be for each status, list and count the block names, not only for its
+addresses.
+
 **Texts, before a reviewer reads them with no file open:**
 
 - **Every word is one the pages show,** or is explained where it stands. No word of the
