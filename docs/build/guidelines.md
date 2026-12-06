@@ -385,6 +385,18 @@ For each rule of the record, in the lead's tests:
 - **The test file passes Biome and the type check** before it is handed over:
   `npx biome check --write <file>`.
 
+For each rule of a tool or of a script:
+
+- **The session that asks is a case of its own.** One that was taken for dead comes back
+  with the call: it may get its work item back, and its answer starts with another line.
+- **A rule that waits or tries again says what ends it:** what the tries are counted
+  for, what starts the count anew, and how long it can hold a lock or a human at most.
+- **Everything else that runs the same code is named,** with what it does now: `install`
+  beside `send`. The lead reads who calls the function before it writes the rule.
+- **Each rule of a new block has a case in its list of tests,** and each case can be
+  written with the helpers the tests have. What the helpers lack is named in the block,
+  and so are the settings every test runs with.
+
 For each page that shows something new:
 
 - **A case said for one page is said for each page that shows the same thing.** An
@@ -411,6 +423,11 @@ on AP-79 and AP-80, and the sign of life on AP-78 and AP-79.
 The lines on a page were added on 2026-12-06, after session 15. They were 6 of the 9
 faults against the lead on AP-58, commits and pushes shown on the pages. Two more of the
 9 were older lines of a doc left as they were, which the list had already.
+
+The lines on a tool or a script were added on 2026-12-06, after session 16. They were 13
+of the 18 faults against the lead on AP-89, `look_up` names the session that holds a
+work item, and AP-90, the repository's script tries again when the portal is not
+reached.
 
 **Texts, before a reviewer reads them with no file open:**
 
