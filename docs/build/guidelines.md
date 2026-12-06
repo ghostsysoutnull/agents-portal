@@ -622,6 +622,13 @@ two were rules that an older rule defeats: a form's POST against the door's chec
 JSON, and a question with no time limit against a session found dead after 30 minutes.
 "Two rules that meet are run through by hand" names that kind.
 
+Session 31 added no line. AP-123, a retrospective can be started, taken over and
+closed, had 12 faults against the lead, and AP-124, the portal says when one is due,
+had 9. All but 2 were caught before any code. They were kinds the lists have already:
+older lines of a doc left as they were, on both; cases missing from the list of tests,
+on both; and what the code already does read wrongly, such as a task's creation
+believed to reach Telegram and a cause believed to be recorded only by `finish`.
+
 **Texts, before a reviewer reads them with no file open:**
 
 - **Every word is one the pages show,** or is explained where it stands. No word of the
