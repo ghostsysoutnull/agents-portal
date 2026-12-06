@@ -166,9 +166,13 @@ The service runs the code that is in the main folder at the moment of the restar
 - **Only a session in the main folder restarts it,** and only when nothing in its folder
   is uncommitted: at its end as before, and when it took in commits that changed `src/`.
 - **A session in the second folder never restarts it.** A restart from there would run
-  whatever the other session has half built. When its own commits changed `src/`, it
-  says in "left" that the portal still runs the older code, until a session in the main
-  folder takes them in and restarts.
+  whatever the other session has half built.
+- **When its own commits changed `src/`, it asks the session in the main folder itself**
+  to take them in and restart, right after the push: it finds that session with
+  `ListAgents` and writes to it with `SendMessage`, naming the commits. It does not ask
+  the human to carry the message. Only when no session is live in the main folder does
+  it say in "left" that the portal still runs the older code. Added on 2026-12-05, with
+  AP-76: in session 12 the human was told to pass the word on, and was angry.
 - **A call to the portal that fails while the other session restarts it** is made again
   after 10 seconds. A restart takes a few seconds, and each call stands alone. Only when
   it fails again is the portal down, and the human is told.
@@ -221,6 +225,13 @@ just give me what I need now". These rules are the lead's reading of that.
   work items, and which of them are done.
 - **When the human asks for a thing now,** the lead gives what works now, says what it
   is not, and files the lasting form as a work item.
+- **What the human agreed is not shown or asked again.** After a go-ahead on a sample,
+  the lead builds it and speaks of it once more: when it is live, with where to find
+  it. It offers no second look before the commit, and no file to open in place of the
+  real page. Added on 2026-12-05, with AP-76: in session 12 the human answered such an
+  offer with "why are you showing me this again?" and "I had approved this already".
+- **Before agents start on a work item, the lead says once how many steps it has** and
+  that each takes minutes, so that the human does not have to ask how it is going.
 - **A question comes last in the reply, and stands on its own.** The human may read
   nothing else. Each option says what is done and what the human gets from it, and what
   it pushes back. No option names a work item by its id alone, or a thing by its place,
