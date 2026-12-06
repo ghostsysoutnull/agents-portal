@@ -1,9 +1,9 @@
 import type { ActivityAnswer } from "./activity-answer.ts";
 import type { ProjectIdentity } from "./activity-head.ts";
 import { ActivityView } from "./activity-view.ts";
-import type { EpicAnswer } from "./epic-answer.ts";
+import type { EpicAnswer, EpicsAnswer } from "./epic-answer.ts";
+import { epicView } from "./epic-view.ts";
 import { EPIC, type GroupKind, SLICE } from "./group-kind.ts";
-import { type GroupPage, GroupView } from "./group-view.ts";
 import { projectLinkLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
@@ -13,6 +13,7 @@ import { framedPage } from "./page-frame.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
 import {
 	activityPath,
+	epicsPath,
 	itemPath,
 	projectPath,
 	searchPath,
@@ -24,7 +25,7 @@ import { findPeriod } from "./quality-period.ts";
 import { QualityView } from "./quality-view.ts";
 import type { SearchAnswer } from "./search-answer.ts";
 import type { SliceAnswer } from "./slice-answer.ts";
-import { SliceView } from "./slice-view.ts";
+import { sliceView } from "./slice-view.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";
 
 // The REST API, called inside the process.
@@ -46,21 +47,6 @@ type Read =
 type OneThingPage = {
 	readonly render: (body: unknown) => Html | Promise<Html>;
 	readonly renderUnknown: () => Html;
-};
-
-// How the page of an epic is made from its answer.
-type GroupPageReading = {
-	readonly kind: GroupKind;
-	readonly pageOf: (body: unknown) => Omit<GroupPage, "kind">;
-};
-
-const EPIC_PAGE: GroupPageReading = {
-	kind: EPIC,
-	pageOf(body) {
-		const { asOf, epic, items, slices } = body as EpicAnswer;
-		const column = { kind: SLICE, groups: slices };
-		return { asOf, group: epic, items, column };
-	},
 };
 
 const FOUND = 200;
@@ -163,7 +149,7 @@ export class Pages {
 		return this.#serveOneThing(slicePath(project, slice), {
 			render: async (body) => {
 				const identity = await this.#getIdentity(project);
-				return new SliceView(
+				return sliceView(
 					identity,
 					body as SliceAnswer,
 					this.#timeZone,
@@ -173,20 +159,23 @@ export class Pages {
 		});
 	}
 
-	async serveEpic(project: string, epic: string): Promise<Response> {
-		return this.#serveEpicPage(project, epic);
+	// The number is the address's, as text.
+	async serveEpic(project: string, number: string): Promise<Response> {
+		return this.#serveOneThing(EPIC.pathOf(project, number), {
+			render: async (body) => {
+				const identity = await this.#getIdentity(project);
+				const all = await this.#readEpics(project);
+				const answer = body as EpicAnswer;
+				return epicView(identity, { answer, all }, this.#timeZone).render();
+			},
+			renderUnknown: () => unknownGroupPage(project, EPIC, number),
+		});
 	}
 
-	// The number is the address's, as text.
-	async #serveEpicPage(project: string, number: string): Promise<Response> {
-		const { kind, pageOf } = EPIC_PAGE;
-		return this.#serveOneThing(kind.pathOf(project, number), {
-			render: (body) => {
-				const page = { kind, ...pageOf(body) };
-				return new GroupView(project, page, this.#timeZone).render();
-			},
-			renderUnknown: () => unknownGroupPage(project, kind, number),
-		});
+	// The project is known by now, so its epics are found.
+	async #readEpics(project: string): Promise<EpicsAnswer> {
+		const read = await this.#read(epicsPath(project));
+		return read.body as EpicsAnswer;
 	}
 
 	// The page of one thing of a project. A refusal that lists the projects is

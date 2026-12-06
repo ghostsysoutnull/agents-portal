@@ -776,7 +776,8 @@ part holds.
     works". With no epic before, or after, its arrow is greyed and links nowhere.
   - **"Epic 11 ▾"** opens a list of every epic of the project, in the order of their
     numbers: "Epic 3", the title, the state as a mark, and its bar with its share, in
-    the four steps. Each line links to its Epic page. The epic of the page is marked. A
+    the four steps, or a muted "no work items" for an epic with none. Each line links
+    to its Epic page. The epic of the page is marked. A
     second click closes the list. It opens without a script.
   - **The list of epics comes from `GET /projects/{project}/epics`,** which the page
     reads beside the epic's own answer. That address exists already; nothing in the API
@@ -784,7 +785,7 @@ part holds.
 - **In the Work items table, the kind and the status are pills:** a filled pill of one
   width, centred across and up and down in its cell, with a symbol before the word.
   Kind: "◆ feature" blue, "▲ defect" red, "■ task" violet. Status: "✓ done" green, "◐
-  started" amber, "○ open" grey, and "archived" grey as open. The colours are those of
+  started" amber, "○ open" grey, and "archived" grey as open, with no symbol. The colours are those of
   "The look". Each row has a strip on its left edge in its status's colour, and open's is
   the colour of lines. AP-140 brings the pills to the other pages.
 - **The tab's title,** the page of an epic the project does not have, and every other

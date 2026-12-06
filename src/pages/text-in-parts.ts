@@ -20,14 +20,17 @@ export const ITEM_LABELS = [
 	"Watch out",
 ] as const;
 
-// The labels of a slice's description; an epic's has "Goals" instead. "Done when" is not an
-// item's label: a work item's is "Done".
+// The labels of a slice's description. "Done when" is not an item's label: a
+// work item's is "Done".
 export const SLICE_LABELS = [
 	"You get",
 	"Done when",
 	"Left out",
 	"More",
 ] as const;
+
+// The labels of an epic's description: a slice's "Done when" is "Goals".
+export const EPIC_LABELS = ["You get", "Goals", "More"] as const;
 
 const QUIET_LABEL = "More";
 const LABEL_END = ":";

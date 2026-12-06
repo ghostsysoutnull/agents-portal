@@ -2,13 +2,14 @@ import type { GroupCounts } from "./group-answer.ts";
 import { type Html, html } from "./html.ts";
 
 const PERCENT = 100;
+const NO_WORK_ITEMS = "no work items";
 
 // How far a slice or an epic is, such as "2 of 5 work items done", or "no work
 // items".
 export function progressText(counts: GroupCounts): string {
 	const total = totalOf(counts);
 	if (total === 0) {
-		return "no work items";
+		return NO_WORK_ITEMS;
 	}
 	const workItems = total === 1 ? "work item" : "work items";
 	return `${counts.done} of ${total} ${workItems} done`;
@@ -26,7 +27,7 @@ const STEP_LIMITS = [FIRST_STEP_END, SECOND_STEP_END, THIRD_STEP_END];
 export function progressCell(counts: GroupCounts): Html {
 	const total = totalOf(counts);
 	if (total === 0) {
-		return html`<span class="muted">no work items</span>`;
+		return html`<span class="muted">${NO_WORK_ITEMS}</span>`;
 	}
 	return html`${progressBar(counts)}<span class="count-of">${counts.done} of ${total}</span>`;
 }
@@ -34,8 +35,25 @@ export function progressCell(counts: GroupCounts): Html {
 // The bar alone, with its share inside, such as "80%". Its counts have work
 // items.
 export function progressBar(counts: GroupCounts): Html {
+	return meter(counts, "");
+}
+
+// Whether a slice or an epic has any work item to show a bar for.
+export function hasWorkItems(counts: GroupCounts): boolean {
+	return totalOf(counts) > 0;
+}
+
+// How far it is in a list's line: a smaller bar, or "no work items".
+export function listProgress(counts: GroupCounts): Html {
+	if (!hasWorkItems(counts)) {
+		return html`<span class="muted small">${NO_WORK_ITEMS}</span>`;
+	}
+	return meter(counts, " mini");
+}
+
+function meter(counts: GroupCounts, sizeClass: string): Html {
 	const share = shareDone(counts.done, totalOf(counts));
-	return html`<span class="${meterClasses(share)}"><span class="meter-fill" style="width:${share}%"></span><span class="pct">${share}%</span></span>`;
+	return html`<span class="${meterClasses(share)}${sizeClass}"><span class="meter-fill" style="width:${share}%"></span><span class="pct">${share}%</span></span>`;
 }
 
 // Rounded down, so that only all done reads 100%.

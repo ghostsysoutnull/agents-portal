@@ -1,87 +1,99 @@
-import type {
-	GroupedWorkItem,
-	NumberAndTitle,
-	WholeGroup,
-} from "./group-answer.ts";
+import type { GroupedWorkItem, WholeGroup } from "./group-answer.ts";
 import { GroupHistorySection } from "./group-history-section.ts";
 import type { GroupKind } from "./group-kind.ts";
-import { progressText } from "./group-progress.ts";
-import { GroupWorkItemsTable } from "./group-work-items-table.ts";
-import { asOfLine, descriptionLine, projectLinkLine } from "./head-lines.ts";
+import { hasWorkItems, progressBar, progressText } from "./group-progress.ts";
+import type { GroupWorkItemsTable } from "./group-work-items-table.ts";
+import { noDescriptionLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
 import { groupStateMark } from "./marks.ts";
 import { framedPage } from "./page-frame.ts";
-import { TimeText } from "./time-text.ts";
+import { panel } from "./panel.ts";
+import { textInParts } from "./text-in-parts.ts";
+import type { TimeText } from "./time-text.ts";
 
-// What the Slice page or the Epic page is made from: the slice or the epic
-// with its work items, and the last column of their table, which names the
-// epic or the slice each work item is in.
+// What the Slice page and the Epic page have alike: the slice or the epic with
+// its work items, as of when it was loaded.
 export type GroupPage = {
+	readonly project: string;
+	readonly times: TimeText;
 	readonly kind: GroupKind;
-	readonly asOf: string;
 	readonly group: WholeGroup;
 	// In the order of their numbers.
 	readonly items: readonly GroupedWorkItem[];
-	readonly column: {
-		readonly kind: GroupKind;
-		// Those the work items are in, for their titles.
-		readonly groups: readonly NumberAndTitle[];
-	};
+};
+
+// What sets the Slice page apart from the Epic page.
+export type GroupLook = {
+	readonly head: Html;
+	readonly descriptionHeading: string;
+	readonly labels: readonly string[];
+	// The class of the two columns, which keeps the last column of the table
+	// from wrapping.
+	readonly columnsClass: string;
+	readonly table: GroupWorkItemsTable;
 };
 
 // The Slice page or the Epic page: one slice or epic and its work items, as of
 // when it was loaded.
 export class GroupView {
-	readonly #project: string;
 	readonly #page: GroupPage;
-	readonly #times: TimeText;
-	readonly #table: GroupWorkItemsTable;
+	readonly #look: GroupLook;
 
-	constructor(project: string, page: GroupPage, timeZone: string) {
-		this.#project = project;
+	constructor(page: GroupPage, look: GroupLook) {
 		this.#page = page;
-		this.#times = new TimeText(timeZone, page.asOf);
-		this.#table = new GroupWorkItemsTable(project, page.column);
+		this.#look = look;
 	}
 
 	render(): Html {
-		return framedPage({ title: this.#name(), main: this.#main() });
-	}
-
-	// Such as "Slice 3 You see the thing".
-	#name(): string {
 		const { kind, group } = this.#page;
-		return `${kind.heading} ${group.number} ${group.title}`;
+		return framedPage({
+			title: `${kind.heading} ${group.number} ${group.title}`,
+			main: this.#main(),
+			mainClass: "wide",
+		});
 	}
 
 	#main(): Html {
-		const { kind, group, items } = this.#page;
-		const history = new GroupHistorySection(this.#times, this.#project, {
+		const { group } = this.#page;
+		const { head, descriptionHeading, columnsClass } = this.#look;
+		return html`${head}
+${this.#subject(group)}
+<div class="two ${columnsClass}">
+${panel(html`${descriptionHeading}`, this.#description(group.description))}
+${this.#workItems()}
+</div>
+${panel(html`History`, this.#history().renderTable(group.history))}`;
+	}
+
+	#history(): GroupHistorySection {
+		const { project, times, kind, group, items } = this.#page;
+		return new GroupHistorySection(times, project, {
 			kind,
 			number: group.number,
+			workItemTitles: new Map(items.map(({ id, title }) => [id, title])),
 		});
-		return html`${this.#head()}
-${this.#workItems(items)}
-${history.render(group.history)}`;
 	}
 
-	// The link to its project, the number and the title, when it was loaded,
-	// the state and how far it is, then the description.
-	#head(): Html {
-		const { asOf, group } = this.#page;
-		return html`${projectLinkLine(this.#project)}
-<h1>${this.#name()}</h1>
-${asOfLine(this.#times, asOf)}
-<p>${groupStateMark(group.state)} ${progressText(group.counts)}</p>
-${descriptionLine(group.description)}`;
+	// The title, and on the right the state and how far the group is.
+	#subject({ title, state, counts }: WholeGroup): Html {
+		const bar = hasWorkItems(counts) ? progressBar(counts) : html``;
+		return html`<div class="subject"><h2 class="subject-title">${title}</h2><div class="subject-state">${groupStateMark(state)} ${bar}<span class="count-of">${progressText(counts)}</span></div></div>`;
 	}
 
-	#workItems(items: readonly GroupedWorkItem[]): Html {
+	#description(text: string): Html {
+		return text === ""
+			? noDescriptionLine()
+			: textInParts(text, this.#look.labels);
+	}
+
+	#workItems(): Html {
+		const { group, items } = this.#page;
 		if (items.length === 0) {
-			return html`<h2>Work items</h2>
-<p class="muted">No work items.</p>`;
+			return panel(html`Work items`, html`<p class="muted">No work items.</p>`);
 		}
-		return html`<h2>Work items</h2>
-${this.#table.render(items)}`;
+		return panel(
+			html`Work items <span class="count">${group.counts.done} of ${items.length} done</span>`,
+			this.#look.table.render(items),
+		);
 	}
 }
