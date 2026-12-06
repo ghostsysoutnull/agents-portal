@@ -42,6 +42,10 @@ function slice(title = "You see it") {
 	return { project: "AP", title, description: "" } as const;
 }
 
+function epic(title = "Quality") {
+	return { project: "AP", title, description: "" } as const;
+}
+
 // The project AP with the task AP-1, created at noon by an API caller, and the
 // session 1, opened at minute 1 by the Claude Code session FIRST.
 function recordWithSession(): Setup {
@@ -444,6 +448,97 @@ test("the slices put in order are listed, without the numbers", () => {
 		what: "slices-ordered",
 		session: 1,
 	});
+});
+
+test("an epic that is created is listed with its number", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+
+	record.epics.create(epic(), sessionOne);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "epic-created",
+		session: 1,
+		epic: 1,
+	});
+});
+
+test("an epic created by an API caller is listed with no session", () => {
+	const record = emptyRecord();
+
+	record.epics.create(epic(), api);
+
+	assert.deepEqual(record.activityFeed.getOf("AP").map(readable), [
+		{ at: "2026-12-04T12:00:00Z", what: "epic-created", epic: 1 },
+	]);
+});
+
+test("an edit of an epic is listed with what it changed, title before description", () => {
+	const record = recordWithSession();
+	record.epics.create(epic(), api);
+	record.atMinute(3);
+
+	record.epics.edit(
+		{ project: "AP", epic: 1, description: "Changed.", title: "Cost" },
+		sessionOne,
+	);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:03:00Z",
+		what: "epic-edited",
+		session: 1,
+		epic: 1,
+		changed: ["title", "description"],
+	});
+});
+
+test("an edit of an epic names only what differed", () => {
+	const record = emptyRecord();
+	record.epics.create(epic(), api);
+
+	record.epics.edit(
+		{ project: "AP", epic: 1, title: "Quality", description: "Changed." },
+		api,
+	);
+
+	assert.deepEqual(record.activityFeed.getOf("AP")[0]?.changed, [
+		"description",
+	]);
+});
+
+test("an edit of an epic's title alone is listed with the title alone", () => {
+	const record = emptyRecord();
+	record.epics.create(epic(), api);
+
+	record.epics.edit({ project: "AP", epic: 1, title: "Cost" }, api);
+
+	assert.deepEqual(record.activityFeed.getOf("AP")[0]?.changed, ["title"]);
+});
+
+test("an edit of an epic in which nothing differs is not listed", () => {
+	const record = emptyRecord();
+	record.epics.create(epic(), api);
+
+	record.epics.edit({ project: "AP", epic: 1, title: "Quality" }, api);
+
+	assert.deepEqual(
+		record.activityFeed.getOf("AP").map((entry) => entry.what),
+		["epic-created"],
+	);
+});
+
+test("an epic and a slice of the same number are listed apart, each as what it is", () => {
+	const record = emptyRecord();
+	record.epics.create(epic(), api);
+	record.atMinute(1);
+
+	record.slices.create(slice(), api);
+
+	assert.deepEqual(record.activityFeed.getOf("AP").map(readable), [
+		{ at: "2026-12-04T12:01:00Z", what: "slice-created", slice: 1 },
+		{ at: "2026-12-04T12:00:00Z", what: "epic-created", epic: 1 },
+	]);
 });
 
 test("a sign of life is not listed", () => {

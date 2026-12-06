@@ -1,10 +1,11 @@
 import { CommitFeedEntries } from "./commit-feed-entries.ts";
+import type { EpicEvent } from "./epics.ts";
 import {
 	type BranchNamed,
 	EDITABLE_FIELDS,
 	type EditableField,
 	type RecordedEvent,
-	SLICE_EDITABLE_FIELDS,
+	TITLE_AND_DESCRIPTION_FIELDS,
 	type WorkItemKind,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
@@ -34,6 +35,8 @@ export type FeedWhat =
 	| "slice-created"
 	| "slice-edited"
 	| "slices-ordered"
+	| "epic-created"
+	| "epic-edited"
 	| "sub-agent-started"
 	| "sub-agent-finished"
 	| "commit-recorded"
@@ -53,6 +56,7 @@ export type FeedEntry = {
 	readonly slice?: number;
 	// The slice a work item was placed from.
 	readonly from?: number;
+	readonly epic?: number;
 	readonly changed?: readonly EditableField[];
 	readonly subAgentId?: string;
 	readonly subAgentType?: string;
@@ -233,11 +237,20 @@ function entriesOf(
 			return [
 				{
 					...sliceEntry(event),
-					changed: changedBy(SLICE_EDITABLE_FIELDS, event.details),
+					changed: changedBy(TITLE_AND_DESCRIPTION_FIELDS, event.details),
 				},
 			];
 		case "slices-ordered":
 			return [sessionEntry(event, event.kind)];
+		case "epic-created":
+			return [epicEntry(event)];
+		case "epic-edited":
+			return [
+				{
+					...epicEntry(event),
+					changed: changedBy(TITLE_AND_DESCRIPTION_FIELDS, event.details),
+				},
+			];
 		case "sub-agent-finished":
 			return [subAgentFinishedEntry(event)];
 		case "commit-recorded":
@@ -281,6 +294,10 @@ function itemEntry(event: ItemEvent, what: FeedWhat): FeedEntry {
 
 function sliceEntry(event: SliceEvent): FeedEntry {
 	return { ...sessionEntry(event, event.kind), slice: event.details.slice };
+}
+
+function epicEntry(event: EpicEvent): FeedEntry {
+	return { ...sessionEntry(event, event.kind), epic: event.details.epic };
 }
 
 // At the time Claude Code made the report, not when it arrived.

@@ -157,6 +157,8 @@ only page that updates itself.
 - a finding was recorded, rejected or withdrawn;
 - a slice was created or edited, the slices were put in order, or a work item was placed
   in a slice, moved or taken out. Added on 2026-12-05, with AP-50 and AP-51: [epics and slices](epics-and-slices.md) has the sentences;
+- an epic was created or edited. Added on 2026-12-05, with AP-78: [epics and slices](epics-and-slices.md),
+  "Epics in the record (AP-78)", has the sentences;
 - a defect was filed, or its cause was recorded;
 - a sub-agent started or finished.
 
@@ -416,7 +418,7 @@ runs listed every sub-agent a session ever started.
   | A finding was recorded, rejected or withdrawn | finding | red |
   | A sub-agent started or ran | sub-agent | blue |
   | Anything of a session: it took the lead, handed off, was found dead, came back | session | grey |
-  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order | change | grey |
+  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited | change | grey |
 
 *Runs*
 

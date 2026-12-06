@@ -15,7 +15,7 @@ import { SliceOrderDoesNotFitError } from "../record/slice-order-does-not-fit-er
 import { UnknownFindingError } from "../record/unknown-finding-error.ts";
 import { UnknownProjectError } from "../record/unknown-project-error.ts";
 import { UnknownSessionError } from "../record/unknown-session-error.ts";
-import { UnknownSliceError } from "../record/unknown-slice-error.ts";
+import { UnknownTitledThingError } from "../record/unknown-titled-thing-error.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
 import { WorkItemDoneError } from "../record/work-item-done-error.ts";
 import { WorkItemHeldError } from "../record/work-item-held-error.ts";
@@ -51,7 +51,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[UnknownWorkItemError, DOES_NOT_EXIST],
 	[UnknownSessionError, DOES_NOT_EXIST],
 	[UnknownFindingError, DOES_NOT_EXIST],
-	[UnknownSliceError, DOES_NOT_EXIST],
+	[UnknownTitledThingError, DOES_NOT_EXIST],
 	[WorkItemHeldError, RULE_REFUSES],
 	[WorkItemDoneError, RULE_REFUSES],
 	[WorkItemNotHeldError, RULE_REFUSES],

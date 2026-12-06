@@ -16,6 +16,7 @@ import { Briefings } from "./record/briefings.ts";
 import { Claims } from "./record/claims.ts";
 import type { Clock } from "./record/clock.ts";
 import { Commits } from "./record/commits.ts";
+import { Epics } from "./record/epics.ts";
 import { EventLog } from "./record/event-log.ts";
 import { FindingModels } from "./record/finding-models.ts";
 import { Findings } from "./record/findings.ts";
@@ -62,6 +63,7 @@ export function assembleRecord(
 		workItems,
 		slices,
 		sliceStandings: new SliceStandings(slices, workItems),
+		epics: new Epics(log, projects),
 		sessions,
 		claims,
 		handoffs,

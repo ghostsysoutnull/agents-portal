@@ -114,6 +114,17 @@ type SlicesOrderedEntry = {
 	readonly what: "slices-ordered";
 };
 
+type EpicCreatedEntry = {
+	readonly what: "epic-created";
+	readonly epic: number;
+};
+
+type EpicEditedEntry = {
+	readonly what: "epic-edited";
+	readonly epic: number;
+	readonly changed: readonly EditedField[];
+};
+
 type SubAgentStartedEntry = {
 	readonly what: "sub-agent-started";
 	readonly subAgentType?: string;
@@ -139,6 +150,8 @@ export type FeedEntry = {
 	| SliceCreatedEntry
 	| SliceEditedEntry
 	| SlicesOrderedEntry
+	| EpicCreatedEntry
+	| EpicEditedEntry
 	| SubAgentStartedEntry
 	| SubAgentFinishedEntry
 );

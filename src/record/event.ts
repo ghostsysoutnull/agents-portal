@@ -23,10 +23,11 @@ export type ItemEditedDetails = {
 	readonly item: string;
 } & Partial<EditableValues>;
 
-// What an edit of a slice can change, in the order its changes are named.
-export const SLICE_EDITABLE_FIELDS = ["title", "description"] as const;
+// What an edit of a slice or of an epic can change, in the order its changes
+// are named.
+export const TITLE_AND_DESCRIPTION_FIELDS = ["title", "description"] as const;
 
-export type SliceValues = {
+export type TitleAndDescription = {
 	readonly title: string;
 	readonly description: string;
 };
@@ -34,7 +35,12 @@ export type SliceValues = {
 // Of a slice's values, those that differ from the ones the slice had.
 export type SliceEditedDetails = {
 	readonly slice: number;
-} & Partial<SliceValues>;
+} & Partial<TitleAndDescription>;
+
+// Of an epic's values, those that differ from the ones the epic had.
+export type EpicEditedDetails = {
+	readonly epic: number;
+} & Partial<TitleAndDescription>;
 
 // The slice the work item is placed in, absent when it is taken out, and the
 // one it was in, absent when it was in none.
@@ -107,7 +113,7 @@ export type EventBody =
 	  }
 	| {
 			readonly kind: "slice-created";
-			readonly details: { readonly slice: number } & SliceValues;
+			readonly details: { readonly slice: number } & TitleAndDescription;
 	  }
 	| {
 			readonly kind: "slice-edited";
@@ -116,6 +122,14 @@ export type EventBody =
 	| {
 			readonly kind: "slices-ordered";
 			readonly details: { readonly slices: readonly number[] };
+	  }
+	| {
+			readonly kind: "epic-created";
+			readonly details: { readonly epic: number } & TitleAndDescription;
+	  }
+	| {
+			readonly kind: "epic-edited";
+			readonly details: EpicEditedDetails;
 	  }
 	| {
 			readonly kind: "handoff-recorded";

@@ -1,38 +1,19 @@
 import type { Context, Hono } from "hono";
 import { z } from "zod";
 import type { SliceStanding } from "../record/slice-standings.ts";
-import type { Slice, SliceNamed } from "../record/slices.ts";
-import { UnknownSliceError } from "../record/unknown-slice-error.ts";
+import { SLICE_KIND, type Slice, type SliceNamed } from "../record/slices.ts";
 import { actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
-import {
-	sessionNumber,
-	sliceNumber,
-	title,
-	WHOLE_NUMBER_FROM_ONE,
-} from "./fields.ts";
+import { sessionNumber, sliceNumber } from "./fields.ts";
 import { readBody } from "./input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import {
+	getNamedInAddress,
+	readCreation,
+	readEdit,
+} from "./titled-addresses.ts";
 import { recordSignOfLifeIfNamed } from "./work-item-addresses.ts";
-
-const NewSlice = z.object({
-	title,
-	description: z.string(),
-	session: sessionNumber.optional(),
-});
-
-const SliceEdit = z
-	.object({
-		title: title.optional(),
-		description: z.string().optional(),
-		session: sessionNumber.optional(),
-	})
-	.refine(
-		({ title, description }) =>
-			title !== undefined || description !== undefined,
-		"an edit names at least one of title and description",
-	);
 
 // That it names every slice once is the record's to judge, after the sign of
 // life.
@@ -71,14 +52,9 @@ export class SliceAddresses {
 	}
 
 	async #create(context: ProjectContext): Promise<Response> {
-		const { session, ...values } = await readBody(context, NewSlice);
-		recordSignOfLifeIfNamed(context, this.#record, session);
-		const project = context.req.param("project");
-		const slice = this.#record.slices.create(
-			{ project, ...values },
-			actorFor(session),
-		);
-		return this.#answerWithSlice(context, { project, slice });
+		const { values, actor } = await readCreation(context, this.#record);
+		const slice = this.#record.slices.create(values, actor);
+		return this.#answerWithSlice(context, { project: values.project, slice });
 	}
 
 	#get(context: SliceContext): Response {
@@ -96,10 +72,9 @@ export class SliceAddresses {
 	}
 
 	async #edit(context: SliceContext): Promise<Response> {
-		const { session, ...values } = await readBody(context, SliceEdit);
-		recordSignOfLifeIfNamed(context, this.#record, session);
+		const { values, actor } = await readEdit(context, this.#record);
 		const named = this.#getNamed(context);
-		this.#record.slices.edit({ ...named, ...values }, actorFor(session));
+		this.#record.slices.edit({ ...named, ...values }, actor);
 		return this.#answerWithSlice(context, named);
 	}
 
@@ -111,15 +86,13 @@ export class SliceAddresses {
 		return this.#getAll(context);
 	}
 
-	// The project is looked for first. A number that is not a whole number from
-	// 1 names no slice, as one the project does not have.
 	#getNamed(context: SliceContext): SliceNamed {
-		const { key } = this.#record.projects.get(context.req.param("project"));
-		const number = context.req.param("slice");
-		if (!WHOLE_NUMBER_FROM_ONE.test(number)) {
-			throw new UnknownSliceError(key, number);
-		}
-		return { project: key, slice: Number(number) };
+		const { project, number } = getNamedInAddress(this.#record.projects, {
+			project: context.req.param("project"),
+			number: context.req.param("slice"),
+			kind: SLICE_KIND,
+		});
+		return { project, slice: number };
 	}
 
 	#answerWithSlice(context: ProjectContext, named: SliceNamed): Response {

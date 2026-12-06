@@ -1,0 +1,68 @@
+import type { Context, Hono } from "hono";
+import { EPIC_KIND, type EpicNamed } from "../record/epics.ts";
+import { answer } from "./came-back.ts";
+import type { PortalEnv, ProjectContext } from "./portal-env.ts";
+import type { PortalRecord } from "./portal-record.ts";
+import {
+	getNamedInAddress,
+	readCreation,
+	readEdit,
+} from "./titled-addresses.ts";
+
+type EpicContext = Context<PortalEnv, "/projects/:project/epics/:epic">;
+
+// The addresses of a project's epics.
+export class EpicAddresses {
+	readonly #record: PortalRecord;
+
+	constructor(record: PortalRecord) {
+		this.#record = record;
+	}
+
+	addTo(api: Hono<PortalEnv>): void {
+		const epics = "/projects/:project/epics";
+		api.get(epics, (context) => this.#getAll(context));
+		api.post(epics, (context) => this.#create(context));
+		api.get(`${epics}/:epic`, (context) => this.#get(context));
+		api.post(`${epics}/:epic/edit`, (context) => this.#edit(context));
+	}
+
+	#getAll(context: ProjectContext): Response {
+		const epics = this.#record.epics.getAll(context.req.param("project"));
+		return answer(context, { epics });
+	}
+
+	async #create(context: ProjectContext): Promise<Response> {
+		const { values, actor } = await readCreation(context, this.#record);
+		const epic = this.#record.epics.create(values, actor);
+		return this.#answerWithEpic(context, { project: values.project, epic });
+	}
+
+	#get(context: EpicContext): Response {
+		const named = this.#getNamed(context);
+		const { epics } = this.#record;
+		return answer(context, {
+			epic: { ...epics.get(named), history: epics.getHistory(named) },
+		});
+	}
+
+	async #edit(context: EpicContext): Promise<Response> {
+		const { values, actor } = await readEdit(context, this.#record);
+		const named = this.#getNamed(context);
+		this.#record.epics.edit({ ...named, ...values }, actor);
+		return this.#answerWithEpic(context, named);
+	}
+
+	#getNamed(context: EpicContext): EpicNamed {
+		const { project, number } = getNamedInAddress(this.#record.projects, {
+			project: context.req.param("project"),
+			number: context.req.param("epic"),
+			kind: EPIC_KIND,
+		});
+		return { project, epic: number };
+	}
+
+	#answerWithEpic(context: ProjectContext, named: EpicNamed): Response {
+		return answer(context, { epic: this.#record.epics.get(named) });
+	}
+}

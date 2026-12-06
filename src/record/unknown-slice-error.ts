@@ -1,7 +1,7 @@
-export class UnknownSliceError extends Error {
+import { UnknownTitledThingError } from "./unknown-titled-thing-error.ts";
+
+export class UnknownSliceError extends UnknownTitledThingError {
 	constructor(project: string, slice: number | string) {
-		super(
-			`Project ${project} has no slice ${slice}: list the project's slices for their numbers.`,
-		);
+		super(project, "slice", slice);
 	}
 }

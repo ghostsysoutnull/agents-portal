@@ -566,6 +566,92 @@ page was loaded, and a section with nothing in it saying so in one line.
 
 **The line the portal prints when it starts** names the new page's address.
 
+### Epics in the record (AP-78)
+
+Settled on 2026-12-05. AP-78 gives an epic a number, a title and a description. An epic's
+work items and its state come with AP-79, a work item placed in an epic. Where a rule
+says "as for a slice", the rule of "Slices in the record (AP-50)" holds with "epic" in
+place of "slice", in the body, in the answer and in the event.
+
+**An epic**
+
+- **Its number** is counted within its project, from 1, in the order the epics were
+  created. It never changes, and no number is used twice. Epics and slices are counted
+  apart: a project can have an epic 1 and a slice 1.
+- **Its title** is text of at least one character with no line break. **Its
+  description** is any text, the empty one included. Nothing is trimmed.
+- **The portal checks no more of a text's shape.** Two epics of a project can have the
+  same title.
+- **Epics have no order of their own.** They are read in the order of their numbers,
+  everywhere.
+
+**Creating an epic:** `POST /projects/{project}/epics`
+
+- **It takes** `title` and `description`, both needed, and `session` if there is one.
+- **It adds `epic-created`:** the epic's number as `epic`, the title and the description.
+- **It is answered** with 200 and `epic`: `number`, `title` and `description`.
+
+**Editing an epic:** `POST /projects/{project}/epics/{epic}/edit`
+
+- **The body names what changes:** `title`, `description` or both, and at least one of
+  them. What it does not name stays as it is.
+- **The event holds only what differs.** `epic-edited` has the epic's number as `epic`
+  and, of the two, the values that differ from the ones the epic has now. A value
+  differs when it is not exactly the text the epic has.
+- **An edit in which nothing differs adds no `epic-edited`.** It is answered as any other
+  edit, and is not a refusal. With a session named it is still that session's sign of
+  life, which is an event of its own.
+- **It is answered** with 200 and `epic`: `number`, `title` and `description`, as the
+  epic is after the edit.
+
+**Reading**
+
+- **`GET /projects/{project}/epics`** answers 200 and `epics`: every epic of the project,
+  in the order of their numbers. Each is `number`, `title` and `description`. A project
+  with no epics answers the empty list.
+- **`GET /projects/{project}/epics/{epic}`** answers 200 and `epic`: `number`, `title`,
+  `description`, and `history`. The answer holds `epic` and nothing beside it. The time
+  of the answer, `asOf`, comes with AP-80, the Epic page, as a slice's came with its
+  page.
+- **An epic's history is its own events,** oldest first: `epic-created` and
+  `epic-edited`, in the shape a work item's history has, each with who did it and when.
+- **The answer of a write has no `history`.**
+
+**What is refused, and when**
+
+- **A project that does not exist** is refused with 404, as in every address.
+- **`{epic}` that is not a whole number from 1,** or that the project has no epic of, is
+  refused with 404, after the sign of life, as for a slice. A number that another
+  project has an epic of, and this one has not, is such a number.
+- **In the record, the project is looked for first.** An epic of a project that does not
+  exist is an unknown project, and a number the project has no epic of is an unknown
+  epic.
+- **An unknown epic's line** is "Project AP has no epic 4: list the project's epics for
+  their numbers.", as an unknown slice's is.
+- **A body that does not fit** is refused with 400 before the sign of life: a title that
+  is not text, is empty or has a line break, a description that is not text, a title or
+  a description that is missing at a creation, an edit that names neither of the two,
+  and a `session` that is not a whole number from 1.
+- **`session` is taken or left,** as for a slice: with it the session is recorded as who
+  did it and the call is its sign of life, without it an API caller is. A session the
+  project does not have is refused with 404, and one that has ended with 409.
+- **A refusal adds no event** but those of the sign of life that came before it.
+
+**In the feed**
+
+- **The `activity` feed gains two kinds of entry:** `epic-created` and `epic-edited`,
+  each with `epic`, the number, and `session` if a session did it.
+- **An `epic-edited` entry has `changed`:** of `title` and `description`, the names of
+  what the event holds, in that order.
+- **Their sentences on the Activity page:** "created epic 2", "changed the title of epic
+  2", "changed the description of epic 2" and "changed the title and the description of
+  epic 2".
+- **Their mark on the Activity page** is the one a slice created or edited has.
+- **An epic is not linked** until the Epic page exists, with AP-80.
+
+**What AP-78 leaves as it is:** the briefing, a project's answer, a work item's answer,
+every answer about slices, the Project, Item and Slice pages, and the MCP tools.
+
 ## Tried on this build's own work
 
 The lead sorted this build's 49 work items on 2026-12-05, to see whether the rules hold

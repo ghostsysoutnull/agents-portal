@@ -90,6 +90,19 @@ const SENTENCES: ReadonlyArray<readonly [FeedEntry, string]> = [
 		"changed the title and the description of slice 3",
 	],
 	[{ at, what: "slices-ordered" }, "put the slices in order"],
+	[{ at, what: "epic-created", epic: 2 }, "created epic 2"],
+	[
+		{ at, what: "epic-edited", epic: 2, changed: ["title"] },
+		"changed the title of epic 2",
+	],
+	[
+		{ at, what: "epic-edited", epic: 2, changed: ["description"] },
+		"changed the description of epic 2",
+	],
+	[
+		{ at, what: "epic-edited", epic: 2, changed: ["title", "description"] },
+		"changed the title and the description of epic 2",
+	],
 	[
 		{ at, session: 1, what: "sub-agent-started", subAgentType: "developer" },
 		"a developer sub-agent started",
@@ -176,6 +189,17 @@ test("putting the slices in order links nothing", () => {
 	);
 });
 
+test("an epic an entry names is not linked", () => {
+	const feed = feedSection().render([
+		{ at, what: "epic-edited", epic: 2, changed: ["title"] },
+	]);
+
+	assert.match(
+		feed.toString(),
+		/<td><span class="mark grey">change<\/span> changed the title of epic 2<\/td>/,
+	);
+});
+
 test("a work item's title follows its link, in round brackets and muted", () => {
 	const feed = feedSection().render([
 		{ at, what: "item-claimed", item: "AP-7", itemTitle: "Commits recorded" },
@@ -254,6 +278,8 @@ const MARKS: ReadonlyArray<readonly [FeedEntry, string]> = [
 	[{ at, what: "slice-created", slice: 3 }, 'grey">change'],
 	[{ at, what: "slice-edited", slice: 3, changed: ["title"] }, 'grey">change'],
 	[{ at, what: "slices-ordered" }, 'grey">change'],
+	[{ at, what: "epic-created", epic: 2 }, 'grey">change'],
+	[{ at, what: "epic-edited", epic: 2, changed: ["title"] }, 'grey">change'],
 ];
 
 for (const [entry, mark] of MARKS) {

@@ -13,8 +13,8 @@ import { workItemLink } from "./work-item-link.ts";
 // Writes one plain sentence for each thing that happened, for the feed and for
 // a work item's history alike. Each work item it names links to its Item page,
 // except the one the page is about, which goes without saying, and each slice
-// to its Slice page. A work item's title, when the entry has it, follows its
-// link.
+// to its Slice page. An epic is named without a link. A work item's title,
+// when the entry has it, follows its link.
 export class FeedSentences {
 	readonly #project: string;
 	readonly #ownItem: string | undefined;
@@ -66,6 +66,10 @@ export class FeedSentences {
 				return html`${changedText(entry.changed)} of ${this.#slice(entry.slice)}`;
 			case "slices-ordered":
 				return html`put the slices in order`;
+			case "epic-created":
+				return html`created ${epicName(entry.epic)}`;
+			case "epic-edited":
+				return html`${changedText(entry.changed)} of ${epicName(entry.epic)}`;
 			case "sub-agent-started":
 				return html`${aSubAgent(entry.subAgentType)} started`;
 			case "sub-agent-finished":
@@ -128,6 +132,11 @@ export function changedText(changed: readonly EditedField[]): string {
 	const last = named.pop();
 	const before = named.length === 0 ? "" : `${named.join(", ")} and `;
 	return `changed ${before}${last}`;
+}
+
+// Such as "epic 2", not linked until the Epic page exists.
+function epicName(epic: number): string {
+	return `epic ${epic}`;
 }
 
 // Such as "the reviewer sub-agent ran for 1 min 28 s", or "the reviewer

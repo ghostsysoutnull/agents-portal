@@ -1,22 +1,24 @@
-import {
-	type Actor,
-	type RecordedEvent,
-	SLICE_EDITABLE_FIELDS,
-	type SliceEditedDetails,
-	type SliceValues,
-} from "./event.ts";
+import type { Actor, RecordedEvent, TitleAndDescription } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
 import {
 	SliceOrderDoesNotFitError,
 	type SliceOrderMisfits,
 } from "./slice-order-does-not-fit-error.ts";
+import {
+	creationReading,
+	editReading,
+	getTitledThingIn,
+	type NewTitledThing,
+	type TitledKind,
+	type TitledThing,
+	TitledThings,
+} from "./titled-things.ts";
 import { UnknownSliceError } from "./unknown-slice-error.ts";
-import { valuesThatDiffer } from "./values-that-differ.ts";
 
-export type Slice = { readonly number: number } & SliceValues;
+export type Slice = TitledThing;
 
-export type NewSlice = { readonly project: string } & SliceValues;
+export type NewSlice = NewTitledThing;
 
 // A slice as a caller names it: by its project and its number.
 export type SliceNamed = {
@@ -25,7 +27,7 @@ export type SliceNamed = {
 };
 
 // Of a slice's values, those the edit names.
-export type SliceEdit = SliceNamed & Partial<SliceValues>;
+export type SliceEdit = SliceNamed & Partial<TitleAndDescription>;
 
 // The numbers of every slice of the project, in the order wanted.
 export type SliceOrder = {
@@ -39,45 +41,44 @@ export type SliceEvent = Extract<
 	{ kind: "slice-created" | "slice-edited" }
 >;
 
+export const SLICE_KIND: TitledKind = {
+	createdEvent: (slice, values) => ({
+		kind: "slice-created",
+		details: { slice, ...values },
+	}),
+	editedEvent: (slice, values) => ({
+		kind: "slice-edited",
+		details: { slice, ...values },
+	}),
+	read(event) {
+		if (event.kind === "slice-created") {
+			return creationReading(event.details.slice, event.details);
+		}
+		if (event.kind === "slice-edited") {
+			return editReading(event.details.slice, event.details);
+		}
+		return undefined;
+	},
+	unknown: (project, slice) => new UnknownSliceError(project, slice),
+};
+
 export class Slices {
 	readonly #log: EventLog;
-	readonly #projects: Projects;
+	readonly #slices: TitledThings;
 
 	constructor(log: EventLog, projects: Projects) {
 		this.#log = log;
-		this.#projects = projects;
+		this.#slices = new TitledThings(log, projects, SLICE_KIND);
 	}
 
 	// Answers with the number because the caller has no other way to learn it.
+	// The new slice is last in the order.
 	create(newSlice: NewSlice, actor: Actor): number {
-		const { project, title, description } = newSlice;
-		const slice = this.getAll(project).length + 1;
-		this.#log.add({
-			project,
-			actor,
-			kind: "slice-created",
-			details: { slice, title, description },
-		});
-		return slice;
+		return this.#slices.create(newSlice, actor);
 	}
 
-	// Records only the values that differ from the ones the slice has, and
-	// nothing when none does.
-	edit(edit: SliceEdit, actor: Actor): void {
-		const { project, slice, ...values } = edit;
-		const differing = valuesThatDiffer(
-			SLICE_EDITABLE_FIELDS,
-			this.get({ project, slice }),
-			values,
-		);
-		if (Object.keys(differing).length > 0) {
-			this.#log.add({
-				project,
-				actor,
-				kind: "slice-edited",
-				details: { slice, ...differing },
-			});
-		}
+	edit({ slice, ...edit }: SliceEdit, actor: Actor): void {
+		this.#slices.edit({ ...edit, number: slice }, actor);
 	}
 
 	// Records nothing when the order is the one the slices have.
@@ -97,13 +98,16 @@ export class Slices {
 
 	// In their order.
 	getAll(project: string): readonly Slice[] {
-		this.#projects.get(project);
-		return slicesIn(this.#log.getEvents(project));
+		const byNumber = new Map(
+			this.#slices.getAll(project).map((slice) => [slice.number, slice]),
+		);
+		return orderIn(this.#log.getEvents(project)).flatMap(
+			(number) => byNumber.get(number) ?? [],
+		);
 	}
 
-	get(named: SliceNamed): Slice {
-		this.#projects.get(named.project);
-		return getSliceIn(this.#log.getEvents(named.project), named);
+	get({ project, slice }: SliceNamed): Slice {
+		return this.#slices.get({ project, number: slice });
 	}
 
 	// Its creation, its edits and the placings that name it as the slice placed
@@ -113,22 +117,26 @@ export class Slices {
 		this.get(named);
 		return this.#log
 			.getEvents(named.project)
-			.filter((event) => namesSlice(event, named.slice));
+			.filter((event) => this.#namesSlice(event, named.slice));
+	}
+
+	#namesSlice(event: RecordedEvent, slice: number): boolean {
+		if (event.kind === "item-placed") {
+			return event.details.slice === slice || event.details.from === slice;
+		}
+		return this.#slices.isAbout(event, slice);
 	}
 }
 
 // The slice as the events of its project tell it.
 export function getSliceIn(
 	events: readonly RecordedEvent[],
-	named: SliceNamed,
+	{ project, slice }: SliceNamed,
 ): Slice {
-	const slice = slicesIn(events).find(
-		(candidate) => candidate.number === named.slice,
-	);
-	if (!slice) {
-		throw new UnknownSliceError(named.project, named.slice);
-	}
-	return slice;
+	return getTitledThingIn(events, {
+		named: { project, number: slice },
+		kind: SLICE_KIND,
+	});
 }
 
 function requireEverySliceOnce(
@@ -168,42 +176,16 @@ function isSameOrder(
 	return current.every((number, place) => wanted[place] === number);
 }
 
-function namesSlice(event: RecordedEvent, slice: number): boolean {
-	if (event.kind === "item-placed") {
-		return event.details.slice === slice || event.details.from === slice;
-	}
-	return isSliceEvent(event) && event.details.slice === slice;
-}
-
-function isSliceEvent(event: RecordedEvent): event is SliceEvent {
-	return event.kind === "slice-created" || event.kind === "slice-edited";
-}
-
 // Until an order is set, the slices are in the order of their numbers, and a
 // slice created after one was set goes last.
-function slicesIn(events: readonly RecordedEvent[]): Slice[] {
-	const slices = new Map<number, Slice>();
+function orderIn(events: readonly RecordedEvent[]): readonly number[] {
 	let order: readonly number[] = [];
 	for (const event of events) {
 		if (event.kind === "slice-created") {
-			const { slice, ...values } = event.details;
-			slices.set(slice, { number: slice, ...values });
-			order = [...order, slice];
-		} else if (event.kind === "slice-edited") {
-			applyEdit(slices, event.details);
+			order = [...order, event.details.slice];
 		} else if (event.kind === "slices-ordered") {
 			order = event.details.slices;
 		}
 	}
-	return order.flatMap((number) => slices.get(number) ?? []);
-}
-
-function applyEdit(
-	slices: Map<number, Slice>,
-	{ slice, ...values }: SliceEditedDetails,
-): void {
-	const edited = slices.get(slice);
-	if (edited) {
-		slices.set(slice, { ...edited, ...values });
-	}
+	return order;
 }

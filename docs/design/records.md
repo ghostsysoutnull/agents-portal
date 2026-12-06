@@ -105,6 +105,14 @@ work items after it.
 | `slices-ordered` | the order of a project's slices is set | the slices, in order |
 | `item-placed` | a work item is placed in a slice, moved to another, or taken out | item; slice, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none. Added with AP-51. |
 
+Epics add two kinds, named on 2026-12-05, with AP-78.
+[Epics and slices](epics-and-slices.md), "Epics in the record (AP-78)", has their rules.
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `epic-created` | an epic is created | epic, title, description |
+| `epic-edited` | an epic's title or description changes | epic, and of the two the new values that differ from the old ones |
+
 Commits and branches add three kinds. The first two were named on 2026-12-05, with AP-63,
 and `push-recorded` on the same day, with AP-64.
 [Commits and pushes](commits-and-pushes.md) has their rules.
@@ -134,6 +142,7 @@ the `push-recorded`, when the state pushes a commit. Added on 2026-12-05, with A
 | Note | A remark on a work item. | Its text, who wrote it and when. |
 | Defect | A work item of kind defect. | Besides the usual: when it was found, and which work item caused it. |
 | Slice | A group of work items that ends in something a human can see or do. | Its number within the project, title, description and place in the order of the project's slices. Added on 2026-12-05, with AP-50. |
+| Epic | A group of work items by what the work is for. | Its number within the project, title and description. Added on 2026-12-05, with AP-78. |
 | Finding | A fault caught in a work item before it is done, or a report of one that was rejected. | Its number within the work item, who found it, whose work it counts against or that it was rejected, the run of each side when it was named, one line of text, and when. |
 | Commit | One commit of a project's repository, as git made it. | Its id, its parents, the first line of its message, its author's name, its time, the branch it was first seen on, and the ids of work items its message names. Never removed. Its state, pushed, not pushed or no longer on a branch, is worked out from where the branches stand. Added on 2026-12-05, with AP-63. |
 | Branch | A branch of the clone, or of a remote that the clone knows. | Its name, its remote when it has one, and the commit at its tip. It is one by its name and its remote together. Added on 2026-12-05, with AP-63. |

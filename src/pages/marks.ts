@@ -62,6 +62,8 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<FeedEntry["what"], Mark>> = {
 	"slice-created": CHANGE,
 	"slice-edited": CHANGE,
 	"slices-ordered": CHANGE,
+	"epic-created": CHANGE,
+	"epic-edited": CHANGE,
 };
 
 const RUNNING: Mark = { word: "running", colour: "green" };

@@ -157,8 +157,8 @@ The addresses in the two tables below sit under `/api`: `GET /projects` is calle
 
 ### Reading
 
-The addresses of slices follow the rules in [epics and slices](epics-and-slices.md), "The
-rules in full".
+The addresses of slices and of epics follow the rules in
+[epics and slices](epics-and-slices.md), "The rules in full".
 
 | Address | What it returns |
 | --- | --- |
@@ -176,6 +176,8 @@ rules in full".
 | `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. |
 | `GET /projects/{project}/slices` | The project's slices, in their order. Added on 2026-12-05, with AP-50. |
 | `GET /projects/{project}/slices/{slice}` | One slice, with its history. Added on 2026-12-05, with AP-50. |
+| `GET /projects/{project}/epics` | The project's epics, in the order of their numbers. Added on 2026-12-05, with AP-78. |
+| `GET /projects/{project}/epics/{epic}` | One epic, with its history. Added on 2026-12-05, with AP-78. |
 | `GET /projects/{project}/repository` | Where the portal has each branch, and the commits that are not pushed. Added on 2026-12-05, with AP-63. |
 | `GET /projects/{project}/commits` | Every commit of the project, newest first, with its state. Added on 2026-12-05, with AP-63. |
 
@@ -201,6 +203,8 @@ rules in full".
 | `POST /projects/{project}/slices` | Creates a slice. Added on 2026-12-05, with AP-50, as the next two. |
 | `POST /projects/{project}/slices/{slice}/edit` | Changes a slice's title or description. |
 | `POST /projects/{project}/slice-order` | Sets the order of the project's slices. |
+| `POST /projects/{project}/epics` | Creates an epic. Added on 2026-12-05, with AP-78, as the next one. |
+| `POST /projects/{project}/epics/{epic}/edit` | Changes an epic's title or description. |
 | `POST /projects/{project}/items/{item}/place` | Places a work item in a slice, moves it, or takes it out. Added on 2026-12-05, with AP-51. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 | `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
@@ -261,7 +265,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | 200 | The call was done. |
 | 400 | The input does not fit: a field is missing or wrong, a section is too long, or a cause is missing, not allowed or not valid. |
 | 403 | The request's host is not the portal's own. |
-| 404 | The project, work item or session does not exist, a cause that names no work item included. For a project, the answer lists the projects that exist. |
+| 404 | The project, work item, session, slice or epic does not exist, a cause that names no work item included. For a project, the answer lists the projects that exist. |
 | 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, the session has ended, the project's key is taken, or a state of the repository names a commit the portal lacks and the state does not bring (added on 2026-12-05, with AP-63). |
 | 415 | A write that is not JSON. |
 

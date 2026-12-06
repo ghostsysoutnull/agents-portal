@@ -173,6 +173,11 @@ design's meaning: each ends in something the human sees on a page.
 - **Commits and pushes on the pages** were asked for by the human on 2026-12-05. Their
   scope and design were agreed on that day, and they are built next, before slice 2
   here: "Commits and pushes" below.
+- **Slice 3 here, epics, is built before slice 2,** the close of a slice. The human chose
+  it on 2026-12-05, in session 13: epics have more value to the human now, and nothing
+  in them needs the close. On the portal it is slice 7, and its work items are AP-78 to
+  AP-81. Naming an epic in the MCP tools stays with slice 2 here, with the tools' other
+  new fields.
 - **Each of these slices is checked as the design says:** the lead, or a tester it
   starts, goes through what "Done when" lists on the running portal.
 

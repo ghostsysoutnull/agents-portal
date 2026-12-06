@@ -3,6 +3,7 @@ import type { Logger } from "../logging/logger.ts";
 import { ActivityAddress } from "./activity-address.ts";
 import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
 import { logAtTheDoor } from "./door-log.ts";
+import { EpicAddresses } from "./epic-addresses.ts";
 import { FindingAddresses } from "./finding-addresses.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -98,6 +99,7 @@ function buildApi(record: PortalRecord): Hono<PortalEnv> {
 	new WorkItemAddresses(record).addTo(api);
 	new FindingAddresses(record).addTo(api);
 	new SliceAddresses(record).addTo(api);
+	new EpicAddresses(record).addTo(api);
 	new SessionAddresses(record).addTo(api);
 	new ActivityAddress(record).addTo(api);
 	new TotalsAddress(record).addTo(api);
