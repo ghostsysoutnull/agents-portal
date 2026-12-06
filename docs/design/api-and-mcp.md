@@ -31,9 +31,9 @@ Agents can use either door. A human, a script or the pages use REST.
 
 ## The MCP tools
 
-Nine tools: seven for everyday work, one for rare changes and one for a retrospective.
-`finding` was added on 2026-12-05, with AP-36, and `retrospective` on 2026-12-06, with
-AP-123.
+Eleven tools: nine for everyday work, one for rare changes and one for a retrospective.
+`finding` was added on 2026-12-05, with AP-36, `retrospective` on 2026-12-06, with
+AP-123, and `ask` and `answered` on the same day, with AP-115.
 
 | Tool | What it does | What it answers |
 | --- | --- | --- |
@@ -43,6 +43,8 @@ AP-123.
 | `defect` | Files a defect without claiming it. | The new item's id. |
 | `finding` | Records a finding on the held item: a fault that a review or a check caught, or a report of one that was rejected. | A one-line confirmation, with the finding's number. Since AP-56, or a true remark about later work, with `forLater`. |
 | `look_up` | Returns one item's detail by id, or searches by text. The search was built on 2026-12-06, with AP-24: "Search" below. | The detail, or a short capped list of matches. |
+| `ask` | Gives the portal the question the agent has just written at the terminal, with its options, so that it reaches the human on Telegram. Added with AP-115: [questions on Telegram](telegram-questions.md) has its rules. | The question's number, or a line that says Telegram is off or not connected and nothing was recorded. |
+| `answered` | Records the answer the human typed at the terminal to a question given with `ask`. Added with AP-115. | A one-line confirmation, or the answer that holds, or why the question was closed. |
 | `handoff` | Records done, left and learned, marks the finished items done, and ends the session. | A one-line confirmation. |
 | `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive and since AP-27 bring back, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
 | `retrospective` | Starts or takes over the project's retrospective, or reads them. Takes the name of the action and its fields. Only the skill `/retrospective` calls it. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". | For `start`, the retrospective the session holds and the list of retrospectives; for `read`, the list. An unknown action is answered with the list of actions. |
@@ -230,6 +232,8 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 | `defect` | `session`, `title`, `description` | `POST .../items` |
 | `finding` | `session`, `foundBy`, `text`, and one of `countsAgainst` and `rejected`, and `foundByRun` and `countsAgainstRun` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finding`. Since AP-56, one of the three: these two and `forLater`. |
 | `look_up` | `session`, and `item`, or else `text` with `kind` and `status` if any. The search was added on 2026-12-06, with AP-24. | `GET .../items/{item}`, or `GET .../search` |
+| `ask` | `session`, `text`, and `options` if any. Added with AP-115. | `POST .../questions` |
+| `answered` | `session`, `question`, `answer`. Added with AP-115. | `POST .../questions/{number}/answer` |
 | `handoff` | `session`, `done`, `left`, `learned`, and `itemsDone` and `itemsLeft` if any | `POST .../sessions/{session}/handoff` |
 
 **What each tool answers**
@@ -367,6 +371,7 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/repository` | Where the portal has each branch, and the commits that are not pushed. Added on 2026-12-05, with AP-63. |
 | `GET /projects/{project}/commits` | Every commit of the project, newest first, with its state. Added on 2026-12-05, with AP-63. |
 | `GET /projects/{project}/retrospectives` | The project's retrospectives, in the order of their numbers. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". |
+| `GET /projects/{project}/questions` | Every question of the project, in the order of their numbers, each with its state. Added on 2026-12-06, with AP-115: [questions on Telegram](telegram-questions.md) has its rules. |
 
 ### Writing
 
@@ -377,6 +382,8 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/lead` | Opens a session and returns the briefing. |
 | `POST /projects/{project}/order` | Puts the work items it names first in the open work. Built on 2026-12-06, with AP-26: "The order of open work" below. |
 | `POST /projects/{project}/telegram` | Turns Telegram on or off for the project. Added on 2026-12-06, with AP-108: [Telegram](telegram.md), "The switch in the record, and its address (AP-108)", has its rules. |
+| `POST /projects/{project}/questions` | Asks a question, while Telegram is on and connected. Added on 2026-12-06, with AP-115, as the next one. |
+| `POST /projects/{project}/questions/{number}/answer` | Records the answer typed at the terminal. |
 | `POST /projects/{project}/items` | Creates an item of any kind, a defect included. |
 | `POST /projects/{project}/items/{item}/claim` | Claims the item for a session. |
 | `POST /projects/{project}/items/{item}/release` | Ends the claim on the item. |
@@ -454,10 +461,10 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | Status | When |
 | --- | --- |
 | 200 | The call was done. |
-| 400 | The input does not fit: a field is missing or wrong, a section is too long, or a cause is missing, not allowed or not valid. |
+| 400 | The input does not fit: a field is missing or wrong, a section is too long, or a cause is missing, not allowed or not valid. Since AP-115, a question's text or options, or an answer, that do not fit. |
 | 403 | The request's host is not the portal's own. |
-| 404 | The project, work item, session, slice or epic does not exist, a cause that names no work item included. For a project, the answer lists the projects that exist. |
-| 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, or since AP-27 archived, the session has ended, the project's key is taken, or a state of the repository names a commit the portal lacks and the state does not bring (added on 2026-12-05, with AP-63). |
+| 404 | The project, work item, session, slice, epic or, since AP-115, question does not exist, a cause that names no work item included. For a project, the answer lists the projects that exist. |
+| 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, or since AP-27 archived, the session has ended, the project's key is taken, or a state of the repository names a commit the portal lacks and the state does not bring (added on 2026-12-05, with AP-63). Since AP-115, an answer to a question another session asked. |
 | 415 | A write that is not JSON. |
 
 **What each write takes and answers**
@@ -473,6 +480,8 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../items/{item}/note` | `text`, and `session` if there is one | `item`, with its notes |
 | `POST .../items/{item}/finding` | `foundBy`, `text`, one of `countsAgainst` and `rejected`, and `foundByRun`, `countsAgainstRun` and `session` if any | `item`, with its notes and its findings, and `finding`: the one it recorded. Since AP-56, one of the three: these two and `forLater`, the id of the work item a remark for later concerns, which gets a note. |
 | `POST .../items/{item}/findings/{number}/reject` and `.../withdraw` | `session` if there is one | `item`, with its notes and its findings |
+| `POST .../questions` | `session`, `text`, and `options` if any; added with AP-115 | `recorded`, and `question` when true or `because`, `off` or `not-connected`, when false |
+| `POST .../questions/{number}/answer` | `session`, `answer`; added with AP-115 | `recorded`, and `question`, which holds the answer that holds or why it was closed |
 | `POST .../sessions/{session}/handoff` | `done`, `left`, `learned`, `itemsDone`, `itemsLeft` | `handoff` |
 | `POST .../sessions/{session}/tool-call` | `tool`, `inputBytes`, `resultBytes` | `overhead` |
 | `POST .../repository` | `commits`, `branches`; added on 2026-12-05, with AP-63 | `branches` and `notPushed`, as `GET .../repository` |

@@ -1,10 +1,10 @@
+import type { DeathRule } from "./death-watch.ts";
 import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
 import { SessionEndedError } from "./session-ended-error.ts";
 import { SignOfLifeShowing } from "./sign-of-life-showing.ts";
 import { Silence } from "./silence.ts";
-import type { DeathRule } from "./silence-reading.ts";
 import { UnknownSessionError } from "./unknown-session-error.ts";
 
 export type Session = {

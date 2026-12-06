@@ -202,6 +202,14 @@ export type EventBody =
 	| {
 			readonly kind: "retrospective-started";
 			readonly details: RetrospectiveStartedDetails;
+	  }
+	| {
+			readonly kind: "question-asked";
+			readonly details: QuestionAskedDetails;
+	  }
+	| {
+			readonly kind: "question-answered";
+			readonly details: QuestionAnsweredDetails;
 	  };
 
 // A retrospective is named by its number within its project, and has a work
@@ -209,6 +217,21 @@ export type EventBody =
 export type RetrospectiveStartedDetails = {
 	readonly retrospective: number;
 	readonly item: string;
+};
+
+// A question is named by its number within its project. The work item is the
+// one its session held when it asked, absent when it held none.
+export type QuestionAskedDetails = {
+	readonly question: number;
+	readonly item?: string;
+	readonly text: string;
+	readonly options: readonly string[];
+};
+
+export type QuestionAnsweredDetails = {
+	readonly question: number;
+	readonly answer: string;
+	readonly where: "terminal" | "telegram";
 };
 
 // A branch is one by its name and its remote together. A branch of the clone

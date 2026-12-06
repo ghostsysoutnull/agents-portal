@@ -1,6 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { Logger } from "../logging/logger.ts";
+import { AnsweredTool } from "./answered-tool.ts";
+import { AskTool } from "./ask-tool.ts";
 import { ClaimTool } from "./claim-tool.ts";
 import { DefectTool } from "./defect-tool.ts";
 import { FindingTool } from "./finding-tool.ts";
@@ -35,6 +37,8 @@ const TOOLS: readonly Tool[] = [
 	new DefectTool(),
 	new FindingTool(),
 	new LookUpTool(),
+	new AskTool(),
+	new AnsweredTool(),
 	new HandoffTool(),
 	new RetrospectiveTool(),
 ];

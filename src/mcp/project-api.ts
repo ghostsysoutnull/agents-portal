@@ -69,6 +69,12 @@ export class ProjectApi {
 		return item;
 	}
 
+	// As the tool was called with it, which is the project's key once a call
+	// has been answered.
+	getProjectKey(): string {
+		return this.#project;
+	}
+
 	findCameBack(): CameBack | undefined {
 		return this.#cameBack;
 	}

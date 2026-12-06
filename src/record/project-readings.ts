@@ -1,8 +1,8 @@
 import type { ClaimReading } from "./claim-reading.ts";
+import type { DeathRule } from "./death-watch.ts";
 import type { EventLog } from "./event-log.ts";
 import { KeptProject } from "./kept-project.ts";
 import type { Project } from "./projects.ts";
-import type { DeathRule } from "./silence-reading.ts";
 import { UnknownProjectError } from "./unknown-project-error.ts";
 import type { WorkItem } from "./work-items.ts";
 import type { WorkReading } from "./work-reading.ts";

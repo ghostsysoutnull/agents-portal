@@ -23,6 +23,8 @@ export const WHOLE_NUMBER_FROM_ONE = /^[1-9][0-9]*$/;
 
 export const sessionNumber = z.int().positive();
 
+export const questionNumber = z.int().positive();
+
 export const sliceNumber = z.int().positive();
 
 export const epicNumber = z.int().positive();

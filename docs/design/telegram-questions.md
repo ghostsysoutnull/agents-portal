@@ -50,7 +50,8 @@ built, as in part 10.
   calls `ask` for every question and needs to know nothing of the switch.
 - **The work item of a question** is the one its session holds when it asks, or none.
 - **A session has one open question.** When it asks again, the question before is
-  closed.
+  closed. Since AP-115: an ask that records nothing, with the switch on and no
+  connection, leaves it open.
 - **`answered`** takes the session, the question's number and the answer you typed at
   the terminal.
 - **The answer that reaches the portal first holds.** `answered` for a question that
@@ -157,7 +158,10 @@ A question is open from `ask` until the first of these:
 - **It is answered,** on Telegram or with `answered`.
 - **Its session does anything else on the portal:** it asks again, claims, finishes,
   records a finding, hands off. The session went on, so it has its answer, though the
-  agent did not say which. The script's own asking does not count.
+  agent did not say which. The script's own asking does not count. Since AP-115, more
+  exactly: anything that adds an event of the session but a sign of life, a measure, a
+  report or git. A read, such as `look_up`, and a write that changes nothing do not
+  close it.
 - **Its session is found dead.** A session that waits is not: its script keeps it
   alive. A session that was closed is, 30 minutes after its script stopped.
 - **The project's switch is turned off.** The message on Telegram says to answer at
@@ -228,3 +232,283 @@ Each changes the docs it touches.
   typed at the terminal or on Telegram.
 - **Pictures, voice and files** sent to the bot. They are ignored.
 - **A time limit on a question.**
+
+## The rules in full
+
+### A question is asked, answered and closed on the portal (AP-115)
+
+Settled on 2026-12-06. Nothing here reaches Telegram, and no page changes: AP-117 sends
+the question, AP-118 reads the answer from Telegram, and AP-119 shows the questions. The
+waiting address and the script are AP-116's.
+
+**In the record**
+
+- **Two new kinds of event.** `question-asked` has `question`, the number; `item`, the
+  work item its session held when it asked, left out when it held none; `text`; and
+  `options`, a list of labels, empty when there are none. `question-answered` has
+  `question`, `answer`, the text as given, and `where`, `terminal` or `telegram`. The
+  actor of `question-asked`, and of an answer at the terminal, is the session that
+  asked. The actor of an answer on Telegram, which AP-118 records, is the API: it is
+  the human's, not the session's, so it is no sign of life of the session, and a
+  session whose script stopped is still found dead 30 minutes after its last sign of
+  life. The record has one way to answer for each place: at the terminal it names the
+  session, on Telegram it names none.
+- **Questions are numbered within a project, from 1,** in the order they were asked:
+  the count of the project's `question-asked` plus one. Another project counts its own.
+- **A question is no part of its work item's history,** as `commit-recorded` and
+  `order-set` are not, though `question-asked` names it. The Item page's history stays
+  as it is; AP-119 gives the questions a place of their own.
+- **The feed has no entry for either kind.** AP-119 adds them. No other reader of the
+  record counts them, but as below: both are signs of life of their session, as every
+  event of a session is but `tool-call-measured`.
+- **`question-asked` is added only while the project's switch is on and the portal is
+  connected,** and `question-answered` only for a question that is open.
+- **A question's text is the text written at the terminal,** as it was asked there. It
+  is not held to the shape of the texts of [the texts](texts.md): it is a question to
+  the human, not a text of the record.
+
+**What the record checks, in this order,** when a question is asked: the project is
+known, else `UnknownProjectError`; the session is known, else `UnknownSessionError`;
+the session has not ended, else `SessionEndedError`; then what a question fits, below;
+then the switch and the connection. At the address the sign of life has made the first
+three checks already.
+
+**What a question fits.** Each is checked by the record, in this order, and refused with
+400 and its line, `QuestionDoesNotFitError`, after the sign of life. A character is one
+of JavaScript's, a UTF-16 code unit, as the handoff's limit counts them: an emoji is
+two. A length and a limit in a line are written with a comma between the thousands, as
+`toLocaleString("en-US")` writes them: `10,001`, `2,001`, `9`. Where several options do
+not fit, the first in the order given is the one quoted.
+
+1. **The text has a character that is not white space,** and at most 10,000
+   characters. `The question's text is empty: write the question.` and `The question's
+   text is 10,001 characters long and the limit is 10,000: shorten it.`, with its
+   length.
+2. **At most 8 options.** `A question has at most 8 options, and this one has 9.`
+3. **Each option is 1 to 10 characters, with no `\n` and no `\r`, as a finding's name,
+   and with a character that is not white space.** `An option is 1 to 10 characters on one line, and "<option>" is not.` The
+   option is quoted as given.
+4. **No two options are the same text.** `The option "A" is given twice.`, with the
+   option of the first repeat, read in the order given: for "B", "A", "A", "B" it is
+   "A", whose second time comes before "B"'s. The same
+   means the exact text: "A" and "a" differ, and so do "A" and "A ".
+
+The text and the options are kept as given: nothing is trimmed.
+
+**When a question is closed.** A question is open from its `question-asked` until the
+first of these, read in the order of the events:
+
+- **`answered`:** a `question-answered` for it.
+- **`asked-again`:** its session's next `question-asked`.
+- **`handed-off`:** its session's `handoff-recorded`.
+- **`switched-off`:** a `telegram-switched` with `on` false in its project, by anyone,
+  the session itself included.
+- **`went-on`:** any other event whose actor is its session, but these, which do not
+  close it:
+  `session-seen`, `tool-call-measured`, `model-request-reported`, `tool-run-reported`,
+  `sub-agent-finished`, `commit-recorded`, `branch-moved`, `push-recorded` and
+  `remote-recorded`. They are signs of life, measures, reports and git, which go on by
+  themselves while a session waits. A kind of event added later closes a question
+  unless it is added to this list: no test can see that, and the reviewer of a work
+  item that adds a kind checks it. A read adds only `session-seen`, and a write that
+  changes nothing adds no event but it, so neither closes a question.
+- **`found-dead`:** its session is found dead, at its last sign of life plus the
+  silence limit, as the sessions are. It is checked before each event, at the event's
+  time, and at the time of the read: a death at the very time of an event comes first.
+
+A question closed for one reason stays closed. A session that comes back after it was
+found dead does not open it again. Closing adds no event.
+
+**A question, as the record answers it:** `number`, `session`, `item` when there is
+one, `text`, `options`, `askedAt`, and `state`: `open`, `answered` or `closed`.
+
+- **Answered** adds `answer`, `where` and `answeredAt`.
+- **Closed** adds `closedBecause`, one of the five words above other than `answered`,
+  and `closedAt`: the time of the event that closed it, or for `found-dead` the time
+  the session was found dead.
+
+**The addresses**
+
+`POST /projects/{project}/questions`, to ask.
+
+- **It takes** `session`, needed, a whole number from 1; `text`, a string, needed; and
+  `options`, a list of strings, which may be left out and then is empty. A body that
+  does not fit those types is refused with 400 before the sign of life, as at every
+  address. A field it does not know is ignored.
+- **In this order:**
+  1. The sign of life, with its refusals: a project or a session that is not known,
+     404, and a session that has ended, 409. A session taken for dead comes back with
+     the call.
+  2. What a question fits, as above: 400.
+  3. **The switch off:** 200 with `recorded` false and `because` `off`. Nothing but
+     the sign of life is recorded.
+  4. **No connection:** 200 with `recorded` false and `because` `not-connected`. The
+     connection's file is read anew, as the switch's address reads it. A file that is
+     not there, a file that cannot be read, and a portal put together with no Telegram
+     are alike. Nothing but the sign of life is recorded. A question of the session
+     that is open stays open: no `question-asked` was added to close it.
+  5. **Recorded:** one `question-asked`, with the work item the session holds now,
+     after the sign of life, which may have given a session that came back its claim
+     back. 200 with `recorded` true and `question`, as the record answers it.
+
+`POST /projects/{project}/questions/{number}/answer`, to give the answer typed at the
+terminal.
+
+- **It takes** `session`, needed, and `answer`, a string, needed. Types as above.
+- **In this order:**
+  1. The sign of life, as above.
+  2. **A question the project does not have** is refused with 404, `UnknownQuestionError`:
+     `Project AP has no question 7: the questions are listed at
+     /api/projects/AP/questions.` A number that is not a whole number from 1, such as
+     `abc`, `0`, `01` or `1.5`, is one the project does not have, and the line quotes
+     it as given, as the finding's address does.
+  3. **A question another session asked** is refused with 409,
+     `QuestionOfAnotherSessionError`: `Question 7 was asked by session 21: only session
+     21 gives its answer.`
+  4. **What an answer fits:** a character that is not white space, `The answer is
+     empty: write the answer the human gave.`, and at most 2,000 characters, `The
+     answer is 2,001 characters long and the limit is 2,000: shorten it.`, with its
+     length. 400 each, `QuestionDoesNotFitError`. It is kept as given.
+  5. **A question that is not open:** 200 with `recorded` false and `question`, which
+     says what holds: the answer given first, or why it was closed. Nothing but the
+     sign of life is recorded. The same answer again is no exception.
+  6. **Recorded:** one `question-answered`, with `where` `terminal`. 200 with
+     `recorded` true and `question`.
+- **The switch is not read here.** A question that is open can be answered: turning it
+  off would have closed it. A question closed by a turn off answers `recorded` false,
+  with `closedBecause` `switched-off`.
+- **An answer on Telegram fits the same:** not empty and at most 2,000 characters,
+  with the same lines. It names no session, so the session's checks are left out.
+- **The record checks the same, in the same order:** the project, the session known and
+  not ended, the question, the session that asked, the answer's fit, then whether it is
+  open.
+
+`GET /projects/{project}/questions`: `questions`, every question of the project, in the
+order of their numbers. With `session` in the query it is that session's sign of life,
+as at the other reads. A project that is not known is 404.
+
+**The tools**
+
+- **`ask`** takes `session`, `text` and `options`, which may be left out. Its
+  description: `Give the portal the question you have just written at the terminal,
+  with its options when it has lettered ones, so that it reaches the human on
+  Telegram.` It answers, word for word:
+  - recorded: `Recorded question 4.`
+  - off: `Telegram is off for AP: ask at the terminal alone.`
+  - not connected: `The portal is not connected to Telegram: ask at the terminal alone.`
+- **`answered`** takes `session`, `question`, a whole number from 1, and `answer`. A
+  `question` that is not a whole number from 1 is refused by the tool's own schema,
+  before any call of the API, so nothing is recorded, not even a sign of life. Its
+  description: `Record the answer the human typed at the terminal to a question you gave
+  the portal with ask.` It answers:
+  - recorded: `Recorded the answer to question 4.`
+  - answered before: `Question 4 was answered on Telegram already. Tell the human, and
+    ask again if the two differ. The answer that holds:`, then a line break, then the
+    answer whole, as given, with nothing added after it. With `at the terminal` in
+    place of `on Telegram` when it was given there.
+  - closed: `Question 4 was closed when session 21 asked again.`, `... when session 21
+    handed off.`, `... when Telegram was turned off for AP.`, `... when session 21 went
+    on with other work.` and `... when session 21 was found dead.`
+    The line for a handoff is never reached: a session that handed off has ended, and
+    its call is refused before. It stays, for the same reason is shown on Telegram.
+- **A session that came back** has the came-back line first, as with every tool.
+- **A refusal** is the address's line, as for every tool. The text of the tools'
+  descriptions of fields is the developer's, short, as for the other tools.
+- **The tools are 11 in the design, and 10 are built:** these two join the nine of
+  [the API](api-and-mcp.md), of which `manage` is not built. They are listed after
+  `look_up` and before `handoff`, as the API's table has them, and `retrospective`,
+  of AP-123, stays last.
+
+**Who calls what, and what is left as it was.** The `/lead` skill and its template do
+not name `ask` and `answered` yet, and their line that lists the portal's tools stays
+two short until then: AP-116 writes how an agent asks, with the waiting command. The
+search finds no question: it reads the work items, the notes and the handoffs. The
+time a session waits on a question is no figure yet. The Activity answer is as it was: AP-119 adds the open questions.
+
+**The cases the tests have**
+
+The record, in `test/record/questions.test.ts`, written before the code, with the switch
+turned through the record and the connection given as true or false:
+
+- Asked with the switch on and connected: one `question-asked` with every detail, and
+  the question open with number 1. The work item is the one the session holds at that
+  moment, and is left out when it holds none; no options is an empty list.
+- Off, a project never turned on, and not connected: nothing added, the answer says
+  which; off and not connected at once says off. An ask with no connection leaves the
+  session's open question open.
+- Numbers: 1, 2, 3 across two sessions; another project starts at 1 again; a project
+  with no question has an empty list.
+- What a question fits: each line, at its limit and one over: 10,000 and 10,001
+  characters, 5,000 and 5,001 emoji, 8 and 9 options, an option of 10 and of 11
+  characters, of 5 and of 6 emoji, an empty option, one of spaces, one with `\n`, one
+  with `\r`, two the same, "A" and "a", two bad options with the first quoted. The
+  checks in their order. A question that does not fit is refused with the switch off
+  too. Nothing added after each refusal.
+- Text and options kept as given, spaces and all.
+- Who may ask: an ended session, an unknown session and an unknown project, each
+  refused with nothing added; a number the project does not have, refused when read
+  and when answered.
+- Answered at the terminal: `question-answered` with `terminal` and the session as its
+  actor, and the question answered with its time. On Telegram: `telegram`, and the API
+  as its actor.
+- Answered twice: the second records nothing, and the question keeps the first, the
+  same answer again included.
+- The answer's fit: empty, of spaces, 2,000 and 2,001 characters, kept as given.
+- The answer's refusals in order: another session's empty answer is refused for the
+  session, not for the answer; a bad answer to a question that is not open is refused
+  for the answer.
+- Closed by each of the five reasons, with `closedAt`; `went-on` for a claim, a finish,
+  a finding, a note and a defect filed.
+- Not closed by each of the nine kinds that do not close it, nor by another session's
+  doings, an API caller's or a sign of life, nor by a turn off in another project; a
+  turn back on does not open it again; an answered question stays answered whatever
+  comes after; an earlier reason wins over a later one.
+- Found dead: at the limit less one nanosecond still open; read 10 minutes after the
+  limit, closed with `closedAt` the time it was found dead; the time counts from the
+  last sign of life after the question; a death and an event at one moment, the death
+  first; a session that comes back leaves it closed and its answer records nothing.
+- A question closed by a turn off, then answered: `recorded` false, `switched-off`.
+- An answer on Telegram is no sign of life of the session: it is found dead 30 minutes
+  after its last one, though the answer came later.
+- Two questions open, of two sessions: a turn off closes both.
+- The question is not in its work item's history, the feed has no entry for it, and
+  asking and answering at the terminal are signs of life.
+
+The addresses and the tools, written by the developer, on a real portal answer:
+
+- Each refusal with its status and line, in the order above, and nothing but the sign
+  of life recorded after each, and nothing at all after a 400 of the body's types.
+- A field an address does not know is ignored.
+- `recorded` false for off, and for each reading of not connected: no file, a file that
+  cannot be read, and a portal put together with no Telegram; `recorded` true with the
+  stand-in connection of the switch's tests.
+- A session taken for dead asks: it comes back, regains its work item, and the question
+  has that work item.
+- The answer's address: a 404 for `abc`, `0`, `01` and `1.5`, each quoted as given.
+- `GET .../questions`: in order, with each state; an unknown project is 404; `session`
+  in the query is its sign of life.
+- Each line of the two tools, word for word; each tool's answer for a session that came
+  back starts with the came-back line; `answered` with `question` 0 is refused by its
+  schema and records nothing.
+- The MCP server lists 10 tools in their order: `lead`, `claim`, `finish`, `defect`,
+  `finding`, `look_up`, `ask`, `answered`, `handoff`, `retrospective`.
+
+**Older tests that break:** `test/mcp/endpoint.test.ts`, the test that lists the tools,
+which compares the exact list of tools.
+
+**Where the code must change:** the kinds of event in `src/record/event.ts`; the record
+of questions in `src/record/questions.ts`, with the three errors
+`src/record/question-does-not-fit-error.ts`, `src/record/unknown-question-error.ts` and
+`src/record/question-of-another-session-error.ts`; the history of a work item in
+`src/record/work-items.ts`, which takes every event with an `item`; the signs of life
+in `src/record/sign-of-life-showing.ts` only if an answer on Telegram needs it, which it
+does not when its actor is the API; the refusals in `src/api/refusals.ts`; the record in
+`src/main.ts` and `src/api/portal-record.ts`; the addresses in a new file under
+`src/api/`, registered in `src/api/app.ts` and handed the reader of the connection as
+the switch's address is; the tools in `src/mcp/` and `src/mcp/mcp-endpoint.ts`.
+
+**The other docs,** changed with this work item: [the records](records.md), the two
+kinds of event; [the API](api-and-mcp.md), the two tools, the three addresses, what
+each tool takes and what each write takes and answers, and the statuses; [epics and
+slices](epics-and-slices.md), which counted the tools; [the texts](texts.md), which says
+a question's text is not held to the shapes; `CLAUDE.md`, which counts the tools.

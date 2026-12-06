@@ -162,7 +162,7 @@ work item of its own.
 
 ## The tools
 
-The eight MCP tools stay eight.
+The eight MCP tools stay eight. Since AP-123 and AP-115 they are eleven: `retrospective`, `ask` and `answered` joined them.
 
 | Tool | What it gains |
 | --- | --- |

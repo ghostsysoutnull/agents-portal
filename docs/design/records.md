@@ -365,6 +365,8 @@ Each fact has one kind, so the state learns each fact from one place.
 | `cause-recorded` | a defect's cause is recorded or corrected | item, cause item |
 | `order-set` | work items are put first in the order of open work | items, the ids of those work items in the order given. Built on 2026-12-06, with AP-26. |
 | `telegram-switched` | Telegram is turned on or off for a project | on, true or false. Added on 2026-12-06, with AP-108: [Telegram](telegram.md), "The switch in the record, and its address (AP-108)". |
+| `question-asked` | a session gives the portal a question for the human, while Telegram is on and connected | question, its number in the project; item, the work item the session holds, absent when none; text; options. Added on 2026-12-06, with AP-115: [questions on Telegram](telegram-questions.md), "A question is asked, answered and closed on the portal (AP-115)". |
+| `question-answered` | a question that is open is answered | question; answer; where, `terminal` or `telegram`. Added with AP-115. |
 | `handoff-recorded` | a session hands off | done, left, learned |
 
 A call that records several facts adds one event for each. They are added together: all
@@ -384,12 +386,14 @@ of them, or none.
   work item it concerns. Since AP-56: [review findings](review-findings.md), "A finding
   for later (AP-56)".
 
-An item's history is the events that name it. The one exception is `commit-recorded`:
+An item's history is the events that name it. The exceptions are four. The first is `commit-recorded`:
 it names work items and is no part of their history. Added on 2026-12-05, with AP-63.
 Since AP-26, `order-set` is a second one: it names a list of work items and is in no
 work item's history. Since AP-123, `retrospective-started` is a third. Unlike the two others it
 names its work item as `item`, so it is left out by its kind: the history of a
-retrospective's work item has its creation and its claim already.
+retrospective's work item has its creation and its claim already. Since AP-115,
+`question-asked` is a fourth: it names the work item its session held, and the
+questions get a place of their own.
 
 Cost and time capture adds kinds of its own. They were named on 2026-12-05, with the
 telemetry intake:

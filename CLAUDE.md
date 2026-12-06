@@ -50,7 +50,7 @@ for the doc and the docs it links to. Do not write a page by hand. The HTML sits
 | [docs/design/records.md](docs/design/records.md) | Design part 1: the event log, the kinds of event, the things recorded, claims, how cost, time and defects reach a work item, and what the answers keep to stay fast (agreed) |
 | [docs/design/session-exchange.md](docs/design/session-exchange.md) | Design part 2: lead and the briefing, claiming and finishing items, handoff, dead sessions (agreed) |
 | [docs/design/capture.md](docs/design/capture.md) | Design part 3: the two skills, the MCP server and Claude Code telemetry; how reports become cost and time; no hooks (agreed) |
-| [docs/design/api-and-mcp.md](docs/design/api-and-mcp.md) | Design part 4: the nine MCP tools, the two skills, the REST addresses, notes, search, setting up a repository (agreed) |
+| [docs/design/api-and-mcp.md](docs/design/api-and-mcp.md) | Design part 4: the eleven MCP tools, the two skills, the REST addresses, notes, search, setting up a repository (agreed) |
 | [docs/design/pages.md](docs/design/pages.md) | Design part 5: the six pages and what each shows (agreed) |
 | [docs/design/review-findings.md](docs/design/review-findings.md) | Design part 6: what a review finding is, how it is recorded, rework, and where it is shown (agreed) |
 | [docs/design/texts.md](docs/design/texts.md) | Design part 7: the shape of every text an agent writes on the portal: title, description, note, closing note, finding and handoff, and where the tools and the skills carry it |

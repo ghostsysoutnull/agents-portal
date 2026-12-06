@@ -12,11 +12,14 @@ import { NotADefectError } from "../record/not-a-defect-error.ts";
 import { OpenWorkOrderDoesNotFitError } from "../record/open-work-order-does-not-fit-error.ts";
 import { ProjectKeyTakenError } from "../record/project-key-taken-error.ts";
 import type { Projects } from "../record/projects.ts";
+import { QuestionDoesNotFitError } from "../record/question-does-not-fit-error.ts";
+import { QuestionOfAnotherSessionError } from "../record/question-of-another-session-error.ts";
 import { SectionTooLongError } from "../record/section-too-long-error.ts";
 import { SessionEndedError } from "../record/session-ended-error.ts";
 import { SliceOrderDoesNotFitError } from "../record/slice-order-does-not-fit-error.ts";
 import { UnknownFindingError } from "../record/unknown-finding-error.ts";
 import { UnknownProjectError } from "../record/unknown-project-error.ts";
+import { UnknownQuestionError } from "../record/unknown-question-error.ts";
 import { UnknownSessionError } from "../record/unknown-session-error.ts";
 import { UnknownTitledThingError } from "../record/unknown-titled-thing-error.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
@@ -52,12 +55,14 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[FindingDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[SliceOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[OpenWorkOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
+	[QuestionDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[HostNotAllowedError, HOST_NOT_ALLOWED],
 	[UnknownProjectError, DOES_NOT_EXIST],
 	[UnknownWorkItemError, DOES_NOT_EXIST],
 	[UnknownSessionError, DOES_NOT_EXIST],
 	[UnknownFindingError, DOES_NOT_EXIST],
 	[UnknownTitledThingError, DOES_NOT_EXIST],
+	[UnknownQuestionError, DOES_NOT_EXIST],
 	[WorkItemHeldError, RULE_REFUSES],
 	[WorkItemDoneError, RULE_REFUSES],
 	[WorkItemNotHeldError, RULE_REFUSES],
@@ -71,6 +76,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[ProjectKeyTakenError, RULE_REFUSES],
 	[CommitMissingError, RULE_REFUSES],
 	[TelegramNotConnectedError, RULE_REFUSES],
+	[QuestionOfAnotherSessionError, RULE_REFUSES],
 	[NotJsonError, NOT_JSON],
 ];
 

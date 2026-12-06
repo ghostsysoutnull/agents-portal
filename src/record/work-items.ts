@@ -2,6 +2,7 @@ import {
 	type Actor,
 	EDITABLE_FIELDS,
 	type EditableValues,
+	type EventBody,
 	type NewEvent,
 	type RecordedEvent,
 	type WorkItemKind,
@@ -331,12 +332,18 @@ function placedEvent(
 	return { project: projectKeyOf(item), actor, ...placed };
 }
 
-// A retrospective's start names its work item, whose history has its creation
-// and its claim already.
+// These name a work item but are no part of its history: a retrospective's
+// start, whose work item's history has its creation and its claim already,
+// and a question, which names the work item its session held.
+const KINDS_NOT_IN_HISTORY: ReadonlySet<EventBody["kind"]> = new Set([
+	"retrospective-started",
+	"question-asked",
+]);
+
 function namesWorkItem(event: RecordedEvent, id: string): boolean {
 	const { details } = event;
 	return (
-		event.kind !== "retrospective-started" &&
+		!KINDS_NOT_IN_HISTORY.has(event.kind) &&
 		(("item" in details && details.item === id) ||
 			("cause" in details && details.cause === id))
 	);

@@ -122,6 +122,30 @@ export type RetrospectiveStartAnswer = RetrospectivesAnswer & {
 	readonly begun: "new" | "taken-over" | "already-held";
 };
 
+export type QuestionAnswer = {
+	readonly number: number;
+	readonly session: number;
+	readonly state: "open" | "answered" | "closed";
+	readonly answer?: string;
+	readonly where?: "terminal" | "telegram";
+	readonly closedBecause?:
+		| "asked-again"
+		| "handed-off"
+		| "switched-off"
+		| "went-on"
+		| "found-dead";
+};
+
+export type AskAnswer =
+	| { readonly recorded: true; readonly question: QuestionAnswer }
+	| { readonly recorded: false; readonly because: "off" | "not-connected" };
+
+// A question that was not open is answered as it holds.
+export type AnsweredAnswer = {
+	readonly recorded: boolean;
+	readonly question: QuestionAnswer;
+};
+
 export type Refusal = {
 	readonly refusal: string;
 	// Present when the project named does not exist.

@@ -26,6 +26,7 @@ import { Handoffs } from "./record/handoffs.ts";
 import { Notes } from "./record/notes.ts";
 import { ProjectReadings } from "./record/project-readings.ts";
 import { Projects } from "./record/projects.ts";
+import { Questions } from "./record/questions.ts";
 import { RecentSessions } from "./record/recent-sessions.ts";
 import { Reports } from "./record/reports.ts";
 import { Retrospectives } from "./record/retrospectives.ts";
@@ -75,6 +76,7 @@ export function assembleRecord(
 	const handoffs = new Handoffs({ log, workItems, sessions, claims });
 	const signsOfLife = new SignsOfLife(log, sessions, claims);
 	const runs = new Runs(readings);
+	const telegramSwitch = new TelegramSwitch(log, readings);
 	return {
 		log,
 		projects,
@@ -102,8 +104,15 @@ export function assembleRecord(
 		activityFeed: new ActivityFeed(log, readings),
 		commits: new Commits(log, projects, readings),
 		search: new Search(log, readings),
-		telegramSwitch: new TelegramSwitch(log, readings),
+		telegramSwitch,
 		retrospectives: new Retrospectives({ log, workItems, sessions, claims }),
+		questions: new Questions({
+			log,
+			sessions,
+			claims,
+			telegramSwitch,
+			readings,
+		}),
 	};
 }
 

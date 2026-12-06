@@ -12,6 +12,7 @@ import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { ProjectAddresses } from "./project-addresses.ts";
 import { ProjectStanding } from "./project-standing.ts";
+import { QuestionAddresses } from "./question-addresses.ts";
 import {
 	answerMcpMethodNotAllowed,
 	answerNoAddress,
@@ -158,6 +159,10 @@ function buildApi({
 	new RetrospectiveAddresses(record).addTo(api);
 	new SearchAddress(record).addTo(api);
 	new TelegramAddress({ record, telegram, notReached, logger }).addTo(api);
+	new QuestionAddresses({
+		record,
+		connectionFile: telegram.connectionFile,
+	}).addTo(api);
 	api.notFound(answerNoAddress);
 	api.onError(answerRefusal(record.projects));
 	return api;
