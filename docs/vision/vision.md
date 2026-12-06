@@ -2,7 +2,9 @@
 
 Status: agreed on 2026-12-04. Epics and slices, in "How projects are organized", were
 added and agreed on 2026-12-05. Reaching the human away from the terminal was added
-and agreed on 2026-12-06.
+and agreed on 2026-12-06. The retrospective was added and agreed on 2026-12-06: one
+line in "The problem", one sentence in the Quality pillar, principle 12, one line in
+"What success looks like" and one in "What it is not".
 
 ## What it is
 
@@ -44,6 +46,9 @@ project built in pieces that show nothing leaves the human unable to watch or to
 - **Work stops when the human leaves the terminal.** An agent that needs an answer waits
   until the human sits down again. From anywhere else the human cannot see that it
   waits, or what it asks. Added on 2026-12-06.
+- **Agents repeat faults that were already caught.** What a review caught, what a defect
+  was traced to and what the work cost are all recorded, and no agent reads them. Each
+  session starts with the habits of the one before. Added on 2026-12-06.
 
 ## The two pillars
 
@@ -51,7 +56,8 @@ project built in pieces that show nothing leaves the human unable to watch or to
   ends by handing it off.
 - **Quality** is what humans watch. Every piece of work records which agent, model and
   effort produced it, what it cost and how long it took. Every defect points back to the
-  work that caused it.
+  work that caused it. Agents read the same record in a retrospective, and change how
+  they work from it. Added on 2026-12-06.
 
 ## Principles
 
@@ -97,6 +103,19 @@ project built in pieces that show nothing leaves the human unable to watch or to
     answer that comes first holds, and no agent depends on an answer from away. Each
     question and its answer are recorded, so that waiting on a human is measured and not
     guessed.
+12. **The record steers the agents' next work, through a retrospective.** Added on
+    2026-12-06. A retrospective is a step of its own, outside the ordinary session. In
+    it an agent reads what the portal recorded about how the work went: the faults
+    caught, the reports found not real, the defects and their causes, the cost and the
+    time. It suggests changes to how the agents work. The portal works out its figures
+    each time a work item is finished, and says when a retrospective is due. Each
+    suggestion names the figure it expects to move. The next retrospective reads whether
+    it moved, and withdraws what did not help. The agent puts a suggestion into effect
+    itself when it changes the agents' own rules and instructions, in a change that a
+    human can read and undo. The choice of model and effort stays with humans, as
+    principle 7 says. What a retrospective concluded reaches the next agent where it
+    reads anyway: in its instructions, and in what the portal hands it when it starts
+    work. An ordinary session makes no call more for it and records nothing more.
 
 ## What success looks like
 
@@ -116,6 +135,8 @@ project built in pieces that show nothing leaves the human unable to watch or to
 - The portal's own share of a session's tokens stays small, and a human can see it.
 - A human away from the terminal sees what the agents do and what they ask, and an
   answer given there lets the agent that asked go on. Added on 2026-12-06.
+- A human can see what a retrospective suggested, what was changed for it, and whether
+  the kind of fault it was about came back. Added on 2026-12-06.
 
 ## What it is not
 
@@ -129,3 +150,5 @@ project built in pieces that show nothing leaves the human unable to watch or to
 - Not a tracker that agents update step by step. Heavy bookkeeping is a design failure.
 - Not a chat that the work depends on. The human may never answer from away, and then
   everything goes as it does at the terminal alone. Added on 2026-12-06.
+- Not a system that changes how agents work out of sight. Every change a retrospective
+  makes can be read and undone by a human, and it ranks no agent. Added on 2026-12-06.
