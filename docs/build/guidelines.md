@@ -487,6 +487,16 @@ For each rule that leans on something outside the rules:
 - **A pattern for a text from outside says which characters each part may hold,** and
   the lead tries it on what must not pass: another host, a part of "." or "..", a
   letter that only looks like the plain one, a mark that ends the part early.
+- **What another service or Node does is tried, or read in its docs, before it is
+  written as a rule:** how Telegram counts the characters of a message, which of its
+  codes means "try later", what `fetch` throws and where its code sits. A few lines of
+  Node against a local port show the last.
+- **A time that a rule names says which clock gives it, at which moment, and how it is
+  rounded.** A test stops the portal's clock, so a length of time measured with it
+  reads 0.
+- **A file that a rule reads or writes has its two other outcomes:** what happens when
+  it cannot be opened, and when it cannot be written. A write that fails every 5
+  seconds must not repeat what came before it every 5 seconds.
 - **The older tests that the new rule breaks are named,** with their files: a test that
   compares a whole answer breaks with each new key.
 - **So does a test that writes an answer by hand,** which no longer fits the answer's
@@ -587,6 +597,16 @@ worked out in about a tenth of the time, had 19 faults against the lead, up from
 AP-96, the search box on the Project page. Three were of these kinds. Of the other 16,
 most were kinds the lists had already: 4 older lines of a doc left as they were, 5 rules
 with no case in the tests, and a list of tests that did not match the test file.
+
+The three lines on another service, on a clock and on a file were added on 2026-12-06,
+after session 21, which built Telegram. Its faults against the lead did not fall: 10 on
+AP-104, the design of step 1, then 21, 14, 11, 19, 7 and 8 on the six work items it
+built, and 11 on AP-114, the design of questions and answers. All but 5 were caught
+before any code. Two kinds the lists had already came back on nearly every one: older
+lines of a doc left as they were, and cases missing from the list of tests. The worst
+two were rules that an older rule defeats: a form's POST against the door's check for
+JSON, and a question with no time limit against a session found dead after 30 minutes.
+"Two rules that meet are run through by hand" names that kind.
 
 **Texts, before a reviewer reads them with no file open:**
 
