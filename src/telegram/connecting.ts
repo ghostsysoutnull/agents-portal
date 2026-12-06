@@ -32,6 +32,9 @@ export type ConnectSetup = {
 
 const FIRST_MESSAGE = "The Agents Portal is connected.";
 
+const WHERE_THE_SWITCH_IS =
+	"Turn Telegram on for a project at the top of its Activity page.";
+
 // What follows the last update written before connect started: the newest
 // update alone is asked for.
 const NEWEST_UPDATE = -1;
@@ -75,6 +78,7 @@ class Connecting {
 		const connection = { token, chat: chat.chatId, bot, account: chat.account };
 		this.#keep(connection);
 		this.#setup.conversation.say(`Connected to ${connectionText(connection)}.`);
+		this.#setup.conversation.say(WHERE_THE_SWITCH_IS);
 		return SUCCEEDED;
 	}
 

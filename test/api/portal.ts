@@ -66,7 +66,12 @@ export class Portal {
 	}
 
 	async post(path: string, body: object): Promise<Answer> {
-		return this.request(`${ORIGIN}/api${path}`, {
+		return this.postTo(`/api${path}`, body);
+	}
+
+	// At an address with its /api, as a page's script calls it.
+	async postTo(address: string, body: object): Promise<Answer> {
+		return this.request(`${ORIGIN}${address}`, {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify(body),

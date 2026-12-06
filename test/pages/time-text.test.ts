@@ -31,7 +31,13 @@ test("the day of the answer is the day in the time zone given", () => {
 });
 
 test("the Activity page shows its clock times in the time zone given", () => {
-	const answer = { asOf, sessions: [], deadSessions: [], feed: [] };
+	const answer = {
+		asOf,
+		telegram: { connected: false, on: false } as const,
+		sessions: [],
+		deadSessions: [],
+		feed: [],
+	};
 
 	const page = new ActivityView("AP", answer, "Asia/Tokyo").render();
 

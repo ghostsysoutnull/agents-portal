@@ -110,7 +110,7 @@ test("the script connects with the key and the answer piped in", async () => {
 	assert.equal(run.code, 0);
 	assert.match(
 		run.stdout,
-		/Connected to @portal_bot, in the chat with Anna\.\n$/,
+		/Connected to @portal_bot, in the chat with Anna\.\nTurn Telegram on for a project at the top of its Activity page\.\n$/,
 	);
 	assert.equal(run.stderr, "");
 });

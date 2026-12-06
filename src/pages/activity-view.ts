@@ -5,6 +5,8 @@ import { type Html, html } from "./html.ts";
 import { framedPage } from "./page-frame.ts";
 import { selfUpdate } from "./self-update.ts";
 import { SessionsSection } from "./sessions-section.ts";
+import { telegramLine } from "./telegram-line.ts";
+import { telegramSwitchScript } from "./telegram-switch-script.ts";
 import { TimeText } from "./time-text.ts";
 
 // Claude Code sends its reports about every 5 seconds, so asking more often
@@ -27,17 +29,19 @@ export class ActivityView {
 	render(): Html {
 		return framedPage({
 			title: `${this.#project} Activity`,
-			beforeMain: selfUpdate(UPDATE_INTERVAL),
+			beforeMain: html`${selfUpdate(UPDATE_INTERVAL)}
+${telegramSwitchScript()}`,
 			main: this.#main(),
 		});
 	}
 
 	#main(): Html {
-		const { asOf, sessions, deadSessions, feed } = this.#answer;
+		const { asOf, telegram, sessions, deadSessions, feed } = this.#answer;
 		const sessionsSection = new SessionsSection(this.#times, this.#project);
 		return html`${projectLinkLine(this.#project)}
 <h1>${this.#project} Activity</h1>
 <p class="muted">Updated at <span class="time">${this.#times.clockTime(asOf)}</span>. The page updates itself every ${UPDATE_INTERVAL.total("seconds")} seconds.</p>
+${telegramLine(this.#project, telegram)}
 ${sessionsSection.renderLive(sessions)}
 ${sessionsSection.renderDead(deadSessions)}
 ${new FeedSection(this.#times, this.#project).render(feed)}`;

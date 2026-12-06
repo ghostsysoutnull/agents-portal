@@ -128,6 +128,8 @@ bash tools/telegram.sh connect
 - It asks you to send your bot any message from your Telegram account, and then
   whether the account it saw is you.
 - On "y", your chat gets "The Agents Portal is connected."
+- Then turn Telegram on for a project with the button at the top of its Activity page.
+  Until then nothing more is sent.
 
 ```bash
 bash tools/telegram.sh status       # connected or not, and to which bot

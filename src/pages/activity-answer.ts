@@ -275,8 +275,15 @@ export function isRepositoryEntry(
 	return Object.hasOwn(REPOSITORY_KINDS, entry.what);
 }
 
+// Where Telegram stands for the project. The bot's user name, without the
+// "@", only when the portal is connected.
+export type TelegramAnswer =
+	| { readonly connected: true; readonly on: boolean; readonly bot: string }
+	| { readonly connected: false; readonly on: boolean };
+
 export type ActivityAnswer = {
 	readonly asOf: string;
+	readonly telegram: TelegramAnswer;
 	readonly sessions: readonly LiveSession[];
 	readonly deadSessions: readonly DeadSession[];
 	readonly feed: readonly ActivityEntry[];

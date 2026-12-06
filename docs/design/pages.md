@@ -10,7 +10,9 @@ on [the records](records.md), [capture](capture.md) and
 
 ## Rules for every page
 
-- **Pages only show.** Nothing is created or changed from a page.
+- **Pages only show.** Nothing is created or changed from a page. Since AP-106 there is
+  one exception: the switch for Telegram on the Activity page.
+  [Telegram](telegram.md), "The switch on the Activity page (AP-106)", has its rules.
 - **Pages read from the REST API.** A page shows nothing that the API does not return.
 - **As of loading.** A page shows the state at the moment it was loaded, and says when
   that was. Reloading refreshes it. The Activity page is the one exception: it updates
@@ -169,7 +171,9 @@ Everything about one session.
 Agreed on 2026-12-05.
 
 What is happening in one project now. It is reached from the Project page, and it is the
-only page that updates itself.
+only page that updates itself. Since AP-106 it is also the only page that changes
+something: under the line that says when it was updated, one line says whether Telegram
+is on for the project, with a button that turns it.
 
 | Section | What it shows |
 | --- | --- |

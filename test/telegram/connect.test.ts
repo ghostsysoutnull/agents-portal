@@ -31,6 +31,9 @@ const OLDER = {
 	account: "Old Account",
 };
 
+const WHERE_THE_SWITCH_IS =
+	"Turn Telegram on for a project at the top of its Activity page.";
+
 let scene = new TelegramScene();
 let telegram: StandInTelegram | undefined;
 afterEach(async () => {
@@ -68,6 +71,7 @@ test("connect with a yes prints its lines in order, the questions included", asy
 			"The bot's key: The bot is @portal_bot.",
 			"Send @portal_bot any message from your Telegram account now. This waits for 2 minutes.",
 			"A message came from Anna. Is this you? [y/N] Connected to @portal_bot, in the chat with Anna.",
+			WHERE_THE_SWITCH_IS,
 			"",
 		].join("\n"),
 	);
@@ -206,6 +210,14 @@ test("a folder at the file's path is not asked about, and ends connect at step 8
 	assert.equal(existsSync(`${scene.connectionFile}.new`), false);
 });
 
+test("connect ended at step 8 does not say where the switch is", async () => {
+	mkdirSync(scene.connectionFile);
+
+	await scene.connect(await startTelegram(withAnnasMessage()), [KEY, "y"]);
+
+	assert.doesNotMatch(scene.text(), /Activity page/);
+});
+
 // Each ending of steps 2 to 7: its answers, its Telegram, and its one line.
 type Ending = {
 	readonly name: string;
@@ -323,5 +335,18 @@ for (const ending of ENDINGS) {
 		assert.equal(scene.textOf("error"), `${ending.line}\n`);
 		assert.equal(existsSync(scene.connectionFile), false);
 		assert.doesNotMatch(scene.text(), /secret-key/);
+	});
+}
+
+for (const ending of ENDINGS) {
+	test(`connect ended on ${ending.name} does not say where the switch is`, async () => {
+		const apiUrl =
+			ending.telegram === "nothing listens"
+				? await addressWithNothing()
+				: await startTelegram(telegramOf(ending.telegram));
+
+		await scene.connect(apiUrl, ending.answers);
+
+		assert.doesNotMatch(scene.text(), /Activity page/);
 	});
 }

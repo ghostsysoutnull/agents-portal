@@ -35,9 +35,8 @@ Done once, by the human, with one command.
 3. **The script asks the human to send the bot any message,** shows the name of the
    account that wrote, and asks whether that is them. On yes, that chat is the one the
    portal talks to.
-4. **The script sends "The Agents Portal is connected." to that chat.** Once AP-106,
-   the button on the Activity page, is built, the script also prints where the switch
-   is.
+4. **The script sends "The Agents Portal is connected." to that chat.** Since AP-106,
+   the button on the Activity page, the script also prints where the switch is.
 
 - **What is kept:** the key and the chat, in `data/portal.telegram.json`, readable by
   the human's user only. `data/` is not in git. The file is named after the record's
@@ -567,3 +566,104 @@ without a fault; the entries in `src/pages/activity-answer.ts`; the marks in
 **The other docs,** changed with this work item: [the records](records.md), the kind
 of event; [the API](api-and-mcp.md), the address, `telegram` in the Activity answer
 and the feed's entry; [the pages](pages.md), what the feed lists and its marks.
+
+### The switch on the Activity page (AP-106)
+
+Settled on 2026-12-06. A reviewer checked it on the same day, before any code, and its
+10 faults are corrected here. The first of them changed how the button works: it was a
+form sent to an address of the pages, which the portal's door refuses, and is now a
+few lines of script that call the API's own address. AP-106 puts the switch of AP-108
+on the Activity page: a line that says how it stands, and a button that turns it. It is
+the first thing a page changes.
+
+**The line**
+
+- **Where:** in the page's content, under the line that says when the page was updated
+  and above the sessions. It is part of what the page replaces every 5 seconds, so a
+  turn made by an agent shows there without a reload.
+- **It is made from `telegram` of the Activity answer,** which is always there since
+  AP-108. Its four cases:
+
+  | `connected` | `on` | The line reads | Button |
+  | --- | --- | --- | --- |
+  | true | false | `Telegram: off` and, after the button, `through @<bot>` | `Turn on` |
+  | true | true | `Telegram: on` and, after the button, `through @<bot>` | `Turn off` |
+  | false | false | `Telegram: not connected. Connect it with bash tools/telegram.sh connect, in the main folder.` | none |
+  | false | true | `Telegram: on, but not connected.` and, after the button, `Connect it with bash tools/telegram.sh connect, in the main folder.` | `Turn off` |
+
+- **The command is shown as code,** and `through @<bot>` is muted. No test pins either
+  style.
+- **The bot's user name is shown as text,** as every text of a page: a "<" in it is no
+  tag.
+
+**The button**
+
+- **It is a button with no form.** It has two attributes: `data-telegram-address`, the
+  API's address of the switch for this project, `/api/projects/<project>/telegram`,
+  with the project's key written as in the page's links; and `data-telegram-on`, with
+  `true` for `Turn on` and `false` for `Turn off`.
+- **A few lines of script turn it,** in the page beside the script that updates it. A
+  click on the button sends `POST` to the button's address, with the header
+  `Content-Type: application/json` and the body `{"on":true}` or `{"on":false}`, and no
+  session. So the turn is recorded as an API caller's, and the feed reads "an API
+  caller switched Telegram on".
+- **The call goes through the portal's door as every call does.** Nothing of the door
+  changes: it still checks the host and takes only JSON on a call that changes
+  something, which is what keeps a page of another site from turning the switch. The
+  portal logs its line for the call, as for every call that changes something.
+- **While a call is under way a click sends nothing.** The script remembers that a
+  call is under way, and does not lean on the button for it: the page replaces the
+  button every 5 seconds, and a call can take 10. The button is disabled as well, to
+  show it, and so is the button that a replacement brings in meanwhile.
+- **When the call has ended, the page asks for itself again at once,** as it does every
+  5 seconds, and shows the line as it is then. That holds whatever the call answered:
+  200, the 409 of a connection that went away after the page was made, any other
+  status, or no answer. With no answer from the portal, the page's own notice for that
+  shows.
+- **The page shows only the answer of its newest ask.** An answer that was asked for
+  earlier and arrives later, as one of the 5 seconds' asks can after a turn, is
+  dropped.
+- **The script listens for clicks on the whole page,** and not on the button, because
+  the button is replaced every 5 seconds with the content around it.
+- **Without script the button does nothing.** The page is then a plain page, as its
+  self-update's rule says.
+- **No address is added.** The pages gain no address of their own, and
+  `GET /projects/{project}/activity` stays the only one of this page.
+
+**`connect`** prints one more line after `Connected to @<bot>, in the chat with
+<account>.`: `Turn Telegram on for a project at the top of its Activity page.`, on the
+output, and only after a connection was made.
+
+**The pages doc** loses its rule that nothing is changed from a page, but for this one
+switch. **The running doc** says, after `connect`, where the switch is. The API's doc
+and the build plan keep their lines on JSON alone: they stay true.
+
+**The cases the tests have**
+
+- The line, on the page made from an answer: each of the four cases, with its words,
+  its button's label and two attributes, or no button at all.
+- A bot's user name with "<" in it is shown as text.
+- A project's key that needs it is written in the button's address as in the page's
+  links.
+- The page has the script once, also when the line has no button.
+- The script's own function for a click, run without a browser on stand-ins, as the
+  script that updates the page is tested: a click on a button with the two attributes
+  sends one `POST` to its address with the JSON header and the body for `true` and for
+  `false`; the button is disabled before the call; a click on anything else sends
+  nothing; after an answer of 200, of 409, and after a call that fails, the page is
+  asked for again once; a second click while the call is under way sends
+  nothing, also on a button that replaced the first; a click on another button, and on
+  a button without the two attributes, sends nothing, with a stand-in that answers
+  only to the right thing looked for.
+- The page's asking, run the same way: of two asks, the answer of the earlier that
+  arrives after the later one's is not shown.
+- A real portal in the test, connected: the address in the page's button, called as
+  the script calls it, turns the switch; the Activity page then reads `Telegram: on`
+  with `Turn off`, and its feed has "an API caller switched Telegram on".
+- `connect`: the new line is last after a success, and is not printed when `connect`
+  ends at any earlier step.
+- **Older tests that break:** the two tests of `connect` that compare all its lines,
+  in `test/telegram/connect.test.ts` and `test/telegram/telegram-script.test.ts`; and
+  the two tests that make an Activity answer for a page without `telegram`,
+  `test/pages/time-text.test.ts` and `test/pages/feed-commits.test.ts`. Each of these
+  two gains `telegram`, not connected and off.

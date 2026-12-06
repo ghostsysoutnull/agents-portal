@@ -237,6 +237,7 @@ test("the Activity page shows each entry of the feed it is answered", () => {
 	);
 	const answer: ActivityAnswer = {
 		asOf: at,
+		telegram: { connected: false, on: false },
 		sessions: [],
 		deadSessions: [],
 		feed,
