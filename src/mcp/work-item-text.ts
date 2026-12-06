@@ -1,4 +1,4 @@
-import type { WorkItemAnswer, WorkItemDetail } from "./answers.ts";
+import type { ClaimAnswer, WorkItemAnswer, WorkItemDetail } from "./answers.ts";
 import {
 	writeFinding,
 	writeItemLine,
@@ -7,13 +7,13 @@ import {
 	writeSection,
 } from "./text.ts";
 
-// A work item's detail without its history: what it is, its notes, its
-// findings when they were read, for a defect its cause, then the defects it
-// caused when they were read.
+// A work item's detail without its history: what it is and, when its claims
+// were read, who holds it; its notes, its findings when they were read, for a
+// defect its cause, then the defects it caused when they were read.
 export function writeDetail(detail: WorkItemDetail): string {
 	const { item, notes, findings, defectsCaused } = detail;
 	return [
-		`${item.id} ${item.kind}, ${item.status}: ${item.title}`,
+		`${item.id} ${item.kind}, ${writeStatus(detail)}: ${item.title}`,
 		writeLabelled("Description", item.description || "none"),
 		...writeSection("Notes", notes.map(writeNote)),
 		...(findings === undefined
@@ -24,6 +24,21 @@ export function writeDetail(detail: WorkItemDetail): string {
 			? []
 			: writeSection("Defects caused", defectsCaused.map(writeItemLine))),
 	].join("\n");
+}
+
+function writeStatus({ item, claims }: WorkItemDetail): string {
+	if (claims === undefined) {
+		return item.status;
+	}
+	const openClaim = claims.find(isOpen);
+	if (openClaim !== undefined) {
+		return `${item.status}, held by session ${openClaim.session}`;
+	}
+	return item.status === "started" ? `${item.status}, not held` : item.status;
+}
+
+function isOpen(claim: ClaimAnswer): boolean {
+	return claim.endedAt === undefined;
 }
 
 function writeCause({ item, cause }: WorkItemDetail): string {

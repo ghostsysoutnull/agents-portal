@@ -106,7 +106,9 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
   item is one line: id, kind and title.
 - **An item's detail** is its id, kind, status, title and description, then its notes,
   its cause and the defects it caused. It leaves the history out. `claim` answers it
-  without the defects it caused; `look_up` has them.
+  without the defects it caused; `look_up` has them. Since AP-89, the detail's
+  first line in `look_up` also says who holds the work item: "Who holds a work item"
+  below.
 - **A refusal** is REST's one line, marked as an error. For an unknown project it is
   followed by the keys of the projects that exist.
 - **A session that came back** is told so in the first line: that it was taken for dead,
@@ -125,6 +127,45 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
   rules for every text.
 
 `look_up` by text and the `manage` tool come with S4-01 and S4-02.
+
+**Who holds a work item, in `look_up`**
+
+Added on 2026-12-06, with AP-89. On that day session 16 read AP-58, commits and pushes
+shown on the pages, with `look_up` and offered the human to build it, while session 15
+held it: the text said "started" and named no session.
+
+The first line of a work item's detail is `{id} {kind}, {status}: {title}`. In the text
+of `look_up`, and nowhere else, the status is followed by who holds the work item. For a
+session that came back from dead, the answer starts with the line that says so, and the
+detail's first line is the second line of the answer.
+
+| The work item | The detail's first line |
+| --- | --- |
+| A claim on it has not ended | `AP-58 feature, started, held by session 15: {title}` |
+| No claim on it is open, and its status is `started` | `AP-58 feature, started, not held: {title}` |
+| No claim on it is open, and its status is `open` or `done` | `AP-58 feature, open: {title}`, as before |
+
+- **The claim that has not ended** is the one without `endedAt` among the `claims` that
+  `GET .../items/{item}` answers, and the session named is its `session`. "Claims in
+  answers" below says when a claim ends. There is at most one. The first row is tried
+  first, then the second, whatever the status.
+- **A session found dead no longer holds it,** when another session asks: its claim
+  ended at its last sign of life, so the line reads `not held`.
+- **When the dead session itself asks,** the call is its sign of life and comes before
+  the reading, as for every tool. It gets the work item back when no other session took
+  it, and the line reads `held by` its own number. When another session took it, the
+  line names that session.
+- **The session that asks is named like any other:** `held by session 16` when session
+  16 asks and holds it. It knows its own number.
+- **The words are the ones already shown:** "held by session 15" as in the briefing's
+  claims, and "not held" as in the Project page's list of started work items.
+- **The text of `claim` keeps its first line,** `AP-58 feature, started: {title}`: the
+  session that claimed is the one that holds it, and the address it calls answers no
+  `claims`. A detail whose answer has no `claims` gets no word on who holds it. No
+  other tool writes a work item's detail.
+- **Nothing else of `look_up` changes:** what it takes, its refusals, the sign of life
+  it records for the session that asks, and the lines after the first. REST answers
+  nothing new, and the briefing is as it was.
 
 **The registration and the skills**
 

@@ -54,12 +54,19 @@ export type LeadAnswer = {
 	readonly briefing: BriefingAnswer;
 };
 
+export type ClaimAnswer = {
+	readonly session: number;
+	readonly beganAt: string;
+	readonly endedAt?: string;
+};
+
 // A work item with what the address answered about it: its notes always, and
-// its findings, its cause and the defects it caused when the address reads
-// them.
+// its claims, its findings, its cause and the defects it caused when the
+// address reads them.
 export type WorkItemDetail = {
 	readonly item: WorkItemAnswer;
 	readonly notes: readonly NoteAnswer[];
+	readonly claims?: readonly ClaimAnswer[];
 	readonly findings?: readonly FindingAnswer[];
 	readonly cause?: WorkItemAnswer;
 	readonly defectsCaused?: readonly WorkItemAnswer[];

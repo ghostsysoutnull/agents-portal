@@ -35,8 +35,9 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
   before.
 - **A refused claim** names the session that holds the work item. Take other work, or
   tell the human.
-- **Read a work item without claiming it** with `look_up`. Its notes are what earlier
-  sessions left for whoever takes it next.
+- **Read a work item without claiming it** with `look_up`. For a started work item, the
+  line with its status says which session holds it, or `not held`. Its notes are what
+  earlier sessions left for whoever takes it next.
 - **When a work item is done and checked, call `finish`.** For a defect, pass `cause`:
   the id of the work item that introduced the fault, or `unknown` when you cannot tell.
 - **A fault in done work that you are not fixing now** is filed with `defect`. Done work
