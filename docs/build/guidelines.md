@@ -422,6 +422,10 @@ For each rule of the record, in the lead's tests:
 - **The same number in another project.**
 - **The test file passes Biome and the type check** before it is handed over:
   `npx biome check --write <file>`.
+- **A test on times compares their text,** from `toString()`. `assert.deepEqual` takes
+  any two `Temporal.Instant`s as equal, so a test that compares the times themselves
+  cannot fail.
+- **A rule that no test can see says so,** with who checks it in place of a test.
 
 For each rule of a tool or of a script:
 
@@ -530,6 +534,9 @@ For the brief:
   that every other list stays as it was.
 - **Each figure the block names has a test asked for,** with a period of days where the
   figure has one.
+- **The brief asks for nothing the developer's rules forbid.** The lead reads
+  `.claude/agents/developer.md` against each thing it tells the developer how to build,
+  such as where a value is kept.
 
 The lines on a list or a count and on the brief were added on 2026-12-06, after session
 17. The faults against the lead did not fall: 9 on AP-26, the order of open work, 4 on
@@ -573,6 +580,13 @@ had 12 faults against the lead, up from 8 on AP-102. Two were older tests not na
 was the cost: as first built, the new part of the answer read the record about 60 times
 and added 4.5 seconds to each update of the page, which no test and no check on a second
 portal showed, since their records are small.
+
+The two lines on a test on times and on a rule no test can see, and the line on what the
+brief asks for, were added on 2026-12-06, after session 26. AP-33, every answer is
+worked out in about a tenth of the time, had 19 faults against the lead, up from 8 on
+AP-96, the search box on the Project page. Three were of these kinds. Of the other 16,
+most were kinds the lists had already: 4 older lines of a doc left as they were, 5 rules
+with no case in the tests, and a list of tests that did not match the test file.
 
 **Texts, before a reviewer reads them with no file open:**
 
