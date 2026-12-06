@@ -6,7 +6,10 @@ Design part 11. Agreed on 2026-12-06. It is step 2 of Telegram: the [scope](../s
 and is not designed yet.
 
 A reviewer checked this doc on the day it was agreed, and its 11 faults are corrected
-here. The exact rules of each work item are written into this doc when the work item is
+here. Five things came from that review and were agreed on the same day: a session that
+waits stays alive, the script and its permission in each repository, when a question is
+closed, the one button "Z" for a message with several questions, and `connect` with a
+connection in place. The exact rules of each work item are written into this doc when the work item is
 built, as in part 10.
 
 ## What is new for the portal
