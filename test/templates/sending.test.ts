@@ -8,11 +8,18 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { type TestContext, test } from "node:test";
+import { describe, type TestContext, test } from "node:test";
 import { Repositories } from "./repositories.ts";
-import { commitOf, install, installedScene } from "./scene.ts";
+import {
+	commitOf,
+	install,
+	installedScene,
+	lastErrorFile,
+	untilLastError,
+} from "./scene.ts";
 import { freePort } from "./served-portal.ts";
 import {
+	type Answering,
 	answerTo,
 	type Call,
 	type Reply,
@@ -32,11 +39,10 @@ function notedStates(clone: string): string[] {
 }
 
 function lastError(clone: string): string | undefined {
-	const file = join(statesFolder(clone), "last-error");
+	const file = lastErrorFile(clone);
 	return existsSync(file) ? readFileSync(file, "utf8") : undefined;
 }
 
-// A noted state that stands before any the hook notes, as the hook writes it.
 // A noted state as the hook writes it, at the place in the order a test
 // gives: 1 before 2, and both before any the hook notes.
 function writeNotedState(
@@ -166,26 +172,36 @@ test("a proxy set in the environment is not used", async (t) => {
 	assert.equal((await portal.commits()).length, 1);
 });
 
+// How the stand-in of a scene answers beyond the sending of a state: after a
+// delay, and to the reading of the tips as the test says, when not with the
+// commit it holds.
+type StandInOptions = {
+	readonly replyDelayMs?: number;
+	readonly answerReadingOfTips?: () => Reply;
+};
+
 // A clone with one commit, installed against a stand-in that holds that
 // commit as main's tip and answers states as the test says.
 async function standInScene(
 	t: TestContext,
-	answerState: (call: Call) => Reply,
-	replyDelayMs = 0,
+	answerState: Answering,
+	{ replyDelayMs = 0, answerReadingOfTips }: StandInOptions = {},
 ) {
 	const repositories = new Repositories();
 	await repositories.remote();
 	let heldTip = "";
+	const holdingTip = (): Reply => ({
+		status: 200,
+		body: { branches: [{ name: "main", tip: heldTip }], notPushed: [] },
+	});
 	const standIn = await StandInPortal.start((call) => {
-		if (call.method === "GET" && heldTip !== "") {
-			return {
-				status: 200,
-				body: { branches: [{ name: "main", tip: heldTip }], notPushed: [] },
-			};
+		if (heldTip === "") {
+			return { status: 200, body: answerTo(call) };
 		}
-		return call.method === "POST" && heldTip !== ""
-			? answerState(call)
-			: { status: 200, body: answerTo(call) };
+		if (call.method === "GET") {
+			return (answerReadingOfTips ?? holdingTip)();
+		}
+		return answerState(call);
 	}, replyDelayMs);
 	t.after(async () => {
 		await standIn.stop();
@@ -267,7 +283,7 @@ test("two send at once: each state reaches the portal once", async (t) => {
 	const { repositories, clone, commitsSent } = await standInScene(
 		t,
 		(call) => ({ status: 200, body: answerTo(call) }),
-		100,
+		{ replyDelayMs: 100 },
 	);
 	const commits = [
 		await repositories.commit(clone, "AP-1: one"),
@@ -281,4 +297,278 @@ test("two send at once: each state reaches the portal once", async (t) => {
 		commitsSent().map((sent) => sent.at(-1)),
 		commits,
 	);
+});
+
+// Trying again (AP-90).
+
+const QUICK_WAITS = { PORTAL_SCRIPT_WAITS: "0.05,0.05,0.05" };
+// Leaves the test 3 seconds to start the portal again between two tries.
+const WAITS_TO_RESTART = { PORTAL_SCRIPT_WAITS: "3" };
+const DESIGNS_FIRST_WAIT_MS = 2000;
+
+// The state main's tip has, noted before any the hook notes, at the place
+// in the order a test gives.
+async function noteMainsTip(
+	repositories: Repositories,
+	clone: string,
+	place = 1,
+) {
+	const tip = await repositories.git(clone, "rev-parse", "HEAD");
+	writeNotedState(clone, place, [{ name: "main", tip }]);
+}
+
+// Breaks the connection of the first sending, and takes every later one.
+function breakingTheFirstSending(): Answering {
+	let sendings = 0;
+	return (call) => {
+		sendings += 1;
+		return sendings === 1 ? "break" : { status: 200, body: answerTo(call) };
+	};
+}
+
+// Each of these waits for a while, and each has its own clone and portal, so
+// they run at once to keep the whole run short.
+describe("trying again", { concurrency: true }, () => {
+	test("the portal down at the first try and up at a later one: the state is sent, and last-error is gone", async (t) => {
+		const { portal, repositories, clone } = await installedScene(t);
+		await portal.stop();
+		const commit = await repositories.commit(
+			clone,
+			"AP-1: while restarting",
+			WAITS_TO_RESTART,
+		);
+
+		await untilLastError(clone);
+		await portal.listen();
+		await repositories.send(clone);
+
+		assert.ok(await commitOf(portal, commit));
+		assert.deepEqual(notedStates(clone), []);
+		assert.equal(lastError(clone), undefined);
+	});
+
+	test("a commit and a push noted while the portal is down are recorded as when it was up, once it is up at a later try", async (t) => {
+		const { portal, repositories, clone } = await installedScene(t);
+		await portal.stop();
+		const commit = await repositories.commit(
+			clone,
+			"AP-1: a change",
+			WAITS_TO_RESTART,
+		);
+		await repositories.gitWith(
+			WAITS_TO_RESTART,
+			clone,
+			"push",
+			"-q",
+			"origin",
+			"main",
+		);
+
+		await untilLastError(clone);
+		await portal.listen();
+		await repositories.send(clone);
+
+		const [recorded] = await portal.events("commit-recorded");
+		assert.equal(recorded.details.arrivedPushed, undefined);
+		const pushes = await portal.events("push-recorded");
+		assert.deepEqual(
+			pushes.map((push) => push.details.commits),
+			[[commit]],
+		);
+	});
+
+	test("a stand-in that breaks every connection is called once for each try, then every noted state is removed", async (t) => {
+		const { repositories, clone, standIn } = await standInScene(
+			t,
+			() => "break",
+			{ answerReadingOfTips: () => "break" },
+		);
+		await noteMainsTip(repositories, clone);
+		const callsBefore = standIn.calls.length;
+
+		await repositories.send(clone, QUICK_WAITS);
+
+		assert.equal(standIn.calls.length - callsBefore, 4);
+		assert.deepEqual(notedStates(clone), []);
+		assert.match(lastError(clone) ?? "", /did not answer/);
+	});
+
+	test("an answered reading of the tips does not start the count anew: four sendings that break, then send ends", async (t) => {
+		const { repositories, clone, standIn } = await standInScene(
+			t,
+			() => "break",
+		);
+		await noteMainsTip(repositories, clone);
+		const sendingsBefore = standIn.statesPosted().length;
+
+		await repositories.send(clone, QUICK_WAITS);
+
+		assert.equal(standIn.statesPosted().length - sendingsBefore, 4);
+		assert.deepEqual(notedStates(clone), []);
+	});
+
+	test("a 409, then a broken connection at the second sending, is tried again within the same count", async (t) => {
+		let sendings = 0;
+		const { repositories, clone, standIn } = await standInScene(t, () => {
+			sendings += 1;
+			return sendings % 2 === 1
+				? { status: 409, body: { refusal: "A commit is missing." } }
+				: "break";
+		});
+		await noteMainsTip(repositories, clone);
+		const sendingsBefore = standIn.statesPosted().length;
+
+		await repositories.send(clone, { PORTAL_SCRIPT_WAITS: "0.05" });
+
+		assert.equal(standIn.statesPosted().length - sendingsBefore, 4);
+		assert.deepEqual(notedStates(clone), []);
+		assert.match(lastError(clone) ?? "", /did not answer/);
+	});
+
+	test("a 500 whose connection breaks after the first part of its text is tried again", async (t) => {
+		const { repositories, clone, standIn } = await standInScene(
+			t,
+			() => "break-midway",
+		);
+		await noteMainsTip(repositories, clone);
+		const sendingsBefore = standIn.statesPosted().length;
+
+		await repositories.send(clone, QUICK_WAITS);
+
+		assert.equal(standIn.statesPosted().length - sendingsBefore, 4);
+		assert.deepEqual(notedStates(clone), []);
+		assert.match(lastError(clone) ?? "", /did not answer: /);
+	});
+
+	test("the next state starts with its own first try", async (t) => {
+		let sendings = 0;
+		const { repositories, clone, standIn } = await standInScene(t, (call) => {
+			sendings += 1;
+			return sendings === 2 ? { status: 200, body: answerTo(call) } : "break";
+		});
+		await noteMainsTip(repositories, clone, 1);
+		await noteMainsTip(repositories, clone, 2);
+		const sendingsBefore = standIn.statesPosted().length;
+
+		await repositories.send(clone, QUICK_WAITS);
+
+		const firstStatesSendings = 2;
+		const secondStatesSendings = 4;
+		assert.equal(
+			standIn.statesPosted().length - sendingsBefore,
+			firstStatesSendings + secondStatesSendings,
+		);
+	});
+
+	test("a call that takes longer than the limit is made once, whatever the waits", async (t) => {
+		const { repositories, clone, standIn } = await standInScene(
+			t,
+			() => "never",
+		);
+		await noteMainsTip(repositories, clone);
+		const sendingsBefore = standIn.statesPosted().length;
+
+		await repositories.send(clone, {
+			...QUICK_WAITS,
+			PORTAL_SCRIPT_TIMEOUT: "0.5",
+		});
+
+		assert.equal(standIn.statesPosted().length - sendingsBefore, 1);
+		assert.deepEqual(notedStates(clone), []);
+	});
+
+	test("a state noted while send waits to try again is sent after the one that waits", async (t) => {
+		const firstSendingCame = Promise.withResolvers<void>();
+		const firstSendingLetGo = Promise.withResolvers<void>();
+		let sendings = 0;
+		const { repositories, clone, commitsSent } = await standInScene(
+			t,
+			async (call) => {
+				sendings += 1;
+				if (sendings > 1) {
+					return { status: 200, body: answerTo(call) };
+				}
+				firstSendingCame.resolve();
+				await firstSendingLetGo.promise;
+				return "break";
+			},
+		);
+		const heldLong = { PORTAL_SCRIPT_TIMEOUT: "30", ...QUICK_WAITS };
+		const waiting = await repositories.commit(clone, "AP-1: waits", heldLong);
+
+		await firstSendingCame.promise;
+		const noted = await repositories.commit(
+			clone,
+			"AP-1: noted meanwhile",
+			heldLong,
+		);
+		firstSendingLetGo.resolve();
+		await repositories.send(clone);
+
+		assert.deepEqual(
+			commitsSent().map((sent) => sent.at(-1)),
+			[waiting, waiting, noted],
+		);
+	});
+
+	for (const status of [400, 500]) {
+		test(`a call answered ${status} is not tried again`, async (t) => {
+			const { repositories, clone, standIn } = await standInScene(t, () => ({
+				status,
+				body: { refusal: "Refused by the stand-in." },
+			}));
+			await noteMainsTip(repositories, clone);
+			const sendingsBefore = standIn.statesPosted().length;
+
+			await repositories.send(clone, QUICK_WAITS);
+
+			assert.equal(standIn.statesPosted().length - sendingsBefore, 1);
+			assert.deepEqual(notedStates(clone), []);
+		});
+	}
+
+	test("an empty PORTAL_SCRIPT_WAITS makes one try", async (t) => {
+		const { repositories, clone, standIn } = await standInScene(
+			t,
+			() => "break",
+		);
+		await noteMainsTip(repositories, clone);
+		const sendingsBefore = standIn.statesPosted().length;
+
+		await repositories.send(clone, { PORTAL_SCRIPT_WAITS: "" });
+
+		assert.equal(standIn.statesPosted().length - sendingsBefore, 1);
+		assert.deepEqual(notedStates(clone), []);
+	});
+
+	for (const unreadable of ["2,x", "2,5,"]) {
+		test(`"${unreadable}" as PORTAL_SCRIPT_WAITS is unreadable: the second try comes the design's 2 seconds after the first`, async (t) => {
+			const { repositories, clone, standIn } = await standInScene(
+				t,
+				breakingTheFirstSending(),
+			);
+			await noteMainsTip(repositories, clone);
+			const sendingsBefore = standIn.statesPosted().length;
+
+			await repositories.send(clone, { PORTAL_SCRIPT_WAITS: unreadable });
+
+			const [first, second] = standIn.statesPosted().slice(sendingsBefore);
+			assert.ok(second, "no second try came");
+			assert.ok(second.at - (first?.at ?? 0) >= DESIGNS_FIRST_WAIT_MS);
+			assert.deepEqual(notedStates(clone), []);
+		});
+	}
+
+	test('" 0.1, 0.1" as PORTAL_SCRIPT_WAITS is read: three tries in all', async (t) => {
+		const { repositories, clone, standIn } = await standInScene(
+			t,
+			() => "break",
+		);
+		await noteMainsTip(repositories, clone);
+		const sendingsBefore = standIn.statesPosted().length;
+
+		await repositories.send(clone, { PORTAL_SCRIPT_WAITS: " 0.1, 0.1" });
+
+		assert.equal(standIn.statesPosted().length - sendingsBefore, 3);
+	});
 });

@@ -3,7 +3,13 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { Repositories, writeRegistration } from "./repositories.ts";
-import { commitOf, install, installedScene, sceneWithPortal } from "./scene.ts";
+import {
+	commitOf,
+	install,
+	installedScene,
+	sceneWithPortal,
+	untilLastError,
+} from "./scene.ts";
 import { freePort, mcpUrl } from "./served-portal.ts";
 import {
 	type Reply,
@@ -195,13 +201,14 @@ async function installAgainstStandIn(
 		repositories.remove();
 	});
 	const clone = await repositories.emptyClone("work", standIn.mcpUrl());
-	return repositories.script(clone, "install", extra);
+	const run = await repositories.script(clone, "install", extra);
+	return { run, standIn };
 }
 
 test("install against a portal that does not answer waits for the limit once", async (t) => {
 	const started = performance.now();
 
-	const run = await installAgainstStandIn(t, () => "never", {
+	const { run } = await installAgainstStandIn(t, () => "never", {
 		PORTAL_SCRIPT_TIMEOUT: "2",
 	});
 
@@ -214,7 +221,7 @@ test("install against a portal that does not answer waits for the limit once", a
 
 for (const refused of [409, 400]) {
 	test(`install says the portal refused the commits when the state is answered ${refused}`, async (t) => {
-		const run = await installAgainstStandIn(t, () => ({
+		const { run } = await installAgainstStandIn(t, () => ({
 			status: refused,
 			body: { refusal: "Refused by the stand-in." },
 		}));
@@ -227,3 +234,77 @@ for (const refused of [409, 400]) {
 		);
 	});
 }
+
+test("install against a portal that breaks the connection makes one try, whatever the waits", async (t) => {
+	const { run, standIn } = await installAgainstStandIn(t, () => "break", {
+		PORTAL_SCRIPT_WAITS: "10",
+	});
+
+	assert.equal(standIn.statesPosted().length, 1);
+	assert.equal(
+		run.stdout,
+		"Installed. The portal did not answer: the commits are sent when a branch next moves.\n",
+	);
+});
+
+// Leaves the test 3 seconds to give the clone another address between two
+// tries of send.
+const WAIT_TO_MOVE_MS = 3000;
+
+// A stand-in that takes every state and answers the commits it was sent.
+function standInCountingCommits(): Promise<StandInPortal> {
+	const commitsSent = new Set<string>();
+	return StandInPortal.start((call) => {
+		for (const commit of call.body?.commits ?? []) {
+			commitsSent.add(commit.id);
+		}
+		if (call.path.endsWith("/commits")) {
+			const commits = [...commitsSent].map((id) => ({ id }));
+			return { status: 200, body: { commits } };
+		}
+		return takeEveryState(call);
+	});
+}
+
+test("install with another address, while a send waits on a portal that is down, says its line after that send's next try", async (t) => {
+	let isOldDown = false;
+	const old = await StandInPortal.start((call) =>
+		isOldDown ? "break" : takeEveryState(call),
+	);
+	const moved = await standInCountingCommits();
+	const repositories = new Repositories();
+	t.after(async () => {
+		await old.stop();
+		await moved.stop();
+		repositories.remove();
+	});
+	const clone = await repositories.emptyClone("work", old.mcpUrl());
+	await install(repositories, clone);
+	isOldDown = true;
+	const callsToOldBefore = old.calls.length;
+	await repositories.commit(clone, "AP-1: while down", {
+		PORTAL_SCRIPT_WAITS: String(WAIT_TO_MOVE_MS / 1000),
+	});
+	await untilLastError(clone);
+	writeRegistration(clone, moved.mcpUrl());
+
+	const run = await repositories.script(clone, "install");
+
+	const [firstTry] = old.calls.slice(callsToOldBefore);
+	assert.equal(old.calls.length - callsToOldBefore, 1);
+	assert.ok((moved.calls[0]?.at ?? 0) - (firstTry?.at ?? 0) >= WAIT_TO_MOVE_MS);
+	assert.deepEqual(
+		moved.calls.map((call) => `${call.method} ${call.path}`),
+		[
+			"GET /api/projects/AP/repository",
+			"POST /api/projects/AP/repository",
+			"GET /api/projects/AP/repository",
+			"POST /api/projects/AP/repository",
+			"GET /api/projects/AP/commits",
+		],
+	);
+	assert.equal(
+		run.stdout,
+		"OK: the portal has 1 commits of this repository.\n",
+	);
+});

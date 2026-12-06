@@ -101,9 +101,12 @@ project from `.mcp.json`, and says in one line what it did or why it refused.
 - `agents-portal-states/last-error`, one line: when and what went wrong last. It is gone
   once a state is taken.
 
-**While the portal is stopped,** commits and pushes go through as usual. What was noted
-is dropped, and `last-error` says the portal did not answer. The next commit, push or
-fetch sends every commit the portal lacks.
+**While the portal is stopped,** commits and pushes go through as usual. The script
+tries again three more times, in 22 seconds, so a restart loses nothing. After that,
+what was noted is dropped, and `last-error` says the portal did not answer. The next
+commit, push or fetch that moves a branch sends every commit the portal lacks. "Send
+what waits, now" in the table above goes through the same tries, so it can take those
+22 seconds before it returns. Changed on 2026-12-06, with AP-90.
 
 ## Telemetry
 

@@ -1,4 +1,7 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import type { TestContext } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { Repositories } from "./repositories.ts";
 import { ServedPortal } from "./served-portal.ts";
 
@@ -29,6 +32,26 @@ export async function installedScene(t: TestContext): Promise<Scene> {
 	const clone = await repositories.clone("work", portal.mcpUrl());
 	await install(repositories, clone);
 	return { portal, repositories, clone };
+}
+
+const POLL_MS = 20;
+const LONGEST_POLL_MS = 10_000;
+
+// The file where the script keeps what went wrong last.
+export function lastErrorFile(clone: string): string {
+	return join(clone, ".git", "agents-portal-states", "last-error");
+}
+
+// Returns once send has written last-error, as it does at a try that does
+// not reach the portal.
+export async function untilLastError(clone: string): Promise<void> {
+	const deadline = performance.now() + LONGEST_POLL_MS;
+	while (!existsSync(lastErrorFile(clone))) {
+		if (performance.now() > deadline) {
+			throw new Error("send wrote no last-error.");
+		}
+		await sleep(POLL_MS);
+	}
 }
 
 export async function install(

@@ -19,7 +19,8 @@ export type Run = {
 export type Extra = Readonly<Record<string, string>>;
 
 // Git runs with the user's and the system's configuration shut out, and the
-// script with a short limit, so that a stray send never outlasts a test.
+// script with a short limit and no further try, so that a stray send never
+// outlasts a test. A test of trying again sets its own waits.
 const SHUT_OUT: Extra = {
 	GIT_CONFIG_GLOBAL: "/dev/null",
 	GIT_CONFIG_NOSYSTEM: "1",
@@ -28,6 +29,7 @@ const SHUT_OUT: Extra = {
 	GIT_COMMITTER_NAME: "Ada Lovelace",
 	GIT_COMMITTER_EMAIL: "ada@example.com",
 	PORTAL_SCRIPT_TIMEOUT: "5",
+	PORTAL_SCRIPT_WAITS: "",
 };
 
 // A folder of the system's temporary folder that holds a test's bare remote,
@@ -49,7 +51,12 @@ export class Repositories {
 
 	// Runs git where a test says, and throws when it fails.
 	async git(cwd: string, ...args: string[]): Promise<string> {
-		const run = await this.run(cwd, ["git", ...args]);
+		return this.gitWith({}, cwd, ...args);
+	}
+
+	// Runs git with the test's own settings, which the hook's note and send get.
+	async gitWith(extra: Extra, cwd: string, ...args: string[]): Promise<string> {
+		const run = await this.run(cwd, ["git", ...args], extra);
 		if (run.code !== 0) {
 			throw new Error(`git ${args.join(" ")} failed: ${run.stderr}`);
 		}
@@ -107,8 +114,20 @@ export class Repositories {
 	}
 
 	// A commit with no change, and its id.
-	async commit(cwd: string, message: string): Promise<string> {
-		await this.git(cwd, "commit", "-q", "--allow-empty", "-m", message);
+	async commit(
+		cwd: string,
+		message: string,
+		extra: Extra = {},
+	): Promise<string> {
+		await this.gitWith(
+			extra,
+			cwd,
+			"commit",
+			"-q",
+			"--allow-empty",
+			"-m",
+			message,
+		);
 		return this.git(cwd, "rev-parse", "HEAD");
 	}
 

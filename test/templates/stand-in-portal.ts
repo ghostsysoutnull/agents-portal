@@ -7,23 +7,33 @@ import {
 import type { AddressInfo } from "node:net";
 import { mcpUrl } from "./served-portal.ts";
 
-// A call the stand-in was made, with its body read as JSON.
+// A call the stand-in was made, with its body read as JSON, and when it came
+// in milliseconds of performance.now().
 export type Call = {
 	readonly method: string;
 	readonly path: string;
+	readonly at: number;
 	// biome-ignore lint/suspicious/noExplicitAny: each test knows the shape it sent.
 	readonly body: any;
 };
 
-// What the stand-in answers to a call: "never" leaves it hanging, and
-// "trickle" begins an answer and sends one byte of it each second.
+// What the stand-in answers to a call: "never" leaves it hanging,
+// "trickle" begins an answer and sends one byte of it each second, "break"
+// closes the connection with no answer, and "break-midway" begins an answer
+// of 500 and closes the connection after the first part of its text.
 export type Reply =
 	| { readonly status: number; readonly body: object }
 	| "never"
-	| "trickle";
+	| "trickle"
+	| "break"
+	| "break-midway";
+
+// How the stand-in answers a call: at once, or once the test lets it go.
+export type Answering = (call: Call) => Reply | Promise<Reply>;
 
 const TRICKLE_MS = 1000;
-const TRICKLE_LENGTH = 1000;
+const ANNOUNCED_LENGTH = 1000;
+const FIRST_PART = '{"refusal": "The first part';
 
 const REPOSITORY_WITH_NOTHING = { branches: [], notPushed: [] };
 
@@ -32,10 +42,10 @@ const REPOSITORY_WITH_NOTHING = { branches: [], notPushed: [] };
 export class StandInPortal {
 	readonly calls: Call[] = [];
 	readonly #server: Server;
-	readonly #answer: (call: Call) => Reply;
+	readonly #answer: Answering;
 	readonly #replyDelayMs: number;
 
-	private constructor(answer: (call: Call) => Reply, replyDelayMs: number) {
+	private constructor(answer: Answering, replyDelayMs: number) {
 		this.#answer = answer;
 		this.#replyDelayMs = replyDelayMs;
 		this.#server = createServer((request, response) => {
@@ -44,7 +54,7 @@ export class StandInPortal {
 	}
 
 	static async start(
-		answer: (call: Call) => Reply = takeEveryState,
+		answer: Answering = takeEveryState,
 		replyDelayMs = 0,
 	): Promise<StandInPortal> {
 		const standIn = new StandInPortal(answer, replyDelayMs);
@@ -76,20 +86,25 @@ export class StandInPortal {
 		const call = {
 			method: request.method ?? "",
 			path: request.url ?? "",
+			at: performance.now(),
 			body: text === "" ? undefined : JSON.parse(text),
 		};
 		this.calls.push(call);
-		const reply = this.#answer(call);
+		await this.#reply(await this.#answer(call), response);
+	}
+
+	async #reply(reply: Reply, response: ServerResponse): Promise<void> {
 		if (reply === "trickle") {
 			trickle(response);
-			return;
+		} else if (reply === "break") {
+			response.socket?.destroy();
+		} else if (reply === "break-midway") {
+			breakMidway(response);
+		} else if (reply !== "never") {
+			await new Promise((resolve) => setTimeout(resolve, this.#replyDelayMs));
+			response.writeHead(reply.status, { "content-type": "application/json" });
+			response.end(JSON.stringify(reply.body));
 		}
-		if (reply === "never") {
-			return;
-		}
-		await new Promise((resolve) => setTimeout(resolve, this.#replyDelayMs));
-		response.writeHead(reply.status, { "content-type": "application/json" });
-		response.end(JSON.stringify(reply.body));
 	}
 }
 
@@ -107,8 +122,16 @@ export function answerTo(call: Call): object {
 function trickle(response: ServerResponse): void {
 	response.writeHead(200, {
 		"content-type": "application/json",
-		"content-length": String(TRICKLE_LENGTH),
+		"content-length": String(ANNOUNCED_LENGTH),
 	});
 	const byteEachSecond = setInterval(() => response.write(" "), TRICKLE_MS);
 	response.on("close", () => clearInterval(byteEachSecond));
+}
+
+function breakMidway(response: ServerResponse): void {
+	response.writeHead(500, {
+		"content-type": "application/json",
+		"content-length": String(ANNOUNCED_LENGTH),
+	});
+	response.write(FIRST_PART, () => response.socket?.destroy());
 }

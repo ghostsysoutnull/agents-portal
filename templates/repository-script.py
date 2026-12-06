@@ -19,9 +19,11 @@ import contextlib
 import fcntl
 import http.client
 import json
+import math
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -48,6 +50,10 @@ NOTE_LOCK_WAIT_SECONDS = 2
 COMMAND_POLL_SECONDS = 0.05
 DEFAULT_TIMEOUT_SECONDS = 60
 TIMEOUT_VARIABLE = "PORTAL_SCRIPT_TIMEOUT"
+DEFAULT_WAITS_SECONDS = (2.0, 5.0, 15.0)
+WAITS_VARIABLE = "PORTAL_SCRIPT_WAITS"
+NO_FURTHER_TRY: tuple[float, ...] = ()
+INSTALL_WAIT_SECONDS = sum(DEFAULT_WAITS_SECONDS)
 NOTED_TIME_DIGITS = 20
 NAMELESS_AUTHOR = "(no name)"
 NOT_ANSWERED_LINE = "Installed. The portal did not answer: the commits are sent when a branch next moves."
@@ -86,7 +92,15 @@ class GitFailed(Exception):
 
 
 class NotAnswered(Exception):
-    pass
+    """The portal gave no answer: every noted state is removed, and send ends."""
+
+
+class NotReached(NotAnswered):
+    """The call did not reach the portal, or broke before the whole answer came: send tries again."""
+
+
+class TookTooLong(NotAnswered):
+    """The call took longer than the limit: it is not tried again, so a hanging portal costs one limit."""
 
 
 class PortalRefused(Exception):
@@ -297,8 +311,11 @@ class StatesFolder:
         return Registration(data["api"], data["project"])
 
     def write_registration(self, registration: Registration) -> None:
+        """Written under another name first, so that a try of send never reads half a file."""
         text = json.dumps({"project": registration.project, "api": registration.api})
-        (self.folder / REGISTRATION_FILE_NAME).write_text(text + "\n", encoding="utf-8")
+        written = self.folder / f".{REGISTRATION_FILE_NAME}.part"
+        written.write_text(text + "\n", encoding="utf-8")
+        os.replace(written, self.folder / REGISTRATION_FILE_NAME)
 
     @contextlib.contextmanager
     def locked(self, lock_name: str) -> Iterator[None]:
@@ -432,32 +449,71 @@ class Portal:
         caller.start()
         caller.join(self.timeout)
         if not outcome:
-            raise NotAnswered(
-                f"The portal at {request.full_url} did not answer within {self.timeout:g} seconds."
-            )
-        if isinstance(outcome[0], NotAnswered):
+            raise self.took_too_long(request)
+        if isinstance(outcome[0], Exception):
             raise outcome[0]
         return outcome[0]
 
     def attempt(self, request: urllib.request.Request):
-        """The answer, or NotAnswered as a value, for call to raise in its own thread."""
+        """The answer, or the exception as a value, for call to raise in its own thread.
+
+        Whatever fails here must reach call: a thread that dies with no outcome reads as too long.
+        """
+        try:
+            return self.answer_to(request)
+        except (OSError, http.client.HTTPException) as error:
+            if is_timeout(error):
+                return self.took_too_long(request)
+            return NotReached(f"The portal at {request.full_url} did not answer: {error}")
+        except Exception as error:
+            return error
+
+    def answer_to(self, request: urllib.request.Request) -> Answer:
+        """urllib raises an answer that is not 2xx; its text is read from the error."""
         try:
             with self.opener.open(request, timeout=self.timeout) as response:
                 return Answer(response.status, read_text(response))
         except urllib.error.HTTPError as error:
             return Answer(error.code, read_text(error))
-        except (OSError, http.client.HTTPException) as error:
-            return NotAnswered(f"The portal at {request.full_url} did not answer: {error}")
+
+    def took_too_long(self, request: urllib.request.Request) -> TookTooLong:
+        return TookTooLong(
+            f"The portal at {request.full_url} did not answer within {self.timeout:g} seconds."
+        )
 
 
 def read_text(response) -> str:
     return response.read().decode("utf-8", errors="replace")
 
 
+def is_timeout(error: Exception) -> bool:
+    """urllib wraps a timeout while connecting in a URLError, and raises one while reading as it is."""
+    return isinstance(getattr(error, "reason", error), socket.timeout)
+
+
 def timeout_seconds() -> float:
     with contextlib.suppress(KeyError, ValueError):
         return float(os.environ[TIMEOUT_VARIABLE])
     return DEFAULT_TIMEOUT_SECONDS
+
+
+def waits_seconds() -> tuple[float, ...]:
+    """The waits before each further try: those a test sets, or the design's when they cannot be read."""
+    text = os.environ.get(WAITS_VARIABLE)
+    if text is None:
+        return DEFAULT_WAITS_SECONDS
+    if text == "":
+        return NO_FURTHER_TRY
+    with contextlib.suppress(ValueError):
+        return tuple(wait_of(part) for part in text.split(","))
+    return DEFAULT_WAITS_SECONDS
+
+
+def wait_of(text: str) -> float:
+    seconds = float(text)
+    if not math.isfinite(seconds) or seconds < 0:
+        raise ValueError(f"{text!r} is no wait in seconds")
+    return seconds
 
 
 # --- note --------------------------------------------------------------------
@@ -508,44 +564,61 @@ def start_send() -> None:
 
 
 def send() -> None:
+    """One send works at a time; a second waits for the lock, also while the first waits to try again."""
     with contextlib.suppress(Exception):
         clone = Clone(Git())
         if clone.states.has_registration():
-            send_noted_states(clone)
+            with clone.states.locked(SEND_LOCK_FILE_NAME):
+                send_noted_states(clone, waits_seconds())
 
 
-def send_noted_states(clone: Clone) -> bool:
-    """One send works at a time; a second waits for the lock. False when the portal did not answer."""
+def send_noted_states(clone: Clone, waits: tuple[float, ...]) -> bool:
+    """Oldest first, until none is left. False when the portal did not answer."""
     states = clone.states
-    portal = Portal(states.registration())
-    with states.locked(SEND_LOCK_FILE_NAME):
-        while True:
-            noted = states.noted_states()
-            if not noted:
-                return True
-            try:
-                send_oldest(clone, portal, noted[0])
-            except NotAnswered as error:
-                states.write_last_error(str(error))
-                for path in states.noted_states():
-                    remove_file(path)
-                return False
+    while True:
+        noted = states.noted_states()
+        if not noted:
+            return True
+        try:
+            send_oldest(clone, noted[0], waits)
+        except NotAnswered as error:
+            states.write_last_error(str(error))
+            for path in states.noted_states():
+                remove_file(path)
+            return False
 
 
-def send_oldest(clone: Clone, portal: Portal, oldest: Path) -> None:
-    """Sends the last noted state of the oldest one's command, and removes those it stands for."""
+def send_oldest(clone: Clone, oldest: Path, waits: tuple[float, ...]) -> None:
+    """Sends the last noted state of the oldest one's command, and removes those it stands for.
+
+    Not answered, the state is left for send_noted_states to remove with every other.
+    """
     last = oldest
     try:
         last = last_of_its_command(clone.states, oldest)
-        send_state(clone, portal, read_noted_state(last))
+        send_trying_again(clone, read_noted_state(last), waits)
     except NotAnswered:
         raise
     except PortalRefused as refused:
         clone.states.write_last_error(str(refused))
     except Exception as error:
         clone.states.write_last_error(f"A noted state could not be sent: {error}")
-    finally:
-        remove_file(last)
+    remove_file(last)
+
+
+def send_trying_again(clone: Clone, state: dict, waits: tuple[float, ...]) -> None:
+    """One try, and one more after each wait while a call does not reach the portal.
+
+    The count is for the state over all its calls; an answered call does not start it anew.
+    """
+    for wait in waits:
+        try:
+            send_state(clone, state)
+            return
+        except NotReached as error:
+            clone.states.write_last_error(str(error))
+            time.sleep(wait)
+    send_state(clone, state)
 
 
 def last_of_its_command(states: StatesFolder, oldest: Path) -> Path:
@@ -580,7 +653,9 @@ def is_running(process_id: int) -> bool:
     return True
 
 
-def send_state(clone: Clone, portal: Portal, state: dict) -> None:
+def send_state(clone: Clone, state: dict) -> None:
+    """Steps 3 to 7, to the address the registration has now: install may have changed it."""
+    portal = Portal(clone.states.registration())
     branches = state["branches"]
     tips = [branch["tip"] for branch in branches]
     held = portal.get("/repository")
@@ -618,10 +693,16 @@ def install() -> None:
     clone.refuse_a_hook_of_its_own()
     put_in_place(clone, registration)
     note_state(clone, None)
-    if send_noted_states(clone):
+    if send_once(clone):
         print(installed_line(clone, Portal(registration)))
     else:
         print(NOT_ANSWERED_LINE)
+
+
+def send_once(clone: Clone) -> bool:
+    """A human waits for install's line, so it makes one try, after a send that waits to try again."""
+    with clone.states.locked_at_most(SEND_LOCK_FILE_NAME, INSTALL_WAIT_SECONDS):
+        return send_noted_states(clone, NO_FURTHER_TRY)
 
 
 def refuse_old_git(git: Git) -> None:

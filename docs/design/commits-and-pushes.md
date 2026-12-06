@@ -251,7 +251,9 @@ Session page.
 - **The portal is not running.** The commit or the push goes through, never refused, and
   slowed only by the moment the script takes to note where the branches stand. The
   sending gives up without a word. The next time the script runs, it sends everything
-  the portal lacks.
+  the portal lacks. Since AP-90 the sending first tries again, three more times in 22
+  seconds, so a restart of the portal loses nothing: "Trying again" in "The repository
+  script and its hook".
 - **The script fails for any other reason.** Git's command is not touched by it either.
 - **Two states close together,** such as a commit followed at once by a push. Each is
   noted when it happens and they are sent one after the other, so an older state never
@@ -659,7 +661,8 @@ not its own it refuses as `install` does. With nothing installed it says the sam
   8. Not answered at all, at step 3 or later: every noted state is removed, and `send`
      ends. A call that takes more than 60 seconds in all, from its start to the
      end of its answer, counts as not answered. A test sets another limit, in seconds,
-     in `PORTAL_SCRIPT_TIMEOUT`.
+     in `PORTAL_SCRIPT_TIMEOUT`. Since AP-90 this step comes only after the tries of
+     "Trying again" below.
 - **Whatever else fails while a noted state is worked on,** such as a command of git, a
   tip the clone no longer has or a file that cannot be read: that noted state is
   removed, and `send` goes on with the next.
@@ -672,9 +675,103 @@ not its own it refuses as `install` does. With nothing installed it says the sam
   answered 200.
 - **It exits 0 and writes nothing else,** whatever happens.
 
-So a commit or a push made while the portal is down is never sent as a state of its own.
-The next state that is sent brings every commit the portal lacks, and those that a
-remote's branch has by then arrive pushed, as "What counts as a push" says.
+**Trying again**
+
+Added on 2026-12-06, with AP-90. It changes step 8 above, and the cases of a portal that
+is down in "Cases the tests have" below: those hold after the last try, and with no
+further try set. On that day a commit was pushed and the portal's service
+restarted right after, as a session does at its end. The push's state reached the portal
+while it was down and was dropped, and the Project page read "1 commit not pushed" for a
+commit that was pushed, until the script was run by hand.
+
+- **A call that does not reach the portal is tried again,** in `send` alone. It does
+  not reach the portal when the connection is refused, or breaks before the whole
+  answer has come. A call that takes longer than the limit is not tried again: step 8
+  holds for it at once, as before, so a portal that hangs costs one limit and no more.
+- **What is tried again is steps 3 to 7,** for the state that step 2 chose: the last
+  noted state of the oldest one's command. Steps 1 and 2 are not done again. That
+  state's file stays in the states folder until one of steps 5 to 8 removes it.
+- **It waits 2 seconds before the second try, 5 before the third and 15 before the
+  fourth.** The count of tries is the count of waits plus one: four tries and 22
+  seconds of waiting at most, for one state. A restart of the portal's service takes a
+  few seconds.
+- **The tries are counted for one state,** over all its calls: the reading of the
+  portal's tips at step 3, the sending at step 4 and the second sending at step 6. A
+  call that is answered does not start the count anew. So a portal that answers step 3
+  and breaks the connection at step 4 each time is given up after the last try.
+- **After the last try that does not reach the portal,** step 8 holds as before: every
+  noted state is removed, and `send` ends.
+- **A call that is answered, with any status, is not tried again:** steps 5 to 7 hold.
+- **The next state starts with its own first try.**
+- **`last-error` is written at each try that does not reach the portal,** with the same
+  line as before. It is removed, as before, when a state is answered 200.
+- **`send` reads the registration anew before each further try.** So when `install` gave
+  the clone another address while `send` waited, the next try goes to that address.
+  `install` writes the registration under another name first and renames it, as a
+  noted state is written, so that a try never reads half a file.
+- **`send` holds its lock while it waits.** A state noted meanwhile is sent after the
+  one that waits, oldest first. A `send` run by hand still returns only when no noted
+  state is left, so it can take the 22 seconds too.
+- **`install` makes one try of its own, as before,** whatever the waits: a human waits
+  for its line. When a `send` that the hook started is waiting, `install` waits for it
+  to end first, for 22 seconds at most, and then says its line as before.
+- **Git's command is not slowed:** `send` runs apart from it.
+- **A test sets other waits** in `PORTAL_SCRIPT_WAITS`: seconds, separated by commas,
+  one for each further try. An empty value means no further try. The value is split at
+  each comma, and each part must be a number that Python's `float` reads, finite and
+  not below 0. One part that is not makes the whole value unreadable, and the waits
+  above are used: `2,5,` and `2,x` are unreadable, and ` 2, 5` is read.
+- **The tests run with no further try,** by an empty `PORTAL_SCRIPT_WAITS` among the
+  settings every test's command of git and of the script gets. A test of trying again
+  sets its own waits. So the tests of a portal that is down, from before AP-90, expect
+  what they expected and take as long as they took.
+- **A push that arrives on a later try** stands in the feed at the time the portal
+  learned of it, as every push does.
+
+Cases the tests have, in `test/templates/sending.test.ts`, and the two of `install` in
+`test/templates/install.test.ts`, each with waits the test sets. The helpers gain what these need: a way to give a command of git the test's own
+settings, and a reply of the stand-in portal that breaks the connection, so that calls
+that do not reach it can be counted.
+
+- the portal is down at the first try and up at a later one: the state is sent, no
+  noted state is left, and `last-error` is gone. The test starts the portal once
+  `last-error` is there;
+- a commit, then a push, both noted while the portal is down, and the portal up at a
+  later try: the portal has the commit and records the push, as when it was up;
+- the stand-in breaks every connection: it is called once for each try, four times
+  with three waits, then every noted state is removed and `last-error` says the portal
+  did not answer;
+- the stand-in answers the reading of the tips and breaks the connection of the
+  sending, each time: with three waits it gets four sendings, then `send` ends;
+- a 409, then a broken connection at the second sending: it is tried again, within the
+  same count;
+- the stand-in answers 500 with the first part of its text and then breaks the
+  connection: it is tried again, as a connection broken before any answer is;
+- two noted states of two commands, and the stand-in breaks the first state's first
+  sending only: the second state still has all its tries, shown by breaking its
+  sendings each time and counting them;
+- a call that takes longer than the limit is made once, whatever the waits;
+- a state noted while `send` waits is sent after the one that waits;
+- a call answered 400 or 500 is not tried again;
+- an empty `PORTAL_SCRIPT_WAITS`: one try;
+- `2,x` and `2,5,` as the value: the waits above, shown by a second call that comes
+  no sooner than 2 seconds after the first;
+- ` 0.1, 0.1` as the value: it is read, shown by three calls in all;
+- `install` against a portal that does not answer makes one try, whatever the waits;
+- `install`, with another address, while a `send` waits on a portal that is down: its
+  line comes after that `send`'s next try, and says the count of commits. The test
+  fails when `install` does not wait for that `send`, and when the try goes to the
+  older address.
+
+A test of trying again does not lean on a second's room: where it must act between two
+tries, the wait it sets leaves it 3 seconds or more, or the stand-in holds the answer
+until the test lets it go. These tests run at the same time, so the longer waits do not
+add up.
+
+So a commit or a push made while the portal is down for longer than these tries is never
+sent as a state of its own. The next state that is sent brings every commit the portal
+lacks, and those that a remote's branch has by then arrive pushed, as "What counts as a
+push" says.
 
 **What it costs a command of git**
 
@@ -736,7 +833,9 @@ remote's branch has by then arrive pushed, as "What counts as a push" says.
   both reach the portal.
 - **The portal is down:** git's command succeeds and writes nothing more than without
   the hook, no noted state is left, and `last-error` has its line. With the portal up
-  again, the next commit brings both commits, and `last-error` is gone.
+  again, the next commit brings both commits, and `last-error` is gone. Since AP-90
+  this is so with no further try set, as the tests run, and otherwise after the last
+  try: "Trying again" above.
 - **Python is missing,** and the copy of the script is gone: git's command succeeds and
   writes nothing more.
 - **Answered 409:** the state is sent a second time with every commit; answered 409
