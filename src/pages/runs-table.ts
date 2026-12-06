@@ -1,5 +1,6 @@
 import type { RunAnswer, UsageTotal } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
+import { lengthBetween } from "./length-text.ts";
 import { runningMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
 import type { TimeText } from "./time-text.ts";
@@ -45,10 +46,11 @@ ${this.#table(finished)}
 `;
 	}
 
-	#state({ finishedAt }: RunAnswer): Html | string {
+	// Such as "running for 44 min", or "finished 10:24:23, ran 4 min".
+	#state({ startedAt, finishedAt }: RunAnswer): Html | string {
 		return finishedAt === undefined
-			? runningMark()
-			: `finished ${this.#times.clockTime(finishedAt)}`;
+			? html`${runningMark()} for ${this.#times.elapsedSince(startedAt)}`
+			: `finished ${this.#times.clockTime(finishedAt)}, ran ${lengthBetween(startedAt, finishedAt)}`;
 	}
 
 	// What the run's reports say. Without a report there is no data, which is

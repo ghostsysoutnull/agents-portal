@@ -111,11 +111,11 @@ test("a live session shows its main run and its sub-agent's finished run", async
 
 	assert.match(
 		page,
-		/<tr><td>main agent<\/td><td class="time">16:10:00<\/td><td><span class="mark green">running<\/span><\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">42 s ago<\/td><td>Agent, 43 s ago<\/td><td class="number"><span title="[^"]*">53,943<\/span><\/td><\/tr>/,
+		/<tr><td>main agent<\/td><td class="time">16:10:00<\/td><td><span class="mark green">running<\/span> for 2 min<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">42 s ago<\/td><td>Agent, 43 s ago<\/td><td class="number"><span title="[^"]*">53,943<\/span><\/td><\/tr>/,
 	);
 	assert.match(
 		page,
-		/<tr><td>Explore<\/td><td class="time">16:11:13<\/td><td>finished 16:11:16<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">43 s ago<\/td><td>Bash, 44 s ago<\/td><td class="number"><span title="[^"]*">33,070<\/span><\/td><\/tr>/,
+		/<tr><td>Explore<\/td><td class="time">16:11:13<\/td><td>finished 16:11:16, ran 3 s<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">43 s ago<\/td><td>Bash, 44 s ago<\/td><td class="number"><span title="[^"]*">33,070<\/span><\/td><\/tr>/,
 	);
 	assert.match(page, /Tokens so far: <span title="[^"]*">87,013<\/span>/);
 });
@@ -149,7 +149,7 @@ test("the feed shows each thing that happened as a sentence, newest first, with 
 
 	assert.match(
 		page,
-		/<td>session 1<\/td><td><span class="mark amber">claimed<\/span> claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>[\s\S]*<td>session 1<\/td><td><span class="mark grey">session<\/span> took the lead<\/td>[\s\S]*<td>an API caller<\/td><td><span class="mark grey">change<\/span> created <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>/,
+		/<td class="who">session 1<\/td><td><span class="mark amber">claimed<\/span> claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>[\s\S]*<td class="who">session 1<\/td><td><span class="mark grey">session<\/span> took the lead<\/td>[\s\S]*<td class="who">an API caller<\/td><td><span class="mark grey">change<\/span> created <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>/,
 	);
 });
 
@@ -165,7 +165,7 @@ test("the feed tells an edit by what it changed, and names its work item, linked
 
 	assert.match(
 		page,
-		/<tr><td class="time">12:00:00<\/td><td>session 1<\/td><td><span class="mark grey">change<\/span> changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
+		/<tr><td class="time">12:00:00<\/td><td class="who">session 1<\/td><td><span class="mark grey">change<\/span> changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
 	);
 });
 
@@ -289,7 +289,7 @@ test("the feed shows commits and pushes, each a line, and leaves out no entry", 
 
 	assert.match(
 		page,
-		/<td><\/td><td><span class="mark violet">push<\/span> 1 commit was pushed to origin\/main<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td>session 1<\/td><td><span class="mark violet">commit<\/span> committed 0000000 on main: <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a>: a change<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td><\/td><td><span class="mark violet">commit<\/span> 1 commit arrived that was already pushed<\/td>/,
+		/<td class="who"><\/td><td><span class="mark violet">push<\/span> 1 commit was pushed to origin\/main<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td class="who">session 1<\/td><td><span class="mark violet">commit<\/span> committed 0000000 on main: <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a>: a change<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td class="who"><\/td><td><span class="mark violet">commit<\/span> 1 commit arrived that was already pushed<\/td>/,
 	);
 	assert.equal(page.match(/<tr><td class="time">/g)?.length, 6);
 });

@@ -155,7 +155,7 @@ only page that updates itself.
 | Section | What it shows |
 | --- | --- |
 | Sessions | Each live session: which agent, the item it holds and for how long, its last sign of life, and its tokens so far. Sessions found dead since the last handoff. |
-| Runs | Under each live session, its runs: the main agent and each sub-agent. For each one: type, model and effort, when it started, whether it is still running or when it finished, when its last report came, its last tool run, and its tokens so far. |
+| Runs | Under each live session, its runs: the main agent and each sub-agent. For each one: type, model and effort, when it started, whether it is still running or when it finished, since AP-97 with how long it has run or ran, when its last report came, its last tool run, and its tokens so far. |
 | Feed | The last 50 things that happened, newest first, each with its time and who did it: a session, an API caller, or for a commit with no session its author. A push, and the commits that arrived already pushed, have no who. Since AP-58, commits and pushes on the pages, the commits and the pushes among the 50 are shown, and the column is headed "Who". Since AP-93, the feed's lines name their work item, each line about a work item has its id and title, and a note, a finding and a handoff show their first words. |
 
 **What the feed lists**
@@ -463,6 +463,22 @@ below has what stands in their place.
   runs" or "1 finished run", and open at a click as the same table. With none, there is
   no fold.
 - **A fold that the human opened stays open** when the page updates itself.
+- **A run says how long it has run or ran,** in the column "Running or finished". Added
+  on 2026-12-06, with AP-97, at the human's word.
+  - **A running run** reads "running for 44 min": the mark "running", then "for" and the
+    length of time from its `startedAt` to the answer's `asOf`.
+  - **A finished run** reads "finished 10:24:23, ran 4 min": the length of time from its
+    `startedAt` to its `finishedAt`.
+  - **The length** is written by the rule for a length of time on every page: "12 s",
+    "4 min", "2 h 5 min".
+  - **An end that is not after the start** reads "0 s". So does a run whose only report
+    is its end, which starts when it ended, and a running run whose start is after
+    `asOf`: a sub-agent's start is told by Claude Code's clock.
+  - **A run with no report** says its length too, before its cell "no data".
+  - **It is the time that passed, not the working time.** A sub-agent's start is its
+    first report, so its length can be a little short.
+- **The feed's column "Who" stays on one line,** by its style. Added with AP-97. No test
+  pins a style.
 
 *One line for a sub-agent*
 

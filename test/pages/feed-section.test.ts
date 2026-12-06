@@ -16,7 +16,7 @@ function feedSection(): FeedSection {
 function sentenceOf(entry: FeedEntry): string {
 	const feed = feedSection().render([entry]);
 	const sentence =
-		/<td>[^<]*<\/td><td><span class="mark [a-z]+">[a-z-]+<\/span> (.*)<\/td><\/tr>/.exec(
+		/<td class="who">[^<]*<\/td><td><span class="mark [a-z]+">[a-z-]+<\/span> (.*)<\/td><\/tr>/.exec(
 			feed.toString(),
 		);
 	return (sentence?.[1] ?? "").replace(/<[^>]*>/g, "");
@@ -142,7 +142,7 @@ test("an entry with no session says it came from an API caller", () => {
 		{ at, what: "item-created", item: "AP-7" },
 	]);
 
-	assert.match(feed.toString(), /<td>an API caller<\/td>/);
+	assert.match(feed.toString(), /<td class="who">an API caller<\/td>/);
 });
 
 test("an empty feed says nothing has happened", () => {

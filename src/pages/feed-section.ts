@@ -39,7 +39,7 @@ export class FeedSection {
 
 	#row(entry: ActivityEntry): Html {
 		const { who, sentence } = this.#lineOf(entry);
-		return html`<tr><td class="time">${this.#times.clockTime(entry.at)}</td><td>${who}</td><td>${whatHappenedMark(entry.what)} ${sentence}</td></tr>
+		return html`<tr><td class="time">${this.#times.clockTime(entry.at)}</td><td class="who">${who}</td><td>${whatHappenedMark(entry.what)} ${sentence}</td></tr>
 `;
 	}
 

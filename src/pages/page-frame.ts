@@ -41,6 +41,7 @@ code { background:var(--tint); padding:.1em .3em; border-radius:4px;
 .said { font-size:.85rem; margin-top:.15em; }
 .number { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.who { white-space:nowrap; }
 .notice { background:var(--tint); border:1px solid var(--line); border-radius:6px;
   padding:.5em 1em; margin-bottom:1rem; }
 .crumbs { color:var(--muted); font-size:.85rem; max-width:none; margin:0 0 .6em; }

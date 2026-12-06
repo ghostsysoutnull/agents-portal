@@ -170,7 +170,7 @@ test("one commit that arrived pushed reads in the singular", () => {
 test("the commits that arrived pushed have the violet mark commit", () => {
 	assert.match(
 		feedOf([{ at, what: "commits-arrived-pushed", count: 1 }]),
-		/<td><\/td><td><span class="mark violet">commit<\/span> 1 commit/,
+		/<td class="who"><\/td><td><span class="mark violet">commit<\/span> 1 commit/,
 	);
 });
 
@@ -181,7 +181,7 @@ test("a push reads its count and its branch, with no who, under the violet mark 
 	);
 	assert.match(
 		feedOf([push]),
-		/<td><\/td><td><span class="mark violet">push<\/span> 3 commits/,
+		/<td class="who"><\/td><td><span class="mark violet">push<\/span> 3 commits/,
 	);
 });
 

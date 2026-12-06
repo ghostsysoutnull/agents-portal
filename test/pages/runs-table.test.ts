@@ -33,10 +33,77 @@ function partsOf(markup: string): readonly [string, string] {
 		: [markup.slice(0, foldAt), markup.slice(foldAt)];
 }
 
-test("a running run has the green mark running", () => {
+// What the column "Running or finished" says of the one run given.
+function stateOf(run: RunAnswer): string {
+	const state = /<td class="time">[^<]*<\/td><td>(.*?)<\/td>/.exec(
+		runsOf([run]),
+	);
+	return (state?.[1] ?? "").replace(/<[^>]*>/g, "");
+}
+
+function finishedRun(startedAt: string, finishedAt: string): RunAnswer {
+	return { startedAt, finishedAt, usage: [] };
+}
+
+test("a running run has the green mark running, and how long it has run", () => {
 	const markup = runsOf([mainRun]);
 
-	assert.match(markup, /<td><span class="mark green">running<\/span><\/td>/);
+	assert.match(
+		markup,
+		/<td><span class="mark green">running<\/span> for 1 h 0 min<\/td>/,
+	);
+});
+
+test("a finished run says when it finished and how long it ran", () => {
+	const run = finishedRun("2026-12-04T11:20:00Z", "2026-12-04T11:24:23Z");
+
+	assert.equal(stateOf(run), "finished 11:24:23, ran 4 min");
+});
+
+test("a run of under a minute reads its seconds", () => {
+	const run = finishedRun("2026-12-04T11:20:00Z", "2026-12-04T11:20:12.900Z");
+
+	assert.equal(stateOf(run), "finished 11:20:12, ran 12 s");
+});
+
+test("a run of hours reads its hours and minutes", () => {
+	const run = finishedRun("2026-12-04T09:15:00Z", "2026-12-04T11:20:00Z");
+
+	assert.equal(stateOf(run), "finished 11:20:00, ran 2 h 5 min");
+});
+
+test("a run whose end is its start ran 0 s", () => {
+	const run = finishedRun("2026-12-04T11:20:00Z", "2026-12-04T11:20:00Z");
+
+	assert.equal(stateOf(run), "finished 11:20:00, ran 0 s");
+});
+
+test("a run whose end is before its start ran 0 s", () => {
+	const run = finishedRun("2026-12-04T11:20:05Z", "2026-12-04T11:20:00Z");
+
+	assert.equal(stateOf(run), "finished 11:20:00, ran 0 s");
+});
+
+test("a running run that started after the time of the answer has run 0 s", () => {
+	const run: RunAnswer = { startedAt: "2026-12-04T12:00:05Z", usage: [] };
+
+	assert.equal(stateOf(run), "running for 0 s");
+});
+
+test("a run with no report says how long it has run, before its cell of no data", () => {
+	const markup = runsOf([mainRun]);
+
+	assert.equal(stateOf(mainRun), "running for 1 h 0 min");
+	assert.match(
+		markup,
+		/for 1 h 0 min<\/td><td class="muted" colspan="4">no data<\/td>/,
+	);
+});
+
+test("a running run that started at the time of the answer has run 0 s", () => {
+	const run: RunAnswer = { startedAt: asOf, usage: [] };
+
+	assert.equal(stateOf(run), "running for 0 s");
 });
 
 test("the finished runs are folded under their count, and the running ones are not", () => {
