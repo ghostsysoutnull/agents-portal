@@ -111,3 +111,36 @@ test("an empty data file is refused by the variable's name", () => {
 
 	assert.throws(read, /DATABASE_FILE/);
 });
+
+test("with nothing set, Telegram is reached at https://api.telegram.org", () => {
+	const settings = readSettings({});
+
+	assert.equal(settings.telegramApiUrl, "https://api.telegram.org");
+});
+
+for (const address of ["http://127.0.0.1:4999", "https://telegram.test"]) {
+	test(`TELEGRAM_API_URL takes ${address}`, () => {
+		const settings = readSettings({ TELEGRAM_API_URL: address });
+
+		assert.equal(settings.telegramApiUrl, address);
+	});
+}
+
+test("every / at the end of TELEGRAM_API_URL is taken off", () => {
+	const settings = readSettings({
+		TELEGRAM_API_URL: "http://127.0.0.1:4999/stand-in//",
+	});
+
+	assert.equal(settings.telegramApiUrl, "http://127.0.0.1:4999/stand-in");
+});
+
+for (const value of ["", "http://", "ftp://x", "telegram"]) {
+	test(`a TELEGRAM_API_URL of "${value}" is refused with its line`, () => {
+		const read = () => readSettings({ TELEGRAM_API_URL: value });
+
+		assert.throws(read, {
+			message:
+				"TELEGRAM_API_URL takes an address that starts with http:// or https://",
+		});
+	});
+}

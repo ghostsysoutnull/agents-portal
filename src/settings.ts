@@ -7,6 +7,7 @@ export type Settings = {
 	readonly port: number;
 	readonly databaseFile: string;
 	readonly silenceLimit: Temporal.Duration;
+	readonly telegramApiUrl: string;
 };
 
 const DEFAULT_PORT = 4270;
@@ -14,8 +15,12 @@ const DEFAULT_DATABASE_FILE = fileURLToPath(
 	new URL("../data/portal.sqlite", import.meta.url),
 );
 
+const DEFAULT_TELEGRAM_API_URL = "https://api.telegram.org";
+
 const MAX_PORT = 65535;
 const MINUTES_IN_A_DAY = 1440;
+
+const WEB_PROTOCOLS = ["http:", "https:"];
 
 // An empty value is a mistake, not "not set", so it is refused.
 const whole = (name: string, highest: number) => {
@@ -37,6 +42,14 @@ const SettingsInput = z.object({
 		"SILENCE_LIMIT_MINUTES",
 		MINUTES_IN_A_DAY,
 	).optional(),
+	TELEGRAM_API_URL: z
+		.string()
+		.refine(
+			isWebAddress,
+			"TELEGRAM_API_URL takes an address that starts with http:// or https://",
+		)
+		.transform(withoutEndingSlashes)
+		.default(DEFAULT_TELEGRAM_API_URL),
 });
 
 export function readSettings(
@@ -59,11 +72,24 @@ export function readSettings(
 			minutes === undefined
 				? DEFAULT_SILENCE_LIMIT
 				: Temporal.Duration.from({ minutes }),
+		telegramApiUrl: parsed.data.TELEGRAM_API_URL,
 	};
 }
 
 function isRealDataFile(file: string): boolean {
 	return resolve(file) === DEFAULT_DATABASE_FILE;
+}
+
+function isWebAddress(text: string): boolean {
+	if (!URL.canParse(text)) {
+		return false;
+	}
+	const address = new URL(text);
+	return WEB_PROTOCOLS.includes(address.protocol) && address.hostname !== "";
+}
+
+function withoutEndingSlashes(address: string): string {
+	return address.replace(/\/+$/, "");
 }
 
 function describe(issue: z.core.$ZodIssue): string {

@@ -110,6 +110,36 @@ commit, push or fetch that moves a branch sends every commit the portal lacks. "
 what waits, now" in the table above goes through the same tries, so it can take those
 22 seconds before it returns. Changed on 2026-12-06, with AP-90.
 
+## Telegram
+
+Added on 2026-12-06, with AP-105. The portal can reach you on Telegram, through a bot of
+your own. [The design](../design/telegram.md) says what it sends. Connecting is done
+once, in the main folder.
+
+**Before it:** make a bot on Telegram. Open a chat with `@BotFather`, send `/newbot`,
+and answer its two questions. It gives you the bot's key, a line such as
+`123456789:AAH...`. Keep it to yourself: whoever has it can use the bot.
+
+```bash
+bash tools/telegram.sh connect
+```
+
+- It asks for the bot's key, which is not shown while you paste it.
+- It asks you to send your bot any message from your Telegram account, and then
+  whether the account it saw is you.
+- On "y", your chat gets "The Agents Portal is connected."
+
+```bash
+bash tools/telegram.sh status       # connected or not, and to which bot
+bash tools/telegram.sh disconnect   # forget the bot and the chat
+```
+
+- **Where it is kept:** `data/portal.telegram.json`, which only your user can read and
+  which is not in git. The key is in no other place: not in the record, not in a log.
+- **A second portal has no connection.** The file is named after the record's file, so
+  a portal with a data file of its own sends nothing to your Telegram.
+- **No restart is needed.** The portal reads the file when it needs it.
+
 ## Telemetry
 
 Claude Code sends its reports to the portal when five settings are in
