@@ -1,6 +1,6 @@
 import type { SilenceRule } from "./claim-reading.ts";
 import type { EventLog } from "./event-log.ts";
-import { findingsIn } from "./findings.ts";
+import { findingsIn, isFault } from "./findings.ts";
 import { isBefore } from "./is-before.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { UsageEntry } from "./runs.ts";
@@ -69,13 +69,13 @@ export function workingOf(reworks: readonly WorkOnItem[]): Stretches {
 	);
 }
 
-// Oldest first. A rejected or withdrawn finding is no fault.
+// Oldest first. A rejected, withdrawn or for later finding is no fault.
 function faultTimesOf(
 	{ events }: WorkReading,
 	item: string,
 ): Temporal.Instant[] {
 	return findingsIn(events, item)
-		.filter((finding) => finding.rejected !== true)
+		.filter(isFault)
 		.map((finding) => finding.at);
 }
 

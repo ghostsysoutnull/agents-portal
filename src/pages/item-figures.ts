@@ -30,8 +30,8 @@ export function itemFigures(answer: FiguresOfWorkItem): Html {
 ${figures}</div>`;
 }
 
-// The findings that count against someone: a rejected one does not. Red when
-// there is one.
+// The findings that count against someone: a rejected one and one for later
+// do not. Red when there is one.
 function faultsFigure(findings: readonly FindingAnswer[]): Html {
 	const faults = findings.filter(
 		(finding) => finding.countsAgainst !== undefined,

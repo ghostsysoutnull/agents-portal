@@ -66,6 +66,9 @@ of them, or none.
   and a `note-added` for each unfinished item that "left" speaks of.
 
 - **A finding recorded as rejected** adds `finding-recorded` and `finding-rejected`.
+- **A finding recorded as for later** adds `finding-recorded` and a `note-added` on the
+  work item it concerns. Since AP-56: [review findings](review-findings.md), "A finding
+  for later (AP-56)".
 
 An item's history is the events that name it. The one exception is `commit-recorded`:
 it names work items and is no part of their history. Added on 2026-12-05, with AP-63.
@@ -99,7 +102,7 @@ Review findings add three kinds. They were named on 2026-12-05, with AP-36.
 
 | Kind | Added when | Details |
 | --- | --- | --- |
-| `finding-recorded` | a finding is recorded on a work item | item, found by, text, and what it counts against and the two runs when given |
+| `finding-recorded` | a finding is recorded on a work item | item, found by, text, and what it counts against and the two runs when given. Since AP-56, the work item a finding for later concerns, in place of what it counts against. |
 | `finding-rejected` | a finding is recorded as rejected, or a fault is rejected later | item, the finding's number |
 | `finding-withdrawn` | a finding recorded by mistake is withdrawn | item, the finding's number |
 
@@ -157,7 +160,7 @@ the `push-recorded`, when the state pushes a commit. Added on 2026-12-05, with A
 | Defect | A work item of kind defect. | Besides the usual: when it was found, and which work item caused it. |
 | Slice | A group of work items that ends in something a human can see or do. | Its number within the project, title, description and place in the order of the project's slices. Added on 2026-12-05, with AP-50. |
 | Epic | A group of work items by what the work is for. | Its number within the project, title and description. Added on 2026-12-05, with AP-78. |
-| Finding | A fault caught in a work item before it is done, or a report of one that was rejected. | Its number within the work item, who found it, whose work it counts against or that it was rejected, the run of each side when it was named, one line of text, and when. |
+| Finding | A fault caught in a work item before it is done, or a report of one that was rejected. | Its number within the work item, who found it, whose work it counts against or that it was rejected, the run of each side when it was named, one line of text, and when. Since AP-56, or that it is for later, with the work item it concerns. |
 | Commit | One commit of a project's repository, as git made it. | Its id, its parents, the first line of its message, its author's name, its time, the branch it was first seen on, and the ids of work items its message names. Never removed. Its state, pushed, not pushed or no longer on a branch, is worked out from where the branches stand. Added on 2026-12-05, with AP-63. |
 | Branch | A branch of the clone, or of a remote that the clone knows. | Its name, its remote when it has one, and the commit at its tip. It is one by its name and its remote together. Added on 2026-12-05, with AP-63. |
 | Remote | A remote of the clone whose address is on GitHub. Added on 2026-12-06, with AP-94. | Its name and its web address. It is one by its name, within its project. |

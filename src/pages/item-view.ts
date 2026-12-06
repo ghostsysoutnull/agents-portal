@@ -46,7 +46,7 @@ export class ItemView {
 ${itemFigures(answer)}
 ${new ItemTexts(times).render(answer.item.description, notes.closing)}
 ${new NotesSection(times).render(notes.listed)}
-${new FindingsSection(times).render(answer.findings, answer.rework)}
+${new FindingsSection(times, this.#project).render(answer.findings, answer.rework)}
 ${new ItemTimeSection(times).render(answer)}
 ${costSection(answer)}
 ${defectSections.renderCause(answer)}

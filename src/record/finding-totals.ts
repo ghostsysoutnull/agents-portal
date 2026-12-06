@@ -1,5 +1,6 @@
 import { compareText } from "./compare-text.ts";
 import type { FindingAndModels } from "./finding-models.ts";
+import { isFault } from "./findings.ts";
 
 // Whose work faults were in, on one model and effort.
 export type FaultsByRow = {
@@ -21,6 +22,7 @@ export type FinderRow = {
 	readonly effort?: string;
 	readonly faultsFound: number;
 	readonly findingsRejected: number;
+	readonly findingsForLater: number;
 	readonly mixedFindings: number;
 };
 
@@ -53,7 +55,7 @@ export function findingTotalsOf(
 	const faults = faultsIn(findings);
 	return {
 		faultsCaught: faults.length,
-		findingsRejected: findings.length - faults.length,
+		findingsRejected: findings.filter(isRejected).length,
 		faultsBy: groupedBy(faults, countsAgainstOf).map(faultsByRowOf),
 		finders: groupedBy(findings, foundByOf).map(finderRowOf),
 	};
@@ -62,11 +64,15 @@ export function findingTotalsOf(
 export function faultsIn(
 	findings: readonly FindingAndModels[],
 ): FindingAndModels[] {
-	return findings.filter(({ finding }) => !isRejected(finding));
+	return findings.filter(({ finding }) => isFault(finding));
 }
 
-function isRejected({ rejected }: FindingAndModels["finding"]): boolean {
-	return rejected === true;
+function isRejected({ finding }: FindingAndModels): boolean {
+	return finding.rejected === true;
+}
+
+function isForLater({ finding }: FindingAndModels): boolean {
+	return finding.forLater !== undefined;
 }
 
 function foundByOf({ finding, models }: FindingAndModels): Who {
@@ -131,14 +137,12 @@ function faultsByRowOf({ who, entries }: Group): FaultsByRow {
 }
 
 function finderRowOf({ who, entries }: Group): FinderRow {
-	const faultsFound = entries.filter(
-		({ finding }) => !isRejected(finding),
-	).length;
 	return {
 		foundBy: who.name,
 		...modelFields(who.model, who.effort),
-		faultsFound,
-		findingsRejected: entries.length - faultsFound,
+		faultsFound: faultsIn(entries).length,
+		findingsRejected: entries.filter(isRejected).length,
+		findingsForLater: entries.filter(isForLater).length,
 		mixedFindings: countMixed(entries, foundByOf),
 	};
 }

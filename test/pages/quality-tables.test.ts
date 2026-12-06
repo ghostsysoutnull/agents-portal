@@ -345,6 +345,7 @@ function finderRow(more: Partial<FinderRowAnswer> = {}): FinderRowAnswer {
 		...OPUS,
 		faultsFound: 3,
 		findingsRejected: 1,
+		findingsForLater: 0,
 		mixedFindings: 0,
 		...more,
 	};
@@ -354,7 +355,7 @@ test("a row of finders has each column and the share rejected", () => {
 	const rows = sectionRows({ finders: [finderRow()] }, "Finders");
 
 	assert.deepEqual(rows, [
-		["reviewer", "claude-opus-5-5, medium", "3", "1", "25%"],
+		["reviewer", "claude-opus-5-5, medium", "3", "1", "0", "25%"],
 	]);
 });
 
@@ -373,7 +374,7 @@ test("finders with no model, mixed, human and a small share rejected are written
 	);
 
 	assert.deepEqual(
-		rows.map(([, model, , , share]) => [model, share]),
+		rows.map(([, model, , , , share]) => [model, share]),
 		[
 			["no data", "25%"],
 			["claude-opus-5-5, medium | 2 mixed", "25%"],
@@ -426,8 +427,8 @@ test("the faults caught and the finders of a project are in its rows, and the na
 	const page = await qualityPage(portal);
 
 	assert.deepEqual(rowsOf(sectionOf(page, "Finders")), [
-		["reviewer", "no data", "1", "0", "0%"],
-		["tester", "no data", "0", "1", "100%"],
+		["reviewer", "no data", "1", "0", "0", "0%"],
+		["tester", "no data", "0", "1", "0", "100%"],
 	]);
 	assert.ok(
 		sectionOf(page, "Finders").includes(

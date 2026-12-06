@@ -317,8 +317,9 @@ just give me what I need now". These rules are the lead's reading of that.
 **Findings are recorded when they are found,** at steps 3, 7 and 8 alike, and when the
 human reports one. The lead checks each report, then records it with `finding` before
 anything goes back to be fixed: a fault with who found it and whose work it counts
-against, and a report that does not hold as rejected. The time of the record is where
-rework is counted from. Added on 2026-12-05, with AP-36.
+against, a report that does not hold as rejected, and, since AP-56, a remark that is
+true and belongs to later work as for later, with the work item it concerns. The time of
+the record is where rework is counted from. Added on 2026-12-05, with AP-36.
 [Review findings](../design/review-findings.md) has the rules.
 
 Steps 6 to 8 were changed on 2026-12-05. Until then the lead read every diff and made
@@ -579,9 +580,12 @@ handoff's "learned" when the count does not fall. A kind of fault that comes bac
 added to these lists.
 
 **A reviewer's remark that is true and belongs to later work is not a rejected finding.**
-Rejected means the reviewer was wrong. Until the portal has an outcome of its own for
-such a remark, AP-56, it is written as a note on the work item it concerns, and is not
-recorded as a finding.
+Rejected means the reviewer was wrong. Since AP-56, on 2026-12-06, the portal has an
+outcome of its own for such a remark: it is recorded with `finding` and `forLater`, the
+id of the work item it concerns, and the portal adds it to that work item as a note. A
+remark about work that no work item holds yet gets its work item first. A finding for
+later that is rejected or withdrawn afterwards keeps its note: the lead adds a note there
+that says so.
 
 ## How a work item is written
 

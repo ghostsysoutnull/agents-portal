@@ -6,7 +6,7 @@ import { TimeText } from "../../src/pages/time-text.ts";
 import { noon } from "./item-answers.ts";
 
 function sectionOf(findings: readonly FindingAnswer[]): string {
-	const section = new FindingsSection(new TimeText("UTC", noon));
+	const section = new FindingsSection(new TimeText("UTC", noon), "AP");
 	return section.render(findings, { usage: [], workingMs: 0 }).toString();
 }
 

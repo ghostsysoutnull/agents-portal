@@ -180,7 +180,10 @@ The `text` of each entry of `itemsLeft` in a handoff is such a note.
 ## A finding
 
 One line that says what was wrong. [Review findings](review-findings.md) has its rules,
-and this doc adds none.
+and this doc adds none. Since AP-56 a finding for later is one line that says what the
+later work must mind, and the portal writes the note that carries it: one line, "A
+remark for later, found by reviewer on AP-50, Slices in the record:", then the finding's
+text.
 
 ## A handoff
 

@@ -55,6 +55,11 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
 - **A report that you checked and found not real** is recorded too, with `rejected` set
   to true in place of `countsAgainst`. What an agent catches in its own work is not
   recorded.
+- **A report that is true and is about work another work item holds** is recorded with
+  `forLater` set to that work item's id, in place of `countsAgainst`. The portal adds it
+  to that work item as a note, for whoever takes it next. It counts against nobody.
+  When no work item holds that work yet, create it first. When such a finding is
+  rejected or withdrawn later, its note stays: add a note there that says so.
 - **Put the work item's id in commit messages and pull request titles,** for example
   `AP-12: notes on work items`. It is how a faulty line of code leads back to the work
   item that caused it.

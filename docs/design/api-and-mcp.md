@@ -40,7 +40,7 @@ Eight tools: seven for everyday work and one for rare changes. `finding` was add
 | `claim` | Claims an item by id, or creates a new item and claims it. | The item's detail with its notes, or a refusal naming the session that holds it. |
 | `finish` | Marks the held item done. Can carry a closing note. For a defect, carries the cause item. | A one-line confirmation. |
 | `defect` | Files a defect without claiming it. | The new item's id. |
-| `finding` | Records a finding on the held item: a fault that a review or a check caught, or a report of one that was rejected. | A one-line confirmation, with the finding's number. |
+| `finding` | Records a finding on the held item: a fault that a review or a check caught, or a report of one that was rejected. | A one-line confirmation, with the finding's number. Since AP-56, or a true remark about later work, with `forLater`. |
 | `look_up` | Returns one item's detail by id, or searches by text. The search was built on 2026-12-06, with AP-24: "Search" below. | The detail, or a short capped list of matches. |
 | `handoff` | Records done, left and learned, marks the finished items done, and ends the session. | A one-line confirmation. |
 | `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive and since AP-27 bring back, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
@@ -51,7 +51,9 @@ Every answer is short. A refusal says in one line what is wrong and what to do n
 
 ### Notes
 
-A note is a remark on a work item. Notes reach the portal in three ways:
+A note is a remark on a work item. Notes reach the portal in three ways, and since
+AP-56 in a fourth: the portal adds one to the work item that a finding for later
+concerns, as [review findings](review-findings.md), "A finding for later (AP-56)", says.
 
 - **At handoff:** what the "left" section says about an unfinished item is kept as a note
   on that item.
@@ -223,7 +225,7 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 | `claim` | `session`, and `item`, or else `kind`, `title` and `description` for a new one | `POST .../items/{item}/claim`, or `POST .../items` with `claim` |
 | `finish` | `session`, and `closingNote` and `cause` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finish` |
 | `defect` | `session`, `title`, `description` | `POST .../items` |
-| `finding` | `session`, `foundBy`, `text`, and one of `countsAgainst` and `rejected`, and `foundByRun` and `countsAgainstRun` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finding` |
+| `finding` | `session`, `foundBy`, `text`, and one of `countsAgainst` and `rejected`, and `foundByRun` and `countsAgainstRun` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finding`. Since AP-56, one of the three: these two and `forLater`. |
 | `look_up` | `session`, and `item`, or else `text` with `kind` and `status` if any. The search was added on 2026-12-06, with AP-24. | `GET .../items/{item}`, or `GET .../search` |
 | `handoff` | `session`, `done`, `left`, `learned`, and `itemsDone` and `itemsLeft` if any | `POST .../sessions/{session}/handoff` |
 
@@ -254,6 +256,7 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 - **`finding`** answers the work item, the finding's number, and whether it is a fault or
   rejected. `look_up` lists a work item's findings after its notes, one line each, and
   `claim` leaves them out.
+  Since AP-56, or that it is for later, with the work item it was noted on: [review findings](review-findings.md), "A finding for later (AP-56)".
 - **A text of several lines is written under its label,** each line indented by two
   spaces more: a description and a note. A section of the last handoff is always written
   so, whatever its length, unless it is empty: since AP-47 an empty one reads "none" on
@@ -462,7 +465,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../items/{item}/finish` | `session`, and `closingNote` and `cause` if any | `item` |
 | `POST .../items/{item}/edit` | Any of `title`, `description` and `kind`, at least one, and `session` if there is one | `item` |
 | `POST .../items/{item}/note` | `text`, and `session` if there is one | `item`, with its notes |
-| `POST .../items/{item}/finding` | `foundBy`, `text`, one of `countsAgainst` and `rejected`, and `foundByRun`, `countsAgainstRun` and `session` if any | `item`, with its notes and its findings, and `finding`: the one it recorded |
+| `POST .../items/{item}/finding` | `foundBy`, `text`, one of `countsAgainst` and `rejected`, and `foundByRun`, `countsAgainstRun` and `session` if any | `item`, with its notes and its findings, and `finding`: the one it recorded. Since AP-56, one of the three: these two and `forLater`, the id of the work item a remark for later concerns, which gets a note. |
 | `POST .../items/{item}/findings/{number}/reject` and `.../withdraw` | `session` if there is one | `item`, with its notes and its findings |
 | `POST .../sessions/{session}/handoff` | `done`, `left`, `learned`, `itemsDone`, `itemsLeft` | `handoff` |
 | `POST .../sessions/{session}/tool-call` | `tool`, `inputBytes`, `resultBytes` | `overhead` |
@@ -656,6 +659,7 @@ each is worked out.
 
 - **A finding** is `number`, `at`, `actor`, `foundBy`, `text`, and `countsAgainst` or
   `rejected: true`, with `foundByRun` and `countsAgainstRun` when it named them.
+  Since AP-56, `forLater` in place of both, for a finding for later.
 - **On a work item's own address** a finding also has the model of each side that has
   one: `foundByModel`, `foundByEffort`, `countsAgainstModel`, `countsAgainstEffort`, and
   `foundByMixed: true` or `countsAgainstMixed: true` for a mixed side.
@@ -1128,7 +1132,7 @@ shows:
 | `order-set` | work items were put first in the open work; added on 2026-12-06, with AP-26 | `items`, the ids as the event has them, and `session` if one did it |
 | `telegram-switched` | Telegram was turned on or off for the project; added on 2026-12-06, with AP-108 | `on`, and `session` if one did it |
 | `cause-recorded` | a defect's cause was recorded | `item`, `cause`, and `session` if one did it |
-| `finding-recorded` | a fault was recorded on a work item | `item`, and `session` if one did it; since AP-93, `text`, `foundBy` and `countsAgainst` |
+| `finding-recorded` | a fault was recorded on a work item | `item`, and `session` if one did it; since AP-93, `text`, `foundBy` and `countsAgainst`. Since AP-56, a finding for later too, with `forLater` in place of `countsAgainst` |
 | `finding-rejected` | a finding was recorded as rejected, or a fault was rejected later | `item`, and `session` if one did it; since AP-93, `text` and `foundBy` |
 | `finding-withdrawn` | a finding was withdrawn | `item`, and `session` if one did it; since AP-93, `text` and `foundBy` |
 | `sub-agent-started` | a sub-agent's run started; `at` is when its first reported request or tool run started | `session`, `subAgentId`, and `subAgentType` once known |
@@ -1157,7 +1161,7 @@ with its line breaks and with nothing trimmed.
 | --- | --- | --- |
 | `note-added` | `text` | the note's whole text |
 | `session-handed-off` | `done` | the whole of what the handoff says was done |
-| `finding-recorded` | `text`, `foundBy`, `countsAgainst` | as the fault was recorded |
+| `finding-recorded` | `text`, `foundBy`, `countsAgainst` | as the fault was recorded. Since AP-56, a finding for later has `forLater` in place of `countsAgainst` |
 | `finding-rejected` | `text`, `foundBy` | of the finding that was rejected, as it was recorded |
 | `finding-withdrawn` | `text`, `foundBy` | of the finding that was withdrawn, as it was recorded |
 | `commit-recorded` | `items` | the ids its message names that are work items of the project now, in the order it names them |
@@ -1170,6 +1174,8 @@ with its line breaks and with nothing trimmed.
 - **`finding-rejected` and `finding-withdrawn` never have `countsAgainst`,** for a
   fault that was rejected later too. A finding that was rejected does not count against
   anyone.
+  Since AP-56 they never have `forLater` either, and a `finding-recorded` entry has
+  one of the two.
 - **A `finding-recorded` entry keeps its `countsAgainst`** when the fault is rejected or
   withdrawn later. The feed tells what happened.
 - **The finding of a rejection or a withdrawal** is the one of the event's work item

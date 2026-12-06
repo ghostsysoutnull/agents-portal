@@ -94,12 +94,14 @@ export type NoteEntry = NamedWorkItem & {
 };
 
 // A finding's text and who found it are in the feed's entries only. Of the
-// three, a fault's alone counts against someone.
+// three, a fault's alone counts against someone, and a finding for later's
+// alone names a work item.
 export type FindingEntry = NamedWorkItem & {
 	readonly what: "finding-recorded" | "finding-rejected" | "finding-withdrawn";
 	readonly text?: string;
 	readonly foundBy?: string;
 	readonly countsAgainst?: string;
+	readonly forLater?: string;
 };
 
 // What an edit can change, in the order an edit's changes are named.

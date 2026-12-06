@@ -44,7 +44,7 @@ function run(fields: Partial<RunOnWorkItem>): RunOnWorkItem {
 }
 
 function findingsOf(findings: readonly FindingAnswer[], rework = noRework) {
-	const section = new FindingsSection(new TimeText("UTC", at));
+	const section = new FindingsSection(new TimeText("UTC", at), "AP");
 	return section.render(findings, rework).toString();
 }
 

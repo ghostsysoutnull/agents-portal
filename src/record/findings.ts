@@ -2,14 +2,17 @@ import type { Actor, FindingNamed, NewEvent, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { FindingAlreadyRejectedError } from "./finding-already-rejected-error.ts";
 import { requireFindingFits } from "./finding-fit.ts";
+import { requireForLaterFits } from "./finding-for-later-fit.ts";
 import { FindingWithdrawnError } from "./finding-withdrawn-error.ts";
+import { noteEvent } from "./notes.ts";
 import { requireOpenOrStarted } from "./open-or-started.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import { UnknownFindingError } from "./unknown-finding-error.ts";
 import type { WorkItems } from "./work-items.ts";
 
-// A fault, with whom it counts against, or a finding that is rejected, which
-// counts against nobody.
+// A fault, with whom it counts against, a finding that is rejected, or a
+// finding for later, with the work item it concerns. The last two count
+// against nobody.
 export type Finding = {
 	readonly number: number;
 	readonly at: Temporal.Instant;
@@ -18,21 +21,28 @@ export type Finding = {
 	readonly text: string;
 	readonly countsAgainst?: string;
 	readonly rejected?: true;
+	readonly forLater?: string;
 	readonly foundByRun?: string;
 	readonly countsAgainstRun?: string;
 };
 
-// Exactly one of countsAgainst and rejected: true. Rejected false is taken as
-// not given.
+// Exactly one of countsAgainst, rejected: true and forLater. Rejected false is
+// taken as not given.
 export type NewFinding = {
 	readonly item: string;
 	readonly foundBy: string;
 	readonly text: string;
 	readonly countsAgainst?: string;
 	readonly rejected?: boolean;
+	readonly forLater?: string;
 	readonly foundByRun?: string;
 	readonly countsAgainstRun?: string;
 };
+
+// A fault is neither rejected nor for later.
+export function isFault({ rejected, forLater }: Finding): boolean {
+	return rejected !== true && forLater === undefined;
+}
 
 // A finding as the log tells it now. A withdrawn one keeps its number.
 type FindingState = {
@@ -53,10 +63,20 @@ export class Findings {
 	// its number.
 	record(newFinding: NewFinding, actor: Actor): Finding {
 		const { item } = newFinding;
-		requireOpenOrStarted(this.#workItems.get(item));
+		const workItem = this.#workItems.get(item);
+		requireOpenOrStarted(workItem);
 		requireFindingFits(newFinding);
+		if (newFinding.forLater !== undefined) {
+			requireForLaterFits(
+				newFinding,
+				this.#workItems.getAllWithArchived(projectKeyOf(item)),
+			);
+		}
 		const number = this.#read(item).length + 1;
-		this.#log.addAll(findingEvents(newFinding, number, actor));
+		this.#log.addAll([
+			...findingEvents(newFinding, number, actor),
+			...remarkNoteEvents(newFinding, workItem.title, actor),
+		]);
 		return this.#getNotWithdrawn({ item, number }).finding;
 	}
 
@@ -130,6 +150,26 @@ function findingEvents(
 	return [recorded, namingEvent("finding-rejected", named, actor)];
 }
 
+// A finding for later adds a note to the work item it concerns.
+function remarkNoteEvents(
+	newFinding: NewFinding,
+	title: string,
+	actor: Actor,
+): NewEvent[] {
+	if (newFinding.forLater === undefined) {
+		return [];
+	}
+	const text = noteTextOfRemark(newFinding, title);
+	return [noteEvent({ item: newFinding.forLater, text }, actor)];
+}
+
+function noteTextOfRemark(
+	{ item, foundBy, text }: NewFinding,
+	title: string,
+): string {
+	return `A remark for later, found by ${foundBy} on ${item}, ${title}: ${text}`;
+}
+
 function namingEvent(
 	kind: "finding-rejected" | "finding-withdrawn",
 	named: FindingNamed,
@@ -192,10 +232,12 @@ function changeState(
 	}
 }
 
-// What it counted against stays in the work item's history only.
+// What it counted against, or concerned, stays in the work item's history
+// only.
 function rejected({
 	countsAgainst: _countsAgainst,
 	countsAgainstRun: _countsAgainstRun,
+	forLater: _forLater,
 	...kept
 }: Finding): Finding {
 	return { ...kept, rejected: true };

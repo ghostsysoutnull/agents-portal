@@ -34,7 +34,7 @@ function saidOf(entry: FeedEntry): Said | undefined {
 		case "session-handed-off":
 			return handoffSaid(entry);
 		case "finding-recorded":
-			return faultSaid(entry);
+			return recordedFindingSaid(entry);
 		case "finding-rejected":
 		case "finding-withdrawn":
 			return findingSaid(entry);
@@ -51,23 +51,26 @@ function handoffSaid({ done }: HandoffEntry): Said | undefined {
 	return done === undefined ? undefined : { text: done };
 }
 
-// Such as "found by reviewer, counts against main:".
-function faultSaid({
+// Such as "found by reviewer, counts against main:" or "found by reviewer, for
+// AP-33:".
+function recordedFindingSaid({
 	text,
 	foundBy,
 	countsAgainst,
+	forLater,
 }: FindingEntry): Said | undefined {
-	if (
-		text === undefined ||
-		foundBy === undefined ||
-		countsAgainst === undefined
-	) {
+	if (text === undefined || foundBy === undefined) {
 		return undefined;
 	}
-	return {
-		text,
-		lead: `found by ${foundBy}, counts against ${countsAgainst}:`,
-	};
+	if (countsAgainst !== undefined) {
+		return {
+			text,
+			lead: `found by ${foundBy}, counts against ${countsAgainst}:`,
+		};
+	}
+	return forLater === undefined
+		? undefined
+		: { text, lead: `found by ${foundBy}, for ${forLater}:` };
 }
 
 // Such as "found by reviewer:".

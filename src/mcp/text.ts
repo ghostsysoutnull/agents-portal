@@ -63,14 +63,34 @@ function indent(line: string): string {
 }
 
 // Such as: 1 fault, found by reviewer, counts against developer: A held claim
-// is not refused.
+// is not refused. Or: 3 for later, found by reviewer, for AP-33: The Slice page
+// will need the epic's title.
 export function writeFinding(finding: FindingAnswer): string {
-	const { number, foundBy, countsAgainst, text } = finding;
-	const against =
-		countsAgainst === undefined ? "" : `, counts against ${countsAgainst}`;
-	return `${number} ${writeOutcome(finding)}, found by ${foundBy}${against}: ${text}`;
+	const { number, foundBy, countsAgainst, forLater, text } = finding;
+	return `${number} ${writeOutcome(finding)}, found by ${foundBy}${writeConcern(countsAgainst, forLater)}: ${text}`;
 }
 
-export function writeOutcome({ rejected }: FindingAnswer): string {
+function writeConcern(
+	countsAgainst: string | undefined,
+	forLater: string | undefined,
+): string {
+	if (countsAgainst !== undefined) {
+		return `, counts against ${countsAgainst}`;
+	}
+	return forLater === undefined ? "" : `, for ${forLater}`;
+}
+
+// Such as: fault, rejected or for later.
+export function writeOutcome({ rejected, forLater }: FindingAnswer): string {
+	if (forLater !== undefined) {
+		return "for later";
+	}
 	return rejected === true ? "rejected" : "fault";
+}
+
+// Such as: for later, noted on AP-33.
+export function writeRecordedOutcome(finding: FindingAnswer): string {
+	const { forLater } = finding;
+	const outcome = writeOutcome(finding);
+	return forLater === undefined ? outcome : `${outcome}, noted on ${forLater}`;
 }

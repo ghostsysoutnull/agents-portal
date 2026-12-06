@@ -137,7 +137,7 @@ Everything about one work item.
 - title, kind, status and description;
 - notes, oldest first;
 - findings, oldest first: when, who found it, the text, and whose work it counts against
-  or "rejected"; and the work item's rework, at least. Added on 2026-12-05, with
+  or "rejected", or since AP-56 "for later"; and the work item's rework, at least. Added on 2026-12-05, with
   [review findings](review-findings.md);
 - claims: which session held it, and when;
 - elapsed time, working time and waiting;
@@ -272,6 +272,8 @@ first that does not update itself. Its form was changed on 2026-12-05, with AP-7
   side that has a model reads such as "reviewer (claude-opus-5-5, medium)", or
   "reviewer (claude-opus-5-5)" when it has no effort, with "mixed" after it when the
   side is mixed.
+  Since AP-56, a finding for later reads "for later" there, with the work item it
+  concerns: [review findings](review-findings.md), "A finding for later (AP-56)".
 - **Rework, at least,** is one line under the findings: tokens, money and working time,
   from `rework`. With no usage and no working time it reads "none recorded".
 - **Claims:** the session, from when, to when, and for how long. A claim still held reads
@@ -619,13 +621,15 @@ period."
 | Model and effort | As in Faults caught, with `mixedFindings`. |
 | Faults caught | `faultsFound`: the faults this finder caught. |
 | Findings rejected | `findingsRejected`. |
-| Share rejected | `findingsRejected` over `faultsFound` plus `findingsRejected`, in whole percent. |
+| For later | `findingsForLater`. Since AP-56. |
+| Share rejected | `findingsRejected` over `faultsFound` plus `findingsRejected`, in whole percent. Since AP-56, over those two plus `findingsForLater`. |
 
 - **The column is "Faults caught", as in the section before it,** so that one count has
   one name on the page. [Review findings](review-findings.md) and the answer call it
   the faults found.
 - **A sum of 0 under the share rejected is a case the answer cannot give:** a row is
   there for a finding. For it the cell is empty.
+  Since AP-56 the sum has the findings for later too.
 
 *Defects*
 
@@ -887,7 +891,7 @@ column "What happened":
 | Entry | The second line | It needs |
 | --- | --- | --- |
 | `note-added` | the excerpt of `text` | `text` |
-| `finding-recorded` | "found by reviewer, counts against main:", then the excerpt of `text` | `text`, `foundBy`, `countsAgainst` |
+| `finding-recorded` | "found by reviewer, counts against main:", then the excerpt of `text`. Since AP-56, a finding for later reads "found by reviewer, for AP-33:", then the excerpt, from `text`, `foundBy` and `forLater` | `text`, `foundBy`, `countsAgainst`, or since AP-56 `forLater` in its place |
 | `finding-rejected` | "found by reviewer:", then the excerpt of `text` | `text`, `foundBy` |
 | `finding-withdrawn` | "found by reviewer:", then the excerpt of `text` | `text`, `foundBy` |
 | `session-handed-off` | the excerpt of `done` | `done` |
@@ -985,7 +989,8 @@ column "What happened":
   each with its id and title, and no row is a heading. A note, a fault, a rejected
   finding, a withdrawn one and a handoff, each with its second line. A note of
   whitespace alone, a note's entry with no `text`, a fault's entry with no
-  `countsAgainst`, and a handoff's entry with no `done`: the sentence alone. So are a
+  `countsAgainst`, and a handoff's entry with no `done`: the sentence alone. Since AP-56
+  that is a `finding-recorded` entry with neither `countsAgainst` nor `forLater`. So are a
   finding of whitespace alone, which has no "found by" either, and a handoff whose
   `done` is empty. A text with `<` in it is escaped. A row with a second line has one
   mark.
@@ -1170,7 +1175,7 @@ in the colour of text and the words are muted.
 | "working time" | The working time, as Time writes it: a length, or "no data". | Always |
 | "elapsed" | The elapsed time, as Time writes it. | When the answer's `time` has `elapsedMs` |
 | "cost (estimate)" | The total money of Cost, or "no data" for a work item with no runs. | Always |
-| "faults found", or "fault found" for one | How many findings count against someone. A rejected finding is not counted. | Always |
+| "faults found", or "fault found" for one | How many findings count against someone. A rejected finding is not counted. Since AP-56, nor is a finding for later. | Always |
 | "rework, at least (estimate)" | The money of `rework`, as the rework line writes it. | When the `usage` of `rework` has at least one entry |
 
 - **They stand in the order of the table.**
@@ -1267,12 +1272,15 @@ The description, the closing note and each note are written in the shape that
   main 12, developer 4, rejected 1. Found by: reviewer 16, human 1." Each name is a mark
   for who, as "The look" has them, and its count follows it. In each half the names
   stand by their count, the largest first, and names with the same count in the order
-  of the alphabet. "Found by" counts every finding, rejected ones included. "Counts
+  of the alphabet. "Found by" counts every finding, rejected ones included, and since AP-56 the findings for
+  later. "Counts
   against" counts the findings that count against that name.
 - **A withdrawn finding is counted nowhere:** the answer's `findings` does not have it.
 - **"rejected" is the last of the first half,** as a muted word and no mark, with the
   count of the rejected findings. With no rejected finding it is left out. With rejected
   findings only, the half reads "Counts against: rejected 2."
+  Since AP-56, "for later" follows it, in the same form, with the count of the findings
+  for later, and "rejected" counts the rejected ones only: [review findings](review-findings.md), "A finding for later (AP-56)".
 - **The rework line follows the tally,** worded as before. With no findings the section
   reads "No findings.", then the rework line, as before.
 - **The table's columns:** "#" for the finding's number, What was wrong, Counts
@@ -1283,6 +1291,8 @@ The description, the closing note and each note are written in the shape that
   mixed. A side with no model has nothing under the pointer.
 - **A rejected finding** reads "rejected" in Counts against, as a muted word and no
   mark.
+  Since AP-56, a finding for later reads "for later: " there, muted, then the id of the
+  work item it concerns, linked.
 
 *Time*
 

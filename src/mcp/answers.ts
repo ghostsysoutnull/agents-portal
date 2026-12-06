@@ -26,6 +26,7 @@ export type FindingAnswer = {
 	readonly text: string;
 	readonly countsAgainst?: string;
 	readonly rejected?: true;
+	readonly forLater?: string;
 };
 
 export type HandoffAnswer = {

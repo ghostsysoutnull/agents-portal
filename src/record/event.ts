@@ -241,12 +241,15 @@ export type RemoteRecordedDetails = {
 };
 
 // A finding recorded as rejected counts against nobody, so it has no
-// countsAgainst: its finding-rejected event is added with it.
+// countsAgainst: its finding-rejected event is added with it. A finding for
+// later counts against nobody too, and names the work item the remark is
+// about: its note-added event is added with it.
 export type FindingRecordedDetails = {
 	readonly item: string;
 	readonly foundBy: string;
 	readonly text: string;
 	readonly countsAgainst?: string;
+	readonly forLater?: string;
 	readonly foundByRun?: string;
 	readonly countsAgainstRun?: string;
 };

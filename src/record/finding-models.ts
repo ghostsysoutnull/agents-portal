@@ -111,7 +111,7 @@ function foundBySide({ foundBy, foundByRun, at }: Finding): Side {
 	return { name: foundBy, run: foundByRun, at };
 }
 
-// A rejected finding counts against nobody.
+// A rejected finding and a finding for later count against nobody.
 function countsAgainstSide(finding: Finding): Side {
 	const { countsAgainst, countsAgainstRun, at } = finding;
 	return { name: countsAgainst, run: countsAgainstRun, at };

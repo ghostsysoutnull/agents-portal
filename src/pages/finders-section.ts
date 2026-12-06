@@ -13,6 +13,7 @@ const PLAN: SectionPlan = {
 		{ name: "Model and effort" },
 		{ name: "Faults caught", isNumber: true },
 		{ name: "Findings rejected", isNumber: true },
+		{ name: "For later", isNumber: true },
 		{ name: "Share rejected", isNumber: true },
 	],
 };
@@ -28,15 +29,18 @@ function rowOf(finder: FinderRowAnswer): Html {
 		findingSideCell(finder.foundBy, finder),
 		numberCell(countText(finder.faultsFound)),
 		numberCell(countText(finder.findingsRejected)),
+		numberCell(countText(finder.findingsForLater)),
 		numberCell(shareRejectedText(finder)),
 	]);
 }
 
-// Empty for no finding, a case the answer cannot give.
+// A finder is right when it finds a fault or a remark for later. Empty for no
+// finding, a case the answer cannot give.
 function shareRejectedText({
 	faultsFound,
 	findingsRejected,
+	findingsForLater,
 }: FinderRowAnswer): string {
-	const findings = faultsFound + findingsRejected;
+	const findings = faultsFound + findingsForLater + findingsRejected;
 	return findings === 0 ? "" : wholePercentText(findingsRejected, findings);
 }

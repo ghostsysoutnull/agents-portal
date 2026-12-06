@@ -69,6 +69,7 @@ export type FinderRowAnswer = ModelAndEffort & {
 	readonly foundBy: string;
 	readonly faultsFound: number;
 	readonly findingsRejected: number;
+	readonly findingsForLater: number;
 	readonly mixedFindings: number;
 };
 

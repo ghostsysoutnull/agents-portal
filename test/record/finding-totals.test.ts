@@ -584,6 +584,7 @@ test("a fault makes a row of its finder, with one fault found", () => {
 			foundBy: "reviewer",
 			faultsFound: 1,
 			findingsRejected: 0,
+			findingsForLater: 0,
 			mixedFindings: 0,
 		},
 	]);
@@ -598,6 +599,7 @@ test("a rejected finding makes a row of its finder, with one finding rejected", 
 			foundBy: "reviewer",
 			faultsFound: 0,
 			findingsRejected: 1,
+			findingsForLater: 0,
 			mixedFindings: 0,
 		},
 	]);

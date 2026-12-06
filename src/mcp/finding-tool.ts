@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { FindingRecordedAnswer } from "./answers.ts";
 import type { ProjectApi } from "./project-api.ts";
-import { writeOutcome } from "./text.ts";
+import { writeRecordedOutcome } from "./text.ts";
 import { sessionField, type Tool } from "./tool.ts";
 import type { ToolAnswers } from "./tool-answers.ts";
 
@@ -29,6 +29,12 @@ export class FindingTool implements Tool {
 				.boolean()
 				.optional()
 				.describe("True for a finding checked and found not real"),
+			forLater: z
+				.string()
+				.optional()
+				.describe(
+					"For a remark that is true and about later work: the id of the work item it concerns, which gets it as a note",
+				),
 			foundByRun: z.string().optional().describe(run),
 			countsAgainstRun: z.string().optional().describe(run),
 		};
@@ -36,7 +42,7 @@ export class FindingTool implements Tool {
 			NAME,
 			{
 				description:
-					"Record a finding on the work item you hold: a fault, or with rejected, a report checked and found not real.",
+					"Record a finding on the work item you hold: a fault, or with rejected, a report checked and found not real, or with forLater, a true remark about later work.",
 				inputSchema,
 			},
 			(finding) =>
@@ -48,12 +54,12 @@ export class FindingTool implements Tool {
 	}
 }
 
-// Such as: Recorded finding 2 on AP-7: fault.
+// Such as: Recorded finding 2 on AP-7: fault. Or: Recorded finding 3 on AP-50: for later, noted on AP-33.
 async function recordIn(api: ProjectApi, finding: NewFinding): Promise<string> {
 	const held = await api.getHeld(finding.session);
 	const { finding: recorded } = await api.post<FindingRecordedAnswer>(
 		["items", held.id, "finding"],
 		finding,
 	);
-	return `Recorded finding ${recorded.number} on ${held.id}: ${writeOutcome(recorded)}.`;
+	return `Recorded finding ${recorded.number} on ${held.id}: ${writeRecordedOutcome(recorded)}.`;
 }

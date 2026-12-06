@@ -80,6 +80,8 @@ export type FeedEntry = {
 	readonly done?: string;
 	readonly foundBy?: string;
 	readonly countsAgainst?: string;
+	// The work item a finding for later concerns.
+	readonly forLater?: string;
 	readonly subAgentId?: string;
 	readonly subAgentType?: string;
 	// When a finished sub-agent started, when its start is known.
@@ -261,7 +263,7 @@ function entriesOf(
 				},
 			];
 		case "finding-recorded":
-			return isRecordedAsRejected(event) ? [] : [faultEntry(event)];
+			return isRecordedAsRejected(event) ? [] : [recordedEntry(event)];
 		case "item-edited":
 			return [
 				{
@@ -308,20 +310,29 @@ function entriesOf(
 	}
 }
 
-// Its finding-rejected event, added with it, is its one entry. A fault always
-// counts against someone.
+// Its finding-rejected event, added with it, is its one entry. A fault counts
+// against someone, and a finding for later concerns a work item. The Item
+// page's history has the same rule in isRecordedAsRejected of
+// history-section.ts: the pages read no type of the record.
 function isRecordedAsRejected(
 	event: Extract<RecordedEvent, { kind: "finding-recorded" }>,
 ): boolean {
-	return event.details.countsAgainst === undefined;
+	const { countsAgainst, forLater } = event.details;
+	return countsAgainst === undefined && forLater === undefined;
 }
 
 // Without the ids of the runs, which the feed does not show.
-function faultEntry(
+function recordedEntry(
 	event: Extract<RecordedEvent, { kind: "finding-recorded" }>,
 ): FeedEntry {
-	const { text, foundBy, countsAgainst } = event.details;
-	return { ...itemEntry(event, event.kind), text, foundBy, countsAgainst };
+	const { text, foundBy, countsAgainst, forLater } = event.details;
+	return {
+		...itemEntry(event, event.kind),
+		text,
+		foundBy,
+		countsAgainst,
+		...(forLater === undefined ? {} : { forLater }),
+	};
 }
 
 // Each finding's text and who found it, by its work item and number, withdrawn

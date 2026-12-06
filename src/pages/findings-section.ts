@@ -7,6 +7,7 @@ import { modelAndEffortText } from "./model-and-effort-text.ts";
 import { spentText } from "./spent-text.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
+import { workItemLink } from "./work-item-link.ts";
 
 // One side of a finding: who, and the model and effort of their work when it
 // is known.
@@ -19,13 +20,17 @@ type Side = {
 
 const REJECTED = html`<span class="muted">rejected</span>`;
 
+const FOR_LATER = html`<span class="muted">for later</span>`;
+
 // A work item's findings, oldest first: a tally, its rework, at least, and the
 // table.
 export class FindingsSection {
 	readonly #times: TimeText;
+	readonly #project: string;
 
-	constructor(times: TimeText) {
+	constructor(times: TimeText, project: string) {
 		this.#times = times;
+		this.#project = project;
 	}
 
 	render(findings: readonly FindingAnswer[], rework: ReworkAnswer): Html {
@@ -45,22 +50,54 @@ ${reworkLine}
 	}
 
 	#row(finding: FindingAnswer): Html {
-		return html`<tr><td class="number">${finding.number}</td><td class="text">${finding.text}</td><td>${countsAgainstCell(finding)}</td><td>${sideMark(foundBySide(finding))}</td><td class="time">${this.#times.clockTime(finding.at)}</td></tr>
+		return html`<tr><td class="number">${finding.number}</td><td class="text">${finding.text}</td><td>${this.#countsAgainstCell(finding)}</td><td>${sideMark(foundBySide(finding))}</td><td class="time">${this.#times.clockTime(finding.at)}</td></tr>
 `;
+	}
+
+	// A finding counts against someone, is rejected, or is for later and names
+	// the work item it concerns.
+	#countsAgainstCell(finding: FindingAnswer): Html {
+		if (finding.forLater !== undefined) {
+			return html`<span class="muted">for later:</span> ${workItemLink(this.#project, finding.forLater)}`;
+		}
+		if (finding.countsAgainst === undefined) {
+			return REJECTED;
+		}
+		return sideMark({
+			name: finding.countsAgainst,
+			model: finding.countsAgainstModel,
+			effort: finding.countsAgainstEffort,
+			mixed: finding.countsAgainstMixed,
+		});
 	}
 }
 
-// Such as "Counts against: main 12, developer 4, rejected 1. Found by:
-// reviewer 16, human 1."
+// Such as "Counts against: main 12, developer 4, rejected 1, for later 2.
+// Found by: reviewer 16, human 1."
 function tallyLine(findings: readonly FindingAnswer[]): Html {
 	const against = findings.flatMap(({ countsAgainst }) =>
 		countsAgainst === undefined ? [] : [countsAgainst],
 	);
-	const rejectedCount = findings.length - against.length;
-	const rejected =
-		rejectedCount === 0 ? [] : [html`${REJECTED} ${rejectedCount}`];
+	const outcomes = [
+		...tallyOf(against),
+		...countedWords(REJECTED, findings.filter(isRejected).length),
+		...countedWords(FOR_LATER, findings.filter(isForLater).length),
+	];
 	const foundBy = findings.map((finding) => finding.foundBy);
-	return html`<p class="tally">Counts against: ${joinedHtml([...tallyOf(against), ...rejected], ", ")}. Found by: ${joinedHtml(tallyOf(foundBy), ", ")}.</p>`;
+	return html`<p class="tally">Counts against: ${joinedHtml(outcomes, ", ")}. Found by: ${joinedHtml(tallyOf(foundBy), ", ")}.</p>`;
+}
+
+function isRejected({ rejected }: FindingAnswer): boolean {
+	return rejected === true;
+}
+
+function isForLater({ forLater }: FindingAnswer): boolean {
+	return forLater !== undefined;
+}
+
+// Nothing for none.
+function countedWords(words: Html, count: number): Html[] {
+	return count === 0 ? [] : [html`${words} ${count}`];
 }
 
 // Each name as a mark and its count, the largest count first, and names of
@@ -85,19 +122,6 @@ function foundBySide(finding: FindingAnswer): Side {
 		effort: finding.foundByEffort,
 		mixed: finding.foundByMixed,
 	};
-}
-
-// A finding counts against someone, or is rejected.
-function countsAgainstCell(finding: FindingAnswer): Html {
-	if (finding.countsAgainst === undefined) {
-		return REJECTED;
-	}
-	return sideMark({
-		name: finding.countsAgainst,
-		model: finding.countsAgainstModel,
-		effort: finding.countsAgainstEffort,
-		mixed: finding.countsAgainstMixed,
-	});
 }
 
 // The model and effort are under the pointer: such as "claude-opus-5-5,

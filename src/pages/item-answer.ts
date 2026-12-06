@@ -38,6 +38,7 @@ export type FindingAnswer = {
 	readonly text: string;
 	readonly countsAgainst?: string;
 	readonly rejected?: true;
+	readonly forLater?: string;
 	readonly foundByModel?: string;
 	readonly foundByEffort?: string;
 	readonly foundByMixed?: true;
@@ -79,6 +80,7 @@ type ItemEventBody =
 			readonly details: {
 				readonly item: string;
 				readonly countsAgainst?: string;
+				readonly forLater?: string;
 			};
 	  }
 	| {

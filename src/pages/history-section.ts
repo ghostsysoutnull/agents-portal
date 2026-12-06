@@ -104,8 +104,20 @@ function foldsInto(line: HistoryLine, [first]: HistoryRun): boolean {
 }
 
 // As the feed lists them. A finding recorded as rejected is listed once, by
-// its finding-rejected event, added with it: a fault always counts against
-// someone.
+// its finding-rejected event, added with it: a fault counts against someone,
+// and a finding for later concerns a work item. The record's feed has the same
+// rule in isRecordedAsRejected of activity-feed.ts: the pages read no type of
+// the record, so each layer has its own.
+function isRecordedAsRejected({
+	countsAgainst,
+	forLater,
+}: {
+	readonly countsAgainst?: string;
+	readonly forLater?: string;
+}): boolean {
+	return countsAgainst === undefined && forLater === undefined;
+}
+
 function feedEntriesOf(event: HistoryEvent): FeedEntry[] {
 	const { at, actor } = event;
 	const by = actor.kind === "session" ? { at, session: actor.session } : { at };
@@ -116,7 +128,7 @@ function feedEntriesOf(event: HistoryEvent): FeedEntry[] {
 			return [{ ...by, what, item: event.details.item }];
 		}
 		case "finding-recorded":
-			return event.details.countsAgainst === undefined
+			return isRecordedAsRejected(event.details)
 				? []
 				: [{ ...by, what: event.kind, item: event.details.item }];
 		case "item-edited": {

@@ -20,6 +20,7 @@ const NewFinding = z.object({
 	text: z.string(),
 	countsAgainst: z.string().optional(),
 	rejected: z.boolean().optional(),
+	forLater: z.string().optional(),
 	foundByRun: z.string().optional(),
 	countsAgainstRun: z.string().optional(),
 	session: sessionNumber.optional(),

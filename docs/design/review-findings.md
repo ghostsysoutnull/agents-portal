@@ -16,6 +16,8 @@ and shown, for "Review findings" in the [scope](../scope/scope.md). It builds on
 - **A finding is a fault, or it is rejected.** The main agent checks what a reviewer or
   a tester reports. What holds is recorded as a fault. What does not hold is recorded as
   rejected, so that the record shows how often a finder is wrong. (Question 4.)
+  Since AP-56, on 2026-12-06, a finding has a third outcome, for later: "A finding for
+  later (AP-56)" below.
 - **What an agent catches and fixes in its own work is not recorded,** as the scope says.
 
 ## What is kept about a finding
@@ -24,8 +26,9 @@ and shown, for "Review findings" in the [scope](../scope/scope.md). It builds on
 | --- | --- |
 | Work item | The work item it was found in. |
 | Found by | Who caught it. |
-| Counts against | Whose work the fault was in. A rejected finding has none. |
+| Counts against | Whose work the fault was in. A rejected finding has none. Since AP-56, a finding for later has none either. |
 | Rejected | Whether it was checked and found not real. |
+| For later | The work item the remark concerns, for a finding that is true and belongs to later work. Since AP-56. |
 | Text | One line that says what was wrong. |
 | When | When it was recorded. |
 
@@ -55,13 +58,14 @@ was the lead's own, so it does not count against the developer that built it.
 
 - **A new kind of event, `finding-recorded`:** the work item, found by, the text, and
   counts against when it is a fault. It is recorded as done by the session, or by an API
-  caller.
+  caller. Since AP-56, `forLater` when it is for later.
 - **A second kind, `finding-rejected`:** the work item and the finding's number. A
   finding recorded as rejected adds both events together. A fault that is later seen to
   be wrong adds the second one alone, on a done work item too.
 - **A new MCP tool, `finding`.** It takes `session`, `foundBy`, `text`, and either
   `countsAgainst` or `rejected`. It records the finding on the work item the session
   holds, and answers one line. A session that holds nothing is refused. (Question 2.)
+  Since AP-56 it takes `forLater` in place of both, for a finding for later.
 - **A new REST address, `POST /projects/{project}/items/{item}/finding`,** with the same
   fields, and `session` if there is one. This is how a human records one.
 - **It is recorded when it is found,** before the work goes back to be fixed. Its time
@@ -96,12 +100,12 @@ Rework is the fixing that a fault causes. The record can tell one part of it.
 
 | Place | What it shows |
 | --- | --- |
-| Item page | The work item's findings, oldest first: when, found by, the text, and counts against or "rejected". Its rework, at least. |
+| Item page | The work item's findings, oldest first: when, found by, the text, and counts against or "rejected". Its rework, at least. Since AP-56, or "for later" with the work item it concerns. |
 | Quality page, headline numbers | Faults caught. The share caught: faults caught, over faults caught plus defects found. Rework, at least. Since AP-20, faults caught is one of the page's figures, and the share caught and the rework are two of the lines under them. |
 | Quality page, a new section "Faults caught" | One row for each "counts against", with its model and effort: faults caught, and how many each finder found. |
-| Quality page, a new section "Finders" | One row for each "found by", with its model and effort: faults found, findings rejected, and the share rejected. Since AP-20, the page's column for the faults found is headed "Faults caught". |
+| Quality page, a new section "Finders" | One row for each "found by", with its model and effort: faults found, findings rejected, and the share rejected. Since AP-20, the page's column for the faults found is headed "Faults caught". Since AP-56, findings for later too, which count as right in the share rejected. |
 | Quality page, trends | The chart of defects found shows the faults caught beside them. Since AP-38, each week of `totals` has `faultsCaught` beside `defectsFound`. |
-| Activity page | The feed lists a finding that was recorded, rejected or withdrawn: its work item and its session. Since AP-93, the feed's lines name their work item, also who found it, whose work it was in, and its first words. |
+| Activity page | The feed lists a finding that was recorded, rejected or withdrawn: its work item and its session. Since AP-93, the feed's lines name their work item, also who found it, whose work it was in, and its first words. Since AP-56, a finding for later names the work item it concerns in place of whose work it was in. |
 | `look_up` | The findings, after the notes. `claim` leaves them out, as it does the defects caused. |
 | REST | `findings` and `rework` on a work item. The same figures as the Quality page on `totals`. |
 
@@ -125,7 +129,7 @@ There is one, on AP-7.
 
 Settled by the lead on 2026-12-05, for the build, and checked by a reviewer before any
 code. "The time of a finding" is when its `finding-recorded` event was recorded. "A
-fault" is a finding that is neither rejected nor withdrawn.
+fault" is a finding that is neither rejected nor withdrawn. Since AP-56, nor for later.
 
 **What recording a finding takes**
 
@@ -136,10 +140,11 @@ fault" is a finding that is neither rejected nor withdrawn.
 - **`countsAgainst`** follows the same rule.
 - **Exactly one of `countsAgainst` and `rejected: true`** is given. `rejected: false` is
   taken as not given.
+  Since AP-56, exactly one of the three: these two and `forLater`.
 - **`foundByRun` and `countsAgainstRun`** may be given: a sub-agent's id, 1 to 100
   characters. Each is refused beside a side that is `human` or `main`, and
   `countsAgainstRun` beside `rejected`. An id that no run has is accepted, since reports
-  can come late.
+  can come late. Since AP-56, `countsAgainstRun` is refused beside `forLater` too.
 - **`text`** is needed: 1 to 500 characters with no line break.
 - **The same name on both sides is accepted.** A later session's main agent may find a
   fault in what an earlier one wrote. That an agent does not record what it catches in
@@ -227,6 +232,7 @@ fault" is a finding that is neither rejected nor withdrawn.
   the history, `foundBy`, `text`, and `countsAgainst` or `rejected: true`, with
   `foundByRun` and `countsAgainstRun` when it has them. It gains `rework`: `usage`, the
   totals by model and effort, and `workingMs`.
+  Since AP-56 a finding for later has `forLater` in place of both.
 - **A finding on a work item's address also has the model of each side,** when the side
   has one: `foundByModel` and `foundByEffort`, `countsAgainstModel` and
   `countsAgainstEffort`, and `foundByMixed: true` or `countsAgainstMixed: true` when the
@@ -247,6 +253,7 @@ fault" is a finding that is neither rejected nor withdrawn.
 - **`totals` gains `finders`,** the rows of "Finders": one row for each name, model and
   effort that found something. A row is `foundBy`, `model` and `effort` when it has
   them, `faultsFound`, `findingsRejected` and `mixedFindings`.
+  Since AP-56 a row also has `findingsForLater`.
 - **Both lists cover the findings recorded in the period,** and are ordered by name, then
   by model and effort. "The figures on `totals`, exactly (AP-44)" below settles each of
   the five.
@@ -260,6 +267,7 @@ fault" is a finding that is neither rejected nor withdrawn.
   entry says of a text".
 - **The `finding` tool** answers one line: the work item, the finding's number, and
   whether it is a fault or rejected.
+  Since AP-56, or that it is for later, with the work item it was noted on.
 - **`look_up`** lists the findings after the notes, one line each.
 
 **The figures on `totals`, exactly (AP-44)**
@@ -298,7 +306,7 @@ exactly".
   after it, which cannot be later than the answer, is a rejected finding of the period.
 - **`faultsCaught`** counts the findings in the period that are faults.
   **`findingsRejected`** counts those that are rejected. Each finding in the period is
-  in one of the two.
+  in one of the two. Since AP-56, a finding for later is in neither.
 
 *`rework`*
 
@@ -347,14 +355,15 @@ exactly".
 
 *`finders`: who found things*
 
-- **The rows hold every finding in the period,** faults and rejected findings. Each is
-  in one row. A row holds the findings found by one name, compared exactly, on one model
+- **The rows hold every finding in the period,** faults and rejected findings, and since
+  AP-56 the findings for later. Each is in one row. A row holds the findings found by one name, compared exactly, on one model
   and one effort: those of the "found by" side, `foundByModel` and `foundByEffort` on a
   work item's own address.
 - **A row** is `foundBy`; `model` and `effort` when it has them; `faultsFound`, how many
   of its findings are faults; `findingsRejected`, how many are rejected; and
   `mixedFindings`, how many of all its findings have a mixed "found by" side. Each count
-  is 0 when it counts nothing.
+  is 0 when it counts nothing. Since AP-56 a row also has `findingsForLater`, how many
+  of its findings are for later.
 - **The rows' `faultsFound` add up to the headline `faultsCaught`,** and their
   `findingsRejected` to the headline `findingsRejected`.
 
@@ -461,6 +470,198 @@ that compares the whole answer of a project with no work gains them. In
 `test/api/totals.test.ts`, the test "the totals answer with a row for the main agent
 and a row for the defect, after the rows" reads the last three keys as `rows`, `agents`
 and `defects`: they are now followed by `faultsBy` and `finders`.
+
+**A finding for later (AP-56)**
+
+Added on 2026-12-06, with AP-56, at the human's word. Until then a finding was a fault
+or was rejected, so a reviewer's remark that was true and belonged to later work was
+filed as rejected, which counted against the reviewer, or was left out of the record.
+Where this block differs from a rule above, this block holds.
+
+*What it is*
+
+- **A finding now has one of three outcomes:** a fault, rejected, or for later.
+- **A finding for later** is a remark that the main agent checked and found true, and
+  that is about work another work item holds. It is no fault in the work item it was
+  found in: it counts against nobody, and it causes no rework.
+- **It names the work item it concerns,** and the portal adds a note to that work item,
+  so that whoever takes it next reads the remark with its notes.
+- **"A fault"** stays a finding that counts against someone: one that is neither
+  rejected, nor for later, nor withdrawn.
+
+*What recording one takes*
+
+- **`forLater`** is a new field of the `finding` tool and of
+  `POST /projects/{project}/items/{item}/finding`: the id of the work item the remark
+  concerns, as text.
+- **Exactly one of `countsAgainst`, `rejected: true` and `forLater`** is given.
+- **`foundBy`, `foundByRun` and `text`** are as for any finding. `countsAgainstRun` is
+  refused beside `forLater`.
+- **The work item it concerns** is a work item of the same project that is open or
+  started, and is not the work item the finding is recorded on. Its id is compared
+  exactly: `ap-33` and `AP-33 ` are not AP-33.
+- **`rejected: false` beside `forLater`** is taken as not given, as beside
+  `countsAgainst`.
+- **The tool's words.** Its description: "Record a finding on the work item you hold: a
+  fault, or with rejected, a report checked and found not real, or with forLater, a true
+  remark about later work." Its field `forLater`: "For a remark that is true and about
+  later work: the id of the work item it concerns, which gets it as a note". The other
+  fields keep their words.
+
+*What is refused, and when*
+
+- **`forLater` of the wrong type** is refused with 400 before the sign of life, as any
+  field is.
+- **Each refusal below** is the record's: 400, after the sign of life, with the line
+  `The finding's "<field>" does not fit: <problem>. Fix it and record the finding
+  again.` Nothing is recorded: no `finding-recorded` and no `note-added`.
+- **They come in this order,** which is the order before AP-56 with the new cases in
+  it, and the first that applies is the one answered:
+
+  | Step | Case | Field | Problem |
+  | --- | --- | --- | --- |
+  | 1 | A field outside its limits, as before, in the order `foundBy`, `countsAgainst`, `foundByRun`, `countsAgainstRun`, `text`, then `forLater` when it is the empty text | that field | As before, and for `forLater` "it is empty". |
+  | 2 | `countsAgainst` and `rejected: true` | `countsAgainst` | As before AP-56. |
+  | 3 | `countsAgainst` and `forLater` | `forLater` | "a finding for later counts against nobody, so give countsAgainst or forLater, not both" |
+  | 4 | `rejected: true` and `forLater` | `forLater` | "a finding is rejected or is for later, so give rejected or forLater, not both" |
+  | 5 | None of the three | `countsAgainst` | "a fault counts against someone, so give countsAgainst, or rejected for a finding that is not real, or forLater for a remark about later work" |
+  | 6 | `foundByRun` beside `human` or `main` | `foundByRun` | As before. |
+  | 7 | `countsAgainstRun` beside `human` or `main`, or beside `rejected: true` | `countsAgainstRun` | As before. |
+  | 8 | `countsAgainstRun` and `forLater` | `countsAgainstRun` | "a finding for later counts against nobody, so it names no run" |
+  | 9 | `forLater` is not the id of a work item of the project, an id of another project too | `forLater` | "there is no work item XX-9 in the project AP", with the text as it was given and the project's key |
+  | 10 | `forLater` is the work item of the finding | `forLater` | "AP-50 is the work item this finding is on, so name the work item the remark is about" |
+  | 11 | `forLater` is done | `forLater` | "AP-12 is done, so name a work item that is open or started, or file a defect for what is wrong in AP-12" |
+  | 12 | `forLater` is archived | `forLater` | "AP-12 is archived, so name a work item that is open or started" |
+
+- **So** `foundBy: main` with `foundByRun`, `countsAgainst` and `rejected: true` is
+  answered at `countsAgainst`, as today, and `foundBy: main` with `foundByRun` and a
+  `forLater` that names no work item is answered at `foundByRun`.
+- **The line for none of the three changes,** by the words on `forLater`. No test pinned
+  the older line.
+- **A done work item, and an archived one, still refuse a finding of any outcome** on
+  themselves, with 409, before any of these steps, whatever `forLater` holds.
+- **Through the MCP tool** nothing else changes: the session must hold the work item the
+  finding is on, not the one it concerns.
+
+*What is recorded*
+
+- **Two events, together or not at all:** `finding-recorded` on the work item of the
+  finding, with `forLater` in its details beside `item`, `foundBy`, `text` and
+  `foundByRun` when given; then `note-added` on the work item it concerns. Both are done
+  by the same session, or by an API caller. They are two events of one moment, as the
+  two of a finding recorded as rejected are: each has the clock's time when it is
+  added. When the second cannot be added, the first is not kept.
+- **The note's text** is one line: "A remark for later, found by reviewer on AP-50,
+  Slices in the record: The Slice page will need the epic's title." It is `foundBy` as
+  given, the id of the finding's work item, that work item's title at the time of the
+  call as it is, a colon, and the finding's `text` as given. A title from before AP-46
+  that holds a line break makes a note of more than one line.
+- **The note is a note as any other:** it is in the notes of the work item on its
+  address, in `look_up` and `claim`, on its Item page, in the search, in its history and
+  in the feed, with no rule of its own. Nothing marks it as the portal's.
+- **No `finding-rejected` is added with it,** as it is with a finding recorded as
+  rejected.
+
+*Rejecting and withdrawing one*
+
+- **A finding for later can be rejected later,** when the remark is seen to be wrong, and
+  withdrawn, when it was recorded by mistake, with the two addresses as they are. A
+  rejected one is rejected as any: it has `rejected: true` and no `forLater`. A
+  withdrawn one is counted nowhere.
+- **The note stays in both cases.** Notes are not taken back. Who rejects or withdraws
+  the finding adds a note to the work item it concerned, by hand, that says so. The
+  lead skill says it too.
+- **A fault is not turned into a finding for later,** nor the other way round: the
+  finding is withdrawn and recorded again.
+
+*In answers*
+
+- **A finding** on a work item's address, in the answers of the three writes and in
+  `finding` of the recording has `forLater`, the id, when it is for later. It then has
+  neither `countsAgainst` nor `rejected`, and no model of a "counts against" side.
+- **Its "found by" side has its model** as any finding's has.
+- **`look_up`** writes it as "3 for later, found by reviewer, for AP-33: The Slice page
+  will need the epic's title." `claim` leaves the findings out, as before.
+- **The `finding` tool** answers "Recorded finding 3 on AP-50: for later, noted on
+  AP-33."
+
+*Every figure and place that reads findings*
+
+| Place | A finding for later |
+| --- | --- |
+| `rework` of a work item and of `totals` | Starts none: it is no fault. |
+| `faultsCaught` of `totals`, and of each entry of `weeks` | Not counted. |
+| `findingsRejected` of `totals` | Not counted. `totals` gains no key for the findings for later of the period: their count is the sum over `finders`. |
+| `faultsBy` of `totals` | In no row. |
+| `finders` of `totals` | Counted in the row of its finder, model and effort, in a new key `findingsForLater`, which every row has, 0 for none. A finder with nothing but findings for later has a row, with `faultsFound` and `findingsRejected` of 0. `mixedFindings` counts it as any finding of the row. It falls in a period by the time it was recorded. |
+| Quality page, the figures and the five lines | Not counted: "faults caught" and "Caught in review" are of faults. |
+| Quality page, Finders | A new column "For later", after "Findings rejected", with `findingsForLater`. "Share rejected" is now `findingsRejected` over `faultsFound` plus `findingsForLater` plus `findingsRejected`: a finder is right when it finds a fault or a remark for later. |
+| Quality page, Faults caught, and Trends | Not in them. |
+| Item page, the figure "faults found" | Not counted. |
+| Item page, Findings, the table | In "Counts against" it reads "for later: " as muted words, then the id of the work item it concerns, linked to its Item page. |
+| Item page, Findings, the tally | After "rejected" in the first half: "for later 2", as muted words and no mark, left out with none: "Counts against: main 12, developer 4, rejected 1, for later 2." "rejected" counts the rejected findings only. With findings for later only, the half reads "Counts against: for later 2." "Found by" counts it as any finding. |
+| Item page, History, and the feed's sentence | "recorded a finding", as for a fault: it is one `finding-recorded` event, and joins a run of them. One that is rejected later has two lines, "recorded a finding" and "rejected a finding", as a fault that is rejected later has. |
+| The `activity` feed | One entry, `finding-recorded`, with `text`, `foundBy` and `forLater`, and no `countsAgainst`. The entry of its note follows as any note's. When it is rejected or withdrawn later, that is one more entry, and the first keeps its `forLater`: the feed tells what happened. A finding recorded as rejected, which has neither `countsAgainst` nor `forLater`, is still the one entry `finding-rejected`. |
+| Activity page, what an entry says of a text | "found by reviewer, for AP-33:", then the excerpt of `text`. The id is text and no link, as every word of that line is. |
+| The search | Findings are not searched, as before. The note is, as a note. |
+| Notes | The note of a finding for later is the fourth way a note reaches the portal, beside the handoff, the finish and `manage`. |
+| The briefing, `claim`, the Project page, and the messages to Telegram | They show no findings, as before. |
+| The Slice and Epic pages' "faults caught, and rework, at least" | Not built yet, in [epics and slices](epics-and-slices.md). The work item that builds them leaves a finding for later out of the faults, and it starts no rework there either. |
+
+*Tests of the record (AP-56)*
+
+In a new file, `test/record/findings-for-later.test.ts`:
+
+- recording one answers the finding with `forLater`, no `countsAgainst` and no
+  `rejected`, and the work item's findings hold it;
+- it adds the two events, in their order, by the same actor, and the note's text word
+  for word, with the title of the finding's work item;
+- each of the nine cases of the table of refusals, with its line, and after each the
+  log has no new event;
+- two of the cases at once, for each pair of steps the block's "So" names, and all three
+  outcomes together: the first of the table is the one answered;
+- `forLater` as the empty text, as `ap-2` and as `AP-2 `: refused;
+- `forLater` beside `rejected: false` is recorded as for later;
+- a done work item with a `forLater` that names no work item is refused as done, not at
+  `forLater`;
+- the note cannot be added (the test refuses events of the kind `note-added`): the call
+  fails and the log has no `finding-recorded`;
+- an open work item and a started one are taken as the work item it concerns;
+- the id of another project's work item is refused, though this project has a work item
+  of that number, and that other work item has no note;
+- its "found by" side has its model on the work item's address, and it has no key of a
+  "counts against" side;
+- rejected later: the finding has `rejected: true` and no `forLater`, and the note is
+  still there; rejected twice is refused as before;
+- withdrawn: the findings leave it out, and the note is still there;
+- `rework`: a finding for later recorded before a sub-agent's later requests starts no
+  rework, and a fault at the same place does;
+- `totals`: `faultsCaught`, `findingsRejected`, `faultsBy` and each week's
+  `faultsCaught` do not count it; the finder's row has `findingsForLater` of 1; a finder
+  with nothing else has a row; a row with none has `findingsForLater` of 0;
+  `mixedFindings` counts it; with a period, one recorded before the period is in no
+  row; and one rejected later counts in `findingsRejected` and no longer in
+  `findingsForLater`;
+- the feed: one entry for the finding, with `forLater` and no `countsAgainst`, and one
+  for the note; rejected later, one more entry, and the first keeps its `forLater`; a
+  finding recorded as rejected is still one entry, `finding-rejected`.
+
+For the address, in `test/api/`: `forLater` as a number is refused with 400 before the
+sign of life; a refusal of the record comes after the sign of life; the answer has
+`finding` with `forLater`, and `item` with the finding; and the work item it concerns
+then has the note on its own address. For the tool, in `test/mcp/`: the tool's fields
+and its line, `look_up`'s line of such a finding, and a session that holds nothing is
+refused as before. For the pages, in `test/pages/`: the cell and the tally of the Item
+page, with rejected and for later together and for later alone; the figure "faults
+found" without it; the History's line "recorded a finding", and its two lines when the
+finding is rejected later; the feed's line with "for AP-33" as text; and the Quality
+page's column "For later" and the share rejected with it.
+
+Older tests that break: in `test/record/finding-totals.test.ts` and
+`test/pages/quality-tables.test.ts`, each test that compares a whole row of `finders`
+gains `findingsForLater`; in `test/api/totals.test.ts`, the rows of
+`FIGURES_OF_FAULT_AND_REJECTED_FINDING` gain it; and the tests of the Quality page that
+read the columns of Finders gain the column.
 
 **A sub-agent that is sent back keeps its id,** so its later reports join the same run.
 [Capture](capture.md), "The names of sub-agents", has how it was seen.
