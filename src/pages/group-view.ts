@@ -5,14 +5,13 @@ import type {
 } from "./group-answer.ts";
 import { GroupHistorySection } from "./group-history-section.ts";
 import type { GroupKind } from "./group-kind.ts";
-import { GroupLinks } from "./group-links.ts";
 import { progressText } from "./group-progress.ts";
+import { GroupWorkItemsTable } from "./group-work-items-table.ts";
 import { asOfLine, descriptionLine, projectLinkLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
-import { groupStateMark, kindMark, statusMark } from "./marks.ts";
+import { groupStateMark } from "./marks.ts";
 import { framedPage } from "./page-frame.ts";
 import { TimeText } from "./time-text.ts";
-import { workItemLink } from "./work-item-link.ts";
 
 // What the Slice page or the Epic page is made from: the slice or the epic
 // with its work items, and the last column of their table, which names the
@@ -36,13 +35,13 @@ export class GroupView {
 	readonly #project: string;
 	readonly #page: GroupPage;
 	readonly #times: TimeText;
-	readonly #columnLinks: GroupLinks;
+	readonly #table: GroupWorkItemsTable;
 
 	constructor(project: string, page: GroupPage, timeZone: string) {
 		this.#project = project;
 		this.#page = page;
 		this.#times = new TimeText(timeZone, page.asOf);
-		this.#columnLinks = new GroupLinks(page.column.kind, project);
+		this.#table = new GroupWorkItemsTable(project, page.column);
 	}
 
 	render(): Html {
@@ -83,21 +82,6 @@ ${descriptionLine(group.description)}`;
 <p class="muted">No work items.</p>`;
 		}
 		return html`<h2>Work items</h2>
-<table>
-<thead><tr><th>Work item</th><th>Kind</th><th>Title</th><th>Status</th><th>${this.#page.column.kind.heading}</th></tr></thead>
-<tbody>${items.map((item) => this.#workItemRow(item))}</tbody>
-</table>`;
-	}
-
-	#workItemRow(item: GroupedWorkItem): Html {
-		const { id, kind, title, status } = item;
-		return html`<tr><td>${workItemLink(this.#project, id)}</td><td>${kindMark(kind)}</td><td>${title}</td><td>${statusMark(status)}</td><td>${this.#columnCell(item)}</td></tr>
-`;
-	}
-
-	// The epic or the slice the work item is in.
-	#columnCell(item: GroupedWorkItem): Html | string {
-		const { kind, groups } = this.#page.column;
-		return this.#columnLinks.cellOf(item[kind.field], groups);
+${this.#table.render(items)}`;
 	}
 }

@@ -1,4 +1,4 @@
-import { clockHtml } from "./clock-html.ts";
+import { asOfClock } from "./as-of-clock.ts";
 import { commitsNotPushedLine } from "./commits-not-pushed-line.ts";
 import { type Html, html } from "./html.ts";
 import { statusFigure } from "./marks.ts";
@@ -6,9 +6,6 @@ import type { ProjectAnswer } from "./project-answer.ts";
 import { activityPath, totalsPath } from "./project-paths.ts";
 import { searchForm } from "./search-form.ts";
 import type { TimeText } from "./time-text.ts";
-
-const NOT_UPDATING =
-	"This page does not update itself. Reload to see it as it is now.";
 
 // The head of the Project page, which stays at the top of the window: on the
 // left the project, its counts, its links and the commits not pushed; on the
@@ -40,7 +37,7 @@ export class ProjectHead {
 <div class="muted small">${commitsNotPushedLine(commitsNotPushed)}</div>
 </div>
 <div class="status">
-<div class="freshness asof" title="${NOT_UPDATING}"><span class="muted">As of</span> ${clockHtml(this.#times.clockTime(asOf), "time")} <span class="muted small">· reload to see it now</span></div>
+${asOfClock(this.#times, asOf)}
 ${searchForm(key, this.#searchText)}
 </div>
 </header>`;

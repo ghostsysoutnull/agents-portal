@@ -3,7 +3,7 @@ import { joinedHtml } from "./joined-html.ts";
 import { isBlank, type LineWriters, linesText } from "./text-lines.ts";
 
 // The labels of the texts doc, matched as they are written there.
-const LABELS = [
+export const ITEM_LABELS = [
 	"You get",
 	"Includes",
 	"Before it",
@@ -20,6 +20,15 @@ const LABELS = [
 	"Watch out",
 ] as const;
 
+// The labels of a slice's description; an epic's has "Goals" instead. "Done when" is not an
+// item's label: a work item's is "Done".
+export const SLICE_LABELS = [
+	"You get",
+	"Done when",
+	"Left out",
+	"More",
+] as const;
+
 const QUIET_LABEL = "More";
 const LABEL_END = ":";
 const AFTER_LABEL = ": ";
@@ -32,9 +41,13 @@ const TEXT_LINES: LineWriters = { entry: entryText, paragraph: withCode };
 // A description, a closing note or a note, shown in the shape the texts doc
 // gives it: the first block whole, then each labelled block as a part under
 // its label. Nothing else is read as a form, and everything is escaped.
-export function textInParts(text: string): Html {
+// The labels are the item's, unless given.
+export function textInParts(
+	text: string,
+	labels: readonly string[] = ITEM_LABELS,
+): Html {
 	const [firstBlock = [], ...later] = blocksOf(text);
-	return html`${firstBlockOf(firstBlock)}${later.map(laterBlock)}`;
+	return html`${firstBlockOf(firstBlock)}${later.map((block) => laterBlock(block, labels))}`;
 }
 
 // Parted at each run of blank lines, with none at the start or the end. White
@@ -65,9 +78,9 @@ function firstBlockOf(lines: readonly string[]): Html {
 	return html`<p class="first-block">${joinedHtml(lines.map(withCode), html`<br>`)}</p>\n`;
 }
 
-function laterBlock(lines: readonly string[]): Html {
+function laterBlock(lines: readonly string[], labels: readonly string[]): Html {
 	const [first = "", ...rest] = lines;
-	const label = labelOf(first);
+	const label = labelOf(first, labels);
 	if (label === undefined) {
 		return linesText(lines, TEXT_LINES);
 	}
@@ -77,8 +90,8 @@ ${afterLabel(first.slice(label.length + AFTER_LABEL.length))}${linesText(rest, T
 }
 
 // A label and a colon, which ends the line or has a space after it.
-function labelOf(line: string): string | undefined {
-	return LABELS.find(
+function labelOf(line: string, labels: readonly string[]): string | undefined {
+	return labels.find(
 		(label) =>
 			line === `${label}${LABEL_END}` ||
 			line.startsWith(`${label}${AFTER_LABEL}`),

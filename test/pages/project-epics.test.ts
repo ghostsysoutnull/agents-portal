@@ -27,7 +27,7 @@ async function page(portal: Portal, path = "/projects/AP"): Promise<string> {
 
 // The part of the page from one heading of a section to the next.
 function sectionOf(text: string, heading: string): string {
-	const start = text.indexOf(`<h2>${heading}</h2>`);
+	const start = text.indexOf(`<h2>${heading}`);
 	const next = text.indexOf("<h2>", start + 1);
 	return text.slice(start, next === -1 ? undefined : next);
 }

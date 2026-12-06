@@ -24,14 +24,14 @@ async function slicePage(portal: Portal, slice = 2): Promise<string> {
 
 // The part of the page from one heading of a section to the next.
 function sectionOf(page: string, heading: string): string {
-	const start = page.indexOf(`<h2>${heading}</h2>`);
+	const start = page.indexOf(`<h2>${heading}`);
 	const next = page.indexOf("<h2>", start + 1);
 	return page.slice(start, next === -1 ? undefined : next);
 }
 
 // The sentences of the History section, without their links.
 function historySentences(page: string): string[] {
-	const history = sectionOf(page, "History").replace(/<\/?a[^>]*>/g, "");
+	const history = sectionOf(page, "History").replace(/<\/?(a|span)[^>]*>/g, "");
 	return [...history.matchAll(/<td>([^<]*)<\/td><\/tr>/g)].map(
 		(row) => row[1] ?? "",
 	);
@@ -94,27 +94,100 @@ test("the tab's title is the slice's number and its title", async () => {
 	assert.match(page, /<title>Slice 2 You see the second thing<\/title>/);
 });
 
-test("the head has the Project page, the number and the title, when it was loaded, how far it is and the description", async () => {
+test("the head has the project's name linked to its page, its key and the slice's number", async () => {
 	const portal = await portalWithThreeSlices();
-	await portal.post(`${SLICES}/2/edit`, {
-		description: "First line.\nSecond line.",
-	});
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		page,
+		/<header class="page-head">\n<div class="title"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span> Slice 2<\/h1><\/div>/,
+	);
+});
+
+test("the head says when the page was loaded, with the pointer's text", async () => {
+	const portal = await portalWithThreeSlices();
 	portal.atMinute(3);
 
 	const page = await slicePage(portal);
 
 	assert.match(
 		page,
-		/<p><a href="\/projects\/AP">AP<\/a><\/p>\n<h1>Slice 2 You see the second thing<\/h1>\n<p class="muted">As of <span class="time">12:03:00<\/span>\. Reload to see it as it is now\.<\/p>\n<p><span class="mark grey">open<\/span> no work items<\/p>\n<p class="text">First line\.\nSecond line\.<\/p>/,
+		/<div class="freshness asof" title="This page does not update itself\. Reload to see it as it is now\."><span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>03<span class="colon">:<\/span>00<\/span> <span class="muted small">· reload to see it now<\/span><\/div>/,
 	);
 });
 
-test("an empty description says so", async () => {
+test("the head no longer has the link above the title", async () => {
 	const portal = await portalWithThreeSlices();
 
 	const page = await slicePage(portal);
 
-	assert.match(page, /<p class="muted">No description\.<\/p>/);
+	assert.doesNotMatch(page, /<p><a href="\/projects\/AP">AP<\/a><\/p>/);
+});
+
+test("under the head is the slice's title, then its state, how far it is and the count", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
+	await portal.post("/projects/AP/items/AP-2/place", { slice: 2 });
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	await portal.post("/projects/AP/items/AP-1/finish", { session: 1 });
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		page,
+		/<h2 class="subject-title">You see the second thing<\/h2><div class="subject-state"><span class="mark blue">under way<\/span> <span class="meter l2"><span class="meter-fill" style="width:50%"><\/span><span class="pct">50%<\/span><\/span><span class="count-of">1 of 2 work items done<\/span><\/div>/,
+	);
+});
+
+test("a slice with no work items has no bar and reads no work items", async () => {
+	const portal = await portalWithThreeSlices();
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		page,
+		/<div class="subject-state"><span class="mark grey">open<\/span> <span class="count-of">no work items<\/span><\/div>/,
+	);
+});
+
+test("the panels come in their order, What it is and Work items side by side, then History", async () => {
+	const portal = await portalWithThreeSlices();
+
+	const page = await slicePage(portal);
+
+	assert.deepEqual(
+		[...page.matchAll(/<section class="panel"><h2>([^<]*)/g)].map(
+			(heading) => heading[1],
+		),
+		["What it is", "Work items", "History"],
+	);
+	assert.match(
+		page,
+		/<div class="two slice-columns">\n<section[\s\S]*<\/div>\n<section class="panel"><h2>History/,
+	);
+});
+
+test("the page is as wide as the Project page", async () => {
+	const portal = await portalWithThreeSlices();
+
+	const page = await slicePage(portal);
+
+	assert.match(page, /<main class="wide">/);
+});
+
+test("the description is shown in parts", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post(`${SLICES}/2/edit`, {
+		description: "First line.\n\nYou get: a thing.\n\nMore: docs.",
+	});
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		sectionOf(page, "What it is"),
+		/<p class="first-block">First line\.<\/p>\n<div class="part"><div class="part-label">You get<\/div>\n<p>a thing\.<\/p>\n<\/div>\n<div class="part quiet"><div class="part-label">More<\/div>/,
+	);
 });
 
 test("a slice with one work item not done reads open as a mark, 0 of 1 work item done", async () => {
@@ -125,7 +198,7 @@ test("a slice with one work item not done reads open as a mark, 0 of 1 work item
 
 	assert.match(
 		page,
-		/<p><span class="mark grey">open<\/span> 0 of 1 work item done<\/p>/,
+		/<span class="mark grey">open<\/span> <span class="meter l1">.*<span class="count-of">0 of 1 work item done<\/span>/,
 	);
 });
 
@@ -140,7 +213,7 @@ test("a slice with work started reads under way as a mark, with how many of them
 
 	assert.match(
 		page,
-		/<p><span class="mark blue">under way<\/span> 1 of 2 work items done<\/p>/,
+		/<span class="mark blue">under way<\/span> <span class="meter l2">.*<span class="count-of">1 of 2 work items done<\/span>/,
 	);
 });
 
@@ -154,7 +227,7 @@ test("a slice whose work items are all done reads to be checked as a mark", asyn
 
 	assert.match(
 		page,
-		/<p><span class="mark amber">to be checked<\/span> 1 of 1 work item done<\/p>/,
+		/<span class="mark amber">to be checked<\/span> <span class="meter full l4">.*<span class="count-of">1 of 1 work item done<\/span>/,
 	);
 });
 
@@ -165,7 +238,21 @@ test("the sections come in their order, Work items saying when it has none", asy
 
 	assert.match(
 		page,
-		/<h1>[\s\S]*<h2>Work items<\/h2>\n<p class="muted">No work items\.<\/p>[\s\S]*<h2>History<\/h2>/,
+		/<h2>Work items<\/h2><div class="panel-body">\n<p class="muted">No work items\.<\/p>[\s\S]*<h2>History<\/h2>/,
+	);
+});
+
+test("Work items has how many are done after its title", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
+	await portal.post("/projects/AP/items/AP-2/place", { slice: 2 });
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	await portal.post("/projects/AP/items/AP-1/finish", { session: 1 });
+
+	const page = await slicePage(portal);
+
+	assert.ok(
+		page.includes('<h2>Work items <span class="count">1 of 2 done</span></h2>'),
 	);
 });
 
@@ -192,7 +279,7 @@ test("the history has the time, who and what happened, oldest first", async () =
 
 	assert.match(
 		sectionOf(page, "History"),
-		/<tr><td class="time">12:00:00<\/td><td>an API caller<\/td><td>created the slice<\/td><\/tr>\n<tr><td class="time">12:05:00<\/td><td>session 1<\/td><td>changed the title<\/td><\/tr>/,
+		/<tr><td class="time">12:00:00<\/td><td>an API caller<\/td><td>created the slice<\/td><\/tr>\n<tr><td class="time">12:05:00<\/td><td>session 1<\/td><td>changed the title to "New"<\/td><\/tr>/,
 	);
 });
 
@@ -205,7 +292,7 @@ test("the history names what an edit changed, leaving the slice out", async () =
 
 	assert.deepEqual(historySentences(page).slice(1), [
 		"changed the description",
-		"changed the title and the description",
+		'changed the title to "New" and the description',
 	]);
 });
 
@@ -238,7 +325,7 @@ test("in the history a work item links to its Item page and another slice to its
 
 	assert.match(
 		sectionOf(page, "History"),
-		/<td>moved <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> into it from <a href="\/projects\/AP\/slices\/1">slice 1<\/a><\/td>/,
+		/<td>moved <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span> into it from <a href="\/projects\/AP\/slices\/1">slice 1<\/a><\/td>/,
 	);
 });
 
@@ -263,7 +350,7 @@ test("a slice's title arrives escaped in the head and in the tab's title", async
 	assert.deepEqual(
 		[
 			page.includes(`<title>Slice 2 ${ESCAPED}</title>`),
-			page.includes(`<h1>Slice 2 ${ESCAPED}</h1>`),
+			page.includes(`<h2 class="subject-title">${ESCAPED}</h2>`),
 			page.includes(`<script>"x"`),
 		],
 		[true, true, false],
@@ -276,7 +363,7 @@ test("a slice's description arrives escaped", async () => {
 
 	const page = await slicePage(portal);
 
-	assert.ok(page.includes(`<p class="text">${ESCAPED}</p>`));
+	assert.ok(page.includes(`<p class="first-block">${ESCAPED}</p>`));
 });
 
 test("a slice's number that is markup gets the page of an unknown slice, escaped", async () => {
@@ -294,11 +381,96 @@ test("a slice's number that is markup gets the page of an unknown slice, escaped
 	);
 });
 
-test("the history writes no titles after the work items it names", async () => {
+test("a work item named in the history is followed by its title, muted, in brackets", async () => {
 	const portal = await portalWithThreeSlices();
 	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
 
 	const page = await slicePage(portal);
 
-	assert.doesNotMatch(sectionOf(page, "History"), /\(|The first task/);
+	assert.match(
+		sectionOf(page, "History"),
+		/placed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span> in it/,
+	);
+});
+
+test("a work item named in the history that is no longer in the slice has its id alone", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
+	await portal.post("/projects/AP/items/AP-1/place", { slice: 3 });
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		sectionOf(page, "History"),
+		/moved <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> out of it to/,
+	);
+});
+
+test("an edit of the title names the new title, with the description when both changed", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post(`${SLICES}/2/edit`, { title: "New one" });
+	await portal.post(`${SLICES}/2/edit`, {
+		title: "Newer",
+		description: "Why.",
+	});
+	await portal.post(`${SLICES}/2/edit`, { description: "Only." });
+
+	const page = await slicePage(portal);
+
+	assert.deepEqual(historySentences(page).slice(1), [
+		'changed the title to "New one"',
+		'changed the title to "Newer" and the description',
+		"changed the description",
+	]);
+});
+
+test("a line of another day than the page's has its date before the time", async () => {
+	const portal = await portalWithThreeSlices();
+	portal.atMinute(60 * 24);
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		sectionOf(page, "History"),
+		/<td class="time">2026-\d\d-\d\d 12:00:00<\/td>/,
+	);
+});
+
+test("a slice's description shows Done when as a label, and its list as a list", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post(`${SLICES}/2/edit`, {
+		description: "First line.\n\nDone when:\n- One.\n- Two.",
+	});
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		sectionOf(page, "What it is"),
+		/<div class="part"><div class="part-label">Done when<\/div>\n[\s\S]*<li>One\.<\/li>/,
+	);
+});
+
+test("an empty description reads No description.", async () => {
+	const portal = await portalWithThreeSlices();
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		sectionOf(page, "What it is"),
+		/<p class="muted">No description\.<\/p>/,
+	);
+});
+
+test("a slice's description shows Left out as a label", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post(`${SLICES}/2/edit`, {
+		description: "First line.\n\nLeft out: the rest.",
+	});
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		sectionOf(page, "What it is"),
+		/<div class="part-label">Left out<\/div>\n<p>the rest\.<\/p>/,
+	);
 });

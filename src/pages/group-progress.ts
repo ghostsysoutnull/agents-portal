@@ -28,8 +28,14 @@ export function progressCell(counts: GroupCounts): Html {
 	if (total === 0) {
 		return html`<span class="muted">no work items</span>`;
 	}
-	const share = shareDone(counts.done, total);
-	return html`<span class="${meterClasses(share)}"><span class="meter-fill" style="width:${share}%"></span><span class="pct">${share}%</span></span><span class="count-of">${counts.done} of ${total}</span>`;
+	return html`${progressBar(counts)}<span class="count-of">${counts.done} of ${total}</span>`;
+}
+
+// The bar alone, with its share inside, such as "80%". Its counts have work
+// items.
+export function progressBar(counts: GroupCounts): Html {
+	const share = shareDone(counts.done, totalOf(counts));
+	return html`<span class="${meterClasses(share)}"><span class="meter-fill" style="width:${share}%"></span><span class="pct">${share}%</span></span>`;
 }
 
 // Rounded down, so that only all done reads 100%.

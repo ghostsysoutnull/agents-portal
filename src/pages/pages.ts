@@ -16,6 +16,7 @@ import {
 	itemPath,
 	projectPath,
 	searchPath,
+	slicePath,
 	totalsPath,
 } from "./project-paths.ts";
 import { ProjectView } from "./project-view.ts";
@@ -23,6 +24,7 @@ import { findPeriod } from "./quality-period.ts";
 import { QualityView } from "./quality-view.ts";
 import type { SearchAnswer } from "./search-answer.ts";
 import type { SliceAnswer } from "./slice-answer.ts";
+import { SliceView } from "./slice-view.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";
 
 // The REST API, called inside the process.
@@ -42,23 +44,14 @@ type Read =
 // How the page of one thing is made from its answer, and the page of a thing
 // the project does not have.
 type OneThingPage = {
-	readonly render: (body: unknown) => Html;
+	readonly render: (body: unknown) => Html | Promise<Html>;
 	readonly renderUnknown: () => Html;
 };
 
-// How the page of a slice or of an epic is made from its answer.
+// How the page of an epic is made from its answer.
 type GroupPageReading = {
 	readonly kind: GroupKind;
 	readonly pageOf: (body: unknown) => Omit<GroupPage, "kind">;
-};
-
-const SLICE_PAGE: GroupPageReading = {
-	kind: SLICE,
-	pageOf(body) {
-		const { asOf, slice, items, epics } = body as SliceAnswer;
-		const column = { kind: EPIC, groups: epics };
-		return { asOf, group: slice, items, column };
-	},
 };
 
 const EPIC_PAGE: GroupPageReading = {
@@ -167,29 +160,32 @@ export class Pages {
 	}
 
 	async serveSlice(project: string, slice: string): Promise<Response> {
-		return this.#serveGroup(project, slice, SLICE_PAGE);
+		return this.#serveOneThing(slicePath(project, slice), {
+			render: async (body) => {
+				const identity = await this.#getIdentity(project);
+				return new SliceView(
+					identity,
+					body as SliceAnswer,
+					this.#timeZone,
+				).render();
+			},
+			renderUnknown: () => unknownGroupPage(project, SLICE, slice),
+		});
 	}
 
 	async serveEpic(project: string, epic: string): Promise<Response> {
-		return this.#serveGroup(project, epic, EPIC_PAGE);
+		return this.#serveEpicPage(project, epic);
 	}
 
 	// The number is the address's, as text.
-	async #serveGroup(
-		project: string,
-		number: string,
-		{ kind, pageOf }: GroupPageReading,
-	): Promise<Response> {
+	async #serveEpicPage(project: string, number: string): Promise<Response> {
+		const { kind, pageOf } = EPIC_PAGE;
 		return this.#serveOneThing(kind.pathOf(project, number), {
 			render: (body) => {
 				const page = { kind, ...pageOf(body) };
 				return new GroupView(project, page, this.#timeZone).render();
 			},
-			renderUnknown: () =>
-				unknownInProjectPage(project, {
-					thing: kind.word,
-					line: `Project ${project} has no ${kind.word} ${number}.`,
-				}),
+			renderUnknown: () => unknownGroupPage(project, kind, number),
 		});
 	}
 
@@ -207,7 +203,7 @@ export class Pages {
 					: unknownProjectPage(read.body.refusal);
 			return pageResponse(page, NOT_FOUND);
 		}
-		return pageResponse(render(read.body), FOUND);
+		return pageResponse(await render(read.body), FOUND);
 	}
 
 	// Any answer but found and not found is a fault of the portal.
@@ -245,6 +241,17 @@ function unknownInProjectPage(
 		main: html`${projectLinkLine(project)}
 <h1>No such ${thing}</h1>
 <p>${line}</p>`,
+	});
+}
+
+function unknownGroupPage(
+	project: string,
+	kind: GroupKind,
+	number: string,
+): Html {
+	return unknownInProjectPage(project, {
+		thing: kind.word,
+		line: `Project ${project} has no ${kind.word} ${number}.`,
 	});
 }
 

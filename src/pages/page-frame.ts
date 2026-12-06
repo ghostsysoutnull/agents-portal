@@ -193,6 +193,14 @@ table.feed tbody tr.strip-blue { --strip:#6cb6ff; }
 .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(36rem,1fr)); gap:0 1.2rem; align-items:start; }
 .two .panel { min-width:0; overflow-x:auto; }
 .two td:first-child { white-space:nowrap; }
+.slice-columns td:last-child, .slice-columns th { white-space:nowrap; }
+.subject { display:flex; align-items:center; justify-content:space-between; gap:1rem 2rem; flex-wrap:wrap;
+  margin:.9rem 0 .2rem; }
+.subject-title { margin:0; font-size:1.35rem; }
+.subject-state { display:flex; align-items:center; gap:.7rem; }
+.subject-state .meter { width:10rem; height:1.35rem; margin-right:0; }
+.subject-state .pct { font-size:.85rem; }
+.subject-state .count-of { font-size:.85rem; margin-left:0; }
 .two table.live td:nth-child(2) { white-space:nowrap; }
 .session.handoff { border-left-color:#b4bfcc; margin:.4em 0; }
 .session.handoff .session-head { background:#1f2530; }
