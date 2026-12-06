@@ -1,3 +1,4 @@
+import { compareText } from "./compare-text.ts";
 import { isBefore } from "./is-before.ts";
 import type { ModelAndEffort } from "./model-choice.ts";
 import { chooseModelAndEffort } from "./model-choice.ts";
@@ -116,15 +117,4 @@ function rankOf(row: AgentRow): number {
 		return 0;
 	}
 	return row.subAgentType === undefined ? 2 : 1;
-}
-
-// By the codes of the characters, with no text before any text.
-function compareText(one?: string, other?: string): number {
-	if (one === other) {
-		return 0;
-	}
-	if (one === undefined || (other !== undefined && one < other)) {
-		return -1;
-	}
-	return 1;
 }

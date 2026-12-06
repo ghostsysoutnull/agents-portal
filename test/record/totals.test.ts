@@ -175,9 +175,14 @@ test("a project where nothing happened has totals of nothing", () => {
 		defectsFound: 0,
 		defectsWorkedOn: 0,
 		overhead: { calls: 0, inputBytes: 0, resultBytes: 0, estimatedTokens: 0 },
+		faultsCaught: 0,
+		findingsRejected: 0,
+		rework: { usage: [], workingMs: 0 },
 		rows: [],
 		agents: [],
 		defects: [],
+		faultsBy: [],
+		finders: [],
 	});
 });
 

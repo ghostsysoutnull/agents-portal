@@ -248,7 +248,8 @@ fault" is a finding that is neither rejected nor withdrawn.
   effort that found something. A row is `foundBy`, `model` and `effort` when it has
   them, `faultsFound`, `findingsRejected` and `mixedFindings`.
 - **Both lists cover the findings recorded in the period,** and are ordered by name, then
-  by model and effort.
+  by model and effort. "The figures on `totals`, exactly (AP-44)" below settles each of
+  the five.
 - **The share caught and the share rejected are not in the answer.** The page works them
   out, and shows none when there is nothing to divide by.
 - **The `activity` feed** gains `finding-recorded`, `finding-rejected` and
@@ -260,6 +261,204 @@ fault" is a finding that is neither rejected nor withdrawn.
 - **The `finding` tool** answers one line: the work item, the finding's number, and
   whether it is a fault or rejected.
 - **`look_up`** lists the findings after the notes, one line each.
+
+**The figures on `totals`, exactly (AP-44)**
+
+Added on 2026-12-06, with AP-44. "In answers" above says what `totals` gains:
+`faultsCaught`, `findingsRejected`, `rework`, `faultsBy` and `finders`. This block
+settles what that leaves open. `GET .../totals` takes what it took and refuses what it
+refused, and still answers 200. All five keys are in every answer. No page shows them
+until the Quality page, AP-20.
+
+*Where the keys are*
+
+- **`faultsCaught`, `findingsRejected` and `rework`** come after `overhead` and before
+  `rows`, in that order. **`faultsBy` and `finders`** come after `defects`, in that
+  order, and are the last two keys.
+- **The order of the keys inside a row is not part of the rule,** here and in the rows
+  of `agents` and `defects`. No test pins it.
+- **The log is still read once for an answer.** The rework of each work item and the
+  models of each finding are worked out from the one reading of the log that the answer
+  already has, not from a new read for each work item.
+
+*Which findings are counted*
+
+- **The findings of every work item of the project,** whatever its status: open,
+  started, done or archived. [The API](api-and-mcp.md), "Archiving a work item", has it
+  for the archived: their findings stay findings.
+- **Each finding is taken as the log tells it at the time of the answer.** A withdrawn
+  finding is in none of the five figures. A fault that was rejected later is a rejected
+  finding, and a finding recorded as rejected is one too.
+- **A finding is in the period when it was recorded in it:** its `at`, the time of
+  `finding-recorded`. What was recorded at the very time of `from` is in. When it was
+  rejected or withdrawn plays no part: a fault recorded before the period and rejected
+  in it is in no figure of the period, and a fault recorded in the period and rejected
+  after it, which cannot be later than the answer, is a rejected finding of the period.
+- **`faultsCaught`** counts the findings in the period that are faults.
+  **`findingsRejected`** counts those that are rejected. Each finding in the period is
+  in one of the two.
+
+*`rework`*
+
+- **It is `usage` and `workingMs`,** as on a work item. With no rework, `usage` is empty
+  and `workingMs` is 0.
+- **Each work item's rework is worked out on the whole record first,** as "Rework,
+  exactly" above says, for every work item of the project, the archived included. Where
+  a run's rework starts does not depend on the period: a fault recorded before the
+  period starts rework that goes on in it.
+- **`usage`** is the rework usage of all the work items that was made in the period,
+  `from` included, as totals by model and effort. The totals are in the order of the
+  first request of each among those, by the time it was made: a request of rework from
+  before the period plays no part in the order. Two totals whose first requests in the
+  period were made at the same moment are ordered by model, then by effort, as text, a
+  total with no effort first.
+- **That tie is settled otherwise than on a work item,** whose own `rework` leaves two
+  such totals in the order of its runs. So with one reworked work item and no period,
+  `rework` here is that work item's `rework`, but for the order of two totals first
+  asked at the same moment.
+- **`workingMs`** is, for each work item, its rework's working time from `from` on, with
+  a moment in which two of its runs reworked counted once, as on the work item. These
+  are then added up over the work items. So a moment in which two work items were
+  reworked counts twice, as `time.workingMs` adds the sessions up.
+- **With no period, `rework` is the rework of every work item added up:** each
+  `workingMs` added, and the usage totalled together.
+
+*`faultsBy`: whose work the faults were in*
+
+- **The rows hold the faults in the period,** and no rejected finding. Each fault is in
+  one row. A row holds the faults that count against one name, compared exactly, on one
+  model and one effort.
+- **The model and effort of a fault** are those of its "counts against" side, as a work
+  item's own address answers them in `countsAgainstModel` and `countsAgainstEffort`:
+  "The model and effort of a finding's two sides" above, which is not cut to the period.
+  A side with no model is in a row with no model and no effort. A mixed side is in the
+  row of the model it has.
+- **A row** is `countsAgainst`; `model` and `effort` when it has them; `faultsCaught`,
+  how many faults it holds; `mixedFindings`, how many of them have a mixed "counts
+  against" side, 0 when none; and `foundBy`.
+- **`foundBy`** is a list with one entry for each name that found a fault of the row:
+  `name` and `count`, how many of the row's faults that name found. The finder's model
+  does not split an entry. The names are compared exactly, and the entries are ordered
+  by name, as text is ordered below: `Reviewer` before `developer`. Their counts add up
+  to the row's `faultsCaught`.
+- **The rows' `faultsCaught` add up to the headline `faultsCaught`.**
+
+*`finders`: who found things*
+
+- **The rows hold every finding in the period,** faults and rejected findings. Each is
+  in one row. A row holds the findings found by one name, compared exactly, on one model
+  and one effort: those of the "found by" side, `foundByModel` and `foundByEffort` on a
+  work item's own address.
+- **A row** is `foundBy`; `model` and `effort` when it has them; `faultsFound`, how many
+  of its findings are faults; `findingsRejected`, how many are rejected; and
+  `mixedFindings`, how many of all its findings have a mixed "found by" side. Each count
+  is 0 when it counts nothing.
+- **The rows' `faultsFound` add up to the headline `faultsCaught`,** and their
+  `findingsRejected` to the headline `findingsRejected`.
+
+*The order of both lists*
+
+- **By name, then by model, then by effort.** A row with no model comes before the rows
+  of its name that have one, and a row with no effort before those of its name and model
+  that have one. Text is ordered by the codes of its characters, as JavaScript's `<`
+  orders two strings, so `Reviewer` comes before `developer`.
+- **A name is text as any other, and none is ranked first:** a row of `developer` comes
+  before a row of `human`, and that before a row of `main`. It is not the order of the
+  rows of `agents`, which puts the main agent first. Only the model and the effort are
+  ordered as there.
+
+*Tests of the record (AP-44)*
+
+They are in a new file, `test/record/finding-totals.test.ts`, with the helpers of
+`test/record/rework.test.ts` copied in: `recordWithTaskHeld`, `request`, `recordFault`
+and the constants. A fault is rejected with `record.findings.reject` and withdrawn with
+`record.findings.withdraw`, and a work item is archived with
+`record.archive.archiveWorkItem`. Those helpers lack two things, which the new file writes
+itself: a second project, made with `record.projects.create`, with a work item and a
+finding of its own; and session 2 holding the second task, AP-2, with a sub-agent of
+its own.
+
+For the two counts:
+
+- no finding: both counts are 0, `rework` has an empty `usage` and a `workingMs` of 0,
+  and both lists are empty;
+- a fault: `faultsCaught` of 1; a finding recorded as rejected: `findingsRejected` of 1;
+- a fault rejected later: `findingsRejected` of 1 and `faultsCaught` of 0;
+- a withdrawn fault, and a withdrawn rejected finding: in neither count and in no row;
+- the findings of two work items add up, and those of a done work item and of an
+  archived one are counted;
+- the period: a fault recorded before it is not counted; one recorded at the very time
+  of `from` is; a fault recorded before it and rejected in it is in neither count; and a
+  fault recorded in it and rejected later is a rejected finding of it;
+- a work item with a finding from before the period and two faults in it, of which one
+  is rejected and one withdrawn in the period: one finding rejected and no fault
+  caught, as the numbers of findings are those of the whole record;
+- another project's finding is in no figure of this one.
+
+For `rework`:
+
+- one work item with rework: the same `usage` and `workingMs` as its own rework;
+- two work items with rework at the same moment, in two sessions: the usage totalled
+  together, and the two working times added;
+- the period: rework begun by a fault from before it has only the requests made in it,
+  a request made at the very time of `from` included, and only the working time from
+  `from` on;
+- two totals: in the order of their first requests; when those were made at the same
+  moment, by model, then by effort, with the reports given in another order; and a
+  total with no effort before one of its model with an effort;
+- the period: two totals are in the order of their first requests in the period,
+  though the later one has rework from before it;
+- a withdrawn fault, and a fault rejected later, leave no rework;
+- the rework of a work item that was archived after it is counted.
+
+For `faultsBy`:
+
+- one fault of a side that names no run: one row with `countsAgainst`, `faultsCaught` of
+  1, `mixedFindings` of 0, `foundBy` with one entry, and no `model` or `effort`;
+- a fault that names its run: the row has the run's model and effort;
+- two faults against one name, found by two names: one row, `faultsCaught` of 2, and two
+  entries in `foundBy`, ordered by name; two faults found by one name: one entry with a
+  `count` of 2; and the finders `developer` and `Reviewer` of one row: two entries,
+  `Reviewer` first;
+- one name on two models: two rows; and on one model at two efforts: two rows;
+- a fault against `main` whose main runs used two models: the row of the model with
+  more tokens, with `mixedFindings` of 1;
+- a rejected finding: in no row;
+- two names that differ by a capital letter: two rows;
+- the order: `Reviewer` before `developer`, `developer` before `main`, a row with no
+  model before one with a model, and a row with no effort before one with an effort;
+- the period: a fault recorded before it is in no row; and a fault against `main`
+  recorded in it has its model, though the usage that chooses it was made before it;
+- the rows' `faultsCaught` add up to the headline's.
+
+For `finders`:
+
+- one fault: one row with `foundBy`, `faultsFound` of 1, `findingsRejected` of 0 and
+  `mixedFindings` of 0;
+- a rejected finding: `faultsFound` of 0 and `findingsRejected` of 1;
+- a finder that names its run: the row has the run's model and effort; and `human`: no
+  model;
+- `main` as the finder, with main runs on two models: `mixedFindings` of 1, for a fault
+  and for a rejected finding alike;
+- one name on two models: two rows, ordered by model;
+- two names that differ by a capital letter: two rows, the capital first; and `human`
+  before `main`;
+- the period: a finding recorded before it is in no row; and a finding by `main`
+  recorded in it has its model, though the usage that chooses it was made before it;
+- the rows' `faultsFound` and `findingsRejected` add up to the headline's two counts.
+
+For the address, in `test/api/totals.test.ts`: the five keys are in the answer of a
+project with no work, with the values of the first case above; and for a project with a
+fault and a rejected finding, the two counts, one row of `faultsBy` and the rows of
+`finders`, with each key of a row and its value. One test reads the order of the
+answer's keys: `overhead`, `faultsCaught`, `findingsRejected`, `rework`, `rows`,
+`agents`, `defects`, `faultsBy`, `finders`.
+
+Two older tests break with the five keys. In `test/record/totals.test.ts`, the test
+that compares the whole answer of a project with no work gains them. In
+`test/api/totals.test.ts`, the test "the totals answer with a row for the main agent
+and a row for the defect, after the rows" reads the last three keys as `rows`, `agents`
+and `defects`: they are now followed by `faultsBy` and `finders`.
 
 **A sub-agent that is sent back keeps its id,** so its later reports join the same run.
 [Capture](capture.md), "The names of sub-agents", has how it was seen.

@@ -3,14 +3,32 @@ import type { SilenceRule } from "./claim-reading.ts";
 import { type DefectRow, defectRowsOf } from "./defect-rows.ts";
 import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import {
+	type FindingAndModels,
+	findingsAndModelsOnItem,
+} from "./finding-models.ts";
+import {
+	type FaultsByRow,
+	type FinderRow,
+	findingTotalsOf,
+} from "./finding-totals.ts";
+import { isBefore } from "./is-before.ts";
+import { readingsOfItemsWithFindings } from "./item-readings.ts";
+import { projectReworkOf } from "./project-rework.ts";
 import type { Projects } from "./projects.ts";
+import { reworkRunsOf, type WorkItemRework } from "./rework.ts";
 import { sum } from "./sum.ts";
 import { type SessionTime, sessionTimeOf, timeOnWorkItem } from "./times.ts";
 import { measuredIn, type Overhead, overheadOf } from "./tool-calls.ts";
 import { totalsByModelAndEffort, type UsageTotal } from "./usage-totals.ts";
 import { rowsOf, type WorkItemRow } from "./work-item-rows.ts";
 import { type WorkItem, workItemsIn } from "./work-items.ts";
-import { type PeriodReading, periodOf, readWorkUpTo } from "./work-reading.ts";
+import {
+	type PeriodReading,
+	periodOf,
+	readWorkUpTo,
+	type WorkReading,
+} from "./work-reading.ts";
 
 const HOURS_PER_DAY = 24;
 
@@ -34,14 +52,30 @@ export type ProjectTotals = Period & {
 	readonly defectsFound: number;
 	readonly defectsWorkedOn: number;
 	readonly overhead: Overhead;
+	readonly faultsCaught: number;
+	readonly findingsRejected: number;
+	readonly rework: WorkItemRework;
 	readonly rows: readonly WorkItemRow[];
 	readonly agents: readonly AgentRow[];
 	readonly defects: readonly DefectRow[];
+	readonly faultsBy: readonly FaultsByRow[];
+	readonly finders: readonly FinderRow[];
 };
 
 type Headline = Omit<
 	ProjectTotals,
-	"from" | "to" | "rows" | "agents" | "defects" | "defectsFound"
+	| "from"
+	| "to"
+	| "rows"
+	| "agents"
+	| "defects"
+	| "defectsFound"
+	| "overhead"
+	| "faultsCaught"
+	| "findingsRejected"
+	| "rework"
+	| "faultsBy"
+	| "finders"
 >;
 
 // Works a project's cost, time and defects out from its log, read once and up
@@ -81,13 +115,23 @@ export class Totals {
 		const inPeriod = periodOf(work, period.from);
 		const done = new Set(finishedIn(inPeriod.events));
 		const defectsFound = defectsFoundIn(inPeriod.events);
+		const readings = readingsOfItemsWithFindings(work);
+		const findingTotals = findingTotalsOf(
+			findingsRecordedIn(readings, period.from),
+		);
 		return {
 			...period,
 			...headlineOf(inPeriod, workItems),
 			defectsFound: defectsFound.length,
+			overhead: overheadOf(measuredIn(inPeriod.events), inPeriod.usage),
+			faultsCaught: findingTotals.faultsCaught,
+			findingsRejected: findingTotals.findingsRejected,
+			rework: reworkIn(readings, period.from),
 			rows: rowsOf(work, workItems, done),
 			agents: agentRowsOf(work, period.from),
 			defects: defectRowsOf(work, defectsFoundIn(inPeriod.events), workItems),
+			faultsBy: findingTotals.faultsBy,
+			finders: findingTotals.finders,
 		};
 	}
 }
@@ -112,8 +156,29 @@ function headlineOf(
 		},
 		itemsDone: finishedIn(period.events).length,
 		defectsWorkedOn: defectWorkingTimes.filter((ms) => ms > 0).length,
-		overhead: overheadOf(measuredIn(period.events), usage),
 	};
+}
+
+// The findings recorded in the period, numbered as the whole record has them.
+function findingsRecordedIn(
+	readings: ReadonlyMap<string, WorkReading>,
+	from?: Temporal.Instant,
+): FindingAndModels[] {
+	return [...readings]
+		.flatMap(([item, reading]) =>
+			findingsAndModelsOnItem(reading.events, reading.runs, item),
+		)
+		.filter(({ finding }) => from === undefined || !isBefore(finding.at, from));
+}
+
+function reworkIn(
+	readings: ReadonlyMap<string, WorkReading>,
+	from?: Temporal.Instant,
+): WorkItemRework {
+	const reworks = [...readings].map(([item, reading]) =>
+		reworkRunsOf(reading, item),
+	);
+	return projectReworkOf(reworks, from);
 }
 
 function sessionTimesOf(period: PeriodReading): SessionTime {

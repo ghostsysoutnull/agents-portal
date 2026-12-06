@@ -136,7 +136,7 @@ test("the totals answer with a row for the main agent and a row for the defect, 
 	const { body } = await portal.get("/projects/AP/totals");
 
 	assert.deepEqual(
-		[Object.keys(body).slice(-3), body.agents, body.defects],
+		[Object.keys(body).slice(-5, -2), body.agents, body.defects],
 		[
 			["rows", "agents", "defects"],
 			[
@@ -175,4 +175,133 @@ test("the rows of agents and of defects of a period leave out what happened befo
 	const { body } = await portal.get("/projects/AP/totals?days=7");
 
 	assert.deepEqual([body.agents, body.defects], [[], []]);
+});
+
+const FINDING = "/projects/AP/items/AP-1/finding";
+const DAYS = 24 * 60;
+
+// The project AP with the task AP-1, a fault in the developer's work found by
+// the reviewer, and a finding the tester found that was rejected.
+async function portalWithFaultAndRejectedFinding(): Promise<Portal> {
+	const portal = new Portal();
+	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
+	await portal.post("/projects/AP/items", task("The first task"));
+	await portal.post(FINDING, {
+		foundBy: "reviewer",
+		countsAgainst: "developer",
+		text: "A held claim is not refused.",
+	});
+	await portal.post(FINDING, {
+		foundBy: "tester",
+		rejected: true,
+		text: "Not real.",
+	});
+	return portal;
+}
+
+function figuresOfFindingsIn(body: Record<string, unknown>) {
+	const { faultsCaught, findingsRejected, faultsBy, finders } = body;
+	return { faultsCaught, findingsRejected, faultsBy, finders };
+}
+
+const FIGURES_OF_FAULT_AND_REJECTED_FINDING = {
+	faultsCaught: 1,
+	findingsRejected: 1,
+	faultsBy: [
+		{
+			countsAgainst: "developer",
+			faultsCaught: 1,
+			mixedFindings: 0,
+			foundBy: [{ name: "reviewer", count: 1 }],
+		},
+	],
+	finders: [
+		{
+			foundBy: "reviewer",
+			faultsFound: 1,
+			findingsRejected: 0,
+			mixedFindings: 0,
+		},
+		{
+			foundBy: "tester",
+			faultsFound: 0,
+			findingsRejected: 1,
+			mixedFindings: 0,
+		},
+	],
+};
+
+test("a project with no work has no faults, no rejected findings and no rework", async () => {
+	const portal = new Portal();
+	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
+
+	const { body } = await portal.get("/projects/AP/totals");
+
+	assert.deepEqual(
+		[
+			body.faultsCaught,
+			body.findingsRejected,
+			body.rework,
+			body.faultsBy,
+			body.finders,
+		],
+		[0, 0, { usage: [], workingMs: 0 }, [], []],
+	);
+});
+
+test("the totals answer with the faults, the rejected findings and who found them", async () => {
+	const portal = await portalWithFaultAndRejectedFinding();
+
+	const { body } = await portal.get("/projects/AP/totals");
+
+	assert.deepEqual(
+		figuresOfFindingsIn(body),
+		FIGURES_OF_FAULT_AND_REJECTED_FINDING,
+	);
+});
+
+test("the totals of the last 7 days hold the findings recorded in them", async () => {
+	const portal = await portalWithFaultAndRejectedFinding();
+
+	const { body } = await portal.get("/projects/AP/totals?days=7");
+
+	assert.deepEqual(
+		figuresOfFindingsIn(body),
+		FIGURES_OF_FAULT_AND_REJECTED_FINDING,
+	);
+});
+
+test("the totals of the last 7 days leave out the findings recorded before them", async () => {
+	const portal = await portalWithFaultAndRejectedFinding();
+	portal.atMinute(8 * DAYS);
+
+	const { body } = await portal.get("/projects/AP/totals?days=7");
+
+	assert.deepEqual(figuresOfFindingsIn(body), {
+		faultsCaught: 0,
+		findingsRejected: 0,
+		faultsBy: [],
+		finders: [],
+	});
+});
+
+test("the totals answer has its keys from the overhead on in the order of the design", async () => {
+	const portal = await portalWithFaultAndRejectedFinding();
+
+	const { body } = await portal.get("/projects/AP/totals");
+
+	assert.deepEqual(
+		Object.keys(body).slice(Object.keys(body).indexOf("overhead")),
+		[
+			"overhead",
+			"faultsCaught",
+			"findingsRejected",
+			"rework",
+			"rows",
+			"agents",
+			"defects",
+			"faultsBy",
+			"finders",
+		],
+	);
 });

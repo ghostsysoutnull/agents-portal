@@ -17,7 +17,7 @@ export type WorkItemRework = {
 
 // A run's usage on a work item, and its working time inside its session's
 // claims on it.
-type WorkOnItem = {
+export type WorkOnItem = {
 	readonly usage: readonly UsageEntry[];
 	readonly working: Stretches;
 };
@@ -45,21 +45,28 @@ export function workItemReworkOf(
 	work: WorkReading,
 	item: string,
 ): WorkItemRework {
-	const faultTimes = faultTimesOf(work, item);
-	const reworks = subAgentWorkOn(work, item).flatMap((run) =>
-		reworkOf(run, faultTimes),
-	);
+	const reworks = reworkRunsOf(work, item);
 	return {
 		usage: totalsByModelAndEffort(
 			reworks.flatMap((rework) => rework.usage).sort(byTimeMade),
 		),
-		workingMs: reworks
-			.reduce(
-				(working, rework) => working.joinedWith(rework.working),
-				new Stretches([]),
-			)
-			.lengthMs(),
+		workingMs: workingOf(reworks).lengthMs(),
 	};
+}
+
+// What each sub-agent run that was sent back spent and worked on the work
+// item from its fault on, before any period cuts it.
+export function reworkRunsOf(work: WorkReading, item: string): WorkOnItem[] {
+	const faultTimes = faultTimesOf(work, item);
+	return subAgentWorkOn(work, item).flatMap((run) => reworkOf(run, faultTimes));
+}
+
+// A moment in which two runs reworked is counted once.
+export function workingOf(reworks: readonly WorkOnItem[]): Stretches {
+	return reworks.reduce(
+		(working, rework) => working.joinedWith(rework.working),
+		new Stretches([]),
+	);
 }
 
 // Oldest first. A rejected or withdrawn finding is no fault.
@@ -119,6 +126,6 @@ function findReworkStart(
 	return faultTimes.find((time) => isBefore(firstRequest.madeAt, time));
 }
 
-function byTimeMade(one: UsageEntry, other: UsageEntry): number {
+export function byTimeMade(one: UsageEntry, other: UsageEntry): number {
 	return Temporal.Instant.compare(one.madeAt, other.madeAt);
 }

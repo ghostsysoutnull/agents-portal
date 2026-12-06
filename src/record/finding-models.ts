@@ -1,4 +1,5 @@
 import type { SilenceRule } from "./claim-reading.ts";
+import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { type Finding, findingsIn } from "./findings.ts";
 import { isBefore } from "./is-before.ts";
@@ -70,14 +71,14 @@ export class FindingModels {
 	}
 }
 
-type FindingAndModels = {
+export type FindingAndModels = {
 	readonly finding: Finding;
 	readonly models: ModelFields;
 };
 
 // None of it is cut to a period: each side reads all the usage on the work
 // item that it may.
-function findingsAndModelsOf(
+export function findingsAndModelsOf(
 	{ events, runs }: WorkReading,
 	item: string,
 ): FindingAndModels[] {
@@ -85,6 +86,15 @@ function findingsAndModelsOf(
 		...run,
 		usage: run.usage.filter((entry) => entry.item === item),
 	}));
+	return findingsAndModelsOnItem(events, runsOnItem, item);
+}
+
+// For runs that already hold only their usage on the work item.
+export function findingsAndModelsOnItem(
+	events: readonly RecordedEvent[],
+	runsOnItem: readonly Run[],
+	item: string,
+): FindingAndModels[] {
 	return findingsIn(events, item).map((finding) => ({
 		finding,
 		models: {

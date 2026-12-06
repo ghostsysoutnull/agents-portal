@@ -351,7 +351,7 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/sessions/{session}` | One session: runs, claims, cost and time, and its handoff. |
 | `GET /projects/{project}/handoffs` | Handoffs, newest first. |
 | `GET /projects/{project}/search` | Text search over items, notes and handoffs. Built on 2026-12-06, with AP-24: "Search" above. |
-| `GET /projects/{project}/totals` | Cost, time and defects, grouped by kind of work, model and effort. |
+| `GET /projects/{project}/totals` | Cost, time and defects, grouped by kind of work, model and effort. Since AP-37 and AP-44, also by agent, and the faults caught in review with who found them. |
 | `GET /projects/{project}/events` | The log itself, from a given time. |
 | `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. |
 | `GET /projects/{project}/slices` | The project's slices, in their order. Added on 2026-12-05, with AP-50. |
@@ -682,8 +682,10 @@ Added on 2026-12-05, with AP-7. [Capture](capture.md) says how it is worked out.
 Added on 2026-12-05, with AP-8. It answers what the Quality page of
 [the pages](pages.md) shows. AP-8 builds the period, the headline numbers and the rows by
 kind of work, model and effort. The rows for sub-agents and for defects come with AP-37,
-in the block "The `totals` address: agents and defects (AP-37)" below, and the weekly
-trends with AP-38.
+in the block "The `totals` address: agents and defects (AP-37)" below, the faults
+caught in review, their finders and the rework with AP-44, in
+[review findings](review-findings.md), "The figures on `totals`, exactly (AP-44)", and
+the weekly trends with AP-38.
 
 - **The period:** `GET .../totals` answers for everything. `?days=7` and `?days=30`
   answer for the last 7 or 30 days, counted as that many times 24 hours back from the
@@ -692,7 +694,9 @@ trends with AP-38.
   then `usage`, `unassigned`, `time`, `itemsDone`, `defectsFound`, `defectsWorkedOn`,
   `overhead` and `rows`. What happened at the very time of `from` is in the period.
   Since AP-37, `agents` and `defects` come after `rows`: "The `totals` address: agents
-  and defects (AP-37)" below.
+  and defects (AP-37)" below. Since AP-44, `faultsCaught`, `findingsRejected` and
+  `rework` come after `overhead`, and `faultsBy` and `finders` after `defects`:
+  [review findings](review-findings.md), "The figures on `totals`, exactly (AP-44)".
 - **Each headline figure falls in the period by its own time:**
   - `usage` is the totals by model and effort of the model requests made in the period,
     by every session of the project. `unassigned` is the part of it that belongs to no
@@ -1299,7 +1303,9 @@ slice is a work item of its own. Archiving a project is a work item of its own t
   slice and of an epic, the Projects page, and the Quality page. The findings of an
   archived work item stay findings, and are counted as such. Since AP-37, two of the
   Quality page's lists are settled: "The `totals` address: agents and defects (AP-37)"
-  above.
+  above. Since AP-44, its figures of findings and of rework are settled too, and they
+  count the findings and the rework of an archived work item:
+  [review findings](review-findings.md), "The figures on `totals`, exactly (AP-44)".
 
 *Archiving: `POST /projects/{project}/items/{item}/archive`*
 
@@ -1427,7 +1433,7 @@ slice is a work item of its own. Archiving a project is a work item of its own t
 
 | Address | Comes with |
 | --- | --- |
-| `totals` | Slice 2: AP-8, then AP-37 and AP-38 |
+| `totals` | Slice 2: AP-8, then AP-37, AP-44 and AP-38 |
 | `release` and `cause`, and the `manage` tool | S4-02. `edit` was built ahead, with AP-41 |
 | `archive` of a project | AP-98, a project can be archived and brought back. `archive` of a work item was built on 2026-12-06, with AP-27 |
 | The claims a session held before, on one session | S3-05 |
