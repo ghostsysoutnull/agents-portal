@@ -9,6 +9,7 @@ import { namedAmong } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import {
+	getAllWithState,
 	getNamedInAddress,
 	getWithState,
 	readCreation,
@@ -50,11 +51,7 @@ export class SliceAddresses {
 
 	#getAll(context: ProjectContext): Response {
 		const project = context.req.param("project");
-		const slices = this.#record.slices
-			.getAll(project)
-			.map(({ number }) =>
-				getWithState(this.#reading, { project, slice: number }),
-			);
+		const slices = getAllWithState(this.#record.sliceStandings, project);
 		return answer(context, { slices });
 	}
 

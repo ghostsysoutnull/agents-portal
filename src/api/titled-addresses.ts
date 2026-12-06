@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Actor, TitleAndDescription } from "../record/event.ts";
 import type { Projects } from "../record/projects.ts";
-import type { Standing } from "../record/standings.ts";
+import type { Standing, StandingOf } from "../record/standings.ts";
 import type {
 	NewTitledThing,
 	TitledKind,
@@ -97,6 +97,17 @@ export function getWithState<Named>(
 	named: Named,
 ): object {
 	return withState(reading.things.get(named), reading.standings.getOf(named));
+}
+
+// Each thing of the project in its order, with its state and the counts of its
+// work items by status, from one reading of the work items.
+export function getAllWithState(
+	standings: { getAll(project: string): readonly StandingOf<string>[] },
+	project: string,
+): object[] {
+	return standings
+		.getAll(project)
+		.map(({ thing, standing }) => withState(thing, standing));
 }
 
 // The thing, its state and the counts of its work items by status.

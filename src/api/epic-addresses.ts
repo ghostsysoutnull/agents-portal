@@ -5,6 +5,7 @@ import { namedAmong } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import {
+	getAllWithState,
 	getNamedInAddress,
 	getWithState,
 	readCreation,
@@ -35,11 +36,7 @@ export class EpicAddresses {
 
 	#getAll(context: ProjectContext): Response {
 		const project = context.req.param("project");
-		const epics = this.#record.epics
-			.getAll(project)
-			.map(({ number }) =>
-				getWithState(this.#reading, { project, epic: number }),
-			);
+		const epics = getAllWithState(this.#record.epicStandings, project);
 		return answer(context, { epics });
 	}
 

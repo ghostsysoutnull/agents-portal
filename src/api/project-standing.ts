@@ -5,8 +5,7 @@ import {
 	toBriefingItem,
 } from "../record/briefings.ts";
 import { countByStatus } from "../record/count-by-status.ts";
-import type { Standing } from "../record/standings.ts";
-import type { TitledThing } from "../record/titled-things.ts";
+import type { StandingOf } from "../record/standings.ts";
 import type { WorkItem } from "../record/work-items.ts";
 import { liveSessionsOf } from "./live-sessions.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -58,32 +57,23 @@ export class ProjectStanding {
 		};
 	}
 
-	// In their order, each with how far it is and without its description.
+	// Each with how far it is and without its description.
 	#slicesOf(project: string) {
-		const { slices, sliceStandings } = this.#record;
-		return summariesOf(slices.getAll(project), (slice) =>
-			sliceStandings.getOf({ project, slice }),
-		);
+		return summariesOf(this.#record.sliceStandings.getAll(project));
 	}
 
-	// In the order of their numbers, each with how far it is and without its
-	// description.
 	#epicsOf(project: string) {
-		const { epics, epicStandings } = this.#record;
-		return summariesOf(epics.getAll(project), (epic) =>
-			epicStandings.getOf({ project, epic }),
-		);
+		return summariesOf(this.#record.epicStandings.getAll(project));
 	}
 }
 
-function summariesOf(
-	things: readonly TitledThing[],
-	standingOf: (number: number) => Standing<string>,
-) {
-	return things.map(({ number, title }) => {
-		const { state, counts } = standingOf(number);
-		return { number, title, state, counts };
-	});
+function summariesOf(standings: readonly StandingOf<string>[]) {
+	return standings.map(({ thing, standing }) => ({
+		number: thing.number,
+		title: thing.title,
+		state: standing.state,
+		counts: standing.counts,
+	}));
 }
 
 // Each with the session that holds it, if one does.
