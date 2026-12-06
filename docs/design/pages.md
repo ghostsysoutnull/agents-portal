@@ -791,6 +791,25 @@ part holds.
 - **The tab's title,** the page of an epic the project does not have, and every other
   word of the tables stay as they are.
 
+*The Slice page's control, since AP-141*
+
+Settled on 2026-12-06, with AP-141, at the human's word: the Slice page gets the Epic
+page's control, as "On the Epic page, since AP-137" has it, with "Slice" in place of
+"Epic". No sample of its own: the Epic page's holds.
+
+- **The order is the slices' own,** as `GET /projects/{project}/slices` answers it and
+  as the Project page lists them, not the order of their numbers: in this build slice 14
+  comes after slice 5. ‹ links to the slice before in that order, › to the one after,
+  and the list keeps that order.
+- **Under the pointer** an arrow says "Slice 5: You see a project's slices on its page,
+  each with how far it is".
+- **The list's lines** are "Slice 15", the title, the state as a mark, and its bar with
+  its share, or a muted "no work items". The slice of the page is marked.
+- **The list of slices comes from `GET /projects/{project}/slices`,** which the page
+  reads beside the slice's own answer. That address exists already.
+- **Nothing else on the Slice page changes.** Its Work items table keeps its marks until
+  AP-140.
+
 **The Quality page, exactly**
 
 Settled on 2026-12-06, with AP-20. It is the page of "3. Quality" above, built to "The
