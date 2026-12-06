@@ -5,7 +5,7 @@ import { type Html, html } from "./html.ts";
 import { framedPage } from "./page-frame.ts";
 import { selfUpdate } from "./self-update.ts";
 import { SessionsSection } from "./sessions-section.ts";
-import { telegramLine } from "./telegram-line.ts";
+import { TelegramLine } from "./telegram-line.ts";
 import { telegramSwitchScript } from "./telegram-switch-script.ts";
 import { TimeText } from "./time-text.ts";
 import { WorkSection } from "./work-section.ts";
@@ -42,7 +42,7 @@ ${telegramSwitchScript()}`,
 		return html`${projectLinkLine(this.#project)}
 <h1>${this.#project} Activity</h1>
 <p class="muted">Updated at <span class="time">${this.#times.clockTime(asOf)}</span>. The page updates itself every ${UPDATE_INTERVAL.total("seconds")} seconds.</p>
-${telegramLine(this.#project, telegram)}
+${new TelegramLine(this.#times, this.#project).render(telegram)}
 ${new WorkSection(this.#times, this.#project).render(this.#answer)}
 ${sessionsSection.renderLive(sessions)}
 ${sessionsSection.renderDead(deadSessions)}

@@ -278,10 +278,12 @@ export function isRepositoryEntry(
 
 // Where Telegram stands for the project. The bot's user name, without the
 // "@", only when the portal is connected. Since when the switch is on, only
-// while it is on.
+// while it is on. Since when the project's tries do not reach Telegram, only
+// while it is connected and on.
 export type TelegramAnswer = {
 	readonly on: boolean;
 	readonly onSince?: string;
+	readonly notReachedSince?: string;
 } & (
 	| { readonly connected: true; readonly bot: string }
 	| { readonly connected: false }

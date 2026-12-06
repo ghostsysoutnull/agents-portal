@@ -357,7 +357,7 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/search` | Text search over items, notes and handoffs. Built on 2026-12-06, with AP-24: "Search" above. |
 | `GET /projects/{project}/totals` | Cost, time and defects, grouped by kind of work, model and effort. Since AP-37 and AP-44, also by agent, and the faults caught in review with who found them. |
 | `GET /projects/{project}/events` | The log itself, from a given time. |
-| `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. Since AP-108, also whether Telegram is connected and on. Since AP-40, also the work items under way, those finished today and how many are open. |
+| `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. Since AP-108, also whether Telegram is connected and on, and since AP-110 since when it is not reached. Since AP-40, also the work items under way, those finished today and how many are open. |
 | `GET /projects/{project}/slices` | The project's slices, in their order. Added on 2026-12-05, with AP-50. |
 | `GET /projects/{project}/slices/{slice}` | One slice, with its history, its state and its work items, the time of the answer, and since AP-80 the epics its work items are in. Added on 2026-12-05, with AP-50. |
 | `GET /projects/{project}/epics` | The project's epics, in the order of their numbers, each with its state and its counts. Added on 2026-12-05, with AP-78, and the state with AP-79. |
@@ -1105,7 +1105,8 @@ shows:
   has them.
 - **`telegram`:** since AP-108, whether the portal is connected to Telegram and whether
   the project's switch is on: `connected`, `on`, and `bot` when connected. Since AP-107
-  also `onSince`, the time it was turned on, while it is on.
+  also `onSince`, the time it was turned on, while it is on. Since AP-110 also
+  `notReachedSince`, while it is connected and on and the last try to send failed.
   [Telegram](telegram.md), "The Activity answer", has it.
 - **`work`:** since AP-40, the Activity page as a live dashboard, the work items under
   way, those finished today and how many are open: "What `activity` says of the work"

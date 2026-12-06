@@ -55,7 +55,8 @@ Done once, by the human, with one command.
 ## The switch
 
 - **Where:** at the top of a project's Activity page, one line: "Telegram: off" or
-  "Telegram: on", with a button that turns it.
+  "Telegram: on", with a button that turns it. Since AP-110 it reads "Telegram: on,
+  not reached since 14:02:07" while the last try to send failed.
 - **Not connected:** the line reads "Telegram: not connected", with the command that
   connects, and has no button. A switch that is on when the connection goes keeps its
   button: the line reads "Telegram: on, but not connected", and it can be turned off.
@@ -121,7 +122,7 @@ AP · session 19 was found dead
 - **A message that Telegram refuses** is written to the portal's log and left out. The
   next ones are still sent.
 - **The Activity page says so** when the last try failed: "Telegram: on, not reached
-  since 14:02". This is a work item of its own, after AP-107, the messages.
+  since 14:02:07". This is AP-110, a work item of its own, after AP-107, the messages.
 
 ## What it costs
 
@@ -584,7 +585,8 @@ the first thing a page changes.
   section "Work" stands between it and the sessions. It is part of what the page
   replaces every 5 seconds, so a turn made by an agent shows there without a reload.
 - **It is made from `telegram` of the Activity answer,** which is always there since
-  AP-108. Its four cases:
+  AP-108. Its four cases, and since AP-110 a fifth, `Telegram: on, not reached since
+  <time>`, which the block of AP-110 has:
 
   | `connected` | `on` | The line reads | Button |
   | --- | --- | --- | --- |
@@ -824,7 +826,7 @@ minute for each project that is on. The read is the one an open Activity page ma
 AP-33, the portal stays fast as its record grows, is where that is measured.
 
 **Left to AP-110,** the Activity page says when Telegram was last not reached: the
-line "Telegram: on, not reached since 14:02".
+line "Telegram: on, not reached since 14:02:07". Its rules are the next block.
 
 **The other docs,** changed with this work item: [the API](api-and-mcp.md), `onSince`
 and the lines of the log; [running the portal](../running/running.md), the lines of
@@ -906,3 +908,110 @@ the 5 seconds.
 - **Older tests that break:** `test/api/telegram-switch.test.ts` and
   `test/api/activity-telegram.test.ts`, which compare the whole of `telegram` while
   the switch is on. Each gains `onSince`.
+
+### The page says when Telegram was last not reached (AP-110)
+
+Settled on 2026-12-06. A reviewer checked it on the same day, before any code, and its
+6 faults are corrected here. AP-110 is the part left out of AP-107: the Activity page,
+and the Activity answer, say that the portal's tries to send do not reach Telegram, and
+since when.
+
+**A try, and how it ends**
+
+- **A try** is one `sendMessage` for a project: the message of a pass, of AP-107, or
+  the message of a turn of the switch, of AP-108.
+- **A try ends as not reached** when Telegram was not reached, or refused it with
+  `error_code` 429, too many messages. That holds for a pass and for a turn alike.
+- **A try ends as reached** when it was answered, or refused with another code.
+- **A pass or a turn that makes no call is no try:** a pass with nothing to say or
+  that throws, a turn that changes nothing, a turn on refused for no connection.
+
+**What the portal keeps**
+
+- **For each project, the time since when it is not reached:** set by a try that ends
+  as not reached, when none is set, to the time of the portal's own clock at the end
+  of that try. It is the clock the record and the log's lines have, which a test
+  moves. A later try that ends as not reached leaves it. A try that ends as reached
+  takes it away.
+- **A turn that changes the switch takes it away first,** before its own try, on and
+  off alike. So a time from before the switch was turned off never comes back.
+- **Of two tries, the one that ends last decides.**
+- **It is kept in memory alone,** in one place that the sender, the address of the
+  switch and the Activity address share. It starts anew with the portal: after a
+  restart nothing is set until a try fails.
+- **Each project has its own.**
+- **The log's lines stay as they are.** "Not reached" and "reached again" of AP-107 go
+  on counting the tries of a pass alone, and a turn's 429 is still logged as refused.
+
+**The Activity answer**
+
+- **`telegram` gains `notReachedSince`,** that time, when one is set for the project
+  and both `connected` and `on` are true. Otherwise it is left out. Every other key
+  stays as it was.
+- **The answer of a turn does not have it.** Its `message` says what became of its own
+  try, and stays as AP-108 has it: `refused` for a 429.
+
+**The line on the page**
+
+- **With `notReachedSince`, the line reads `Telegram: on, not reached since <time>`,**
+  then the button `Turn off`, then `through @<bot>`, as the line of AP-106 for
+  connected and on. The time is written as every clock time of the page: `14:02:07`,
+  with the date before it when it is not the day of the answer.
+- **Without it, every line is as AP-106 has it.**
+- **The line changes on its own,** with the page's update every 5 seconds.
+
+**What stays so, and is meant.** The line says that the last try failed, not that
+Telegram cannot be reached now:
+
+- **After a turn whose message was not reached, a quiet project keeps the line** until
+  its next try. A pass tries again every 5 seconds while it has something to send, so
+  there the line goes away when Telegram is back.
+- **A connection removed and made again leaves the time set.** While there is no
+  connection the answer leaves it out, and with the new connection it is there again,
+  until the project's next try.
+
+**The other docs,** changed with this work item: "The switch" at the top of this doc
+and the table of AP-106, the fifth line; [the API](api-and-mcp.md), `notReachedSince`;
+[the pages](pages.md), the Activity page's line.
+
+**The cases the tests have**
+
+The Activity answer, on a portal in the test with the stand-in for Telegram and a clock
+the test moves:
+
+- Connected and on, no try yet: no `notReachedSince`.
+- A pass not reached: `notReachedSince` is the clock's time then. A second pass not
+  reached, later: the same time. A pass answered after it: none.
+- A pass refused with 429: set. A pass refused with 403 after a pass not reached:
+  none.
+- A turn on whose message is not reached: set. A turn on whose message is refused
+  with 429: set. A turn on whose message is refused with 403: none.
+- Not reached, then the switch turned off: none in the answer. Turned on again with
+  the message answered: none.
+- Not reached, the switch turned off with its message not reached, the clock moved,
+  and turned on with its message not reached: the time of the turn on, not an older
+  one.
+- Not reached, then the connection's file removed: none in the answer. The file
+  written again: the time is there again.
+- A turn on whose message is not reached, and then a pass with nothing to say: the
+  time stays.
+- Not reached, then a turn on that changes nothing: the time stays.
+- Two projects on, one not reached: the other has none.
+- A portal made anew over the same files, after a time was set: none.
+- The answer of a turn has no `notReachedSince`, also when its message is not reached.
+- Every other key of the answer stays as it was.
+- One test through the portal's own timer: the stand-in stopped, something happens,
+  and the Activity answer has `notReachedSince` with no pass called by hand.
+
+The line, on the page made from an answer:
+
+- With `notReachedSince` of the day of the answer: the words, the button `Turn off`,
+  and `through @<bot>`, in that order, with the time as `HH:MM:SS`.
+- With one of the day before: the date before the time.
+- Each of the four lines of AP-106, from an answer with no `notReachedSince`: as
+  before.
+
+- **Older tests that change:** none of the tests themselves. The helper
+  `test/telegram/sender-scene.ts` builds a sender of its own, and must hand it the
+  portal's place for the time, so that a pass called by hand shows in the portal's
+  answer.

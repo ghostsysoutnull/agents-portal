@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Logger } from "../logging/logger.ts";
 import type { Project } from "../record/projects.ts";
 import type { ConnectionReading } from "../telegram/connection.ts";
+import type { NotReachedTimes } from "../telegram/not-reached-times.ts";
 import {
 	type CallEnding,
 	TELEGRAM_REPLY_WAIT,
@@ -42,6 +43,7 @@ type ProjectTurn = { readonly on: boolean; readonly project: Project };
 export type TelegramAddressSetup = {
 	readonly record: PortalRecord;
 	readonly telegram: TelegramSetup;
+	readonly notReached: NotReachedTimes;
 	readonly logger: Logger;
 };
 
@@ -49,11 +51,13 @@ export type TelegramAddressSetup = {
 export class TelegramAddress {
 	readonly #record: PortalRecord;
 	readonly #telegram: TelegramSetup;
+	readonly #notReached: NotReachedTimes;
 	readonly #logger: Logger;
 
-	constructor({ record, telegram, logger }: TelegramAddressSetup) {
+	constructor({ record, telegram, notReached, logger }: TelegramAddressSetup) {
 		this.#record = record;
 		this.#telegram = telegram;
+		this.#notReached = notReached;
 		this.#logger = logger;
 	}
 
@@ -93,11 +97,14 @@ export class TelegramAddress {
 		return reading;
 	}
 
-	// No call is made with no connection.
+	// No call is made with no connection. The time since when Telegram is not
+	// reached is taken away before the try, so that a time from before a turn
+	// off never comes back.
 	async #tell(
 		reading: ConnectionReading,
 		{ on, project }: ProjectTurn,
 	): Promise<MessageOutcome> {
+		this.#notReached.forget(project.key);
 		if (reading.kind !== "connected") {
 			return "none";
 		}
@@ -108,6 +115,7 @@ export class TelegramAddress {
 			replyWait: TELEGRAM_REPLY_WAIT,
 		});
 		const ending = await bot.sendMessage(chat, switchedText(on, project));
+		this.#notReached.noteTry(project.key, ending);
 		this.#logFailure(ending, project.key);
 		return OUTCOME_OF_CALL[ending.kind];
 	}

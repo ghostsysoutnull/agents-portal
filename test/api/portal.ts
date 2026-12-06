@@ -11,6 +11,7 @@ import {
 } from "../../src/main.ts";
 import type { RestApi } from "../../src/pages/pages.ts";
 import type { Clock } from "../../src/record/clock.ts";
+import type { NotReachedTimes } from "../../src/telegram/not-reached-times.ts";
 
 export const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 
@@ -38,6 +39,7 @@ const TIME_ZONE = "UTC";
 export class Portal {
 	readonly #app: Hono<PortalEnv>;
 	readonly #telegramTimer: TelegramTimer;
+	readonly #notReached: NotReachedTimes;
 	readonly #loggedLines: string[] = [];
 	readonly #output: LogOutput = {
 		print: (line) => this.#loggedLines.push(line),
@@ -53,7 +55,7 @@ export class Portal {
 		telegram?: TelegramAssembly,
 	) {
 		this.#clock = { now: () => this.#readClock() };
-		const { app, telegramTimer } = assemblePortal({
+		const { app, telegramTimer, notReached } = assemblePortal({
 			record: assembleRecord(database, this.#clock),
 			allowedHosts: ["127.0.0.1:4270", "localhost:4270"],
 			clock: this.#clock,
@@ -63,11 +65,18 @@ export class Portal {
 		});
 		this.#app = app;
 		this.#telegramTimer = telegramTimer;
+		this.#notReached = notReached;
 	}
 
 	// The sending to Telegram, as the portal assembles it, not started.
 	telegramTimer(): TelegramTimer {
 		return this.#telegramTimer;
+	}
+
+	// The portal's own place for the times since when Telegram is not reached,
+	// for a sender a test builds.
+	notReached(): NotReachedTimes {
+		return this.#notReached;
 	}
 
 	// The REST API at its address, through the portal's door.

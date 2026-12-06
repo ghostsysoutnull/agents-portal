@@ -1,4 +1,5 @@
 import type { Hono } from "hono";
+import type { NotReachedTimes } from "../telegram/not-reached-times.ts";
 import type { ConnectionReader } from "../telegram/telegram-setup.ts";
 import { feedAndWorkOf } from "./activity-work.ts";
 import { answer } from "./came-back.ts";
@@ -7,7 +8,17 @@ import { sliceAndEpicOf } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { runOfSessionAnswer } from "./run-answers.ts";
-import { telegramAnswer } from "./telegram-answer.ts";
+import {
+	type TelegramAnswer,
+	telegramAnswer,
+	withNotReachedSince,
+} from "./telegram-answer.ts";
+
+export type ActivityAddressSetup = {
+	readonly record: PortalRecord;
+	readonly connectionFile: ConnectionReader;
+	readonly notReached: NotReachedTimes;
+};
 
 // What is happening in a project now, as the Activity page shows it. Reading
 // it is a sign of life of no session. The connection is read anew for each
@@ -15,10 +26,12 @@ import { telegramAnswer } from "./telegram-answer.ts";
 export class ActivityAddress {
 	readonly #record: PortalRecord;
 	readonly #connectionFile: ConnectionReader;
+	readonly #notReached: NotReachedTimes;
 
-	constructor(record: PortalRecord, connectionFile: ConnectionReader) {
+	constructor({ record, connectionFile, notReached }: ActivityAddressSetup) {
 		this.#record = record;
 		this.#connectionFile = connectionFile;
+		this.#notReached = notReached;
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
@@ -34,11 +47,16 @@ export class ActivityAddress {
 			deadSessions: this.#record.briefings.get(project).deadSessions,
 			feed,
 			work,
-			telegram: telegramAnswer(
-				this.#connectionFile.read(),
-				this.#record.telegramSwitch.onSince(project),
-			),
+			telegram: this.#telegram(project),
 		});
+	}
+
+	#telegram(project: string): TelegramAnswer {
+		const standing = telegramAnswer(
+			this.#connectionFile.read(),
+			this.#record.telegramSwitch.onSince(project),
+		);
+		return withNotReachedSince(standing, this.#notReached.find(project));
 	}
 
 	// Oldest first, each with its runs, the work item it holds and where that

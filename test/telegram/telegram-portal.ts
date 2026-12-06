@@ -1,6 +1,7 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { TestContext } from "node:test";
+import type { TelegramAssembly } from "../../src/main.ts";
 import { ConnectionFile } from "../../src/telegram/connection-file.ts";
 import { SentFile } from "../../src/telegram/sent-file.ts";
 import { Portal } from "../api/portal.ts";
@@ -26,16 +27,19 @@ export class TelegramPortal {
 	readonly portal: Portal;
 	readonly telegram: StandInTelegram;
 	readonly #scene: TelegramScene;
+	readonly #database = new DatabaseSync(":memory:");
+	readonly #assembly: TelegramAssembly;
 
 	private constructor(scene: TelegramScene, telegram: StandInTelegram) {
 		this.#scene = scene;
 		this.telegram = telegram;
-		this.portal = new Portal(new DatabaseSync(":memory:"), {
+		this.#assembly = {
 			connectionFile: new ConnectionFile(scene.connectionFile),
 			apiUrl: telegram.url(),
 			sentFile: SentFile.besideRecord(scene.databaseFile),
 			passWait: SHORT_PASS_WAIT,
-		});
+		};
+		this.portal = new Portal(this.#database, this.#assembly);
 	}
 
 	static async start(
@@ -60,6 +64,12 @@ export class TelegramPortal {
 		const portal = await TelegramPortal.start(context);
 		await portal.telegram.stop();
 		return portal;
+	}
+
+	// As after a restart: a portal assembled anew over the same record and
+	// files, its clock at noon. Its timer is not started.
+	portalAnew(): Portal {
+		return new Portal(this.#database, this.#assembly);
 	}
 
 	connect(): void {

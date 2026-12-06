@@ -63,6 +63,10 @@ export class SenderScene {
 		this.#telegramPortal.disconnect();
 	}
 
+	connect(): void {
+		this.#telegramPortal.connect();
+	}
+
 	writeUnreadableConnection(): void {
 		this.#telegramPortal.writeUnreadableFile();
 	}
@@ -84,7 +88,8 @@ export class SenderScene {
 	}
 
 	// As after a restart: what is kept is read from the file anew. A test may
-	// hand the sender an API of its own, such as one that fails.
+	// hand the sender an API of its own, such as one that fails. The times
+	// since when Telegram is not reached stay the portal's.
 	makeSenderAnew(api = this.portal.restApi()): void {
 		this.#sender = this.#newSender(api);
 	}
@@ -116,6 +121,7 @@ export class SenderScene {
 				apiUrl: this.telegram.url(),
 			},
 			kept: new KeptSends(this.sentFile(), logger),
+			notReached: this.portal.notReached(),
 			logger,
 		});
 	}

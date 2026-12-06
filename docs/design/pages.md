@@ -173,7 +173,8 @@ Agreed on 2026-12-05.
 What is happening in one project now. It is reached from the Project page, and it is the
 only page that updates itself. Since AP-106 it is also the only page that changes
 something: under the line that says when it was updated, one line says whether Telegram
-is on for the project, with a button that turns it.
+is on for the project, with a button that turns it. Since AP-110 the line also says
+since when Telegram was not reached, while the last try to send failed.
 
 | Section | What it shows |
 | --- | --- |

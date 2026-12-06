@@ -4,6 +4,7 @@ import type { RestApi } from "../pages/pages.ts";
 import { activityPath } from "../pages/project-paths.ts";
 import type { Connection } from "./connection.ts";
 import type { KeptSends } from "./kept-sends.ts";
+import { isReached, type NotReachedTimes } from "./not-reached-times.ts";
 import { ProjectPass } from "./project-pass.ts";
 import { SendingLog } from "./sending-log.ts";
 import {
@@ -13,9 +14,6 @@ import {
 } from "./telegram-api.ts";
 import { TelegramChat } from "./telegram-chat.ts";
 import type { TelegramSetup } from "./telegram-setup.ts";
-
-// Telegram's refusal for too many messages: the message is tried again.
-const TOO_MANY_REQUESTS = 429;
 
 // What GET /projects answers, as the sender reads it: the projects in the
 // order they were created.
@@ -27,6 +25,7 @@ export type TelegramSenderSetup = {
 	readonly api: RestApi;
 	readonly telegram: TelegramSetup;
 	readonly kept: KeptSends;
+	readonly notReached: NotReachedTimes;
 	readonly logger: Logger;
 };
 
@@ -37,12 +36,20 @@ export class TelegramSender {
 	readonly #api: RestApi;
 	readonly #telegram: TelegramSetup;
 	readonly #kept: KeptSends;
+	readonly #notReached: NotReachedTimes;
 	readonly #log: SendingLog;
 
-	constructor({ api, telegram, kept, logger }: TelegramSenderSetup) {
+	constructor({
+		api,
+		telegram,
+		kept,
+		notReached,
+		logger,
+	}: TelegramSenderSetup) {
 		this.#api = api;
 		this.#telegram = telegram;
 		this.#kept = kept;
+		this.#notReached = notReached;
 		this.#log = new SendingLog(logger);
 	}
 
@@ -99,6 +106,7 @@ export class TelegramSender {
 			return;
 		}
 		const ending = await chat.send(message);
+		this.#notReached.noteTry(project, ending);
 		this.#logEnding(project, ending);
 		if (isReached(ending)) {
 			this.#kept.keepAfterCall(project, pass.keptAfter());
@@ -124,12 +132,4 @@ export class TelegramSender {
 		}
 		return (await response.json()) as Answer;
 	}
-}
-
-// Answered or refused. Refused for too many messages is as not reached.
-function isReached(ending: CallEnding<unknown>): boolean {
-	return (
-		ending.kind === "answered" ||
-		(ending.kind === "refused" && ending.errorCode !== TOO_MANY_REQUESTS)
-	);
 }

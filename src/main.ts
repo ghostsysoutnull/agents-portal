@@ -43,6 +43,7 @@ import { WorkItems } from "./record/work-items.ts";
 import { readSettings, type Settings } from "./settings.ts";
 import { ConnectionFile } from "./telegram/connection-file.ts";
 import { KeptSends } from "./telegram/kept-sends.ts";
+import { NotReachedTimes } from "./telegram/not-reached-times.ts";
 import { PassTimer, TELEGRAM_PASS_WAIT } from "./telegram/pass-timer.ts";
 import { SentFile } from "./telegram/sent-file.ts";
 import { TelegramSender } from "./telegram/telegram-sender.ts";
@@ -132,6 +133,13 @@ export function assembleApp(assembly: AppAssembly): Hono<PortalEnv> {
 	return assemblePortal(assembly).app;
 }
 
+// The built portal, and the one place in memory of the times since when
+// each project does not reach Telegram, which a test hands a sender of its
+// own.
+export type AssembledPortal = BuiltPortal & {
+	readonly notReached: NotReachedTimes;
+};
+
 // Also used by the tests, so that they run the sending the portal runs.
 export function assemblePortal({
 	record,
@@ -140,38 +148,44 @@ export function assemblePortal({
 	timeZone,
 	output,
 	telegram,
-}: AppAssembly): BuiltPortal {
+}: AppAssembly): AssembledPortal {
 	const logger = new Logger({ output, clock, timeZone });
-	return buildApp({
+	const notReached = new NotReachedTimes(clock);
+	const built = buildApp({
 		record,
 		allowedHosts,
 		logger,
 		reportLines: new ReportLines(logger),
 		telegram: telegram ?? NOTHING_CONNECTED,
+		notReached,
 		buildMcpEndpoint: (api) => new McpEndpoint(api, logger),
 		buildPages: (api) => new Pages(api, timeZone),
 		buildTelegramTimer: (api) =>
 			telegram === undefined
 				? NO_SENDING
-				: telegramTimerOf({ api, telegram, logger }),
+				: telegramTimerOf({ api, telegram, notReached, logger }),
 	});
+	return { ...built, notReached };
 }
 
 type SenderAssembly = {
 	readonly api: Hono<PortalEnv>;
 	readonly telegram: TelegramAssembly;
+	readonly notReached: NotReachedTimes;
 	readonly logger: Logger;
 };
 
 function telegramTimerOf({
 	api,
 	telegram,
+	notReached,
 	logger,
 }: SenderAssembly): TelegramTimer {
 	const sender = new TelegramSender({
 		api,
 		telegram,
 		kept: new KeptSends(telegram.sentFile, logger),
+		notReached,
 		logger,
 	});
 	return new PassTimer({
