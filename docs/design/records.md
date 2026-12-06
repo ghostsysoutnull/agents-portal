@@ -53,6 +53,7 @@ Each fact has one kind, so the state learns each fact from one place.
 | `note-added` | a note is added to an item | item, text |
 | `cause-recorded` | a defect's cause is recorded or corrected | item, cause item |
 | `order-set` | work items are put first in the order of open work | items, the ids of those work items in the order given. Built on 2026-12-06, with AP-26. |
+| `telegram-switched` | Telegram is turned on or off for a project | on, true or false. Added on 2026-12-06, with AP-108: [Telegram](telegram.md), "The switch in the record, and its address (AP-108)". |
 | `handoff-recorded` | a session hands off | done, left, learned |
 
 A call that records several facts adds one event for each. They are added together: all

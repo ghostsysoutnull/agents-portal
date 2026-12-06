@@ -369,6 +369,7 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/archive` | Archives a project. |
 | `POST /projects/{project}/lead` | Opens a session and returns the briefing. |
 | `POST /projects/{project}/order` | Puts the work items it names first in the open work. Built on 2026-12-06, with AP-26: "The order of open work" below. |
+| `POST /projects/{project}/telegram` | Turns Telegram on or off for the project. Added on 2026-12-06, with AP-108: [Telegram](telegram.md), "The switch in the record, and its address (AP-108)", has its rules. |
 | `POST /projects/{project}/items` | Creates an item of any kind, a defect included. |
 | `POST /projects/{project}/items/{item}/claim` | Claims the item for a session. |
 | `POST /projects/{project}/items/{item}/release` | Ends the claim on the item. |
@@ -1095,6 +1096,9 @@ shows:
   below.
 - **`deadSessions`:** the sessions found dead since the last handoff, as the briefing
   has them.
+- **`telegram`:** since AP-108, whether the portal is connected to Telegram and whether
+  the project's switch is on: `connected`, `on`, and `bot` when connected.
+  [Telegram](telegram.md), "The Activity answer", has it.
 - **`feed`:** at most 50 entries, newest first. Each is `at`, `what`, and those of
   `session`, `item`, `cause`, `changed`, `subAgentId` and `subAgentType` that apply,
   and since AP-26 `items`.
@@ -1122,6 +1126,7 @@ shows:
 | `item-edited` | a work item's title, description or kind was changed; added on 2026-12-05, with AP-41 | `item`, `changed`, and `session` if one did it |
 | `note-added` | a work item got a note | `item`, and `session` if one did it; since AP-93, `text` |
 | `order-set` | work items were put first in the open work; added on 2026-12-06, with AP-26 | `items`, the ids as the event has them, and `session` if one did it |
+| `telegram-switched` | Telegram was turned on or off for the project; added on 2026-12-06, with AP-108 | `on`, and `session` if one did it |
 | `cause-recorded` | a defect's cause was recorded | `item`, `cause`, and `session` if one did it |
 | `finding-recorded` | a fault was recorded on a work item | `item`, and `session` if one did it; since AP-93, `text`, `foundBy` and `countsAgainst` |
 | `finding-rejected` | a finding was recorded as rejected, or a fault was rejected later | `item`, and `session` if one did it; since AP-93, `text` and `foundBy` |

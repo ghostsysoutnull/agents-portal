@@ -186,6 +186,12 @@ export type SubAgentFinishedEntry = {
 	readonly startedAt?: string;
 };
 
+// A turn of a project's switch of Telegram.
+type TelegramSwitchedEntry = {
+	readonly what: "telegram-switched";
+	readonly on: boolean;
+};
+
 // An entry with no session was made by an API caller. The feed's entries of
 // a work item have the slice and the epic it is in now; those of a work
 // item's history have neither.
@@ -212,6 +218,7 @@ export type FeedEntry = {
 	| EpicEditedEntry
 	| SubAgentStartedEntry
 	| SubAgentFinishedEntry
+	| TelegramSwitchedEntry
 );
 
 // A commit's session is the one that held a work item it names, not who told

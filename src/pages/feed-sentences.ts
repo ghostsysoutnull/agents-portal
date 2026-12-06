@@ -95,6 +95,8 @@ export class FeedSentences {
 				return html`${aSubAgent(entry.subAgentType)} started`;
 			case "sub-agent-finished":
 				return html`${subAgentFinishedText(entry)}`;
+			case "telegram-switched":
+				return html`switched Telegram ${entry.on ? "on" : "off"}`;
 		}
 	}
 

@@ -50,7 +50,8 @@ export type FeedWhat =
 	| "sub-agent-finished"
 	| "commit-recorded"
 	| "commits-arrived-pushed"
-	| "push-recorded";
+	| "push-recorded"
+	| "telegram-switched";
 
 // A field that does not apply to an entry is absent.
 export type FeedEntry = {
@@ -93,6 +94,8 @@ export type FeedEntry = {
 	readonly branches?: readonly BranchNamed[];
 	// The address of a commit's page on GitHub, as the commit is now.
 	readonly web?: string;
+	// Whether a turn of the switch turned Telegram on.
+	readonly on?: boolean;
 };
 
 const FEED_LENGTH = 50;
@@ -298,6 +301,8 @@ function entriesOf(
 		case "commit-recorded":
 		case "push-recorded":
 			return commitEntries.entriesOf(event);
+		case "telegram-switched":
+			return [{ ...sessionEntry(event, event.kind), on: event.details.on }];
 		default:
 			return [];
 	}

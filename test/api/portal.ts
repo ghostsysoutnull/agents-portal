@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Hono } from "hono";
 import type { PortalEnv } from "../../src/api/portal-env.ts";
 import { assembleApp, assembleRecord } from "../../src/main.ts";
+import type { TelegramSetup } from "../../src/telegram/telegram-setup.ts";
 
 export const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 
@@ -28,8 +29,12 @@ export class Portal {
 	readonly #loggedLines: string[] = [];
 	#now = noon;
 
-	// A test may hold the database, to break it.
-	constructor(database = new DatabaseSync(":memory:")) {
+	// A test may hold the database, to break it, and may hand the portal a
+	// connection to Telegram.
+	constructor(
+		database = new DatabaseSync(":memory:"),
+		telegram?: TelegramSetup,
+	) {
 		const clock = { now: () => this.#now };
 		this.#app = assembleApp({
 			record: assembleRecord(database, clock),
@@ -37,6 +42,7 @@ export class Portal {
 			clock,
 			timeZone: "UTC",
 			output: { print: (line) => this.#loggedLines.push(line) },
+			telegram,
 		});
 	}
 

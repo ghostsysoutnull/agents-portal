@@ -194,6 +194,10 @@ export type EventBody =
 	| {
 			readonly kind: "remote-recorded";
 			readonly details: RemoteRecordedDetails;
+	  }
+	| {
+			readonly kind: "telegram-switched";
+			readonly details: { readonly on: boolean };
 	  };
 
 // A branch is one by its name and its remote together. A branch of the clone

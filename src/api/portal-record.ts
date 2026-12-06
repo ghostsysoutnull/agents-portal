@@ -20,6 +20,7 @@ import type { Sessions } from "../record/sessions.ts";
 import type { SignsOfLife } from "../record/signs-of-life.ts";
 import type { SliceStandings } from "../record/slice-standings.ts";
 import type { Slices } from "../record/slices.ts";
+import type { TelegramSwitch } from "../record/telegram-switch.ts";
 import type { Times } from "../record/times.ts";
 import type { ToolCalls } from "../record/tool-calls.ts";
 import type { Totals } from "../record/totals.ts";
@@ -53,4 +54,5 @@ export type PortalRecord = {
 	readonly activityFeed: ActivityFeed;
 	readonly commits: Commits;
 	readonly search: Search;
+	readonly telegramSwitch: TelegramSwitch;
 };

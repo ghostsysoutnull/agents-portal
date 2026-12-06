@@ -35,11 +35,17 @@ import { SignsOfLife } from "./record/signs-of-life.ts";
 import { DEFAULT_SILENCE_LIMIT, Silence } from "./record/silence.ts";
 import { SliceStandings } from "./record/slice-standings.ts";
 import { Slices } from "./record/slices.ts";
+import { TelegramSwitch } from "./record/telegram-switch.ts";
 import { Times } from "./record/times.ts";
 import { ToolCalls } from "./record/tool-calls.ts";
 import { Totals } from "./record/totals.ts";
 import { WorkItems } from "./record/work-items.ts";
 import { readSettings, type Settings } from "./settings.ts";
+import { ConnectionFile } from "./telegram/connection-file.ts";
+import {
+	NOTHING_CONNECTED,
+	type TelegramSetup,
+} from "./telegram/telegram-setup.ts";
 
 // Only this machine can reach the portal.
 const HOSTNAME = "127.0.0.1";
@@ -88,6 +94,7 @@ export function assembleRecord(
 		activityFeed: new ActivityFeed(log, projects, silence),
 		commits: new Commits(log, projects, silence),
 		search: new Search(log),
+		telegramSwitch: new TelegramSwitch(log),
 	};
 }
 
@@ -99,6 +106,8 @@ export type AppAssembly = {
 	// time zone.
 	readonly timeZone: string;
 	readonly output: LogOutput;
+	// Nothing is connected when it is left out.
+	readonly telegram?: TelegramSetup;
 };
 
 // Also used by the tests, so that they call the portal the portal serves.
@@ -108,6 +117,7 @@ export function assembleApp({
 	clock,
 	timeZone,
 	output,
+	telegram = NOTHING_CONNECTED,
 }: AppAssembly): Hono<PortalEnv> {
 	const logger = new Logger({ output, clock, timeZone });
 	return buildApp({
@@ -115,6 +125,7 @@ export function assembleApp({
 		allowedHosts,
 		logger,
 		reportLines: new ReportLines(logger),
+		telegram,
 		buildMcpEndpoint: (api) => new McpEndpoint(api, logger),
 		buildPages: (api) => new Pages(api, timeZone),
 	});
@@ -140,6 +151,10 @@ function start(): void {
 		clock,
 		timeZone,
 		output: STANDARD_OUTPUT,
+		telegram: {
+			connectionFile: ConnectionFile.besideRecord(settings.databaseFile),
+			apiUrl: settings.telegramApiUrl,
+		},
 	});
 	serve({ fetch: app.fetch, hostname: HOSTNAME, port }, () => {
 		console.log(startedLine(settings));

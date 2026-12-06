@@ -25,6 +25,7 @@ import { WorkItemDoneError } from "../record/work-item-done-error.ts";
 import { WorkItemHeldError } from "../record/work-item-held-error.ts";
 import { WorkItemNeverClaimedError } from "../record/work-item-never-claimed-error.ts";
 import { WorkItemNotHeldError } from "../record/work-item-not-held-error.ts";
+import { TelegramNotConnectedError } from "../telegram/telegram-not-connected-error.ts";
 import { withCameBack } from "./came-back.ts";
 import { HostNotAllowedError } from "./host-not-allowed-error.ts";
 import { InvalidInputError } from "./invalid-input-error.ts";
@@ -69,6 +70,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[FindingWithdrawnError, RULE_REFUSES],
 	[ProjectKeyTakenError, RULE_REFUSES],
 	[CommitMissingError, RULE_REFUSES],
+	[TelegramNotConnectedError, RULE_REFUSES],
 	[NotJsonError, NOT_JSON],
 ];
 

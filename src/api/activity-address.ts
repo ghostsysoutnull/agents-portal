@@ -1,18 +1,23 @@
 import type { Hono } from "hono";
+import type { ConnectionReader } from "../telegram/telegram-setup.ts";
 import { answer } from "./came-back.ts";
 import { liveSessionsOf } from "./live-sessions.ts";
 import { sliceAndEpicOf } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { runOfSessionAnswer } from "./run-answers.ts";
+import { telegramAnswer } from "./telegram-answer.ts";
 
 // What is happening in a project now, as the Activity page shows it. Reading
-// it is a sign of life of no session.
+// it is a sign of life of no session. The connection is read anew for each
+// answer.
 export class ActivityAddress {
 	readonly #record: PortalRecord;
+	readonly #connectionFile: ConnectionReader;
 
-	constructor(record: PortalRecord) {
+	constructor(record: PortalRecord, connectionFile: ConnectionReader) {
 		this.#record = record;
+		this.#connectionFile = connectionFile;
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
@@ -27,6 +32,10 @@ export class ActivityAddress {
 			sessions: this.#liveSessions(project),
 			deadSessions: this.#record.briefings.get(project).deadSessions,
 			feed,
+			telegram: telegramAnswer(
+				this.#connectionFile.read(),
+				this.#record.telegramSwitch.isOn(project),
+			),
 		});
 	}
 

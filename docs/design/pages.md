@@ -191,6 +191,8 @@ only page that updates itself.
   [the API](api-and-mcp.md), "Archiving a work item", has the sentences;
 - work items were put first in the open work. Added on 2026-12-06, with AP-26:
   [the API](api-and-mcp.md), "The order of open work", has the sentence;
+- Telegram was turned on or off for the project. Added on 2026-12-06, with AP-108:
+  [Telegram](telegram.md), "The feed's sentence", has the sentences;
 - a sub-agent started or finished;
 - a commit was made, commits arrived that were already pushed, or commits were pushed.
   Added on 2026-12-06, with AP-58: [commits and pushes](commits-and-pushes.md), "The
@@ -819,7 +821,7 @@ below has what stands in their place.
   | Anything of a session: it took the lead, handed off, was found dead, came back | session | grey |
   | A commit was made, or commits arrived that were already pushed. Added with AP-58. | commit | violet |
   | Commits were pushed. Added with AP-58. | push | violet |
-  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited, and since AP-26 work items put first in the open work, and since AP-27 a work item archived or brought back | change | grey |
+  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited, and since AP-26 work items put first in the open work, and since AP-27 a work item archived or brought back, and since AP-108 Telegram turned on or off | change | grey |
 
 *Runs*
 

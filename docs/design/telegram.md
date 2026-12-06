@@ -36,7 +36,8 @@ Done once, by the human, with one command.
    account that wrote, and asks whether that is them. On yes, that chat is the one the
    portal talks to.
 4. **The script sends "The Agents Portal is connected." to that chat.** Once AP-106,
-   the switch, is built, it also says where the switch is.
+   the button on the Activity page, is built, the script also prints where the switch
+   is.
 
 - **What is kept:** the key and the chat, in `data/portal.telegram.json`, readable by
   the human's user only. `data/` is not in git. The file is named after the record's
@@ -56,18 +57,20 @@ Done once, by the human, with one command.
 - **Where:** at the top of a project's Activity page, one line: "Telegram: off" or
   "Telegram: on", with a button that turns it.
 - **Not connected:** the line reads "Telegram: not connected", with the command that
-  connects, and has no button.
+  connects, and has no button. A switch that is on when the connection goes keeps its
+  button: the line reads "Telegram: on, but not connected", and it can be turned off.
 - **What turning it does:** the page sends the change to the portal, and the portal
   records it. A project with no such record is off.
 - **Turned on:** Telegram gets "Telegram is on for AP, Agents Portal." Only what happens
   from that moment on is sent. Nothing older is.
 - **Turned off:** Telegram gets "Telegram is off for AP, Agents Portal." as its last
   message.
-- **The feed has a line for each turn:** "Telegram was switched on" and "Telegram was
-  switched off".
+- **The feed has a line for each turn,** after who made it: "switched Telegram on" and
+  "switched Telegram off". A turn made on the page reads "an API caller switched
+  Telegram on": the record knows sessions and callers, and no human.
 - **An agent can turn it too,** through the API, as the vision's principle 9 asks. The
-  address is `POST /api/projects/{project}/telegram`, with `on` as true or false.
-- **Turning it to what it is already records nothing** and sends nothing.
+  address is `POST /projects/{project}/telegram`, with `on` as true or false.
+- **Turning it to what it is already adds no turn to the record** and sends nothing.
 
 ## The messages for what happens
 
@@ -131,19 +134,20 @@ AP · session 19 was found dead
 
 - [The records](records.md): one new kind of event, for a turn of the switch.
 - [The API](api-and-mcp.md): the address of the switch, and the Activity answer says
-  whether Telegram is connected, on, and reached.
+  whether Telegram is connected and on, and, with the messages, whether it was reached.
 - [The pages](pages.md): the switch on the Activity page, and its two lines in the feed.
 - [Running the portal](../running/running.md): the three commands of
   `tools/telegram.sh`.
 
 ## The work items
 
-Three, each of 15 to 25 minutes, in this order. They are made on the portal, with their
+Three when this was agreed, each of 15 to 25 minutes, in this order. They are made on the portal, with their
 epic and their slice, once this design is agreed.
 
 1. **Connecting:** the three commands, the file, and the code that reads it.
 2. **The switch:** its record, its address, its lines in the feed, and the switch on the
-   Activity page.
+   Activity page. It was split in two when it was built: AP-108, the record and the
+   address, and AP-106, the page.
 3. **The messages:** the timer, the list of what is sent, the words, and what happens
    when Telegram cannot be reached.
 
@@ -164,7 +168,7 @@ Settled on 2026-12-06. A reviewer checked it on the same day, before any code, a
 19 faults are corrected here. Three rules were added after the review of the code: a
 file that cannot be opened, one that cannot be written, and typing ahead at a terminal. AP-105 gives the portal the file that holds the
 connection, the three calls to Telegram it needs, and the three commands. Nothing in the
-running portal uses them yet: the switch does, with AP-106.
+running portal uses them yet: the switch does, with AP-108.
 
 **One setting**
 
@@ -335,8 +339,9 @@ It calls nothing and sends nothing. Its status is 0, but for its last case.
 **The running doc** gets the three commands, with what the human needs before
 `connect`: a bot made with BotFather, and its key.
 
-**Left to AP-106, the switch:** the line of `connect` that says where the switch is, and
-anything in an answer of the API. In this work item no page and no answer changes.
+**Left to later:** the line of `connect` that says where the switch is, to AP-106, the
+button on the Activity page, and anything in an answer of the API, to AP-108, the switch
+in the record. In this work item no page and no answer changes.
 
 **For the step of questions, later:** Telegram remembers the `allowed_updates` of the
 last call. The code that reads the answers to questions sends its own list with each
@@ -398,3 +403,167 @@ call.
 - **Not tested here:** the refusal in a worktree. It is the check that
   `tools/start-portal.sh` has. The script works out its folder from where it lies, so a
   test would need a worktree of this repository itself.
+
+### The switch in the record, and its address (AP-108)
+
+Settled on 2026-12-06. A reviewer checked it on the same day, before any code, and its
+14 faults are corrected here. The switch was split in two before it was built: AP-108 records
+it and lets an agent turn it, and AP-106 puts the line and the button on the Activity
+page. So a turn's line in the feed, and what the API answers, are here.
+
+**In the record**
+
+- **One new kind of event, `telegram-switched`,** with `on`, true or false. Its project
+  is the project that was turned, and its actor is who turned it.
+- **A project's switch is on** when its newest `telegram-switched` has `on` true. A
+  project with none is off.
+- **A turn to what the switch already is adds no `telegram-switched`.** That holds for
+  on when it is on, and for off when it is off or was never turned.
+- **A project that is not known is refused,** as everywhere in the record, when it is
+  turned and when it is read.
+- **The switch is the project's own.** A turn in one project changes nothing in another.
+- **The feed has an entry for each `telegram-switched`:** its `what` is
+  `telegram-switched`, with `on`, its time, and `session` when a session turned it. It
+  names no work item, so it has no slice and no epic.
+
+**The address:** `POST /projects/{project}/telegram`
+
+*What it takes*
+
+- **`on` is needed:** true or false.
+- **`session` is taken or left,** as for the order of open work: with it the session is
+  recorded as who did it and the call is its sign of life, without it an API caller is.
+- **A body that does not fit is refused with 400, before the sign of life:** `on` is
+  missing or is not true or false, the text `"true"` included, or `session` is not a
+  whole number from 1. A field the address does not know is ignored.
+
+*What it does, in this order*
+
+1. **The sign of life,** when a session is named, with the refusals it has at every
+   address: a project or a session that is not known, and a session that has ended. A
+   session that was taken for dead comes back with the call, as at every address.
+2. **A project that is not known is refused with 404,** as at every address, also with
+   no session named.
+3. **The connection is read,** anew, from the file of AP-105.
+4. **Turning on with no connection is refused with 409:** `Telegram is not connected.
+   Connect it with "bash tools/telegram.sh connect", in the main folder.` No connection
+   is a file that is not there and a file that cannot be read alike. No
+   `telegram-switched` is added. The sign of life of step 1 stays recorded. This
+   refusal comes before the check whether the switch is on already: turning on a
+   switch that is on, with no connection, is refused too.
+5. **Turning off is never refused for the connection.** A switch that is on can be
+   turned off when the connection is gone.
+6. **The turn is recorded,** as "In the record" says.
+7. **Its message is sent,** when the turn added a `telegram-switched` and there is a
+   connection: one `sendMessage` to the connection's chat, with `text` as `Telegram is
+   on for <key>, <name>.` or `Telegram is off for <key>, <name>.`, the project's key and
+   name, and no other field beside `chat_id`. The call has the 10 seconds of AP-105.
+   The record comes first: a turn stays recorded when its message is refused or
+   Telegram is not reached.
+8. **It is answered with 200:**
+   - `telegram`, as the Activity answer has it, below, from the read of step 3 and the
+     switch as it is after step 6. The file is not read a second time;
+   - `changed`, true when a `telegram-switched` was added;
+   - `message`: `sent`, `refused` or `not-reached` for the call of step 7, and `none`
+     when no call was made.
+
+- **A message that was refused or did not reach Telegram has one line in the portal's
+  log,** beside the line the portal logs for every call that changes something:
+  `Telegram refused the message for <key>: <code> <description>` or `Telegram was not
+  reached for <key>`, with the project's key. The line holds no key of the bot and no
+  address.
+- **A turn waits for Telegram for 10 seconds at most.**
+
+**The Activity answer** gains `telegram`, and every other key of it stays as it was:
+
+- `connected`: true when the file of AP-105 gives a connection. A file that is not
+  there, or that cannot be read, is false.
+- `on`: whether the project's switch is on.
+- `bot`: the bot's user name, without the "@", when `connected` is true. It is left out
+  otherwise.
+
+The file is read anew for each answer. No other answer of the API changes.
+
+**Where the code gets the connection from.** Whoever puts the API together hands it the
+reader of the connection's file and the address of Telegram. The portal hands it the
+file beside its record. A test hands it a file in a folder of its own and a stand-in
+for Telegram, or nothing, and then nothing is connected.
+
+**The feed's sentence**
+
+- **On:** `switched Telegram on`. **Off:** `switched Telegram off`. It follows who did
+  it, as every sentence of the feed: "session 21 switched Telegram on", "an API caller
+  switched Telegram off".
+- **Its mark** is the one that a changed order of the open work has.
+
+**Not in this work item:** the line and the button on the Activity page, the address
+the button sends to, and the line of `connect` that says where the switch is. AP-106
+has all three. An MCP tool for the switch: an agent turns it through
+REST, as it sets the order of the open work.
+
+**The cases the tests have**
+
+The record, in `test/record/telegram-switch.test.ts`, written before the code:
+
+- Never turned: off, and no event.
+- On; on then off; on, off, on.
+- On when on, off when never turned, off when off after a turn: no event added, each.
+- A turn in one project, and then one in the other: each project has its own.
+- A project that is not known: refused when turned and when read, and nothing added.
+- The feed: an entry for each turn with `on` and who; none for a turn that changes
+  nothing; none in the other project; every other entry as it was.
+
+The address:
+
+- A body that does not fit, each with 400 and nothing recorded, the sign of life not
+  either: `on` missing, `"true"`, 1 and null; `session` as 0, 1.5 and `"1"`.
+- A field it does not know is ignored.
+- A project that is not known: 404, with and without a session. With a body that does
+  not fit as well: 400.
+- A session that is not known, and one that has ended: refused as at the order's
+  address, and no `telegram-switched`.
+- A session taken for dead turns the switch: it comes back, and the turn is recorded
+  as its.
+- On, connected: one `telegram-switched`, `changed` true, `message` `sent`, and the
+  stand-in got one call with the chat and the text with the project's key and name,
+  and no field beside `chat_id` and `text`.
+- Off, connected, after on: the same with the text for off.
+- On when on, connected: `changed` false, `message` `none`, no call to the stand-in,
+  no `telegram-switched`, and with a session its sign of life is recorded.
+- On with no file: 409 with its line, no `telegram-switched`, no call. With a session,
+  its sign of life is recorded.
+- On with a file that cannot be read: the same 409.
+- Off when never turned, with no file: 200, `changed` false, `message` `none`.
+- On when on, with the file removed since: the same 409.
+- Off when on, with the file removed since: 200, recorded, `message` `none`, and
+  `telegram` has `connected` false and `on` false.
+- Telegram refuses the message, and Telegram is not reached: 200 each, the turn is
+  recorded, `message` is `refused` and `not-reached`, and the log has one line with no
+  key in it.
+- Two projects: turning one leaves the other's `telegram.on` as it was.
+
+The Activity answer:
+
+- `telegram` in each of the four states of connected and on, with `bot` only when
+  connected, and with a file that cannot be read.
+- A test on a whole answer: every other key is as before.
+- With nothing handed to the API: `connected` false.
+
+The pages:
+
+- The feed's sentence for on and for off, of a session and of an API caller.
+- The Activity page still renders with a turn in its feed.
+
+- **Older tests that break:** `test/api/activity.test.ts`, which compares a whole
+  Activity answer.
+
+**Where the new kind must be added,** so that no reader passes it over: the kinds of
+event in `src/record/event.ts`; the kinds of entry, the entry's `on` and the list that
+makes entries in `src/record/activity-feed.ts`, which drops a kind it does not know
+without a fault; the entries in `src/pages/activity-answer.ts`; the marks in
+`src/pages/marks.ts`; the sentences in `src/pages/feed-sentences.ts`; the refusals in
+`src/api/refusals.ts`, for the 409.
+
+**The other docs,** changed with this work item: [the records](records.md), the kind
+of event; [the API](api-and-mcp.md), the address, `telegram` in the Activity answer
+and the feed's entry; [the pages](pages.md), what the feed lists and its marks.

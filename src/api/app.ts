@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { Logger } from "../logging/logger.ts";
+import type { TelegramSetup } from "../telegram/telegram-setup.ts";
 import { ActivityAddress } from "./activity-address.ts";
 import { ArchiveAddresses } from "./archive-addresses.ts";
 import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
@@ -21,6 +22,7 @@ import { SearchAddress } from "./search-address.ts";
 import { SessionAddresses } from "./session-addresses.ts";
 import { recordSignOfLifeOnReads } from "./session-reads.ts";
 import { SliceAddresses } from "./slice-addresses.ts";
+import { TelegramAddress } from "./telegram-address.ts";
 import { TelemetryAddress } from "./telemetry-address.ts";
 import { TotalsAddress } from "./totals-address.ts";
 import { WorkItemAddresses } from "./work-item-addresses.ts";
@@ -46,6 +48,7 @@ export type AppSetup = {
 	readonly allowedHosts: readonly string[];
 	readonly logger: Logger;
 	readonly reportLines: ReportLines;
+	readonly telegram: TelegramSetup;
 	// The MCP tools call the REST API inside the process, so they are built
 	// over it.
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
@@ -60,10 +63,11 @@ export function buildApp({
 	allowedHosts,
 	logger,
 	reportLines,
+	telegram,
 	buildMcpEndpoint,
 	buildPages,
 }: AppSetup): Hono<PortalEnv> {
-	const api = buildApi(record);
+	const api = buildApi({ record, telegram, logger });
 	const mcp = buildMcpEndpoint(api);
 	const pages = buildPages(api);
 
@@ -100,9 +104,11 @@ export function buildApp({
 	return app;
 }
 
+type ApiSetup = Pick<AppSetup, "record" | "telegram" | "logger">;
+
 // The REST API on its own, without the door: it answers its refusals itself,
 // so that it can be called inside the process.
-function buildApi(record: PortalRecord): Hono<PortalEnv> {
+function buildApi({ record, telegram, logger }: ApiSetup): Hono<PortalEnv> {
 	const api = new Hono<PortalEnv>();
 	api.use("/projects/:project/*", recordSignOfLifeOnReads(record.signsOfLife));
 	new ProjectAddresses(record, new ProjectStanding(record)).addTo(api);
@@ -112,10 +118,11 @@ function buildApi(record: PortalRecord): Hono<PortalEnv> {
 	new SliceAddresses(record).addTo(api);
 	new EpicAddresses(record).addTo(api);
 	new SessionAddresses(record).addTo(api);
-	new ActivityAddress(record).addTo(api);
+	new ActivityAddress(record, telegram.connectionFile).addTo(api);
 	new TotalsAddress(record).addTo(api);
 	new RepositoryAddresses(record).addTo(api);
 	new SearchAddress(record).addTo(api);
+	new TelegramAddress({ record, telegram, logger }).addTo(api);
 	api.notFound(answerNoAddress);
 	api.onError(answerRefusal(record.projects));
 	return api;

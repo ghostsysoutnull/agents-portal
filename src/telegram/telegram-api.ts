@@ -43,6 +43,10 @@ export type UpdatesRequest = {
 	readonly allowed_updates?: readonly string[];
 };
 
+// How long the portal waits for Telegram to answer a call, beyond what the
+// call asked Telegram to wait.
+export const TELEGRAM_REPLY_WAIT = Temporal.Duration.from({ seconds: 10 });
+
 export type TelegramApiSetup = {
 	readonly apiUrl: string;
 	readonly token: string;

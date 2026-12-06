@@ -6,6 +6,7 @@ import { Conversation, type Outputs, type Prompt } from "./conversation.ts";
 import { disconnect } from "./disconnect.ts";
 import { type ExitStatus, FAILED } from "./exit-status.ts";
 import { showStatus } from "./status.ts";
+import { TELEGRAM_REPLY_WAIT } from "./telegram-api.ts";
 import { TerminalPrompt } from "./terminal-prompt.ts";
 
 // Run by tools/telegram.sh, which hands on the command's name and nothing
@@ -17,7 +18,7 @@ const USAGE = "Usage: bash tools/telegram.sh connect|status|disconnect";
 const COMMAND_WAITS: ConnectWaits = {
 	message: Temporal.Duration.from({ minutes: 2 }),
 	poll: Temporal.Duration.from({ seconds: 20 }),
-	reply: Temporal.Duration.from({ seconds: 10 }),
+	reply: TELEGRAM_REPLY_WAIT,
 };
 
 const CLOCK: Clock = { now: () => Temporal.Now.instant() };
