@@ -54,6 +54,28 @@ test("a running run has the green mark running, and how long it has run", () => 
 	);
 });
 
+// What the column "Run" of the one run given holds.
+function runCellOf(run: RunAnswer): string {
+	return /<tr><td>(.*?)<\/td>/.exec(runsOf([run]))?.[1] ?? "";
+}
+
+test("the main agent's run is the mark main, in violet", () => {
+	assert.equal(runCellOf(mainRun), '<span class="mark violet">main</span>');
+});
+
+test("a sub-agent's run is the mark of its type", () => {
+	assert.equal(
+		runCellOf(subAgentRun("one")),
+		'<span class="mark amber">reviewer</span>',
+	);
+});
+
+test("a sub-agent's run of a type that is not known is the grey mark sub-agent", () => {
+	const run: RunAnswer = { subAgentId: "one", startedAt: asOf, usage: [] };
+
+	assert.equal(runCellOf(run), '<span class="mark grey">sub-agent</span>');
+});
+
 test("a finished run says when it finished and how long it ran", () => {
 	const run = finishedRun("2026-12-04T11:20:00Z", "2026-12-04T11:24:23Z");
 
@@ -118,9 +140,10 @@ test("the finished runs are folded under their count, and the running ones are n
 
 	assert.deepEqual(
 		[
-			running.match(/<tr><td>/g)?.length,
+			running.match(/<tr><td><span class="mark /g)?.length,
 			/<summary>2 finished runs<\/summary>/.test(fold),
-			fold.match(/<tr><td>reviewer<\/td>/g)?.length,
+			fold.match(/<tr><td><span class="mark amber">reviewer<\/span><\/td>/g)
+				?.length,
 			/finished 11:20:00[\s\S]*finished 11:30:00/.test(fold),
 		],
 		[2, true, 2, true],

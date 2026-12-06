@@ -613,7 +613,9 @@ the page was one dark sheet with faint lines, and one session ran into the next.
 sample is [samples/activity-look.html](samples/activity-look.html), made from a real
 answer of the page; open it in a browser. Its spacing, sizes
 and colours are the rules; this part has only what the sample cannot show. The page
-shows what it showed before, from the same answer of the API. Where this part differs
+shows what it showed before, from the same answer of the API, and the project's name,
+which that answer does not have: the page reads it from `GET /projects` at each load
+and each update. That list answers in about 9 ms. Where this part differs
 from another part of this doc or of [Telegram](telegram.md), this part holds.
 
 - **Lines on every page** are `#5a6678`, about 3.3 to 1 against the page, in place of
@@ -656,7 +658,8 @@ from another part of this doc or of [Telegram](telegram.md), this part holds.
   ground: "Session 21", its agent, and the mark "live". Under the head, what it holds,
   as before, then one line of three figures: "Last sign of life", "Tokens" and "Money
   (estimate)", each a word and its figure. Then its runs, and the fold of its finished
-  runs, inside the card. The sessions found dead stay as they are.
+  runs, inside the card. The sessions found dead keep their table, inside the panel
+  Sessions after the cards, under the heading "Found dead since the last handoff".
 - **A run is a mark** in the column "Run", as in the section "Work": "main" for the main
   agent, else the sub-agent's type, and "sub-agent" when the type is not known, in the
   colours of "The look". A cell of the runs stays on one line; a heading may wrap.

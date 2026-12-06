@@ -19,7 +19,7 @@ test("the theme has the design's colours for the page, its text, muted text, lin
 
 	assert.match(
 		text,
-		/--bg:#0b0d10; --fg:#f2f5f8; --muted:#b4bfcc;\s+--line:#3d4654; --tint:#161a20; --link:#6cb6ff;/,
+		/--bg:#0b0d10; --fg:#f2f5f8; --muted:#b4bfcc;\s+--line:#5a6678; --tint:#161a20; --link:#6cb6ff;/,
 	);
 });
 

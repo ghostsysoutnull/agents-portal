@@ -22,9 +22,10 @@ class StandInPage {
 			{
 				fetch: () => this.#ask(),
 				document: {
-					getElementById: () => ({ hidden: true }),
+					addEventListener: () => undefined,
 					querySelector: () => main,
 				},
+				matchMedia: () => ({ matches: true }),
 				location: { href: "/projects/AP/activity" },
 				DOMParser: StandInParser,
 				setTimeout: () => undefined,

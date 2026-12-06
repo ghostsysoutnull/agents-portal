@@ -123,7 +123,7 @@ test("one work item under way and held reads its count in the heading", () => {
 
 	assert.match(
 		section,
-		/^<h2>Work <span class="count">1 under way, 1 of them held<\/span><\/h2>/,
+		/^<section class="panel"><h2>Work <span class="count">1 under way, 1 of them held<\/span><\/h2>/,
 	);
 });
 
@@ -154,7 +154,7 @@ test("with none under way the heading has no count, and a line stands in place o
 
 	assert.match(
 		section,
-		/^<h2>Work<\/h2>\n<p class="muted">No work item is under way\.<\/p>\n/,
+		/^<section class="panel"><h2>Work<\/h2><div class="panel-body">\n<p class="muted">No work item is under way\.<\/p>\n/,
 	);
 	assert.doesNotMatch(section, /<th>Held by<\/th>/);
 });
@@ -556,20 +556,23 @@ test("a row finished today has its clock time and the work item, with its second
 // The open work
 
 test("with no open work item the line says so, with no link", () => {
-	assert.match(render({}), /<p class="muted">No work item is open\.<\/p>$/);
+	assert.match(
+		render({}),
+		/<p class="muted">No work item is open\.<\/p>\n<\/div><\/section>$/,
+	);
 });
 
 test("one open work item waits on the Project page", () => {
 	assert.match(
 		render({ open: 1 }),
-		/<p><a href="\/projects\/AP">1 open work item<\/a> <span class="muted">waits on the Project page\.<\/span><\/p>$/,
+		/<p><a href="\/projects\/AP">1 open work item<\/a> <span class="muted">waits on the Project page\.<\/span><\/p>\n<\/div><\/section>$/,
 	);
 });
 
 test("many open work items wait on the Project page", () => {
 	assert.match(
 		render({ open: 26 }),
-		/<p><a href="\/projects\/AP">26 open work items<\/a> <span class="muted">wait on the Project page\.<\/span><\/p>$/,
+		/<p><a href="\/projects\/AP">26 open work items<\/a> <span class="muted">wait on the Project page\.<\/span><\/p>\n<\/div><\/section>$/,
 	);
 });
 

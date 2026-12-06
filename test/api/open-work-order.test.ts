@@ -373,7 +373,8 @@ test("the Activity page reads the order set from what the activity address answe
 
 	const { text } = await portal.getPage("/projects/AP/activity");
 
-	const [newestRow] = text.match(/<tr><td class="time">.*<\/tr>/) ?? [];
+	const [newestRow] =
+		text.match(/<tr class="strip-[a-z]+"><td class="time">.*<\/tr>/) ?? [];
 	assert.deepEqual(bodyRowsOf(`<tbody>${newestRow}</tbody>`), [
 		["12:00:00", "session 1", "change put 2 work items first in the open work"],
 	]);

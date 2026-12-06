@@ -1,6 +1,7 @@
 import type { ActivityAnswer, LiveSession } from "./activity-answer.ts";
 import { FinishedTodayFold } from "./finished-today-fold.ts";
 import { type Html, html } from "./html.ts";
+import { panel } from "./panel.ts";
 import { projectPath } from "./project-paths.ts";
 import type { TimeText } from "./time-text.ts";
 import { UnderWayTable } from "./under-way-table.ts";
@@ -21,9 +22,12 @@ export class WorkSection {
 	}
 
 	render({ work, sessions }: Pick<ActivityAnswer, "work" | "sessions">): Html {
-		return html`${this.#underWay(work.started, sessions)}
+		return panel(
+			headingOf(work.started),
+			html`${this.#underWay(work.started, sessions)}
 ${this.#finishedTodayFold.render(work.doneToday)}
-${this.#openWorkLine(work.open)}`;
+${this.#openWorkLine(work.open)}`,
+		);
 	}
 
 	#underWay(
@@ -31,11 +35,9 @@ ${this.#openWorkLine(work.open)}`;
 		sessions: readonly LiveSession[],
 	): Html {
 		if (started.length === 0) {
-			return html`<h2>Work</h2>
-<p class="muted">No work item is under way.</p>`;
+			return html`<p class="muted">No work item is under way.</p>`;
 		}
-		return html`<h2>Work <span class="count">${underWayText(started)}</span></h2>
-${this.#underWayTable.render(started, sessions)}`;
+		return this.#underWayTable.render(started, sessions);
 	}
 
 	// Such as "26 open work items wait on the Project page."
@@ -47,6 +49,13 @@ ${this.#underWayTable.render(started, sessions)}`;
 			open === 1 ? ["work item", "waits"] : ["work items", "wait"];
 		return html`<p><a href="${projectPath(this.#project)}">${open} open ${workItems}</a> <span class="muted">${wait} on the Project page.</span></p>`;
 	}
+}
+
+function headingOf(started: readonly StartedWorkItem[]): Html {
+	if (started.length === 0) {
+		return html`Work`;
+	}
+	return html`Work <span class="count">${underWayText(started)}</span>`;
 }
 
 // Such as "4 under way, 3 of them held".

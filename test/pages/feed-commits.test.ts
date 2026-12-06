@@ -244,9 +244,18 @@ test("the Activity page shows each entry of the feed it is answered", () => {
 		work: { started: [], doneToday: [], open: 0 },
 	};
 
-	const page = new ActivityView("AP", answer, "UTC").render().toString();
+	const page = new ActivityView(
+		{ key: "AP", name: "Agents Portal" },
+		answer,
+		"UTC",
+	)
+		.render()
+		.toString();
 
-	assert.equal(page.match(/<tr><td class="time">/g)?.length, 50);
+	assert.equal(
+		page.match(/<tr class="strip-[a-z]+"><td class="time">/g)?.length,
+		50,
+	);
 });
 
 const pushedFirst = "a".repeat(40);
@@ -276,7 +285,8 @@ async function portalWithCommitsAndAPush(): Promise<Portal> {
 async function feedRowsOfPortal(): Promise<string[]> {
 	const portal = await portalWithCommitsAndAPush();
 	const { text } = await portal.getPage("/projects/AP/activity");
-	const rows = text.match(/<tr><td class="time">.*<\/tr>/g) ?? [];
+	const rows =
+		text.match(/<tr class="strip-[a-z]+"><td class="time">.*<\/tr>/g) ?? [];
 	return rows.map(
 		(row) => bodyRowsOf(`<tbody>${row}</tbody>`)[0]?.join(" | ") ?? "",
 	);

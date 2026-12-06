@@ -1,12 +1,15 @@
 import type { TelegramAnswer } from "./activity-answer.ts";
+import { clockHtml } from "./clock-html.ts";
 import { type Html, html } from "./html.ts";
+import { type TelegramState, telegramMark } from "./marks.ts";
 import { telegramSwitchAddress } from "./project-paths.ts";
 import type { TimeText } from "./time-text.ts";
 
 const CONNECT_SENTENCE = html`Connect it with <code>bash tools/telegram.sh connect</code>, in the main folder.`;
 
-// The line of the Activity page that says how Telegram stands for a project,
-// with the button that turns it. Not connected and off, it has no button.
+// The line of the Activity page that says how Telegram stands for a project:
+// a mark, the time since which it was not reached, the switch that turns it
+// and the bot, or how to connect it. Not connected and off, it has no switch.
 export class TelegramLine {
 	readonly #times: TimeText;
 	readonly #project: string;
@@ -17,25 +20,44 @@ export class TelegramLine {
 	}
 
 	render(telegram: TelegramAnswer): Html {
-		if (telegram.connected) {
-			return html`<p>Telegram: ${this.#state(telegram)} ${turnButton(this.#project, !telegram.on)} <span class="muted">through @${telegram.bot}</span></p>`;
-		}
-		if (telegram.on) {
-			return html`<p>Telegram: on, but not connected. ${turnButton(this.#project, false)} ${CONNECT_SENTENCE}</p>`;
-		}
-		return html`<p>Telegram: not connected. ${CONNECT_SENTENCE}</p>`;
+		return html`<div class="tg">${telegramMark(stateOf(telegram))}${this.#notReachedSince(telegram)}${this.#switch(telegram)}${lastPart(telegram)}</div>`;
 	}
 
 	// The answer has notReachedSince only while the project is connected and on.
-	#state({ on, notReachedSince }: TelegramAnswer): Html {
-		if (notReachedSince !== undefined) {
-			return html`on, not reached since <span class="time">${this.#times.clockTime(notReachedSince)}</span>`;
+	#notReachedSince({ notReachedSince }: TelegramAnswer): Html {
+		if (notReachedSince === undefined) {
+			return html``;
 		}
-		return html`${on ? "on" : "off"}`;
+		return html` since ${clockHtml(this.#times.clockTime(notReachedSince), "unreached")}`;
+	}
+
+	// The script of telegramSwitchScript() sends what its attributes say.
+	#switch({ connected, on }: TelegramAnswer): Html {
+		if (!connected && !on) {
+			return html``;
+		}
+		const turn = on ? "Turn off" : "Turn on";
+		return html` <button class="switch${on ? " on" : ""}" role="switch" aria-checked="${String(on)}" title="${turn}" aria-label="${turn}" data-telegram-address="${telegramSwitchAddress(this.#project)}" data-telegram-on="${String(!on)}"><span class="knob"></span></button>`;
 	}
 }
 
-// The script of telegramSwitchScript() sends what the button's attributes say.
-function turnButton(project: string, turnsOn: boolean): Html {
-	return html`<button data-telegram-address="${telegramSwitchAddress(project)}" data-telegram-on="${String(turnsOn)}">${turnsOn ? "Turn on" : "Turn off"}</button>`;
+function stateOf({
+	connected,
+	on,
+	notReachedSince,
+}: TelegramAnswer): TelegramState {
+	if (!connected) {
+		return "not-connected";
+	}
+	if (!on) {
+		return "off";
+	}
+	return notReachedSince === undefined ? "on" : "not-reached";
+}
+
+function lastPart(telegram: TelegramAnswer): Html {
+	if (!telegram.connected) {
+		return html` <span class="muted">${CONNECT_SENTENCE}</span>`;
+	}
+	return html` <span class="muted">via @${telegram.bot}</span>`;
 }

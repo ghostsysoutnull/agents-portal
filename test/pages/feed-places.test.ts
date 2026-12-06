@@ -19,6 +19,11 @@ const SLICE_PART =
 const EPIC_PART =
 	'<span class="muted">·</span> <a href="/projects/AP/epics/3" title="What the portal measures">epic 3</a>';
 
+// The place of a line, set apart so that the page can make it smaller.
+function where(...parts: readonly string[]): string {
+	return `<span class="where"> ${parts.join(" ")}</span>`;
+}
+
 const CLAIMED = 'claimed <a href="/projects/AP/items/AP-63">AP-63</a>';
 
 type Place = Pick<FeedEntry, "itemSlice" | "itemEpic">;
@@ -40,19 +45,19 @@ function cellOf(entry: FeedEntry): string {
 test("a line of a work item in a slice and an epic ends with both, the slice first", () => {
 	const cell = cellOf(claimed({ itemSlice: SLICE, itemEpic: EPIC }));
 
-	assert.equal(cell, `${CLAIMED} ${SLICE_PART} ${EPIC_PART}`);
+	assert.equal(cell, `${CLAIMED}${where(SLICE_PART, EPIC_PART)}`);
 });
 
 test("a line of a work item in a slice alone ends with the slice", () => {
 	const cell = cellOf(claimed({ itemSlice: SLICE }));
 
-	assert.equal(cell, `${CLAIMED} ${SLICE_PART}`);
+	assert.equal(cell, `${CLAIMED}${where(SLICE_PART)}`);
 });
 
 test("a line of a work item in an epic alone ends with the epic", () => {
 	const cell = cellOf(claimed({ itemEpic: EPIC }));
 
-	assert.equal(cell, `${CLAIMED} ${EPIC_PART}`);
+	assert.equal(cell, `${CLAIMED}${where(EPIC_PART)}`);
 });
 
 test("a line of a work item in neither ends with its sentence, with no dot and no space", () => {
@@ -86,7 +91,7 @@ test("the place stands before the second line of a row", () => {
 
 	assert.match(
 		cell,
-		/AP-63<\/a> <span class="muted">·<\/span> .*slice 10<\/a><div class="said">A remark\.<\/div>$/,
+		/AP-63<\/a><span class="where"> <span class="muted">·<\/span> .*slice 10<\/a><\/span><div class="said">A remark\.<\/div>$/,
 	);
 });
 
@@ -101,7 +106,7 @@ test("the line of a cause has the place once, at its end", () => {
 	});
 
 	assert.equal(cell.match(/slice 10/g)?.length, 1);
-	assert.ok(cell.endsWith(`AP-9</a> ${SLICE_PART} ${EPIC_PART}`));
+	assert.ok(cell.endsWith(`AP-9</a>${where(SLICE_PART, EPIC_PART)}`));
 });
 
 test("a placing in a slice has no place, though its entry has the keys", () => {
@@ -147,7 +152,7 @@ test("the line of a bringing back has the place after back", () => {
 
 	assert.equal(
 		cell,
-		`brought <a href="/projects/AP/items/AP-63">AP-63</a> back ${SLICE_PART} ${EPIC_PART}`,
+		`brought <a href="/projects/AP/items/AP-63">AP-63</a> back${where(SLICE_PART, EPIC_PART)}`,
 	);
 });
 
@@ -159,7 +164,7 @@ test("an entry with a slice and no work item, which the answer cannot give, has 
 		itemSlice: SLICE,
 	});
 
-	assert.equal(cell, `took the lead ${SLICE_PART}`);
+	assert.equal(cell, `took the lead${where(SLICE_PART)}`);
 });
 
 test("a work item's history made from an entry with a slice and an epic has no place", () => {
@@ -205,6 +210,6 @@ test("a work item claimed in a slice and an epic has its place in the feed of a 
 
 	assert.match(
 		text,
-		/claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span> <span class="muted">·<\/span> <a href="\/projects\/AP\/slices\/1" title="You see it">slice 1<\/a> <span class="muted">·<\/span> <a href="\/projects\/AP\/epics\/1" title="Quality">epic 1<\/a><\/td><\/tr>/,
+		/claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><span class="where"> <span class="muted">·<\/span> <a href="\/projects\/AP\/slices\/1" title="You see it">slice 1<\/a> <span class="muted">·<\/span> <a href="\/projects\/AP\/epics\/1" title="Quality">epic 1<\/a><\/span><\/td><\/tr>/,
 	);
 });

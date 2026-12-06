@@ -1,9 +1,10 @@
 import type { RunAnswer, UsageTotal } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { lengthBetween } from "./length-text.ts";
-import { runningMark } from "./marks.ts";
+import { runningMark, whoMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
 import { moneyOf } from "./money-text.ts";
+import { runName } from "./run-name.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
 
@@ -43,7 +44,7 @@ ${this.#table(finished)}
 	}
 
 	#row(run: RunAnswer): Html {
-		return html`<tr><td>${runName(run)}</td><td class="time">${this.#times.clockTime(run.startedAt)}</td><td>${this.#state(run)}</td>${this.#reportCells(run)}</tr>
+		return html`<tr><td>${whoMark(runName(run))}</td><td class="time">${this.#times.clockTime(run.startedAt)}</td><td>${this.#state(run)}</td>${this.#reportCells(run)}</tr>
 `;
 	}
 
@@ -79,13 +80,6 @@ function isRunning(run: RunAnswer): boolean {
 // Such as "9 finished runs", or "1 finished run".
 function finishedCountText(count: number): string {
 	return count === 1 ? "1 finished run" : `${count} finished runs`;
-}
-
-function runName({ subAgentId, subAgentType }: RunAnswer): string {
-	if (subAgentId === undefined) {
-		return "main agent";
-	}
-	return subAgentType ?? "sub-agent";
 }
 
 // One line for each model and effort the run used.

@@ -1,7 +1,7 @@
 import type { ActivityEntry, WorkItemKind } from "./activity-answer.ts";
 import type { CommitState } from "./commit-answer.ts";
 import type { GroupState } from "./group-answer.ts";
-import { type Html, html } from "./html.ts";
+import { Html, html } from "./html.ts";
 import type { WorkItemStatus } from "./item-answer.ts";
 import type { SessionAnswer } from "./project-answer.ts";
 
@@ -86,6 +86,20 @@ const COMMIT_STATE_MARKS: Readonly<Record<CommitState, Mark>> = {
 	"on-no-branch": { word: "no longer on a branch", colour: "grey" },
 };
 
+// How Telegram stands for a project, as the Activity page's line says it.
+export type TelegramState = "off" | "on" | "not-reached" | "not-connected";
+
+const TELEGRAM_MARKS: Readonly<Record<TelegramState, Mark>> = {
+	off: { word: "Telegram off", colour: "grey" },
+	on: { word: "Telegram on", colour: "blue" },
+	"not-reached": { word: "Telegram not reached", colour: "red" },
+	"not-connected": { word: "Telegram not connected", colour: "amber" },
+};
+
+const PAPER_PLANE = new Html(
+	'<svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 10.6 22.5 2l-4.2 19.3c-.2.9-1.2 1.3-2 .8l-5.7-4.1-2.9 2.8c-.4.4-1 .1-1-.4v-4.3L18 5.6 5.5 14.1 1.7 12.6c-.9-.3-.9-1.6-.2-2Z"/></svg>',
+);
+
 const RUNNING: Mark = { word: "running", colour: "green" };
 
 // Any other name, "human" and "sub-agent" included, is grey.
@@ -117,6 +131,18 @@ export function sessionEndMark(state: SessionAnswer["state"]): Html {
 // What happened, at the start of a line of the feed.
 export function whatHappenedMark(what: ActivityEntry["what"]): Html {
 	return markOf(WHAT_HAPPENED_MARKS[what]);
+}
+
+// The colour of the mark that says what happened, which the feed's line takes
+// for the strip at its left.
+export function whatHappenedColour(what: ActivityEntry["what"]): MarkColour {
+	return WHAT_HAPPENED_MARKS[what].colour;
+}
+
+// A paper plane and the words, in the colour of how Telegram stands.
+export function telegramMark(state: TelegramState): Html {
+	const { word, colour } = TELEGRAM_MARKS[state];
+	return html`<span class="mark ${colour} tg-mark">${PAPER_PLANE}${word}</span>`;
 }
 
 export function commitStateMark(state: CommitState): Html {

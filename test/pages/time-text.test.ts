@@ -40,9 +40,16 @@ test("the Activity page shows its clock times in the time zone given", () => {
 		work: { started: [], doneToday: [], open: 0 },
 	};
 
-	const page = new ActivityView("AP", answer, "Asia/Tokyo").render();
+	const page = new ActivityView(
+		{ key: "AP", name: "Agents Portal" },
+		answer,
+		"Asia/Tokyo",
+	).render();
 
-	assert.match(page.toString(), /Updated at <span class="time">21:00:00/);
+	assert.match(
+		page.toString(),
+		/Live<\/span> <span class="clock time">21<span class="colon">:<\/span>00/,
+	);
 });
 
 test("less than a minute ago is counted in seconds", () => {

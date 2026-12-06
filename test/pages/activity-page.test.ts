@@ -97,10 +97,13 @@ test("a live session shows the work item it holds, linked to its Item page, and 
 
 	const page = await activityPage(portal);
 
-	assert.match(page, /Session 1 <span class="muted">Claude Code<\/span>/);
 	assert.match(
 		page,
-		/Holds <strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="muted">task<\/span> The first task, for 4 min\./,
+		/<span class="name">Session 1<\/span><span class="muted">Claude Code<\/span><span class="mark green">live<\/span>/,
+	);
+	assert.match(
+		page,
+		/Holds <strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="muted">task<\/span> The first task <span class="muted">for 4 min<\/span>/,
 	);
 });
 
@@ -111,15 +114,15 @@ test("a live session shows its main run and its sub-agent's finished run", async
 
 	assert.match(
 		page,
-		/<tr><td>main agent<\/td><td class="time">16:10:00<\/td><td><span class="mark green">running<\/span> for 2 min<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">42 s ago<\/td><td>Agent, 43 s ago<\/td><td class="number"><span title="[^"]*">53,943<\/span><\/td><td class="number">under \$0\.01<\/td><\/tr>/,
+		/<tr><td><span class="mark violet">main<\/span><\/td><td class="time">16:10:00<\/td><td><span class="mark green">running<\/span> for 2 min<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">42 s ago<\/td><td>Agent, 43 s ago<\/td><td class="number"><span title="[^"]*">53,943<\/span><\/td><td class="number">under \$0\.01<\/td><\/tr>/,
 	);
 	assert.match(
 		page,
-		/<tr><td>Explore<\/td><td class="time">16:11:13<\/td><td>finished 16:11:16, ran 3 s<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">43 s ago<\/td><td>Bash, 44 s ago<\/td><td class="number"><span title="[^"]*">33,070<\/span><\/td><td class="number">under \$0\.01<\/td><\/tr>/,
+		/<tr><td><span class="mark grey">Explore<\/span><\/td><td class="time">16:11:13<\/td><td>finished 16:11:16, ran 3 s<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">43 s ago<\/td><td>Bash, 44 s ago<\/td><td class="number"><span title="[^"]*">33,070<\/span><\/td><td class="number">under \$0\.01<\/td><\/tr>/,
 	);
 	assert.match(
 		page,
-		/Tokens so far: <span title="[^"]*">87,013<\/span>\. Money so far \(estimate\): under \$0\.01\.<\/p>/,
+		/Tokens<\/span> <b><span title="[^"]*">87,013<\/span><\/b><\/span><span><span class="muted">Money \(estimate\)<\/span> <b>under \$0\.01<\/b>/,
 	);
 });
 
@@ -128,7 +131,10 @@ test("a session with no reports reads no data", async () => {
 
 	const page = await activityPage(portal);
 
-	assert.match(page, /Tokens so far: no data\.<\/p>/);
+	assert.match(
+		page,
+		/Tokens<\/span> <b>no data<\/b><\/span><span><span class="muted">Money \(estimate\)<\/span> <b>no data<\/b>/,
+	);
 	assert.match(page, /<td class="muted" colspan="5">no data<\/td>/);
 });
 
@@ -141,7 +147,7 @@ test("a dead session is listed as found dead, not as live", async () => {
 	assert.match(page, /No session is live\./);
 	assert.match(
 		page,
-		/<h2>Found dead since the last handoff<\/h2>[\s\S]*<td>1<\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>/,
+		/<section class="panel"><h2>Sessions<\/h2>[\s\S]*<h3>Found dead since the last handoff<\/h3>[\s\S]*<td>1<\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>/,
 	);
 });
 
@@ -168,7 +174,7 @@ test("the feed tells an edit by what it changed, and names its work item, linked
 
 	assert.match(
 		page,
-		/<tr><td class="time">12:00:00<\/td><td class="who">session 1<\/td><td><span class="mark grey">change<\/span> changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
+		/<tr class="strip-[a-z]+"><td class="time">12:00:00<\/td><td class="who">session 1<\/td><td><span class="mark grey">change<\/span> changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
 	);
 });
 
@@ -182,23 +188,55 @@ test("an empty project says there is no live session and nothing in the feed", a
 	assert.doesNotMatch(page, /Found dead/);
 });
 
-test("the page says when it was updated and that it updates itself", async () => {
+// The head of the page, as the page has it.
+function headOf(page: string): string {
+	return /<header class="page-head">[\s\S]*?<\/header>/.exec(page)?.[0] ?? "";
+}
+
+test("the head names the project, linked to its page, with its key and the page", async () => {
+	const portal = await portalWithProject();
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		headOf(page),
+		/<h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span> Activity<\/h1>/,
+	);
+	assert.doesNotMatch(page, /<p><a href="\/projects\/AP">AP<\/a><\/p>/);
+});
+
+test("the head says Live and the time of the update as a clock, and what the dot says under the pointer", async () => {
+	const portal = await portalWithProject();
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		headOf(page),
+		/<div class="freshness live" title="The page updates itself every 5 seconds\."><span class="dot"><\/span> <span class="word">Live<\/span> <span class="clock time">12<span class="colon">:<\/span>00<span class="colon">:<\/span>00<\/span><\/div>/,
+	);
+});
+
+test("the head has the red line for a portal that does not answer, hidden until then, and the notice at the top is gone", async () => {
+	const portal = await portalWithProject();
+
+	const page = await activityPage(portal);
+
+	assert.match(
+		headOf(page),
+		/<div class="freshness down"[^>]* hidden><span class="dot"><\/span> The portal has not answered since <span class="clock"><\/span>, showing what it last got<\/div>/,
+	);
+	assert.doesNotMatch(page, /The portal does not answer/);
+});
+
+test("the head is inside the part the page's script puts in place, with the line of Telegram", async () => {
 	const portal = await portalWithProject();
 
 	const page = await activityPage(portal);
 
 	assert.match(
 		page,
-		/Updated at <span class="time">12:00:00<\/span>\. The page updates itself every 5 seconds\./,
+		/<main>\n<header class="page-head">[\s\S]*<div class="tg">[\s\S]*<\/header>/,
 	);
-});
-
-test("the page links to its Project page in its head", async () => {
-	const portal = await portalWithProject();
-
-	const page = await activityPage(portal);
-
-	assert.match(page, /<p><a href="\/projects\/AP">AP<\/a><\/p>\n<h1>/);
 });
 
 test("the page's script asks again at the interval", async () => {
@@ -242,7 +280,7 @@ test("a session's finished runs are folded under their count, its running ones n
 
 	assert.match(
 		page,
-		/<td>main agent<\/td>[\s\S]*<details id="finished-runs-of-session-1">\n<summary>1 finished run<\/summary>\n<table>[\s\S]*<td>Explore<\/td>[\s\S]*<\/table>\n<\/details>/,
+		/<td><span class="mark violet">main<\/span><\/td>[\s\S]*<details id="finished-runs-of-session-1">\n<summary>1 finished run<\/summary>\n<table>[\s\S]*<td><span class="mark grey">Explore<\/span><\/td>[\s\S]*<\/table>\n<\/details>/,
 	);
 });
 
@@ -292,7 +330,10 @@ test("the feed shows commits and pushes, each a line, and leaves out no entry", 
 
 	assert.match(
 		page,
-		/<td class="who"><\/td><td><span class="mark violet">push<\/span> 1 commit was pushed to origin\/main<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td class="who">session 1<\/td><td><span class="mark violet">commit<\/span> committed 0000000 on main: <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a>: a change<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td class="who"><\/td><td><span class="mark violet">commit<\/span> 1 commit arrived that was already pushed<\/td>/,
+		/<td class="who"><\/td><td><span class="mark violet">push<\/span> 1 commit was pushed to origin\/main<\/td><\/tr>\n<tr class="strip-[a-z]+"><td class="time">12:00:00<\/td><td class="who">session 1<\/td><td><span class="mark violet">commit<\/span> committed 0000000 on main: <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a>: a change<\/td><\/tr>\n<tr class="strip-[a-z]+"><td class="time">12:00:00<\/td><td class="who"><\/td><td><span class="mark violet">commit<\/span> 1 commit arrived that was already pushed<\/td>/,
 	);
-	assert.equal(page.match(/<tr><td class="time">/g)?.length, 6);
+	assert.equal(
+		page.match(/<tr class="strip-[a-z]+"><td class="time">/g)?.length,
+		6,
+	);
 });

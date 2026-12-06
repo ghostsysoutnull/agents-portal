@@ -1,11 +1,10 @@
 import type { ActivityAnswer } from "./activity-answer.ts";
+import { ActivityHead, type ProjectIdentity } from "./activity-head.ts";
 import { FeedSection } from "./feed-section.ts";
-import { projectLinkLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
 import { framedPage } from "./page-frame.ts";
 import { selfUpdate } from "./self-update.ts";
 import { SessionsSection } from "./sessions-section.ts";
-import { TelegramLine } from "./telegram-line.ts";
 import { telegramSwitchScript } from "./telegram-switch-script.ts";
 import { TimeText } from "./time-text.ts";
 import { WorkSection } from "./work-section.ts";
@@ -17,11 +16,15 @@ export const UPDATE_INTERVAL = Temporal.Duration.from({ seconds: 5 });
 // The Activity page of a project: what is happening in it now, made from what
 // its activity address answers.
 export class ActivityView {
-	readonly #project: string;
+	readonly #project: ProjectIdentity;
 	readonly #answer: ActivityAnswer;
 	readonly #times: TimeText;
 
-	constructor(project: string, answer: ActivityAnswer, timeZone: string) {
+	constructor(
+		project: ProjectIdentity,
+		answer: ActivityAnswer,
+		timeZone: string,
+	) {
 		this.#project = project;
 		this.#answer = answer;
 		this.#times = new TimeText(timeZone, answer.asOf);
@@ -29,7 +32,7 @@ export class ActivityView {
 
 	render(): Html {
 		return framedPage({
-			title: `${this.#project} Activity`,
+			title: `${this.#project.key} Activity`,
 			beforeMain: html`${selfUpdate(UPDATE_INTERVAL)}
 ${telegramSwitchScript()}`,
 			main: this.#main(),
@@ -37,15 +40,13 @@ ${telegramSwitchScript()}`,
 	}
 
 	#main(): Html {
-		const { asOf, telegram, sessions, deadSessions, feed } = this.#answer;
-		const sessionsSection = new SessionsSection(this.#times, this.#project);
-		return html`${projectLinkLine(this.#project)}
-<h1>${this.#project} Activity</h1>
-<p class="muted">Updated at <span class="time">${this.#times.clockTime(asOf)}</span>. The page updates itself every ${UPDATE_INTERVAL.total("seconds")} seconds.</p>
-${new TelegramLine(this.#times, this.#project).render(telegram)}
-${new WorkSection(this.#times, this.#project).render(this.#answer)}
-${sessionsSection.renderLive(sessions)}
-${sessionsSection.renderDead(deadSessions)}
-${new FeedSection(this.#times, this.#project).render(feed)}`;
+		const { telegram, sessions, deadSessions, feed, asOf } = this.#answer;
+		const { key } = this.#project;
+		const sessionsSection = new SessionsSection(this.#times, key);
+		const head = new ActivityHead(this.#times, this.#project, UPDATE_INTERVAL);
+		return html`${head.render({ asOf, telegram })}
+${new WorkSection(this.#times, key).render(this.#answer)}
+${sessionsSection.render(sessions, deadSessions)}
+${new FeedSection(this.#times, key).render(feed)}`;
 	}
 }

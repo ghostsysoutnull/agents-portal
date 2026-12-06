@@ -14,7 +14,10 @@ test("the address in the button of a connected page turns Telegram on, as the pa
 
 	const after = await portal.getPage("/projects/AP/activity");
 	assert.equal(turn.status, 200);
-	assert.match(after.text, /<p>Telegram: on <button [^>]*>Turn off<\/button>/);
+	assert.match(
+		after.text,
+		/<span class="mark blue tg-mark">.*Telegram on<\/span> <button class="switch on"[^>]*title="Turn off"/,
+	);
 	assert.match(
 		after.text,
 		/an API caller<\/td><td>[^\n]*switched Telegram on<\/td>/,

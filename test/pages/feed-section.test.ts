@@ -451,3 +451,27 @@ test("a finished sub-agent's length is cut to whole seconds", () => {
 
 	assert.equal(sentenceOf(entry), "the reviewer sub-agent ran for 28 s");
 });
+
+const STRIP_COLOURS: ReadonlyArray<readonly [FeedEntry, string]> = [
+	[{ at, what: "item-finished", item: "AP-7" }, "green"],
+	[{ at, what: "defect-filed", item: "AP-9" }, "red"],
+	[{ at, session: 1, what: "item-claimed", item: "AP-7" }, "amber"],
+	[{ at, what: "item-created", item: "AP-7" }, "grey"],
+];
+
+for (const [entry, colour] of STRIP_COLOURS) {
+	test(`the row of ${entry.what} has a strip of the colour ${colour}, as its mark`, () => {
+		const feed = feedSection().render([entry]).toString();
+
+		assert.match(
+			feed,
+			new RegExp(`<tr class="strip-${colour}">.*<span class="mark ${colour}">`),
+		);
+	});
+}
+
+test("the feed is a panel with its title in the bar", () => {
+	const feed = feedSection().render([]).toString();
+
+	assert.match(feed, /^<section class="panel"><h2>Feed<\/h2>/);
+});

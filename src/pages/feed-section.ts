@@ -6,7 +6,8 @@ import {
 } from "./activity-answer.ts";
 import { FeedLines } from "./feed-lines.ts";
 import { type Html, html } from "./html.ts";
-import { whatHappenedMark } from "./marks.ts";
+import { whatHappenedColour, whatHappenedMark } from "./marks.ts";
+import { panel } from "./panel.ts";
 import { PlaceText } from "./place-text.ts";
 import type { FeedLine } from "./repository-lines.ts";
 import { saidLineOf } from "./said-line.ts";
@@ -29,20 +30,32 @@ export class FeedSection {
 
 	render(feed: readonly ActivityEntry[]): Html {
 		if (feed.length === 0) {
-			return html`<h2>Feed</h2>
-<p class="muted">Nothing has happened yet.</p>`;
+			return panel(
+				html`Feed`,
+				html`<p class="muted">Nothing has happened yet.</p>`,
+			);
 		}
-		return html`<h2>Feed</h2>
-<table>
+		return panel(
+			html`Feed`,
+			html`<table class="feed">
 <thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead>
 <tbody>${feed.map((entry) => this.#row(entry))}</tbody>
-</table>`;
+</table>`,
+		);
 	}
 
 	#row(entry: ActivityEntry): Html {
 		const { who, sentence } = this.#lineOf(entry);
-		return html`<tr><td class="time">${this.#times.clockTime(entry.at)}</td><td class="who">${who}</td><td>${whatHappenedMark(entry.what)} ${sentence}</td></tr>
+		return html`<tr class="strip-${whatHappenedColour(entry.what)}"><td class="time">${this.#times.clockTime(entry.at)}</td><td class="who">${who}</td><td>${whatHappenedMark(entry.what)} ${sentence}</td></tr>
 `;
+	}
+
+	// Smaller than the sentence, and nothing at all for a work item in neither.
+	#where(entry: FeedEntry): Html {
+		const place = this.#places.write(placeOf(entry));
+		return place.toString() === ""
+			? place
+			: html`<span class="where">${place}</span>`;
 	}
 
 	#lineOf(entry: ActivityEntry): FeedLine {
@@ -52,7 +65,7 @@ export class FeedSection {
 		}
 		return {
 			who,
-			sentence: html`${sentence}${this.#places.write(placeOf(entry))}${saidLineOf(entry)}`,
+			sentence: html`${sentence}${this.#where(entry)}${saidLineOf(entry)}`,
 		};
 	}
 }

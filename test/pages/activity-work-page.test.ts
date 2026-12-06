@@ -54,9 +54,12 @@ async function activityPage(portal: Portal): Promise<string> {
 test("the section stands above Sessions, inside the part the page's script puts in place", async () => {
 	const page = await activityPage(await portalWithProject());
 
-	const places = ["<main>", "<h2>Work", "<h2>Sessions</h2>", "</main>"].map(
-		(part) => page.indexOf(part),
-	);
+	const places = [
+		"<main>",
+		"<h2>Work",
+		'<section class="panel"><h2>Sessions</h2>',
+		"</main>",
+	].map((part) => page.indexOf(part));
 
 	assert.equal(places.includes(-1), false);
 	assert.deepEqual(
@@ -70,7 +73,7 @@ test("the page of a project with no work item has the heading and its three line
 
 	assert.match(
 		page,
-		/<h2>Work<\/h2>\n<p class="muted">No work item is under way\.<\/p>\n<p class="muted">No work item was finished today\.<\/p>\n<p class="muted">No work item is open\.<\/p>\n<h2>Sessions<\/h2>/,
+		/<h2>Work<\/h2><div class="panel-body">\n<p class="muted">No work item is under way\.<\/p>\n<p class="muted">No work item was finished today\.<\/p>\n<p class="muted">No work item is open\.<\/p>\n<\/div><\/section>\n<section class="panel"><h2>Sessions<\/h2>/,
 	);
 });
 
@@ -91,7 +94,7 @@ test("a real answer makes the section with its row, its fold and its line", asyn
 	);
 	assert.match(
 		page,
-		/<p><a href="\/projects\/AP">1 open work item<\/a> <span class="muted">waits on the Project page\.<\/span><\/p>\n<h2>Sessions<\/h2>/,
+		/<p><a href="\/projects\/AP">1 open work item<\/a> <span class="muted">waits on the Project page\.<\/span><\/p>\n<\/div><\/section>\n<section class="panel"><h2>Sessions<\/h2>/,
 	);
 });
 

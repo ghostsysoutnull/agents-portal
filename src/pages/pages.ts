@@ -1,4 +1,5 @@
 import type { ActivityAnswer } from "./activity-answer.ts";
+import type { ProjectIdentity } from "./activity-head.ts";
 import { ActivityView } from "./activity-view.ts";
 import type { EpicAnswer } from "./epic-answer.ts";
 import { EPIC, type GroupKind, SLICE } from "./group-kind.ts";
@@ -117,8 +118,23 @@ export class Pages {
 			return pageResponse(unknownProjectPage(read.body.refusal), NOT_FOUND);
 		}
 		const answer = read.body as ActivityAnswer;
-		const view = new ActivityView(project, answer, this.#timeZone);
+		const identity = await this.#getIdentity(project);
+		const view = new ActivityView(identity, answer, this.#timeZone);
 		return pageResponse(view.render(), FOUND);
+	}
+
+	// The Activity page's head names the project, which only the list of
+	// projects answers. The project is known by now, so it is in the list.
+	async #getIdentity(project: string): Promise<ProjectIdentity> {
+		const read = await this.#read("/projects");
+		const { projects } = read.body as {
+			readonly projects: readonly ProjectIdentity[];
+		};
+		const identity = projects.find(({ key }) => key === project);
+		if (identity === undefined) {
+			throw new Error(`The list of projects has no project ${project}.`);
+		}
+		return identity;
 	}
 
 	// The period is the address's `days`, as text. A `days` that is no period is
