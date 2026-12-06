@@ -545,7 +545,7 @@ the theme followed the system's setting.
 - **One theme: dark, of high contrast.** It does not follow the system's setting. Every
   text has a contrast of at least 7 to 1 against what it stands on.
 - **Its colours:** the page `#0b0d10`, a raised surface such as a table's head `#161a20`,
-  lines `#3d4654`, text `#f2f5f8`, muted text `#b4bfcc`, links `#6cb6ff`.
+  lines `#5a6678` (since AP-122; `#3d4654` before), text `#f2f5f8`, muted text `#b4bfcc`, links `#6cb6ff`.
 - **A mark** is a word in a small rounded box, with the word and the box's line in one
   colour. The word is always there: a colour never stands alone.
 - **The marks and their colours:**
@@ -605,6 +605,63 @@ Each section shows what it showed before. Only the form changes.
 - **A link to a slice in a row has the slice's title** as the text shown under the
   pointer. So has a link to an epic in a row, since AP-80.
 - **A section with nothing in it** says so in one line, as before.
+
+*On the Activity page*
+
+Settled on 2026-12-06, with AP-122, at the human's word, on a sample the human agreed:
+the page was one dark sheet with faint lines, and one session ran into the next. The
+sample is [samples/activity-look.html](samples/activity-look.html), made from a real
+answer of the page; open it in a browser. Its spacing, sizes
+and colours are the rules; this part has only what the sample cannot show. The page
+shows what it showed before, from the same answer of the API. Where this part differs
+from another part of this doc or of [Telegram](telegram.md), this part holds.
+
+- **Lines on every page** are `#5a6678`, about 3.3 to 1 against the page, in place of
+  `#3d4654`, which was about 2 to 1.
+- **The head** is two lines on the left and two on the right, under them one line across.
+  - Left: the project's name, linked to the Project page, its key as a small grey tag,
+    then "/ Activity". The link "AP" above the title goes.
+  - Right, first line: a green dot, the word "Live" and the time of the last update as a
+    clock, `15:17:11`, in amber digits. The dot's text under the pointer is "The page
+    updates itself every 5 seconds."
+  - Right, second line: the Telegram line, below.
+  - The head stays at the top of the window while the page scrolls.
+- **When the portal does not answer,** the first line on the right reads, in red: "The
+  portal has not answered since 15:17:11, showing what it last got", with the time of
+  the last update it got as a red clock. It takes the place of the notice at the top of
+  the page, "The portal does not answer. This page shows what it last got, and keeps
+  asking.", which goes.
+- **Each update shows itself:** the dot pulses once when new content is put in place,
+  and the word "Live" fills from dim to full green over the 5 seconds until the next
+  ask. With the system's setting for less motion, neither moves.
+- **The Telegram line** is one mark, a paper plane and the words, then the switch, then
+  "via @<bot>" muted. It says what the line said before, in these words:
+
+  | `connected` | `on` | Mark | Then |
+  | --- | --- | --- | --- |
+  | true | false | `Telegram off`, grey | the switch, off; `via @<bot>` |
+  | true | true | `Telegram on`, blue | the switch, on; `via @<bot>` |
+  | true | true, with `notReachedSince` | `Telegram not reached`, red | "since" and the time as a red clock; the switch, on; `via @<bot>` |
+  | false | false | `Telegram not connected`, amber | `Connect it with bash tools/telegram.sh connect, in the main folder.` |
+  | false | true | `Telegram not connected`, amber | the switch, on; then the same sentence |
+
+  - **The switch is the button** of "The button" in [Telegram](telegram.md), with its two
+    attributes, drawn as a switch. Its text under the pointer, and its name for a
+    screen reader, is "Turn off" or "Turn on", the words the button had.
+  - **While Telegram is on and reached,** a faint lighter blue drifts slowly behind the
+    mark. With the system's setting for less motion it does not move.
+- **Work, Sessions and Feed are each a panel,** with its title in capitals on the right
+  of a bar across its top. The count of Work stays after its title.
+- **Each live session is a card:** a green edge on its left, and a head with a green
+  ground: "Session 21", its agent, and the mark "live". Under the head, what it holds,
+  as before, then one line of three figures: "Last sign of life", "Tokens" and "Money
+  (estimate)", each a word and its figure. Then its runs, and the fold of its finished
+  runs, inside the card. The sessions found dead stay as they are.
+- **A run is a mark** in the column "Run", as in the section "Work": "main" for the main
+  agent, else the sub-agent's type, and "sub-agent" when the type is not known, in the
+  colours of "The look". A cell of the runs stays on one line; a heading may wrap.
+- **Each line of the feed** has a strip on its left in the colour of its mark, and its
+  slice and its epic after the sentence are smaller.
 
 **The Quality page, exactly**
 

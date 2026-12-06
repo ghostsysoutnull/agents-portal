@@ -597,6 +597,9 @@ the first thing a page changes.
   | false | false | `Telegram: not connected. Connect it with bash tools/telegram.sh connect, in the main folder.` | none |
   | false | true | `Telegram: on, but not connected.` and, after the button, `Connect it with bash tools/telegram.sh connect, in the main folder.` | `Turn off` |
 
+- **Since AP-122 the line has a new form:** one mark, such as `Telegram on`, a switch in
+  place of the button, and `via @<bot>`. [The pages](pages.md), "The look", "On the
+  Activity page", has it, and holds where it differs from this table.
 - **The command is shown as code,** and `through @<bot>` is muted. No test pins either
   style.
 - **The bot's user name is shown as text,** as every text of a page: a "<" in it is no

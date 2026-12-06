@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AP Activity</title>
+<style>
+:root { color-scheme: dark; --bg:#0b0d10; --fg:#f2f5f8; --muted:#b4bfcc;
+  --line:#3d4654; --tint:#161a20; --link:#6cb6ff; }
+.grey { color:#b4bfcc; } .blue { color:#6cb6ff; } .red { color:#ff8a80; }
+.violet { color:#c9a5ff; } .amber { color:#ffc857; } .green { color:#7ee787; }
+body { background:var(--bg); color:var(--fg); margin:0; padding:1.5rem 1rem;
+  font:.95rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+main, .notice { max-width:72rem; margin:0 auto; }
+p { max-width:46rem; margin:.4em 0; }
+h1,h2,h3 { line-height:1.25; margin:1.6em 0 .5em; }
+h1 { margin-top:0; border-bottom:1px solid var(--line); padding-bottom:.3em; font-size:1.5rem; }
+h2 { font-size:1.2rem; }
+h3 { font-size:1rem; margin-top:1.2em; }
+a { color:var(--link); }
+table { border-collapse:collapse; margin:.5em 0 1em; width:100%; font-size:.9rem; }
+th,td { border:1px solid var(--line); padding:.25em .6em; text-align:left; vertical-align:top; }
+th { background:var(--tint); font-weight:600; }
+tbody tr:hover { background:var(--tint); }
+.mark { display:inline-block; border:1px solid currentColor; border-radius:.6em;
+  padding:0 .45em; font-size:.8rem; line-height:1.4; white-space:nowrap; }
+.figures { display:flex; gap:2.5rem; margin:.8em 0; }
+.figure { text-align:center; }
+.figure-number { display:block; font-size:2rem; font-weight:600; line-height:1.1;
+  font-variant-numeric:tabular-nums; }
+.bar { display:inline-block; vertical-align:middle; width:5rem; height:.5rem;
+  margin-left:.5em; border:1px solid var(--line); border-radius:.25rem; }
+.bar-filled { display:block; height:100%; background:#7ee787; }
+summary { cursor:pointer; font-weight:600; margin:1.2em 0 .5em; }
+code { background:var(--tint); padding:.1em .3em; border-radius:4px;
+  font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+form.search { display:flex; gap:.5rem; margin:.5em 0; }
+form.search input, form.search button { background:var(--tint); color:var(--fg);
+  border:1px solid var(--line); border-radius:4px; padding:.3em .6em; font:inherit; }
+form.search input { width:24rem; max-width:100%; }
+table.matches th:first-child { width:40%; }
+.muted { color:var(--muted); }
+.text { white-space:pre-wrap; }
+.said { font-size:.85rem; margin-top:.15em; }
+.number { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.who { white-space:nowrap; }
+.notice { background:var(--tint); border:1px solid var(--line); border-radius:6px;
+  padding:.5em 1em; margin-bottom:1rem; }
+.crumbs { color:var(--muted); font-size:.85rem; max-width:none; margin:0 0 .6em; }
+.crumbs .sep { margin:0 .3em; }
+h1.item-title { border-bottom:0; padding-bottom:0; margin-bottom:.3em; }
+.item-title .id { color:var(--muted); font-weight:400; }
+.under-title { max-width:none; margin-bottom:1em; }
+.under-title .muted { margin-left:.6em; font-size:.85rem; }
+.item-figures { display:flex; flex-wrap:wrap; gap:3rem; margin:.8em 0; padding:.9em 0;
+  border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.item-figure { font-size:.85rem; }
+.item-figure .figure-number { font-size:1.7rem; }
+.count { color:var(--muted); font-weight:400; font-size:.9rem; margin-left:.3em; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(24rem,1fr)); gap:1rem;
+  margin:1.2rem 0; align-items:start; }
+.cards.alone { grid-template-columns:minmax(0,46rem); }
+.card { background:var(--tint); border:1px solid var(--line); border-radius:8px; padding:.9em 1.1em; }
+.card.closing { border-left:3px solid #7ee787; }
+.card.note { max-width:46rem; margin:.6em 0; }
+.card h2 { margin:0 0 .5em; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em;
+  color:var(--muted); }
+.card p { max-width:none; }
+.card code { background:var(--bg); }
+.first-block { font-size:1.05rem; font-weight:600; margin-bottom:.8em; }
+.byline { font-size:.85rem; margin-top:-.2em; }
+.part { margin:.8em 0 0; }
+.part-label { font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em;
+  color:var(--link); }
+.part p { margin:.15em 0 0; }
+.part ul { margin:.2em 0 0; padding-left:1.2em; }
+.part li { margin:.2em 0; }
+.part.quiet { border-top:1px solid var(--line); padding-top:.6em; font-size:.85rem; color:var(--muted); }
+.part.quiet .part-label { color:var(--muted); }
+.tally { max-width:none; }
+table.narrow { width:auto; }
+.timeline { position:relative; height:.7rem; max-width:46rem; background:var(--tint);
+  border:1px solid var(--line); border-radius:.35rem; margin:.6em 0 .1em; }
+.timeline .held { position:absolute; top:0; bottom:0; background:#7ee787; border-radius:.3rem; }
+.scale { display:flex; justify-content:space-between; font-size:.8rem; }
+.quality a { white-space:nowrap; }
+.quality-figures { display:grid; grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));
+  gap:.8rem 1rem; }
+.quality-figures .figure-number { font-size:1.3rem; white-space:nowrap; }
+.model { white-space:nowrap; }
+td.wide { min-width:9rem; }
+.table-scroll { overflow-x:auto; margin:.5em 0 1em; }
+.table-scroll table { margin:0; }
+.lines { max-width:none; padding-left:1.2em; }
+.lines li { margin:.2em 0; }
+.periods .current { font-weight:600; }
+.periods > * { margin-right:1rem; }
+.chart { margin:1em 0 1.5em; }
+.chart h3 { margin:0; }
+.chart p { margin:.2em 0; }
+.legend-entry { margin-right:1rem; }
+.swatch { display:inline-block; width:.7rem; height:.7rem; border-radius:2px; }
+.chart-first { background:#338ced; } .chart-second { background:#e76624; }
+.chart-scroll { overflow-x:auto; margin-top:.5em; }
+.chart-weeks { display:flex; width:max-content; min-width:100%; }
+.chart-week { flex:none; min-width:5.5rem; }
+.chart-bars { display:flex; align-items:flex-end; justify-content:center; gap:3px;
+  height:9rem; border-bottom:1px solid var(--line); }
+.chart-bar { width:.8rem; border-radius:3px 3px 0 0; }
+.chart-date { text-align:center; font-size:.75rem; }
+.share { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.share .bar { width:7rem; margin:0 .4em 0 0; }
+.share .bar-filled { background:currentColor; }
+</style>
+
+<style>
+:root { --line:#5a6678; }
+.panel { border:1px solid var(--line); border-radius:8px; margin:1.4rem 0; background:#0f1216; }
+.panel > h2 { margin:0; padding:.55em 1em; background:var(--tint); border-bottom:1px solid var(--line);
+  border-radius:8px 8px 0 0; font-size:.85rem; text-transform:uppercase; letter-spacing:.06em; }
+.panel > h2 .count { text-transform:none; letter-spacing:0; }
+.panel-body { padding:.6em 1em 1em; }
+.panel-body > table:first-child, .panel-body > .session:first-child { margin-top:.4em; }
+.session { background:var(--tint); border:1px solid var(--line); border-left:4px solid #7ee787;
+  border-radius:6px; margin:.9em 0; }
+.session.dead { border-left-color:#ff8a80; }
+.session-head { display:flex; align-items:baseline; gap:.7em; flex-wrap:wrap; padding:.55em .9em;
+  border-bottom:1px solid var(--line); background:#14281b; border-radius:6px 6px 0 0; }
+.session-head .name { font-weight:700; font-size:1.05rem; }
+.session-holds { padding:.5em .9em 0; }
+.session-figures { display:flex; gap:2rem; flex-wrap:wrap; padding:.35em .9em .6em; font-size:.85rem; }
+.session-figures b { font-size:1rem; font-variant-numeric:tabular-nums; }
+.session table { margin:0; border-top:1px solid var(--line); }
+.session th, .session td { border-left:0; border-right:0; }
+.session tr:last-child td { border-bottom:0; }
+.session th { background:#1d222a; }
+.session details { padding:0 .9em; }
+table.feed { border-collapse:separate; border-spacing:0 3px; }
+table.feed td, table.feed th { border:0; border-bottom:1px solid #2a313b; }
+table.feed tbody td:first-child { border-left:4px solid var(--strip); padding-left:.6em; }
+table.feed tbody tr { --strip:#b4bfcc; }
+table.feed tbody tr.k-green{--strip:#7ee787} table.feed tbody tr.k-red{--strip:#ff8a80} table.feed tbody tr.k-violet{--strip:#c9a5ff}
+table.feed tbody tr.k-amber{--strip:#ffc857} table.feed tbody tr.k-blue{--strip:#6cb6ff}
+table.feed tbody tr:nth-child(odd) { background:#11151a; }
+button[data-telegram-address] { background:var(--tint); color:var(--fg); border:1px solid var(--line);
+  border-radius:4px; padding:.1em .6em; font:inherit; cursor:pointer; }
+.page-head { display:flex; justify-content:space-between; align-items:center; gap:1rem 2rem; flex-wrap:wrap;
+  padding:0 0 .7em; border-bottom:1px solid var(--line); margin-bottom:.4rem; }
+.page-head h1 { margin:0; border:0; padding:0; font-size:1.5rem; }
+.page-head h1 a { color:var(--fg); text-decoration:none; }
+.page-head h1 a:hover { text-decoration:underline; }
+.page-head .key { font-size:.8rem; font-weight:600; color:var(--muted); border:1px solid var(--line);
+  border-radius:.4em; padding:0 .4em; vertical-align:middle; }
+.page-head .sep { color:var(--muted); font-weight:400; margin:0 .2em; }
+.page-head .status { text-align:right; font-size:.85rem; line-height:1.7; }
+.panel:first-of-type { margin-top:1rem; }
+.freshness { white-space:nowrap; }
+.freshness .dot { display:inline-block; width:.6rem; height:.6rem; border-radius:50%; background:currentColor; }
+.freshness.live { color:#7ee787; } 
+.freshness.live .word { font-weight:600; }
+.freshness.down { color:#ff8a80; font-weight:600; display:none; }
+body.down .freshness.live { display:none; } body.down .freshness.down { display:block; }
+@keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(126,231,135,.8); } 100% { box-shadow:0 0 0 .55rem rgba(126,231,135,0); } }
+.freshness.live .dot.pulse { animation:pulse 1s ease-out; }
+@media (prefers-reduced-motion: reduce) { .freshness.live .dot.pulse { animation:none; } }
+@keyframes fill-word { from { background-position:100% 0; } to { background-position:0 0; } }
+.freshness.live .word { color:transparent; -webkit-background-clip:text; background-clip:text;
+  background-image:linear-gradient(90deg, #7ee787 50%, #3f7a45 50%); background-size:200% 100%;
+  background-position:100% 0; }
+.freshness.live .word.filling { animation:fill-word 5s linear forwards; }
+@media (prefers-reduced-motion: reduce) { .freshness.live .word { color:#7ee787; background:none; }
+  .freshness.live .word.filling { animation:none; } }
+.freshness .clock { display:inline-block; font:700 1rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.08em; font-variant-numeric:tabular-nums; padding:.25em .5em; margin-left:.3em;
+  background:#050607; border:1px solid var(--line); border-radius:4px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.8); vertical-align:middle; }
+.freshness.live .clock { color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.freshness.down .clock { color:#ff8a80; text-shadow:0 0 6px rgba(255,138,128,.55); }
+.freshness .clock .colon { opacity:.6; }
+.tg { display:none; align-items:center; justify-content:flex-end; gap:.5em; margin-top:.35em; white-space:nowrap; }
+body:not(.tg-off):not(.tg-unreached):not(.tg-unconnected) .tg-on,
+body.tg-off .tg-off, body.tg-unreached .tg-unreached, body.tg-unconnected .tg-unconnected { display:flex; }
+.tg-label { font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+.switch { position:relative; width:2.3rem; height:1.25rem; border-radius:1rem; padding:0; cursor:pointer;
+  background:#1d222a; border:1px solid var(--line); transition:background .2s, border-color .2s; }
+.switch .knob { position:absolute; top:.12rem; left:.15rem; width:.9rem; height:.9rem; border-radius:50%;
+  background:#b4bfcc; transition:left .2s, background .2s; }
+.switch.on { background:#1f4a2a; border-color:#7ee787; }
+.switch.on .knob { left:1.2rem; background:#7ee787; }
+.switch:hover { filter:brightness(1.25); }
+.clock.unreached { color:#ff8a80; text-shadow:0 0 6px rgba(255,138,128,.55); margin-left:0; }
+.tg code { font-size:.85em; }
+.tg-mark { display:inline-flex; align-items:center; gap:.3em; }
+.plane { width:1.05em; height:1.05em; fill:currentColor; }
+.switch.on { background:#173554; border-color:#6cb6ff; }
+.switch.on .knob { background:#6cb6ff; }
+.tg-mark { position:relative; overflow:hidden; }
+@keyframes drift { from { background-position:0% 0; } to { background-position:-200% 0; } }
+.tg-mark.blue { background:linear-gradient(90deg, #0f2236 0%, #1b3f63 25%, #0f2236 50%, #1b3f63 75%, #0f2236 100%);
+  background-size:200% 100%; animation:drift 8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .tg-mark.blue { animation:none; background:#13293f; } }
+.panel > h2 { text-align:right; }
+/* v02 */
+.session td { white-space:nowrap; }
+.session table { table-layout:auto; width:100%; }
+.session th { white-space:normal; }
+.page-head { position:sticky; top:0; z-index:10; background:var(--bg); padding-top:.6em; margin-top:-.6em; }
+.where { font-size:.78rem; }
+.where a { color:#8fb8e0; }
+</style>
+</head>
+<body>
+
+
+
+<main>
+<header class="page-head">
+  <div class="title">
+    <h1><a href="/projects/AP">Agents Portal</a> <span class="key">AP</span> <span class="sep">/</span> Activity</h1>
+  </div>
+  <div class="status">
+    <div class="freshness live" title="The page updates itself every 5 seconds."><span class="dot"></span> <span class="word">Live</span> <span class="clock time">15<span class="colon">:</span>17<span class="colon">:</span>11</span></div>
+    <div class="freshness down" title="The page keeps asking every 5 seconds."><span class="dot"></span> <span class="word">The portal is not answering</span> since <span class="clock time">15<span class="colon">:</span>17<span class="colon">:</span>11</span>, showing what it last got</div>
+    <div class="tg tg-on"><span class="mark blue tg-mark"><svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 10.6 22.5 2l-4.2 19.3c-.2.9-1.2 1.3-2 .8l-5.7-4.1-2.9 2.8c-.4.4-1 .1-1-.4v-4.3L18 5.6 5.5 14.1 1.7 12.6c-.9-.3-.9-1.6-.2-2Z"/></svg>Telegram on</span> <button class="switch on" role="switch" aria-checked="true" title="Turn off"><span class="knob"></span></button> <span class="muted">via @AgSmithNeonNoxBot</span></div>
+    <div class="tg tg-off"><span class="mark grey tg-mark"><svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 10.6 22.5 2l-4.2 19.3c-.2.9-1.2 1.3-2 .8l-5.7-4.1-2.9 2.8c-.4.4-1 .1-1-.4v-4.3L18 5.6 5.5 14.1 1.7 12.6c-.9-.3-.9-1.6-.2-2Z"/></svg>Telegram off</span> <button class="switch" role="switch" aria-checked="false" title="Turn on"><span class="knob"></span></button> <span class="muted">via @AgSmithNeonNoxBot</span></div>
+    <div class="tg tg-unreached"><span class="mark red tg-mark"><svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 10.6 22.5 2l-4.2 19.3c-.2.9-1.2 1.3-2 .8l-5.7-4.1-2.9 2.8c-.4.4-1 .1-1-.4v-4.3L18 5.6 5.5 14.1 1.7 12.6c-.9-.3-.9-1.6-.2-2Z"/></svg>Telegram not reached</span> since <span class="clock unreached">15<span class="colon">:</span>02<span class="colon">:</span>40</span> <button class="switch on" role="switch" aria-checked="true" title="Turn off"><span class="knob"></span></button> <span class="muted">via @AgSmithNeonNoxBot</span></div>
+    <div class="tg tg-unconnected"><span class="mark amber tg-mark"><svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 10.6 22.5 2l-4.2 19.3c-.2.9-1.2 1.3-2 .8l-5.7-4.1-2.9 2.8c-.4.4-1 .1-1-.4v-4.3L18 5.6 5.5 14.1 1.7 12.6c-.9-.3-.9-1.6-.2-2Z"/></svg>Telegram not connected</span> <span class="muted">Connect it with <code>bash tools/telegram.sh connect</code></span></div>
+  </div>
+</header>
+<section class="panel"><h2>Work <span class="count">2 under way, 2 of them held</span></h2><div class="panel-body">
+<table>
+<thead><tr><th>Work item</th><th>Held by</th><th>At work on it now</th><th>Last thing that happened</th></tr></thead>
+<tbody><tr><td><strong><a href="/projects/AP/items/AP-109">AP-109</a></strong> <span class="mark blue">feature</span> A retrospective: agents read the record and change how they work</td><td class="who">session 24<div class="said muted">for 1 h 8 min</div></td><td class="who"><div><span class="mark violet">main</span> last report 29 s ago</div></td><td><span class="time">1 h 2 min ago</span> <span class="muted">·</span> session 24 <span class="mark grey">change</span> changed the title and the description</td></tr>
+<tr><td><strong><a href="/projects/AP/items/AP-33">AP-33</a></strong> <span class="mark violet">task</span> The portal stays fast as its record grows<div class="said muted"><a href="/projects/AP/epics/8">epic 8</a>, Running the portal and keeping its code simple</div></td><td class="who">session 26<div class="said muted">for 13 min</div></td><td class="who"><div><span class="mark violet">main</span> last report 7 s ago</div><div><span class="mark amber">reviewer</span> running for 2 min, last report 5 s ago</div></td><td><span class="time">13 min ago</span> <span class="muted">·</span> session 26 <span class="mark amber">claimed</span> claimed</td></tr>
+</tbody>
+</table>
+<details id="finished-today">
+<summary>32 finished today</summary>
+<table>
+<thead><tr><th>Finished at</th><th>Work item</th></tr></thead>
+<tbody><tr><td class="time">15:15:04</td><td><strong><a href="/projects/AP/items/AP-111">AP-111</a></strong> <span class="mark red">defect</span> The log does not say why Telegram was not reached<div class="said muted"><a href="/projects/AP/slices/15">slice 15</a>, You see on Telegram what happens in a project · <a href="/projects/AP/epics/11">epic 11</a>, Telegram: the work goes on while you are away</div></td></tr>
+<tr><td class="time">14:56:33</td><td><strong><a href="/projects/AP/items/AP-110">AP-110</a></strong> <span class="mark blue">feature</span> The Activity page says when Telegram was last not reached<div class="said muted"><a href="/projects/AP/slices/15">slice 15</a>, You see on Telegram what happens in a project · <a href="/projects/AP/epics/11">epic 11</a>, Telegram: the work goes on while you are away</div></td></tr>
+<tr><td class="time">14:39:12</td><td><strong><a href="/projects/AP/items/AP-107">AP-107</a></strong> <span class="mark blue">feature</span> What happens in a project reaches your Telegram chat<div class="said muted"><a href="/projects/AP/slices/15">slice 15</a>, You see on Telegram what happens in a project · <a href="/projects/AP/epics/11">epic 11</a>, Telegram: the work goes on while you are away</div></td></tr>
+<tr><td class="time">14:33:55</td><td><strong><a href="/projects/AP/items/AP-96">AP-96</a></strong> <span class="mark blue">feature</span> The Project page has a search box<div class="said muted"><a href="/projects/AP/slices/12">slice 12</a>, You set the order of the open work and put away what is unwanted · <a href="/projects/AP/epics/4">epic 4</a>, What the human sees</div></td></tr>
+<tr><td class="time">14:05:55</td><td><strong><a href="/projects/AP/items/AP-40">AP-40</a></strong> <span class="mark blue">feature</span> The Activity page becomes a live dashboard<div class="said muted"><a href="/projects/AP/slices/9">slice 9</a>, You watch a session live on a dashboard · <a href="/projects/AP/epics/4">epic 4</a>, What the human sees</div></td></tr>
+<tr><td class="time">14:01:13</td><td><strong><a href="/projects/AP/items/AP-106">AP-106</a></strong> <span class="mark blue">feature</span> A switch on the Activity page turns Telegram on and off for a project<div class="said muted"><a href="/projects/AP/slices/15">slice 15</a>, You see on Telegram what happens in a project · <a href="/projects/AP/epics/11">epic 11</a>, Telegram: the work goes on while you are away</div></td></tr>
+<tr><td class="time">13:55:18</td><td><strong><a href="/projects/AP/items/AP-55">AP-55</a></strong> <span class="mark blue">feature</span> Faults caught, shown for each work item in the order of time<div class="said muted"><a href="/projects/AP/epics/3">epic 3</a>, Quality</div></td></tr>
+<tr><td class="time">13:32:58</td><td><strong><a href="/projects/AP/items/AP-56">AP-56</a></strong> <span class="mark blue">feature</span> A reviewer&#39;s remark about later work has an outcome of its own<div class="said muted"><a href="/projects/AP/epics/3">epic 3</a>, Quality</div></td></tr>
+<tr><td class="time">13:28:08</td><td><strong><a href="/projects/AP/items/AP-108">AP-108</a></strong> <span class="mark blue">feature</span> Telegram is turned on and off for a project, and each turn is recorded<div class="said muted"><a href="/projects/AP/slices/15">slice 15</a>, You see on Telegram what happens in a project · <a href="/projects/AP/epics/11">epic 11</a>, Telegram: the work goes on while you are away</div></td></tr>
+<tr><td class="time">13:07:55</td><td><strong><a href="/projects/AP/items/AP-105">AP-105</a></strong> <span class="mark blue">feature</span> The portal is connected to your Telegram account with one command<div class="said muted"><a href="/projects/AP/slices/15">slice 15</a>, You see on Telegram what happens in a project · <a href="/projects/AP/epics/11">epic 11</a>, Telegram: the work goes on while you are away</div></td></tr>
+<tr><td class="time">12:58:44</td><td><strong><a href="/projects/AP/items/AP-20">AP-20</a></strong> <span class="mark blue">feature</span> The Quality page: cost, time and defects of a project<div class="said muted"><a href="/projects/AP/slices/10">slice 10</a>, You read a project&#39;s cost, time and defects on one page · <a href="/projects/AP/epics/3">epic 3</a>, Quality</div></td></tr>
+<tr><td class="time">12:40:12</td><td><strong><a href="/projects/AP/items/AP-104">AP-104</a></strong> <span class="mark violet">task</span> The design of the Telegram switch and the messages for what happens</td></tr>
+<tr><td class="time">12:38:34</td><td><strong><a href="/projects/AP/items/AP-102">AP-102</a></strong> <span class="mark blue">feature</span> The Activity page shows each work item&#39;s slice and epic, and cost</td></tr>
+<tr><td class="time">12:30:36</td><td><strong><a href="/projects/AP/items/AP-103">AP-103</a></strong> <span class="mark violet">task</span> The vision and the scope say what the portal does on Telegram</td></tr>
+<tr><td class="time">12:27:05</td><td><strong><a href="/projects/AP/items/AP-38">AP-38</a></strong> <span class="mark blue">feature</span> The Quality page&#39;s figures for each week<div class="said muted"><a href="/projects/AP/slices/10">slice 10</a>, You read a project&#39;s cost, time and defects on one page · <a href="/projects/AP/epics/3">epic 3</a>, Quality</div></td></tr>
+<tr><td class="time">12:06:16</td><td><strong><a href="/projects/AP/items/AP-101">AP-101</a></strong> <span class="mark red">defect</span> The Quality page&#39;s figures answer the defects found after the portal&#39;s own share</td></tr>
+<tr><td class="time">12:03:39</td><td><strong><a href="/projects/AP/items/AP-44">AP-44</a></strong> <span class="mark blue">feature</span> The Quality page&#39;s figures for faults caught in review<div class="said muted"><a href="/projects/AP/slices/10">slice 10</a>, You read a project&#39;s cost, time and defects on one page · <a href="/projects/AP/epics/3">epic 3</a>, Quality</div></td></tr>
+<tr><td class="time">12:00:59</td><td><strong><a href="/projects/AP/items/AP-100">AP-100</a></strong> <span class="mark violet">task</span> The build&#39;s rules hold for any number of sessions at once</td></tr>
+<tr><td class="time">11:46:07</td><td><strong><a href="/projects/AP/items/AP-37">AP-37</a></strong> <span class="mark blue">feature</span> The Quality page&#39;s figures for sub-agents and for defects<div class="said muted"><a href="/projects/AP/slices/10">slice 10</a>, You read a project&#39;s cost, time and defects on one page · <a href="/projects/AP/epics/3">epic 3</a>, Quality</div></td></tr>
+<tr><td class="time">11:33:21</td><td><strong><a href="/projects/AP/items/AP-27">AP-27</a></strong> <span class="mark blue">feature</span> A work item can be archived and brought back<div class="said muted"><a href="/projects/AP/slices/12">slice 12</a>, You set the order of the open work and put away what is unwanted · <a href="/projects/AP/epics/1">epic 1</a>, Sessions and work</div></td></tr>
+<tr><td class="time">11:19:48</td><td><strong><a href="/projects/AP/items/AP-94">AP-94</a></strong> <span class="mark blue">feature</span> A commit&#39;s id leads to the commit on GitHub<div class="said muted"><a href="/projects/AP/epics/9">epic 9</a>, Commits and pushes</div></td></tr>
+<tr><td class="time">11:02:44</td><td><strong><a href="/projects/AP/items/AP-24">AP-24</a></strong> <span class="mark blue">feature</span> Text search over work items, notes and handoffs<div class="said muted"><a href="/projects/AP/slices/12">slice 12</a>, You set the order of the open work and put away what is unwanted · <a href="/projects/AP/epics/1">epic 1</a>, Sessions and work</div></td></tr>
+<tr><td class="time">10:58:35</td><td><strong><a href="/projects/AP/items/AP-97">AP-97</a></strong> <span class="mark blue">feature</span> The Activity page says how long each run took, and keeps &quot;Who&quot; on one line</td></tr>
+<tr><td class="time">10:47:51</td><td><strong><a href="/projects/AP/items/AP-93">AP-93</a></strong> <span class="mark blue">feature</span> Each line of the Activity feed names its work item and shows what was written<div class="said muted"><a href="/projects/AP/epics/4">epic 4</a>, What the human sees</div></td></tr>
+<tr><td class="time">10:42:47</td><td><strong><a href="/projects/AP/items/AP-47">AP-47</a></strong> <span class="mark red">defect</span> The briefing prints an empty handoff section as nothing, not as &quot;none&quot;<div class="said muted"><a href="/projects/AP/epics/1">epic 1</a>, Sessions and work</div></td></tr>
+<tr><td class="time">10:38:03</td><td><strong><a href="/projects/AP/items/AP-26">AP-26</a></strong> <span class="mark blue">feature</span> The order of open work can be set<div class="said muted"><a href="/projects/AP/slices/12">slice 12</a>, You set the order of the open work and put away what is unwanted · <a href="/projects/AP/epics/1">epic 1</a>, Sessions and work</div></td></tr>
+<tr><td class="time">10:14:47</td><td><strong><a href="/projects/AP/items/AP-90">AP-90</a></strong> <span class="mark red">defect</span> A push made while the portal restarts reads as not pushed</td></tr>
+<tr><td class="time">10:03:48</td><td><strong><a href="/projects/AP/items/AP-91">AP-91</a></strong> <span class="mark red">defect</span> Two pages&#39; lines for commits are tested only on answers written by hand<div class="said muted"><a href="/projects/AP/slices/14">slice 14</a>, You see a project&#39;s commits and pushes, and what is not pushed yet · <a href="/projects/AP/epics/9">epic 9</a>, Commits and pushes</div></td></tr>
+<tr><td class="time">09:50:05</td><td><strong><a href="/projects/AP/items/AP-83">AP-83</a></strong> <span class="mark red">defect</span> Two commits of a test are in this project&#39;s real record<div class="said muted"><a href="/projects/AP/epics/9">epic 9</a>, Commits and pushes</div></td></tr>
+<tr><td class="time">09:48:47</td><td><strong><a href="/projects/AP/items/AP-58">AP-58</a></strong> <span class="mark blue">feature</span> Commits and pushes are shown on the pages<div class="said muted"><a href="/projects/AP/slices/14">slice 14</a>, You see a project&#39;s commits and pushes, and what is not pushed yet · <a href="/projects/AP/epics/9">epic 9</a>, Commits and pushes</div></td></tr>
+<tr><td class="time">09:41:27</td><td><strong><a href="/projects/AP/items/AP-89">AP-89</a></strong> <span class="mark red">defect</span> Reading a work item does not tell an agent who holds it</td></tr>
+<tr><td class="time">09:29:17</td><td><strong><a href="/projects/AP/items/AP-88">AP-88</a></strong> <span class="mark violet">task</span> A session starts in a fresh window of Claude Code</td></tr>
+</tbody>
+</table>
+</details>
+<p><a href="/projects/AP">24 open work items</a> <span class="muted">wait on the Project page.</span></p>
+</div></section><section class="panel"><h2>Sessions</h2><div class="panel-body">
+<div class="session"><div class="session-head"><span class="name">Session 21</span><span class="muted">Claude Code</span><span class="mark green">live</span></div><div class="session-holds"><span class="muted">Holds no work item</span></div><div class="session-figures"><span><span class="muted">Last sign of life</span> <b>17 s ago</b></span><span><span class="muted">Tokens</span> <b><span title="input 380,294, output 761,096, cache read 79,333,511, cache creation 2,288,301">82,763,202</span></b></span><span><span class="muted">Money (estimate)</span> <b>$50.82</b></span></div>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark violet">main</span></td><td class="time">12:03:20</td><td><span class="mark green">running</span> for 3 h 13 min</td><td><div>claude-fable-5-2, high</div></td><td class="time">24 s ago</td><td>Bash, 29 s ago</td><td class="number"><span title="input 7,787, output 276,352, cache read 41,197,312, cache creation 441,919">41,923,370</span></td><td class="number">$26.42</td></tr>
+<tr><td><span class="mark grey">Explore</span></td><td class="time">12:30:59</td><td><span class="mark green">running</span> for 2 h 46 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">2 h 45 min ago</td><td>Bash, 2 h 45 min ago</td><td class="number"><span title="input 1,634, output 2,156, cache read 174,465, cache creation 32,111">210,366</span></td><td class="number">$0.23</td></tr>
+<tr><td><span class="mark green">tester</span></td><td class="time">13:24:37</td><td><span class="mark green">running</span> for 1 h 52 min</td><td><div>claude-sonnet-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 52 min ago</td><td>Bash, 1 h 52 min ago</td><td class="number"><span title="input 1,673, output 934, cache read 113,312, cache creation 18,932">134,851</span></td><td class="number">$0.07</td></tr>
+<tr><td><span class="mark green">tester</span></td><td class="time">14:28:15</td><td><span class="mark green">running</span> for 48 min</td><td><div>claude-sonnet-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">42 min ago</td><td>Bash, 42 min ago</td><td class="number"><span title="input 18,686, output 5,601, cache read 482,780, cache creation 29,843">536,910</span></td><td class="number">$0.17</td></tr>
+</tbody>
+</table>
+<details id="finished-runs-of-session-21">
+<summary>27 finished runs</summary>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark grey">web-fetch</span></td><td class="time">12:15:38</td><td>finished 12:15:52, ran 13 s</td><td><div>claude-haiku-5-5, medium</div></td><td class="time">3 h 1 min ago</td><td>WebFetch, 3 h 1 min ago</td><td class="number"><span title="input 4, output 3,568, cache read 4,268, cache creation 32,699">40,539</span></td><td class="number">under $0.01</td></tr>
+<tr><td><span class="mark grey">web-fetch</span></td><td class="time">12:15:40</td><td>finished 12:15:59, ran 18 s</td><td><div>claude-haiku-5-5, medium</div></td><td class="time">3 h 1 min ago</td><td>WebFetch, 3 h 1 min ago</td><td class="number"><span title="input 45,943, output 5,400, cache read 6,764, cache creation 34,186">92,293</span></td><td class="number">$0.01</td></tr>
+<tr><td><span class="mark grey">web-fetch</span></td><td class="time">12:21:46</td><td>finished 12:22:28, ran 41 s</td><td><div>claude-haiku-5-5, medium</div></td><td class="time">2 h 54 min ago</td><td>WebFetch, 2 h 54 min ago</td><td class="number"><span title="input 62,024, output 8,965, cache read 22,457, cache creation 66,844">160,290</span></td><td class="number">$0.02</td></tr>
+<tr><td><span class="mark grey">web-fetch</span></td><td class="time">12:22:45</td><td>finished 12:22:55, ran 9 s</td><td><div>claude-haiku-5-5, medium</div></td><td class="time">2 h 54 min ago</td><td>WebFetch, 2 h 54 min ago</td><td class="number"><span title="input 4, output 2,502, cache read 6,825, cache creation 16,430">25,761</span></td><td class="number">under $0.01</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">12:38:05</td><td>finished 12:38:53, ran 48 s</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">2 h 38 min ago</td><td>SubagentHandback, 2 h 38 min ago</td><td class="number"><span title="input 1,019, output 4,703, cache read 163,523, cache creation 27,517">196,762</span></td><td class="number">$0.26</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">12:42:59</td><td>finished 12:44:37, ran 1 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">2 h 32 min ago</td><td>SubagentHandback, 2 h 32 min ago</td><td class="number"><span title="input 2,271, output 9,576, cache read 239,349, cache creation 38,318">289,514</span></td><td class="number">$0.43</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">12:47:19</td><td>finished 13:06:58, ran 19 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">2 h 10 min ago</td><td>SubagentHandback, 2 h 10 min ago</td><td class="number"><span title="input 33,630, output 78,877, cache read 6,072,173, cache creation 133,209">6,317,889</span></td><td class="number">$3.42</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">12:57:35</td><td>finished 13:00:50, ran 3 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">2 h 16 min ago</td><td>SubagentHandback, 2 h 16 min ago</td><td class="number"><span title="input 5,073, output 18,285, cache read 366,495, cache creation 64,828">454,681</span></td><td class="number">$0.76</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">13:11:49</td><td>finished 13:14:30, ran 2 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">2 h 2 min ago</td><td>SubagentHandback, 2 h 2 min ago</td><td class="number"><span title="input 8,957, output 14,480, cache read 1,873,999, cache creation 88,017">1,985,453</span></td><td class="number">$1.10</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">13:18:10</td><td>finished 13:23:42, ran 5 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 53 min ago</td><td>SubagentHandback, 1 h 53 min ago</td><td class="number"><span title="input 15,694, output 28,346, cache read 2,848,911, cache creation 114,885">3,007,836</span></td><td class="number">$1.70</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">13:24:37</td><td>finished 13:26:20, ran 1 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 50 min ago</td><td>SubagentHandback, 1 h 50 min ago</td><td class="number"><span title="input 3,054, output 4,711, cache read 339,350, cache creation 34,002">381,117</span></td><td class="number">$0.33</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">13:29:19</td><td>finished 13:31:44, ran 2 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 45 min ago</td><td>SubagentHandback, 1 h 45 min ago</td><td class="number"><span title="input 4,602, output 11,397, cache read 1,529,116, cache creation 41,991">1,587,106</span></td><td class="number">$0.74</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">13:33:50</td><td>finished 14:00:06, ran 26 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 17 min ago</td><td>SubagentHandback, 1 h 17 min ago</td><td class="number"><span title="input 22,028, output 29,975, cache read 2,265,682, cache creation 166,100">2,483,785</span></td><td class="number">$1.85</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">13:38:06</td><td>finished 13:39:36, ran 1 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 37 min ago</td><td>SubagentHandback, 1 h 37 min ago</td><td class="number"><span title="input 2,743, output 5,567, cache read 389,647, cache creation 38,361">436,318</span></td><td class="number">$0.38</td></tr>
+<tr><td><span class="mark green">tester</span></td><td class="time">13:38:17</td><td>finished 13:38:41, ran 23 s</td><td><div>claude-sonnet-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 38 min ago</td><td>SubagentHandback, 1 h 38 min ago</td><td class="number"><span title="input 1,448, output 2,424, cache read 127,354, cache creation 6,428">137,654</span></td><td class="number">$0.05</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">14:05:15</td><td>finished 14:08:51, ran 3 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 8 min ago</td><td>SubagentHandback, 1 h 8 min ago</td><td class="number"><span title="input 7,298, output 17,787, cache read 1,283,895, cache creation 60,468">1,369,448</span></td><td class="number">$0.91</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">14:12:34</td><td>finished 14:37:48, ran 25 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">39 min ago</td><td>SubagentHandback, 39 min ago</td><td class="number"><span title="input 45,536, output 85,171, cache read 9,742,710, cache creation 155,489">10,028,906</span></td><td class="number">$4.37</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">14:28:15</td><td>finished 14:31:15, ran 2 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">45 min ago</td><td>SubagentHandback, 45 min ago</td><td class="number"><span title="input 8,528, output 16,722, cache read 1,254,066, cache creation 62,359">1,341,675</span></td><td class="number">$0.89</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">14:41:02</td><td>finished 14:42:56, ran 1 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">34 min ago</td><td>SubagentHandback, 34 min ago</td><td class="number"><span title="input 4,369, output 11,279, cache read 960,272, cache creation 76,654">1,052,574</span></td><td class="number">$0.79</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">14:44:54</td><td>finished 14:49:20, ran 4 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">27 min ago</td><td>SubagentHandback, 27 min ago</td><td class="number"><span title="input 15,291, output 30,135, cache read 2,376,604, cache creation 98,796">2,520,826</span></td><td class="number">$1.55</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">14:50:05</td><td>finished 14:51:16, ran 1 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">25 min ago</td><td>SubagentHandback, 25 min ago</td><td class="number"><span title="input 2,536, output 5,138, cache read 230,163, cache creation 43,790">281,627</span></td><td class="number">$0.36</td></tr>
+<tr><td><span class="mark green">tester</span></td><td class="time">14:50:05</td><td>finished 14:54:48, ran 4 min</td><td><div>claude-sonnet-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">22 min ago</td><td>SubagentHandback, 22 min ago</td><td class="number"><span title="input 13,193, output 7,763, cache read 420,926, cache creation 43,950">485,832</span></td><td class="number">$0.22</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">14:57:34</td><td>finished 15:00:23, ran 2 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">16 min ago</td><td>SubagentHandback, 16 min ago</td><td class="number"><span title="input 6,404, output 15,095, cache read 1,236,758, cache creation 107,736">1,365,993</span></td><td class="number">$1.08</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">15:01:44</td><td>finished 15:03:29, ran 1 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">13 min ago</td><td>SubagentHandback, 13 min ago</td><td class="number"><span title="input 4,211, output 7,779, cache read 433,127, cache creation 39,633">484,750</span></td><td class="number">$0.43</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">15:04:48</td><td>finished 15:10:47, ran 5 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">6 min ago</td><td>SubagentHandback, 6 min ago</td><td class="number"><span title="input 20,187, output 36,323, cache read 2,009,517, cache creation 81,556">2,147,583</span></td><td class="number">$1.51</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">15:11:32</td><td>finished 15:13:11, ran 1 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">4 min ago</td><td>SubagentHandback, 4 min ago</td><td class="number"><span title="input 5,018, output 8,390, cache read 632,586, cache creation 49,725">695,719</span></td><td class="number">$0.54</td></tr>
+<tr><td><span class="mark green">tester</span></td><td class="time">15:11:32</td><td>finished 15:14:24, ran 2 min</td><td><div>claude-sonnet-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">2 min ago</td><td>SubagentHandback, 2 min ago</td><td class="number"><span title="input 9,449, output 5,695, cache read 529,105, cache creation 41,525">585,774</span></td><td class="number">$0.21</td></tr>
+</tbody>
+</table>
+</details></div><div class="session"><div class="session-head"><span class="name">Session 24</span><span class="muted">Claude Code</span><span class="mark green">live</span></div><div class="session-holds">Holds <strong><a href="/projects/AP/items/AP-109">AP-109</a></strong> <span class="muted">feature</span> A retrospective: agents read the record and change how they work <span class=muted>for 1 h 8 min</span></div><div class="session-figures"><span><span class="muted">Last sign of life</span> <b>25 s ago</b></span><span><span class="muted">Tokens</span> <b><span title="input 1,538, output 53,650, cache read 6,346,941, cache creation 100,440">6,502,569</span></b></span><span><span class="muted">Money (estimate)</span> <b>$5.03</b></span></div>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark violet">main</span></td><td class="time">13:58:29</td><td><span class="mark green">running</span> for 1 h 18 min</td><td><div>claude-fable-5-2, high</div></td><td class="time">29 s ago</td><td>SendMessage, 32 s ago</td><td class="number"><span title="input 1,538, output 53,650, cache read 6,346,941, cache creation 100,440">6,502,569</span></td><td class="number">$5.03</td></tr>
+</tbody>
+</table>
+</div><div class="session"><div class="session-head"><span class="name">Session 26</span><span class="muted">Claude Code</span><span class="mark green">live</span></div><div class="session-holds">Holds <strong><a href="/projects/AP/items/AP-33">AP-33</a></strong> <span class="muted">task</span> The portal stays fast as its record grows <span class="muted">·</span> <a href="/projects/AP/epics/8" title="Running the portal and keeping its code simple">epic 8</a> <span class=muted>for 13 min</span></div><div class="session-figures"><span><span class="muted">Last sign of life</span> <b>1 s ago</b></span><span><span class="muted">Tokens</span> <b><span title="input 5,922, output 58,387, cache read 6,088,425, cache creation 146,254">6,298,988</span></b></span><span><span class="muted">Money (estimate)</span> <b>$4.95</b></span></div>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark violet">main</span></td><td class="time">15:00:24</td><td><span class="mark green">running</span> for 16 min</td><td><div>claude-fable-5-2, high</div></td><td class="time">7 s ago</td><td>Bash, 8 s ago</td><td class="number"><span title="input 100, output 46,744, cache read 5,137,856, cache creation 82,020">5,266,720</span></td><td class="number">$4.21</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">15:14:51</td><td><span class="mark green">running</span> for 2 min</td><td><div>claude-opus-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">5 s ago</td><td>Bash, 5 s ago</td><td class="number"><span title="input 5,822, output 11,643, cache read 950,569, cache creation 64,234">1,032,268</span></td><td class="number">$0.74</td></tr>
+</tbody>
+</table>
+</div><div class="session"><div class="session-head"><span class="name">Session 27</span><span class="muted">Claude Code</span><span class="mark green">live</span></div><div class="session-holds"><span class="muted">Holds no work item</span></div><div class="session-figures"><span><span class="muted">Last sign of life</span> <b>3 min ago</b></span><span><span class="muted">Tokens</span> <b><span title="input 2, output 330, cache read 44,713, cache creation 1,339">46,384</span></b></span><span><span class="muted">Money (estimate)</span> <b>$0.04</b></span></div>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark violet">main</span></td><td class="time">15:13:19</td><td><span class="mark green">running</span> for 3 min</td><td><div>claude-fable-5-2, high</div></td><td class="time">3 min ago</td><td>none</td><td class="number"><span title="input 2, output 330, cache read 44,713, cache creation 1,339">46,384</span></td><td class="number">$0.04</td></tr>
+</tbody>
+</table>
+</div><div class="session"><div class="session-head"><span class="name">Session 28</span><span class="muted">Claude Code</span><span class="mark green">live</span></div><div class="session-holds"><span class="muted">Holds no work item</span></div><div class="session-figures"><span><span class="muted">Last sign of life</span> <b>54 s ago</b></span><span><span class="muted">Tokens</span> <b><span title="input 18, output 2,818, cache read 347,959, cache creation 15,383">366,178</span></b></span><span><span class="muted">Money (estimate)</span> <b>$0.25</b></span></div>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark violet">main</span></td><td class="time">15:13:50</td><td><span class="mark green">running</span> for 3 min</td><td><div>claude-opus-5-5, medium</div></td><td class="time">1 min ago</td><td>Bash, 1 min ago</td><td class="number"><span title="input 18, output 2,818, cache read 347,959, cache creation 15,383">366,178</span></td><td class="number">$0.25</td></tr>
+</tbody>
+</table>
+
+
+</div></div></section><section class="panel"><h2>Feed</h2><div class="panel-body">
+<table class="feed">
+<thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead>
+<tbody><tr class="k-green"><td class="time">15:15:04</td><td class="who">session 21</td><td><span class="mark green">done</span> finished <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span></td></tr>
+<tr class="k-red"><td class="time">15:15:04</td><td class="who">session 21</td><td><span class="mark red">defect</span> recorded <a href="/projects/AP/items/AP-105">AP-105</a> <span class="muted">(The portal is connected to your Telegram account with one command)</span> as the cause of <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span></td></tr>
+<tr class="k-grey"><td class="time">15:15:04</td><td class="who">session 21</td><td><span class="mark grey">change</span> added a note to <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said">The portal&#39;s log now says why a message did not reach Telegram, and after how long.</div></td></tr>
+<tr class="k-violet"><td class="time">15:14:54</td><td class="who"></td><td><span class="mark violet">push</span> 1 commit was pushed to origin/main</td></tr>
+<tr class="k-blue"><td class="time">15:14:51</td><td class="who">session 26</td><td><span class="mark blue">sub-agent</span> a reviewer sub-agent started</td></tr>
+<tr class="k-violet"><td class="time">15:14:35</td><td class="who">session 21</td><td><span class="mark violet">commit</span> committed <a href="https://github.com/ghostsysoutnull/agents-portal/commit/7467ce4c75a3c32c81fca236a64d2be146a5c71a" rel="noreferrer">7467ce4</a> on telegram-communications: <a href="/projects/AP/items/AP-111">AP-111</a>: the log says why Telegram was not reached</td></tr>
+<tr class="k-violet"><td class="time">15:14:34</td><td class="who">session 21</td><td><span class="mark violet">commit</span> committed 42b8aa7 on telegram-communications: <a href="/projects/AP/items/AP-111">AP-111</a>: the log says why Telegram was not reached</td></tr>
+<tr class="k-blue"><td class="time">15:14:24</td><td class="who">session 21</td><td><span class="mark blue">sub-agent</span> the tester sub-agent ran for 2 min</td></tr>
+<tr class="k-grey"><td class="time">15:13:50</td><td class="who">session 28</td><td><span class="mark grey">session</span> took the lead</td></tr>
+<tr class="k-red"><td class="time">15:13:24</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The rules asked that the time of a call whose limit passed is never less than the limit, which the two clocks involved do not promise, so t…</div></td></tr>
+<tr class="k-red"><td class="time">15:13:22</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against developer:</span> Reading the reason out of a fault can itself throw, on a fault whose parts throw when read, and then the fault&#39;s own message, which may hol…</div></td></tr>
+<tr class="k-grey"><td class="time">15:13:19</td><td class="who">session 27</td><td><span class="mark grey">session</span> took the lead</td></tr>
+<tr class="k-blue"><td class="time">15:13:11</td><td class="who">session 21</td><td><span class="mark blue">sub-agent</span> the reviewer sub-agent ran for 1 min</td></tr>
+<tr class="k-blue"><td class="time">15:10:47</td><td class="who">session 21</td><td><span class="mark blue">sub-agent</span> the developer sub-agent ran for 5 min</td></tr>
+<tr class="k-violet"><td class="time">15:04:11</td><td class="who"></td><td><span class="mark violet">push</span> 1 commit was pushed to origin/main</td></tr>
+<tr class="k-violet"><td class="time">15:04:11</td><td class="who">session 24</td><td><span class="mark violet">commit</span> committed <a href="https://github.com/ghostsysoutnull/agents-portal/commit/ad32cb544bfa637da66eda2058309f85976dd7cd" rel="noreferrer">ad32cb5</a> on main: <a href="/projects/AP/items/AP-109">AP-109</a>: the scope gains the retrospective</td></tr>
+<tr class="k-red"><td class="time">15:04:05</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The rules did not name the older lines of the design, the API&#39;s doc and the running doc that say a failed call carries no reason, or that l…</div></td></tr>
+<tr class="k-red"><td class="time">15:04:03</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The list of test cases lacked five cases, and did not name three older tests of the calls that break, nor that the stand-in for Telegram mu…</div></td></tr>
+<tr class="k-red"><td class="time">15:04:00</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The rules did not say which clock measures how long a call took nor how it is rounded, so a test&#39;s stopped clock would have given 0 ms, and…</div></td></tr>
+<tr class="k-red"><td class="time">15:03:58</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The rules said a bot&#39;s key always has small letters, which is not sure; only its &quot;:&quot; keeps it from passing as a code.</div></td></tr>
+<tr class="k-red"><td class="time">15:03:53</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The rules did not say what a turn&#39;s &quot;too many messages&quot; is logged as, nor whether the pass&#39;s line for it is written once, and left a line o…</div></td></tr>
+<tr class="k-red"><td class="time">15:03:49</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The rule for a fault&#39;s code did not say that a code is text only, though a passed time limit has the number 23 as its code, nor whether the…</div></td></tr>
+<tr class="k-red"><td class="time">15:03:46</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The three reasons did not cover an answer that stops halfway, a time limit that passes after the answer began, or an answer marked fine who…</div></td></tr>
+<tr class="k-amber"><td class="time">15:03:44</td><td class="who">session 26</td><td><span class="mark amber">claimed</span> claimed <a href="/projects/AP/items/AP-33">AP-33</a> <span class="muted">(The portal stays fast as its record grows)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/epics/8" title="Running the portal and keeping its code simple">epic 8</a></span></td></tr>
+<tr class="k-blue"><td class="time">15:03:29</td><td class="who">session 21</td><td><span class="mark blue">sub-agent</span> the reviewer sub-agent ran for 1 min</td></tr>
+<tr class="k-violet"><td class="time">15:01:23</td><td class="who"></td><td><span class="mark violet">push</span> 1 commit was pushed to origin/main</td></tr>
+<tr class="k-violet"><td class="time">15:01:17</td><td class="who">session 24</td><td><span class="mark violet">commit</span> committed <a href="https://github.com/ghostsysoutnull/agents-portal/commit/bd87e72123ff75313cdb4e62734a05c7091ff15e" rel="noreferrer">bd87e72</a> on main: <a href="/projects/AP/items/AP-109">AP-109</a>: the vision gains the retrospective</td></tr>
+<tr class="k-grey"><td class="time">15:01:10</td><td class="who">session 21</td><td><span class="mark grey">change</span> placed <a href="/projects/AP/items/AP-113">AP-113</a> <span class="muted">(Connecting Telegram again after an hour rings with &quot;some things were not sent&quot;)</span> in <a href="/projects/AP/epics/11">epic 11</a></td></tr>
+<tr class="k-grey"><td class="time">15:01:09</td><td class="who">session 21</td><td><span class="mark grey">change</span> placed <a href="/projects/AP/items/AP-113">AP-113</a> <span class="muted">(Connecting Telegram again after an hour rings with &quot;some things were not sent&quot;)</span> in <a href="/projects/AP/slices/15">slice 15</a></td></tr>
+<tr class="k-grey"><td class="time">15:01:09</td><td class="who">session 21</td><td><span class="mark grey">change</span> placed <a href="/projects/AP/items/AP-112">AP-112</a> <span class="muted">(A message for what happened can arrive after &quot;Telegram is off&quot;)</span> in <a href="/projects/AP/epics/11">epic 11</a></td></tr>
+<tr class="k-grey"><td class="time">15:01:09</td><td class="who">session 21</td><td><span class="mark grey">change</span> placed <a href="/projects/AP/items/AP-112">AP-112</a> <span class="muted">(A message for what happened can arrive after &quot;Telegram is off&quot;)</span> in <a href="/projects/AP/slices/15">slice 15</a></td></tr>
+<tr class="k-grey"><td class="time">15:01:08</td><td class="who">session 21</td><td><span class="mark grey">change</span> placed <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> in <a href="/projects/AP/epics/11">epic 11</a></td></tr>
+<tr class="k-violet"><td class="time">15:01:08</td><td class="who">session 24</td><td><span class="mark violet">commit</span> committed 2691bad on main: <a href="/projects/AP/items/AP-109">AP-109</a>: the vision gains the retrospective</td></tr>
+<tr class="k-grey"><td class="time">15:01:08</td><td class="who">session 21</td><td><span class="mark grey">change</span> placed <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> in <a href="/projects/AP/slices/15">slice 15</a></td></tr>
+<tr class="k-red"><td class="time">15:00:46</td><td class="who">session 21</td><td><span class="mark red">defect</span> filed the defect <a href="/projects/AP/items/AP-113">AP-113</a> <span class="muted">(Connecting Telegram again after an hour rings with &quot;some things were not sent&quot;)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span></td></tr>
+<tr class="k-red"><td class="time">15:00:45</td><td class="who">session 21</td><td><span class="mark red">defect</span> filed the defect <a href="/projects/AP/items/AP-112">AP-112</a> <span class="muted">(A message for what happened can arrive after &quot;Telegram is off&quot;)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span></td></tr>
+<tr class="k-amber"><td class="time">15:00:28</td><td class="who">session 21</td><td><span class="mark amber">claimed</span> claimed <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span></td></tr>
+<tr class="k-red"><td class="time">15:00:28</td><td class="who">session 21</td><td><span class="mark red">defect</span> filed the defect <a href="/projects/AP/items/AP-111">AP-111</a> <span class="muted">(The log does not say why Telegram was not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span></td></tr>
+<tr class="k-grey"><td class="time">15:00:24</td><td class="who">session 26</td><td><span class="mark grey">session</span> took the lead</td></tr>
+<tr class="k-blue"><td class="time">15:00:23</td><td class="who">session 21</td><td><span class="mark blue">sub-agent</span> the reviewer sub-agent ran for 2 min</td></tr>
+<tr class="k-grey"><td class="time">14:59:52</td><td class="who">session 25</td><td><span class="mark grey">session</span> handed off<div class="said">AP-96, the search box on the Project page: you type words and get the work items, notes and handoffs with a line that holds them. It is liv…</div></td></tr>
+<tr class="k-green"><td class="time">14:56:33</td><td class="who">session 21</td><td><span class="mark green">done</span> finished <a href="/projects/AP/items/AP-110">AP-110</a> <span class="muted">(The Activity page says when Telegram was last not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span></td></tr>
+<tr class="k-grey"><td class="time">14:56:33</td><td class="who">session 21</td><td><span class="mark grey">change</span> added a note to <a href="/projects/AP/items/AP-110">AP-110</a> <span class="muted">(The Activity page says when Telegram was last not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said">The Activity page now says when the portal&#39;s messages stopped reaching Telegram.</div></td></tr>
+<tr class="k-violet"><td class="time">14:56:21</td><td class="who"></td><td><span class="mark violet">push</span> 1 commit was pushed to origin/main</td></tr>
+<tr class="k-violet"><td class="time">14:56:10</td><td class="who">session 21</td><td><span class="mark violet">commit</span> committed <a href="https://github.com/ghostsysoutnull/agents-portal/commit/c5ea38a68f27efdb0f8f3278c4f7da1e7dc1eeec" rel="noreferrer">c5ea38a</a> on telegram-communications: <a href="/projects/AP/items/AP-110">AP-110</a>: the Activity page says when Telegram was last not reached</td></tr>
+<tr class="k-red"><td class="time">14:55:54</td><td class="who">session 21</td><td><span class="mark red">finding</span> rejected a finding on <a href="/projects/AP/items/AP-110">AP-110</a> <span class="muted">(The Activity page says when Telegram was last not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by tester:</span> The log had &quot;not reached&quot; more than once in one outage and no &quot;reached again&quot; after one of them: the extra lines are those of the switch&#39;s…</div></td></tr>
+<tr class="k-red"><td class="time">14:55:50</td><td class="who">session 21</td><td><span class="mark red">finding</span> rejected a finding on <a href="/projects/AP/items/AP-110">AP-110</a> <span class="muted">(The Activity page says when Telegram was last not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by tester:</span> After a restart the time of &quot;not reached&quot; was set anew and not gone: the portal had a line left to send, tried again and failed again, whic…</div></td></tr>
+<tr class="k-blue"><td class="time">14:54:48</td><td class="who">session 21</td><td><span class="mark blue">sub-agent</span> the tester sub-agent ran for 4 min</td></tr>
+<tr class="k-red"><td class="time">14:51:32</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-110">AP-110</a> <span class="muted">(The Activity page says when Telegram was last not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The list of test cases lacked a turn that changes nothing, which must leave the time of &quot;not reached&quot; as it is.</div></td></tr>
+<tr class="k-red"><td class="time">14:51:28</td><td class="who">session 21</td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-110">AP-110</a> <span class="muted">(The Activity page says when Telegram was last not reached)</span> <span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/15" title="You see on Telegram what happens in a project">slice 15</a> <span class="muted">·</span> <a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></span><div class="said"><span class="muted">found by reviewer, counts against developer:</span> The test that a restarted portal has no time of &quot;not reached&quot; never checks that the first portal had one, so it would pass with nothing eve…</div></td></tr>
+</tbody>
+</table>
+</div></section></main>
+<script>for (const k of location.hash.slice(1).split(",")) if (k) document.body.classList.add(k);</script>
+<script>
+document.addEventListener("click", e => { const b = e.target.closest(".switch"); if (!b) return;
+  b.classList.toggle("on"); b.setAttribute("aria-checked", b.classList.contains("on"));
+  const m = b.parentElement.querySelector(".mark"); if (m && !b.closest(".tg-unreached")) { const on = b.classList.contains("on"); m.lastChild.textContent = on ? "Telegram on" : "Telegram off"; m.className = "mark tg-mark " + (on ? "blue" : "grey"); } });
+// Mock only: stands in for the page's update every 5 seconds.
+setInterval(() => {
+  if (document.body.classList.contains("down")) return;
+  const dot = document.querySelector(".freshness.live .dot");
+  const time = document.querySelector(".freshness.live .time");
+  const [h, m, sec] = new Date().toTimeString().slice(0, 8).split(":");
+  time.innerHTML = h + '<span class="colon">:</span>' + m + '<span class="colon">:</span>' + sec;
+  dot.classList.remove("pulse"); void dot.offsetWidth; dot.classList.add("pulse");
+  fill();
+}, 5000);
+function fill() {
+  const word = document.querySelector(".freshness.live .word");
+  word.classList.remove("filling"); void word.offsetWidth; word.classList.add("filling");
+}
+fill();
+</script>
+</body>
+</html>

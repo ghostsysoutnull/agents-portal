@@ -1,3 +1,5 @@
 node_modules/
 data/
 docs/**/*.html
+# Samples of a page that the human agreed are kept, not made from a doc.
+!docs/design/samples/*.html
