@@ -63,6 +63,13 @@ model.
 every repository, so this build's own steps are here. Added on 2026-12-05, when the
 portal's skills replaced the ones that worked on files.
 
+**A session starts in a fresh window.** The human types `/clear` before `/lead`, or opens
+a new window of Claude Code. A window that held a session before carries it along: on
+2026-12-06 session 14 started in the window of session 11, and about a third of the
+context used at its start was the day before. When `/lead` runs in a window that already
+held a session, the lead says so in one line of its first reply, and goes on. Added on
+2026-12-06, with AP-88, at the human's word.
+
 1. **Run the tests** after the briefing: `npm test`, with nvm loaded. The machine table in
    the [build plan](plan.md) says why. When the briefing shows another live session,
    "Two sessions at once" below holds from here on.
@@ -87,6 +94,9 @@ Before `/handoff`, which records the handoff on the portal and ends the session:
    [Running the portal](../running/running.md) has the commands. Added on 2026-12-05.
    A session in a second folder does not restart it: "Two sessions at once" below says
    what it does in place of this step.
+
+After `/handoff`, the lead's last reply ends with one line: type `/clear` before the next
+`/lead`. Added on 2026-12-06, with AP-88.
 
 ## Two sessions at once
 
