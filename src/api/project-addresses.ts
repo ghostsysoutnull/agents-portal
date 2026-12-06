@@ -1,12 +1,19 @@
 import type { Context, Hono } from "hono";
 import { z } from "zod";
-import { API_CALLER } from "./actors.ts";
+import { API_CALLER, actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
-import { instant, projectKey, text } from "./fields.ts";
+import {
+	instant,
+	projectKey,
+	sessionNumber,
+	text,
+	workItemId,
+} from "./fields.ts";
 import { readBody, readQuery } from "./input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import type { ProjectStanding } from "./project-standing.ts";
+import { recordSignOfLifeIfNamed } from "./work-item-addresses.ts";
 
 const NewProject = z.object({ key: projectKey, name: text });
 
@@ -15,10 +22,17 @@ const NewLead = z.object({
 	claudeCodeSessionId: text.optional(),
 });
 
+// That it names open work items of the project, each once, is the record's to
+// judge, after the sign of life.
+const OpenWorkOrder = z.object({
+	items: z.array(workItemId),
+	session: sessionNumber.optional(),
+});
+
 const EventsQuery = z.object({ from: instant.optional() });
 
 // The addresses of a project as a whole: the project and where it stands, its
-// briefing, the lead, its handoffs and its log.
+// briefing, the lead, the order of its open work, its handoffs and its log.
 export class ProjectAddresses {
 	readonly #record: PortalRecord;
 	readonly #standing: ProjectStanding;
@@ -36,6 +50,7 @@ export class ProjectAddresses {
 			this.#getBriefing(context),
 		);
 		api.post("/projects/:project/lead", (context) => this.#lead(context));
+		api.post("/projects/:project/order", (context) => this.#setOrder(context));
 		api.get("/projects/:project/handoffs", (context) =>
 			this.#getHandoffs(context),
 		);
@@ -69,6 +84,16 @@ export class ProjectAddresses {
 		const session = this.#record.sessions.open({ project, ...lead });
 		const briefing = this.#record.briefings.get(project);
 		return answer(context, { session, briefing });
+	}
+
+	async #setOrder(context: ProjectContext): Promise<Response> {
+		const { items, session } = await readBody(context, OpenWorkOrder);
+		recordSignOfLifeIfNamed(context, this.#record, session);
+		const project = context.req.param("project");
+		this.#record.workItems.setOrder({ project, items }, actorFor(session));
+		return answer(context, {
+			openItems: this.#standing.getOpenItemsOf(project),
+		});
 	}
 
 	#getHandoffs(context: ProjectContext): Response {

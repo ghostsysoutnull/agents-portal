@@ -7,6 +7,7 @@ import { FindingDoesNotFitError } from "../record/finding-does-not-fit-error.ts"
 import { FindingWithdrawnError } from "../record/finding-withdrawn-error.ts";
 import { InvalidCauseError } from "../record/invalid-cause-error.ts";
 import { NotADefectError } from "../record/not-a-defect-error.ts";
+import { OpenWorkOrderDoesNotFitError } from "../record/open-work-order-does-not-fit-error.ts";
 import { ProjectKeyTakenError } from "../record/project-key-taken-error.ts";
 import type { Projects } from "../record/projects.ts";
 import { SectionTooLongError } from "../record/section-too-long-error.ts";
@@ -46,6 +47,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[InvalidCauseError, INPUT_DOES_NOT_FIT],
 	[FindingDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[SliceOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
+	[OpenWorkOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[HostNotAllowedError, HOST_NOT_ALLOWED],
 	[UnknownProjectError, DOES_NOT_EXIST],
 	[UnknownWorkItemError, DOES_NOT_EXIST],

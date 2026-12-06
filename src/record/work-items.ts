@@ -9,6 +9,11 @@ import {
 	type WorkItemKind,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import {
+	isFirstOf,
+	requireOpenWorkItemsOnce,
+	workItemOrderIn,
+} from "./open-work-order.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { Projects } from "./projects.ts";
 import { SLICE_KIND } from "./slices.ts";
@@ -55,6 +60,13 @@ export type Placing = {
 export type EpicPlacing = {
 	readonly item: string;
 	readonly epic: number;
+};
+
+// The ids of the open work items of a project that go first, in the order
+// wanted.
+export type OpenWorkOrder = {
+	readonly project: string;
+	readonly items: readonly string[];
 };
 
 // One way a work item is grouped, by its slice or by its epic: the field of
@@ -191,9 +203,32 @@ export class WorkItems {
 		}
 	}
 
+	// Records nothing when the work items named are already the first of the
+	// open work, in the order given.
+	setOrder({ project, items }: OpenWorkOrder, actor: Actor): void {
+		const events = this.#getEventsOf(project);
+		const all = idsOf(workItemsIn(events));
+		const open = idsOf(openWorkIn(events));
+		requireOpenWorkItemsOnce({ all: new Set(all), open: new Set(open) }, items);
+		if (!isFirstOf(open, items)) {
+			this.#log.add({ project, actor, kind: "order-set", details: { items } });
+		}
+	}
+
+	// In the order created.
 	getAll(projectKey: string): readonly WorkItem[] {
+		return workItemsIn(this.#getEventsOf(projectKey));
+	}
+
+	// In the order of the open work.
+	getOpen(projectKey: string): readonly WorkItem[] {
+		return openWorkIn(this.#getEventsOf(projectKey));
+	}
+
+	// Refuses a project that does not exist.
+	#getEventsOf(projectKey: string): readonly RecordedEvent[] {
 		this.#projects.get(projectKey);
-		return workItemsIn(this.#log.getEvents(projectKey));
+		return this.#log.getEvents(projectKey);
 	}
 
 	get(id: string): WorkItem {
@@ -209,8 +244,7 @@ export class WorkItems {
 	// Newest first: in the reverse of the order the log recorded them done, so
 	// those done at one moment are in the reverse of the order they were done.
 	getLastDone(projectKey: string, limit: number): readonly DoneWorkItem[] {
-		this.#projects.get(projectKey);
-		const events = this.#log.getEvents(projectKey);
+		const events = this.#getEventsOf(projectKey);
 		const workItems = new Map(
 			workItemsIn(events).map((workItem) => [workItem.id, workItem]),
 		);
@@ -272,6 +306,20 @@ export function workItemsIn(events: readonly RecordedEvent[]): WorkItem[] {
 		applyEvent(workItems, event);
 	}
 	return [...workItems.values()];
+}
+
+// The open work items of the events, in the order of the open work.
+function openWorkIn(events: readonly RecordedEvent[]): WorkItem[] {
+	const byId = new Map(
+		workItemsIn(events).map((workItem) => [workItem.id, workItem]),
+	);
+	return workItemOrderIn(events)
+		.flatMap((id) => byId.get(id) ?? [])
+		.filter((workItem) => workItem.status === "open");
+}
+
+function idsOf(workItems: readonly WorkItem[]): string[] {
+	return workItems.map((workItem) => workItem.id);
 }
 
 // The cause a defect has now, as the events tell it.

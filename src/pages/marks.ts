@@ -68,6 +68,7 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"slice-created": CHANGE,
 	"slice-edited": CHANGE,
 	"slices-ordered": CHANGE,
+	"order-set": CHANGE,
 	"epic-created": CHANGE,
 	"epic-edited": CHANGE,
 	"commit-recorded": COMMIT,

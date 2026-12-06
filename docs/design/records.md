@@ -51,7 +51,7 @@ Each fact has one kind, so the state learns each fact from one place.
 | `item-archived` | an item is archived | item |
 | `note-added` | a note is added to an item | item, text |
 | `cause-recorded` | a defect's cause is recorded or corrected | item, cause item |
-| `order-set` | the order of open work is set | the items, in order |
+| `order-set` | work items are put first in the order of open work | items, the ids of those work items in the order given. Built on 2026-12-06, with AP-26. |
 | `handoff-recorded` | a session hands off | done, left, learned |
 
 A call that records several facts adds one event for each. They are added together: all
@@ -67,6 +67,8 @@ of them, or none.
 
 An item's history is the events that name it. The one exception is `commit-recorded`:
 it names work items and is no part of their history. Added on 2026-12-05, with AP-63.
+Since AP-26, `order-set` is a second one: it names a list of work items and is in no
+work item's history.
 
 Cost and time capture adds kinds of its own. They were named on 2026-12-05, with the
 telemetry intake:
@@ -174,6 +176,13 @@ back to it.
 
 The open items of a project have an order. It is set through an agent or the API, and it
 decides which items a briefing shows first.
+
+Built on 2026-12-06, with AP-26. Until an order is set, the open items are in the order
+they were created. An order names the open items that go first, and the others follow in
+the order they had among themselves. An item created later goes last, and an item that
+is claimed leaves the order. It is one list, in which a slice has no part, and an item's
+own answer has no key for its place. [The API](api-and-mcp.md), "The order of open work", has the
+rules in full.
 
 ## How the pieces relate
 

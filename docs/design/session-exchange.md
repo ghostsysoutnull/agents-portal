@@ -44,7 +44,9 @@ The briefing has a fixed shape and stays about one page long.
 
 The briefing carries titles only. The full detail of one item is fetched with a separate
 call, and only when the agent needs it. Each item comes with its id. The open items shown
-are the first ten.
+are the first ten. Since AP-26, built on 2026-12-06, their order is the one an order
+sets: one list of work items, in which a slice has no part.
+[The API](api-and-mcp.md), "The order of open work", has the rules.
 
 The briefing carries only the last handoff. Lasting knowledge belongs in the repository's
 own docs, so the portal does not become a second place to keep it.

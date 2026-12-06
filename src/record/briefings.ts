@@ -35,6 +35,11 @@ export type Briefing = {
 	readonly lastHandoff?: Handoff;
 };
 
+export type BriefingWithoutOpenWork = Omit<
+	Briefing,
+	"openItems" | "openItemsNotShown"
+>;
+
 const OPEN_ITEMS_SHOWN = 10;
 
 export class Briefings {
@@ -56,20 +61,27 @@ export class Briefings {
 	}
 
 	get(projectKey: string): Briefing {
-		const workItems = this.#workItems.getAll(projectKey);
+		const open = this.#workItems.getOpen(projectKey).map(toBriefingItem);
+		return {
+			...this.getWithoutOpenWork(projectKey),
+			openItems: open.slice(0, OPEN_ITEMS_SHOWN),
+			openItemsNotShown: Math.max(0, open.length - OPEN_ITEMS_SHOWN),
+		};
+	}
+
+	// For a reader that works the open work out on its own.
+	getWithoutOpenWork(projectKey: string): BriefingWithoutOpenWork {
 		const lastHandoff = this.#handoffs.getAll(projectKey)[0];
-		const open = openItemsOf(workItems);
 		return {
 			deadSessions: this.#deadSessions(projectKey, lastHandoff),
 			claims: this.#claims.getHeld(projectKey).map((claim) => ({
 				...toBriefingItem(this.#workItems.get(claim.item)),
 				heldBy: claim.session,
 			})),
-			startedItems: workItems
+			startedItems: this.#workItems
+				.getAll(projectKey)
 				.filter((item) => item.status === "started")
 				.map(toBriefingItem),
-			openItems: open.slice(0, OPEN_ITEMS_SHOWN),
-			openItemsNotShown: Math.max(0, open.length - OPEN_ITEMS_SHOWN),
 			...(lastHandoff === undefined ? {} : { lastHandoff }),
 		};
 	}
@@ -101,12 +113,6 @@ function isAfterHandoff(time: Temporal.Instant, handoff?: Handoff): boolean {
 	return (
 		handoff === undefined || Temporal.Instant.compare(time, handoff.at) > 0
 	);
-}
-
-// Every open work item, in the briefing's order. The briefing shows only the
-// first of them.
-export function openItemsOf(workItems: readonly WorkItem[]): BriefingItem[] {
-	return workItems.filter((item) => item.status === "open").map(toBriefingItem);
 }
 
 export function toBriefingItem({ id, kind, title }: WorkItem): BriefingItem {

@@ -129,6 +129,12 @@ type SlicesOrderedEntry = {
 	readonly what: "slices-ordered";
 };
 
+// Never empty: the empty order adds no event.
+type OrderSetEntry = {
+	readonly what: "order-set";
+	readonly items: readonly string[];
+};
+
 type EpicCreatedEntry = {
 	readonly what: "epic-created";
 	readonly epic: number;
@@ -166,6 +172,7 @@ export type FeedEntry = {
 	| SliceCreatedEntry
 	| SliceEditedEntry
 	| SlicesOrderedEntry
+	| OrderSetEntry
 	| EpicCreatedEntry
 	| EpicEditedEntry
 	| SubAgentStartedEntry

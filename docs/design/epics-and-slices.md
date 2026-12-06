@@ -114,6 +114,12 @@ Today the open work items of a project have one order. With slices it is:
 So one new thing is ordered, the slices. A new slice goes last. AP-26, the order of open
 work, still sets the order of the work items, and it now decides inside a slice.
 
+Since AP-26 was built, on 2026-12-06: what an order sets is the order of the work items
+alone, one list in which a slice has no part. The two steps above are how a reader lays
+that list out. The Project page does so. The briefing does not yet: until "The briefing"
+below is built, it shows the first ten of the one list.
+[The API](api-and-mcp.md), "The order of open work", has the rules.
+
 ## How they are recorded
 
 New kinds of event:
@@ -194,7 +200,9 @@ what the next two sections say.
 
 ## The briefing
 
-It gains two things and stays about one page.
+It gains two things and stays about one page. Neither was built on 2026-12-06: since
+AP-26, the order of open work, the briefing's open items are one list in the order of
+the work items, and name no slice.
 
 - **A line for each slice to be checked,** and one for the slice under way: the first
   slice in the order that is not done and not to be checked.

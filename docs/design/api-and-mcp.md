@@ -229,7 +229,7 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects` | Creates a project. |
 | `POST /projects/{project}/archive` | Archives a project. |
 | `POST /projects/{project}/lead` | Opens a session and returns the briefing. |
-| `POST /projects/{project}/order` | Sets the order of the open work. |
+| `POST /projects/{project}/order` | Puts the work items it names first in the open work. Built on 2026-12-06, with AP-26: "The order of open work" below. |
 | `POST /projects/{project}/items` | Creates an item of any kind, a defect included. |
 | `POST /projects/{project}/items/{item}/claim` | Claims the item for a session. |
 | `POST /projects/{project}/items/{item}/release` | Ends the claim on the item. |
@@ -600,7 +600,8 @@ shows:
 - **`deadSessions`:** the sessions found dead since the last handoff, as the briefing
   has them.
 - **`feed`:** at most 50 entries, newest first. Each is `at`, `what`, and those of
-  `session`, `item`, `cause`, `changed`, `subAgentId` and `subAgentType` that apply.
+  `session`, `item`, `cause`, `changed`, `subAgentId` and `subAgentType` that apply,
+  and since AP-26 `items`.
   An entry with `item` has `itemTitle` too, and one with `cause` has `causeTitle`: the
   work item's title as it is now, not as it was when the entry happened. Added on
   2026-12-05, with AP-67.
@@ -620,6 +621,7 @@ shows:
 | `item-finished` | a work item was marked done | `item`, and `session` if one did it |
 | `item-edited` | a work item's title, description or kind was changed; added on 2026-12-05, with AP-41 | `item`, `changed`, and `session` if one did it |
 | `note-added` | a work item got a note | `item`, and `session` if one did it |
+| `order-set` | work items were put first in the open work; added on 2026-12-06, with AP-26 | `items`, the ids as the event has them, and `session` if one did it |
 | `cause-recorded` | a defect's cause was recorded | `item`, `cause`, and `session` if one did it |
 | `finding-recorded` | a fault was recorded on a work item | `item`, and `session` if one did it |
 | `finding-rejected` | a finding was recorded as rejected, or a fault was rejected later | `item`, and `session` if one did it |
@@ -744,6 +746,113 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 - **Nothing a line holds comes from a report's other attributes,** so no email or account
   is logged.
 
+**The order of open work**
+
+Settled on 2026-12-06, with AP-26. `POST /projects/{project}/order` puts the work items
+it names first in the project's open work. The `manage` tool still comes with S4-02:
+until then an agent sets the order through REST, as it makes an edit.
+
+What it sets is the order of the work items: one list of the project's open work items,
+in which a slice has no part. It is called "this order" below.
+[Epics and slices](epics-and-slices.md), "The order of open work", says how a reader
+that shows slices lays the list out: the slices in their order, and inside each slice
+its open work items in this order.
+
+*What the address takes*
+
+- **`items` is needed:** a list of ids of work items, in the order wanted. Each is a text
+  of at least one character. The empty list is taken.
+- **`session` is taken or left,** as for a note: with it the session is recorded as who
+  did it and the call is its sign of life, without it an API caller is.
+- **A body that does not fit is refused with 400, before the sign of life:** `items` is
+  missing, is not a list, or has an entry that is not a text of at least one character,
+  or `session` is not a whole number from 1. A field the address does not know is
+  ignored.
+
+*What it does*
+
+- **The work items named go first, in the order given.** The open work items not named
+  follow them, in the order they had among themselves.
+- **It names open work items of the project only, each once.** An order that names
+  anything else is refused with 400, after the sign of life. No `order-set` is added and
+  the order stays as it was.
+- **The refusal's line names every id that does not fit,** of all three sorts at once:
+  "The order must name open work items of the project, each once. Named twice: AP-3. Not
+  open: AP-5, AP-7. Not a work item: AP-99." A sort with no id is left out of the line.
+  The ids of a sort are in the order the body first names them, each once, with ", "
+  between them.
+- **An id is in the line as it was sent,** whatever its length and with any line break
+  it has, as it is in the refusal of a work item that does not exist.
+- **Each id is under one sort.** "Not a work item" is an id that is not exactly the id
+  of a work item of this project: the id of another project's work item is that, and so
+  is "ap-3" for AP-3. "Not open" is a work item of the project that is started or done.
+  An id of these two sorts is named once under its sort, however often the body names
+  it, and is not under "Named twice". "Named twice" has the open work items of the
+  project that the body names more than once.
+- **An order that names an open work item twice is refused,** also when it would change
+  nothing without the second naming: the first open work item named twice is refused.
+- **It adds `order-set`:** the ids, in the order given, as `items`.
+- **An order that leaves the open work as it is adds no `order-set`,** and is answered
+  as any other. That is so when the work items named are already the first of the open
+  work, in the order given, and always for the empty list. With a session named it is
+  still that session's sign of life.
+- **Until an order is set, the open work is in the order the work items were created.**
+  A work item created after an order was set goes last.
+- **A work item that is claimed leaves the open work,** and the others keep the order
+  they have. No work item becomes open again.
+- **The order is the project's own.** An order set in one project changes nothing in
+  another.
+- **A slice has no part in it.** A work item that is placed in a slice, moved to another
+  or taken out keeps its place in this order.
+- **A work item's own answer gains nothing.** Its place is read from the lists, and
+  `GET /projects/{project}/items/{item}` has no key for it.
+
+*Who may do it, and which refusal comes first*
+
+- **Any session of the project, whatever it holds, and any API caller.**
+- **Of the refusals that apply, the first of these is the answer:** the body does not
+  fit, 400; the project does not exist, 404; the session is not one of the project,
+  404; the session has ended, 409; the order names what it must not, 400. The first
+  four have the lines every write has for them, and none of the four records anything.
+
+*What it answers*
+
+- **200 and `openItems`:** every open work item of the project in its order, each as
+  `GET /projects/{project}` has it: `id`, `kind`, `title`, and `slice` when it is in
+  one.
+
+*Where the order is read*
+
+- **The briefing's open items** are the first ten of the open work in this order, with
+  the count of the rest, whatever slices the work items are in. That holds until the
+  briefing's lines for slices are built: [epics and slices](epics-and-slices.md), "The
+  briefing", has them. From then on the briefing lists the open work under its slice,
+  and inside each slice in this order.
+- **`openItems` of `GET /projects/{project}`** is the one list, in this order. So is the Open section
+  of the Project page, inside each of its groups: the groups stay in the slices' order,
+  with "In no slice" last. A work item put first is the first of its group, and not of
+  the section.
+- **Every other list of work items stays as it is:** `startedItems`, `recentlyDone`,
+  `GET /projects/{project}/items`, and the work items of a slice and of an epic.
+- **The feed gains one kind of entry, `order-set`,** with `items`, the ids as the event
+  has them, and `session` if one did it. It has no `item` and no `itemTitle`. On the
+  Activity page it is a line alone, and it ends a group of lines as any line with no
+  `item` does.
+- **An entry's `items` is never empty:** the empty list adds no event, so the page has
+  no sentence for none.
+- **Its sentence on the Activity page counts the work items named** and names none of
+  them: "put 1 work item first in the open work", "put 3 work items first in the open
+  work". It has no link. Its mark is "change", grey, as "put the slices in order" has.
+  A test pins the two sentences and the mark's word.
+- **It is in no work item's history.** It names a list of work items, and a work item's
+  page shows where the work item stands in no order.
+
+*Left out*
+
+- **A place other than first.** To move a work item down, the ones wanted before it are
+  named.
+- **The order through an MCP tool,** which comes with `manage`, in S4-02.
+
 **What comes with later slices**
 
 | Address | Comes with |
@@ -751,7 +860,6 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 | The text filter on items, and `search` | S4-01 |
 | `totals` | Slice 2: AP-8, then AP-37 and AP-38 |
 | `release` and `cause`, and the `manage` tool | S4-02. `edit` was built ahead, with AP-41 |
-| `order` | S4-03 |
 | The two `archive` addresses | S4-04 |
 | The claims a session held before, on one session | S3-05 |
 | `activity` | AP-32, the Activity page |

@@ -81,6 +81,8 @@ export class FeedSentences {
 				return html`${changedText(entry.changed)} of ${this.#slices.link(entry.slice)}`;
 			case "slices-ordered":
 				return html`put the slices in order`;
+			case "order-set":
+				return html`put ${workItemsText(entry.items.length)} first in the open work`;
 			case "epic-created":
 				return html`created ${this.#epics.link(entry.epic)}`;
 			case "epic-edited":
@@ -183,6 +185,11 @@ function namedEnds(
 	return from === undefined
 		? { into: nameOf(into) }
 		: { into: nameOf(into), from: nameOf(from) };
+}
+
+// Such as "1 work item" or "3 work items".
+function workItemsText(count: number): string {
+	return count === 1 ? "1 work item" : `${count} work items`;
 }
 
 // Such as "the reviewer sub-agent ran for 1 min 28 s", or "the reviewer

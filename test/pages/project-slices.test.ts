@@ -136,6 +136,20 @@ test("inside a group the work items keep their order", async () => {
 	assert.match(sectionOf(text, "Open"), /Slice 1[\s\S]*AP-1[\s\S]*AP-3/);
 });
 
+test("inside a group the work items are in the order set, and one put first is the first of its group alone", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-1", 1);
+	await place(portal, "AP-3", 1);
+	await portal.post("/projects/AP/order", { items: ["AP-2", "AP-3"] });
+
+	const text = await page(portal);
+
+	assert.match(
+		sectionOf(text, "Open"),
+		/Slice 1<\/a>[^\n]*\n<table>\n<thead>[^\n]*\n<tbody><tr>.*AP-3[^\n]*\n<tr>.*AP-1[^\n]*\n<\/tbody>\n<\/table>\n<h3>In no slice: 1 work item<\/h3>\n<table>\n<thead>[^\n]*\n<tbody><tr>.*AP-2/,
+	);
+});
+
 test("the open work items in no slice are counted in their heading", async () => {
 	const portal = await portalWithTwoSlices();
 

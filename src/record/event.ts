@@ -112,6 +112,10 @@ export type EventBody =
 			readonly details: { readonly item: string; readonly text: string };
 	  }
 	| {
+			readonly kind: "order-set";
+			readonly details: { readonly items: readonly string[] };
+	  }
+	| {
 			readonly kind: "finding-recorded";
 			readonly details: FindingRecordedDetails;
 	  }

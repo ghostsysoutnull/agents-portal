@@ -29,6 +29,7 @@ export type FeedWhat =
 	| "item-placed"
 	| "item-placed-in-epic"
 	| "note-added"
+	| "order-set"
 	| "cause-recorded"
 	| "finding-recorded"
 	| "finding-rejected"
@@ -50,6 +51,8 @@ export type FeedEntry = {
 	readonly what: FeedWhat;
 	readonly session?: number;
 	readonly item?: string;
+	// The work items put first in the open work, in the order given.
+	readonly items?: readonly string[];
 	// The title the work item has now, not the one it had then.
 	readonly itemTitle?: string;
 	readonly cause?: string;
@@ -233,6 +236,8 @@ function entriesOf(
 			return [{ ...sessionEntry(event, event.kind), ...event.details }];
 		case "cause-recorded":
 			return [{ ...itemEntry(event, event.kind), cause: event.details.cause }];
+		case "order-set":
+			return [{ ...sessionEntry(event, event.kind), ...event.details }];
 		case "slice-created":
 			return [sliceEntry(event)];
 		case "slice-edited":
