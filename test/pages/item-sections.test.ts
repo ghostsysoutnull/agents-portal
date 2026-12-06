@@ -319,7 +319,7 @@ test("the history of a work item has no mark for what happened and no heading of
 		),
 		["claimed", "finished"],
 	);
-	assert.doesNotMatch(history.toString(), /class="mark|group-heading/);
+	assert.doesNotMatch(history.toString(), /class="mark/);
 });
 
 function timeSectionOf(

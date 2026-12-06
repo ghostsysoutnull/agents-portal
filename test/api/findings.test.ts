@@ -338,7 +338,7 @@ test("a withdrawn finding is neither rejected nor withdrawn again", async () => 
 	);
 });
 
-test("the activity feed lists a finding with its work item and its session", async () => {
+test("the activity feed lists a fault with its work item, its session, its text, who found it and whose work it was in", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post(FINDING, fault({ session: 1 }));
 
@@ -350,5 +350,41 @@ test("the activity feed lists a finding with its work item and its session", asy
 		session: 1,
 		item: "AP-1",
 		itemTitle: "The first task",
+		text: "A held claim is not refused.",
+		foundBy: "reviewer",
+		countsAgainst: "developer",
+	});
+});
+
+test("the activity feed lists a finding recorded as rejected with its text and who found it, and no one it counts against", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post(FINDING, rejectedFinding());
+
+	const { body } = await portal.get("/projects/AP/activity");
+
+	assert.deepEqual(body.feed[0], {
+		at: "2026-12-04T12:00:00Z",
+		what: "finding-rejected",
+		item: "AP-1",
+		itemTitle: "The first task",
+		text: "Not real.",
+		foundBy: "tester",
+	});
+});
+
+test("the activity feed lists a withdrawn finding with its text and who found it", async () => {
+	const portal = await portalWithFault();
+	portal.atMinute(2);
+	await portal.post("/projects/AP/items/AP-1/findings/1/withdraw", {});
+
+	const { body } = await portal.get("/projects/AP/activity");
+
+	assert.deepEqual(body.feed[0], {
+		at: "2026-12-04T12:02:00Z",
+		what: "finding-withdrawn",
+		item: "AP-1",
+		itemTitle: "The first task",
+		text: "A held claim is not refused.",
+		foundBy: "reviewer",
 	});
 });

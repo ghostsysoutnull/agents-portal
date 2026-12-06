@@ -100,11 +100,11 @@ function subAgentFinished(minute: number): Report {
 	};
 }
 
-function handoffBy(session: number) {
+function handoffBy(session: number, done = "What was done.") {
 	return {
 		project: "AP",
 		session,
-		done: "What was done.",
+		done,
 		left: "What is left.",
 		learned: "What was learned.",
 		itemsDone: [],
@@ -220,11 +220,12 @@ test("a finish is listed", () => {
 	});
 });
 
-test("a note is listed, without its text", () => {
+test("a note is listed with its whole text, and nothing of it is trimmed", () => {
 	const record = recordWithSession();
 	record.atMinute(2);
+	const text = "  A remark. \n\nMore: a path.\n";
 
-	record.notes.add({ item: "AP-1", text: "A remark." }, sessionOne);
+	record.notes.add({ item: "AP-1", text }, sessionOne);
 
 	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
 		at: "2026-12-04T12:02:00Z",
@@ -232,6 +233,7 @@ test("a note is listed, without its text", () => {
 		session: 1,
 		item: "AP-1",
 		itemTitle: "A task",
+		text,
 	});
 });
 
@@ -245,7 +247,7 @@ function fault() {
 	};
 }
 
-test("a fault that is recorded is listed, without its text", () => {
+test("a fault that is recorded is listed with its text, who found it and whose work it was in", () => {
 	const record = recordWithSession();
 	record.atMinute(2);
 
@@ -257,6 +259,9 @@ test("a fault that is recorded is listed, without its text", () => {
 		session: 1,
 		item: "AP-1",
 		itemTitle: "A task",
+		text: "A held claim is not refused.",
+		foundBy: "reviewer",
+		countsAgainst: "developer",
 	});
 });
 
@@ -271,6 +276,9 @@ test("a finding recorded by an API caller is listed with no session", () => {
 		what: "finding-recorded",
 		item: "AP-1",
 		itemTitle: "A task",
+		text: "A held claim is not refused.",
+		foundBy: "reviewer",
+		countsAgainst: "developer",
 	});
 });
 
@@ -291,6 +299,8 @@ test("a finding recorded as rejected is one entry, as rejected", () => {
 		session: 1,
 		item: "AP-1",
 		itemTitle: "A task",
+		text: "Not real.",
+		foundBy: "reviewer",
 	});
 });
 
@@ -311,10 +321,176 @@ test("a fault that is rejected later is listed again, as rejected", () => {
 				session: 1,
 				item: "AP-1",
 				itemTitle: "A task",
+				text: "A held claim is not refused.",
+				foundBy: "reviewer",
 			},
 			"finding-recorded",
 		],
 	);
+});
+
+test("a fault's own entry keeps whose work it was in after the fault is rejected", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+	record.findings.record(fault(), sessionOne);
+	record.atMinute(4);
+
+	record.findings.reject({ item: "AP-1", number: 1 }, sessionOne);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[1]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "finding-recorded",
+		session: 1,
+		item: "AP-1",
+		itemTitle: "A task",
+		text: "A held claim is not refused.",
+		foundBy: "reviewer",
+		countsAgainst: "developer",
+	});
+});
+
+test("a fault's own entry keeps whose work it was in after the fault is withdrawn", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+	record.findings.record(fault(), sessionOne);
+	record.atMinute(4);
+
+	record.findings.withdraw({ item: "AP-1", number: 1 }, sessionOne);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[1]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "finding-recorded",
+		session: 1,
+		item: "AP-1",
+		itemTitle: "A task",
+		text: "A held claim is not refused.",
+		foundBy: "reviewer",
+		countsAgainst: "developer",
+	});
+});
+
+// The text of the finding that the newest entry of the feed is about.
+function newestTextIn(record: Setup) {
+	const [newest] = record.activityFeed.getOf("AP");
+	return { what: newest?.what, item: newest?.item, text: newest?.text };
+}
+
+test("a rejection has the text of the finding with its number, not of the first", () => {
+	const record = recordWithSession();
+	record.findings.record(fault(), sessionOne);
+	record.findings.record({ ...fault(), text: "The second fault." }, sessionOne);
+	record.atMinute(4);
+
+	record.findings.reject({ item: "AP-1", number: 2 }, sessionOne);
+
+	assert.deepEqual(newestTextIn(record), {
+		what: "finding-rejected",
+		item: "AP-1",
+		text: "The second fault.",
+	});
+});
+
+test("a withdrawal has the text of the finding with its number, not of the last", () => {
+	const record = recordWithSession();
+	record.findings.record(fault(), sessionOne);
+	record.findings.record({ ...fault(), text: "The second fault." }, sessionOne);
+	record.atMinute(4);
+
+	record.findings.withdraw({ item: "AP-1", number: 1 }, sessionOne);
+
+	assert.deepEqual(newestTextIn(record), {
+		what: "finding-withdrawn",
+		item: "AP-1",
+		text: "A held claim is not refused.",
+	});
+});
+
+// The record with a second task, AP-2, and a finding 1 on each of the two.
+function recordWithTwoFirstFindings(): Setup {
+	const record = recordWithSession();
+	record.workItems.create(task("Another task"), api);
+	record.findings.record(fault(), sessionOne);
+	record.findings.record(
+		{ ...fault(), item: "AP-2", text: "A fault of the second task." },
+		sessionOne,
+	);
+	record.atMinute(4);
+	return record;
+}
+
+test("a rejection of finding 1 of a second work item has that work item's text", () => {
+	const record = recordWithTwoFirstFindings();
+
+	record.findings.reject({ item: "AP-2", number: 1 }, sessionOne);
+
+	assert.deepEqual(newestTextIn(record), {
+		what: "finding-rejected",
+		item: "AP-2",
+		text: "A fault of the second task.",
+	});
+});
+
+test("a withdrawal of finding 1 of the first work item has that work item's text", () => {
+	const record = recordWithTwoFirstFindings();
+
+	record.findings.withdraw({ item: "AP-1", number: 1 }, sessionOne);
+
+	assert.deepEqual(newestTextIn(record), {
+		what: "finding-withdrawn",
+		item: "AP-1",
+		text: "A held claim is not refused.",
+	});
+});
+
+test("a finding that is rejected and then withdrawn keeps its text in both entries", () => {
+	const record = recordWithSession();
+	record.findings.record(fault(), sessionOne);
+	record.atMinute(4);
+	record.findings.reject({ item: "AP-1", number: 1 }, sessionOne);
+	record.atMinute(5);
+
+	record.findings.withdraw({ item: "AP-1", number: 1 }, sessionOne);
+
+	const [withdrawn, rejected] = record.activityFeed.getOf("AP").map(readable);
+	const finding = {
+		session: 1,
+		item: "AP-1",
+		itemTitle: "A task",
+		text: "A held claim is not refused.",
+		foundBy: "reviewer",
+	};
+	assert.deepEqual(
+		[withdrawn, rejected],
+		[
+			{ at: "2026-12-04T12:05:00Z", what: "finding-withdrawn", ...finding },
+			{ at: "2026-12-04T12:04:00Z", what: "finding-rejected", ...finding },
+		],
+	);
+});
+
+test("a fault recorded with the ids of two runs has neither id in its entry", () => {
+	const record = recordWithSession();
+	record.atMinute(2);
+
+	record.findings.record(
+		{
+			...fault(),
+			foundByRun: "run-of-reviewer",
+			countsAgainstRun: "run-of-developer",
+		},
+		sessionOne,
+	);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "finding-recorded",
+		session: 1,
+		item: "AP-1",
+		itemTitle: "A task",
+		text: "A held claim is not refused.",
+		foundBy: "reviewer",
+		countsAgainst: "developer",
+	});
 });
 
 test("a finding that is withdrawn is listed, and stays listed as recorded", () => {
@@ -333,6 +509,8 @@ test("a finding that is withdrawn is listed, and stays listed as recorded", () =
 				what: "finding-withdrawn",
 				item: "AP-1",
 				itemTitle: "A task",
+				text: "A held claim is not refused.",
+				foundBy: "reviewer",
 			},
 			"finding-recorded",
 		],
@@ -365,16 +543,18 @@ test("a defect's cause is listed with the work item that caused it", () => {
 	]);
 });
 
-test("a handoff is listed", () => {
+test("a handoff is listed with the whole of what it says was done", () => {
 	const record = recordWithSession();
 	record.atMinute(4);
+	const done = "- One thing is done.\n- Another thing is done. \n";
 
-	record.handoffs.record(handoffBy(1));
+	record.handoffs.record(handoffBy(1, done));
 
 	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
 		at: "2026-12-04T12:04:00Z",
 		what: "session-handed-off",
 		session: 1,
+		done,
 	});
 });
 

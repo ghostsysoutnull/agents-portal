@@ -239,3 +239,33 @@ test("a work item of another project with the same number lends the feed no titl
 		["The first task"],
 	);
 });
+
+test("a note in the feed is answered with its whole text", async () => {
+	const portal = await portalWithTask();
+	const text = "  A remark.\n\nMore: a path. ";
+	await portal.post("/projects/AP/items/AP-1/note", { text });
+
+	const { body } = await portal.get("/projects/AP/activity");
+
+	assert.deepEqual(body.feed[0], {
+		at: "2026-12-04T12:00:00Z",
+		what: "note-added",
+		item: "AP-1",
+		itemTitle: "The first task",
+		text,
+	});
+});
+
+test("a handoff in the feed is answered with the whole of what it says was done", async () => {
+	const portal = await portalWithLead();
+	await portal.post("/projects/AP/sessions/1/handoff", handoffSections());
+
+	const { body } = await portal.get("/projects/AP/activity");
+
+	assert.deepEqual(body.feed[0], {
+		at: "2026-12-04T12:00:00Z",
+		what: "session-handed-off",
+		session: 1,
+		done: "What was done.",
+	});
+});

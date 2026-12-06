@@ -156,7 +156,7 @@ only page that updates itself.
 | --- | --- |
 | Sessions | Each live session: which agent, the item it holds and for how long, its last sign of life, and its tokens so far. Sessions found dead since the last handoff. |
 | Runs | Under each live session, its runs: the main agent and each sub-agent. For each one: type, model and effort, when it started, whether it is still running or when it finished, when its last report came, its last tool run, and its tokens so far. |
-| Feed | The last 50 things that happened, newest first, each with its time and who did it: a session, an API caller, or for a commit with no session its author. A push, and the commits that arrived already pushed, have no who. Since AP-58, commits and pushes on the pages, the commits and the pushes among the 50 are shown, and the column is headed "Who". |
+| Feed | The last 50 things that happened, newest first, each with its time and who did it: a session, an API caller, or for a commit with no session its author. A push, and the commits that arrived already pushed, have no who. Since AP-58, commits and pushes on the pages, the commits and the pushes among the 50 are shown, and the column is headed "Who". Since AP-93, the feed's lines name their work item, each line about a work item has its id and title, and a note, a finding and a handoff show their first words. |
 
 **What the feed lists**
 
@@ -406,7 +406,9 @@ tells a human nothing.
 
 - **In the Activity page's feed, a work item's title follows its id** wherever a sentence
   names a work item with a link. The title is in round brackets and muted, after the
-  link: "claimed AP-63 (The portal records a repository's commits)".
+  link: "claimed AP-63 (The portal records a repository's commits)". Since AP-93, the
+  feed's lines name their work item, one link has no title: a work item's id inside a
+  commit's message, which is the author's own line.
 - **A sentence that names two work items** has both titles: "recorded AP-1 (…) as the
   cause of AP-3 (…)".
 - **The title is the one the work item has now,** from the entry's `itemTitle` and
@@ -423,6 +425,10 @@ proposed: every line looked the same, a title was repeated on each line, and the
 runs listed every sub-agent a session ever started.
 
 *Lines grouped by work item*
+
+Taken back on 2026-12-06, with AP-93, the feed's lines name their work item: the feed
+has no groups and no heading rows now. "Each line of the feed says what it is about"
+below has what stands in their place.
 
 - **A group is two or more lines that follow one another in the feed and have the same
   `item`.** A line with no `item`, such as a sub-agent's, ends a group. So does a line of
@@ -467,6 +473,144 @@ runs listed every sub-agent a session ever started.
 - **A sub-agent that is still running** keeps its line for the start.
 - **The feed's 50 lines are counted after this,** so a finished sub-agent takes one of
   them, not two.
+
+**Each line of the feed says what it is about**
+
+Settled on 2026-12-06, with AP-93, at the human's word: a line such as "filed the defect"
+or "recorded a finding" did not say of what, its work item stood in a heading row above
+it, and the words of a finding were on another page.
+
+*No heading rows*
+
+- **The feed has one row for each entry.** Lines of one work item that follow one
+  another are not grouped, and no row is a heading. This takes back "Lines grouped by
+  work item" above.
+- **Every sentence about a work item names it,** with its id, linked, and its title, as
+  "Titles in the feed" says, and as a line alone was written until now: "claimed AP-63
+  (…)", "finished AP-63 (…)", "filed the defect AP-63 (…)", "added a note to AP-63 (…)",
+  "recorded a finding on AP-63 (…)", "recorded AP-1 (…) as the cause of AP-3 (…)". No
+  sentence changes its words.
+- **Nothing else of the feed changes:** its 50 lines, their order, the column "Who", the
+  marks, and the one line for a sub-agent.
+
+*The words under a sentence*
+
+Five kinds of entry have a second line under their sentence, in the same cell of the
+column "What happened":
+
+| Entry | The second line | It needs |
+| --- | --- | --- |
+| `note-added` | the excerpt of `text` | `text` |
+| `finding-recorded` | "found by reviewer, counts against main:", then the excerpt of `text` | `text`, `foundBy`, `countsAgainst` |
+| `finding-rejected` | "found by reviewer:", then the excerpt of `text` | `text`, `foundBy` |
+| `finding-withdrawn` | "found by reviewer:", then the excerpt of `text` | `text`, `foundBy` |
+| `session-handed-off` | the excerpt of `done` | `done` |
+
+- **"reviewer" and "main" stand for the entry's `foundBy` and `countsAgainst`,** written
+  as they were recorded. They are plain words here, not marks as on the Item page.
+- **The closing note of a work item is a note,** so its line shows its first line too.
+- **The excerpt of a text** is worked out in these steps, the same for all five:
+  1. The text is split into lines at each line feed.
+  2. Each line loses the whitespace at both its ends, as JavaScript's `trim` takes it
+     away. A carriage return is whitespace.
+  3. The first line that is not empty then is taken. A text with no such line has no
+     excerpt.
+  4. A line that starts with "- ", the mark of a list's entry, loses these two
+     characters, and then the whitespace at its start.
+  5. A line of more than 140 characters is cut to its first 139. Whitespace at their end
+     is removed, and "…" is added. A character is counted as `Array.from` counts it, so
+     that none is cut in two.
+- **A second line is written only when the entry has every key it needs and the text has
+  an excerpt.** Otherwise the row has its sentence alone: for a finding, without "found
+  by" too. The feed's answer always has the keys, so only a text with no excerpt is a
+  case the answer can give. The portal takes in a note and a finding's text of
+  whitespace alone, and a handoff's `done` that is empty or whitespace alone.
+- **The excerpt is plain text.** It is not read as a text with parts: no subject is
+  shown in bold, and nothing between backticks is shown as code. A backtick is shown as
+  it is.
+- **A row with a second line has one mark,** the one its sentence starts with.
+- **A `finding-recorded` entry with no `countsAgainst`** is a case the feed's answer
+  cannot give. It lacks a key it needs, so its row has the sentence alone.
+- **An id in an excerpt is text and is not linked,** as in every text the pages show.
+  The excerpt is escaped.
+- **The second line is an element of its own,** after the sentence:
+  `<div class="said">The first line.</div>`. For a finding, its lead is muted and the
+  excerpt is not:
+  `<div class="said"><span class="muted">found by reviewer, counts against main:</span> A held claim is not refused.</div>`.
+  A test pins the element, its class, the muted lead and the words. No test pins a
+  style.
+- **Nothing in the second line is a mark.**
+
+*A work item's id in a commit's message*
+
+- **The line of a commit links each work item its message names,** where the id stands
+  in the message's line. The link's text is the id, and no title follows it.
+- **Which ids are linked** is said by the entry's `items`: the ids its message names
+  that are work items of the project now. An id of the message that is not in `items`
+  stays text, and so does everything else of the message.
+- **Where an id stands** is found by the rule of [commits and pushes](commits-and-pushes.md),
+  "A commit's work items and its session": the id has no letter, digit or hyphen
+  directly before it and no letter or digit directly after it. So "AP-9" is not found
+  inside "AP-90", nor inside "XAP-9". A letter is one of A to Z or a to z, and a digit
+  one of 0 to 9, as there. The pages read nothing of the record's code, so the page has
+  the rule a second time, and its tests pin the same edges.
+- **An id that stands twice in the line is linked twice.**
+- **An id of `items` that is not in the line gets no link.** The entry's `message` is
+  the first line of the commit's message, and an id may be named below it.
+- **An entry with no `items`** has its message as text, as before. It is the entry of a
+  commit marked "(names no work item)".
+- **The short id of the commit stays text.** A link to the commit on GitHub is a work
+  item of its own.
+
+*What stays as it is*
+
+- **The histories** on a work item's page, a slice's page and an epic's page: their
+  sentences have no titles and no second line. A history's events hold the text of a
+  note and of a finding, and the page leaves them out of the line it writes, as before:
+  the Notes and the Findings sections of the same page show them whole.
+- **The Commits section of a work item's page:** a commit's message is text there, and
+  an id in it is no link.
+
+*The cases the tests have*
+
+- **The record:** a note's entry has its `text`, whole, with its line breaks and the
+  whitespace at its ends. A handoff's entry has its `done`, whole. A fault's entry has
+  `text`, `foundBy` and `countsAgainst`. A finding recorded as rejected, one that was
+  rejected later, and one that was withdrawn each have `text` and `foundBy` and no
+  `countsAgainst`. A fault's own entry keeps its `countsAgainst` after the fault was
+  rejected, and after it was withdrawn. Of two work items that each have a finding 1,
+  the rejection of the second has the text of the second. A finding that was rejected
+  and then withdrawn keeps `text` and `foundBy` in both entries. A fault recorded with
+  the ids of two runs has neither id in its entry.
+- **The answer:** each of the keys above is in what `activity` answers. A commit that
+  names one work item, two with the later id named first, one that is no work item
+  beside one that is, and none. A commit that names an id whose work item is created
+  after it has it in `items` from then on, and `namesNoWorkItem` until then.
+- **The excerpt:** one line; several lines; empty lines first; a carriage return before
+  the line feed; a line that starts with "- "; "-  x" with two spaces, which is "x"; a
+  line of "-" alone; exactly 140 characters, which is not cut; 141 characters; a line of
+  142 characters that starts with "- ", which is 140 without its mark and is not cut; a
+  cut that ends on a space; a character of two code units at the cut; an empty text and
+  whitespace alone, which have no excerpt; a first line such as "Tests: `npm test`
+  passes", which is shown as it is written.
+- **The feed's rows:** two lines of one work item that follow one another are two rows,
+  each with its id and title, and no row is a heading. A note, a fault, a rejected
+  finding, a withdrawn one and a handoff, each with its second line. A note of
+  whitespace alone, a note's entry with no `text`, a fault's entry with no
+  `countsAgainst`, and a handoff's entry with no `done`: the sentence alone. So are a
+  finding of whitespace alone, which has no "found by" either, and a handoff whose
+  `done` is empty. A text with `<` in it is escaped. A row with a second line has one
+  mark.
+- **The tests of before that go or change:** in `test/pages/feed-section.test.ts`, the
+  tests of a group: its heading row, a line under it without its id, a placing written
+  as "it", and the escaped heading. In `test/pages/activity-page.test.ts`, the line
+  "under the heading of its work item". In `test/pages/feed-commits.test.ts`, the
+  commit's line that ends a group. Each is rewritten for a line that names its work
+  item, or goes when another test has its case.
+- **A commit's line:** one id linked; two different ids; one id twice; an id of `items`
+  that the line does not have; "AP-9" in `items` and "AP-90" in the line; an id in the
+  line that is not in `items`; no `items`; an empty message.
+- **A work item's history** with a note and a finding: no second line.
 
 **The Item page at a glance**
 

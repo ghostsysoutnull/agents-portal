@@ -3,18 +3,17 @@ import {
 	type FeedEntry,
 	isRepositoryEntry,
 } from "./activity-answer.ts";
-import { type FeedGroup, feedGroupsOf } from "./feed-groups.ts";
 import { FeedSentences } from "./feed-sentences.ts";
 import { type Html, html } from "./html.ts";
 import { whatHappenedMark } from "./marks.ts";
 import { type FeedLine, repositoryLineOf } from "./repository-lines.ts";
+import { saidLineOf } from "./said-line.ts";
 import type { TimeText } from "./time-text.ts";
 import { API_CALLER, sessionText } from "./who-text.ts";
-import { workItemLink } from "./work-item-link.ts";
 
-// The feed of a project, newest first, one plain sentence for each entry,
-// after a mark for what happened. Lines that follow one another about one
-// work item stand under a heading that names it, and leave it out.
+// The feed of a project, newest first, one row for each entry: a plain
+// sentence after a mark for what happened, which names the work item it is
+// about, and under it the first words of a note, a finding or a handoff.
 export class FeedSection {
 	readonly #times: TimeText;
 	readonly #project: string;
@@ -34,31 +33,25 @@ export class FeedSection {
 		return html`<h2>Feed</h2>
 <table>
 <thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead>
-<tbody>${feedGroupsOf(feed).map((group) => this.#group(group))}</tbody>
+<tbody>${feed.map((entry) => this.#row(entry))}</tbody>
 </table>`;
 	}
 
-	#group({ heading, entries }: FeedGroup): Html {
-		if (heading === undefined) {
-			return html`${entries.map((entry) => this.#row(entry, this.#sentences))}`;
-		}
-		const sentences = new FeedSentences(this.#project, heading.item);
-		return html`<tr class="group-heading"><td colspan="3">${workItemLink(this.#project, heading.item)} ${heading.itemTitle ?? ""}</td></tr>
-${entries.map((entry) => this.#row(entry, sentences))}`;
-	}
-
-	#row(entry: ActivityEntry, sentences: FeedSentences): Html {
-		const { who, sentence } = lineOf(entry, sentences);
+	#row(entry: ActivityEntry): Html {
+		const { who, sentence } = this.#lineOf(entry);
 		return html`<tr><td class="time">${this.#times.clockTime(entry.at)}</td><td>${who}</td><td>${whatHappenedMark(entry.what)} ${sentence}</td></tr>
 `;
 	}
-}
 
-function lineOf(entry: ActivityEntry, sentences: FeedSentences): FeedLine {
-	if (isRepositoryEntry(entry)) {
-		return repositoryLineOf(entry);
+	#lineOf(entry: ActivityEntry): FeedLine {
+		if (isRepositoryEntry(entry)) {
+			return repositoryLineOf(entry, this.#project);
+		}
+		return {
+			who: whoOf(entry),
+			sentence: html`${this.#sentences.write(entry)}${saidLineOf(entry)}`,
+		};
 	}
-	return { who: whoOf(entry), sentence: sentences.write(entry) };
 }
 
 function whoOf({ session }: FeedEntry): string {

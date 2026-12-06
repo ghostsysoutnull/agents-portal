@@ -6,6 +6,7 @@ import type {
 import { branchText, commitWhoText, shortCommitId } from "./commit-text.ts";
 import { type Html, html } from "./html.ts";
 import { listText } from "./list-text.ts";
+import { messageWithLinks } from "./message-links.ts";
 
 // What a line of the feed says: who did it, and what happened.
 export type FeedLine = {
@@ -17,12 +18,18 @@ export type FeedLine = {
 // together, and the answer gives no author for them.
 const NO_WHO = "";
 
-// The line of a commit or of a push. A commit's message is text: an id in it
-// is no link.
-export function repositoryLineOf(entry: RepositoryEntry): FeedLine {
+// The line of a commit or of a push. In a commit's message, the ids of the
+// work items it names are links.
+export function repositoryLineOf(
+	entry: RepositoryEntry,
+	project: string,
+): FeedLine {
 	switch (entry.what) {
 		case "commit-recorded":
-			return { who: commitWhoText(entry), sentence: commitSentence(entry) };
+			return {
+				who: commitWhoText(entry),
+				sentence: commitSentence(entry, project),
+			};
 		case "commits-arrived-pushed":
 			return { who: NO_WHO, sentence: html`${arrivedText(entry.count)}` };
 		case "push-recorded":
@@ -33,10 +40,13 @@ export function repositoryLineOf(entry: RepositoryEntry): FeedLine {
 // Such as "committed 7aa737f on main: AP-7: the head", with " on main" left
 // out for a commit of no branch, ": " for an empty message, and the mark
 // "(names no work item)" last.
-function commitSentence(entry: CommitRecordedEntry): Html {
+function commitSentence(entry: CommitRecordedEntry, project: string): Html {
 	const branch =
 		entry.branch === undefined ? "" : ` on ${branchText(entry.branch)}`;
-	const message = entry.message === "" ? "" : `: ${entry.message}`;
+	const message =
+		entry.message === ""
+			? ""
+			: html`: ${messageWithLinks(project, entry.message, entry.items ?? [])}`;
 	const mark = entry.namesNoWorkItem
 		? html` <span class="muted">(names no work item)</span>`
 		: html``;

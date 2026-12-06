@@ -106,7 +106,7 @@ test("a commit's line starts with the violet mark commit", () => {
 	);
 });
 
-test("a commit's short id and its message are no links", () => {
+test("a commit's short id and its message with no work items are no links", () => {
 	assert.doesNotMatch(feedOf([commit]), /<a /);
 });
 
@@ -217,7 +217,7 @@ test("a push to three branches names them with commas and a last and", () => {
 	);
 });
 
-test("a commit, a push and commits that arrived pushed stand alone between two lines of one work item", () => {
+test("a commit, a push and commits that arrived pushed between two lines of one work item are a row each, and both lines name their work item", () => {
 	const rows = rowsOf([
 		claimed,
 		commit,
@@ -320,4 +320,82 @@ test("the page reads a push from what the activity address answers", async () =>
 		rows.includes("12:00:00 |  | push 2 commits were pushed to origin/main"),
 		rows.join("\n"),
 	);
+});
+
+// The message of a commit's line as markup, after "on main: ".
+function messageOf(message: string, items?: readonly string[]): string {
+	const entry = items === undefined ? commit : { ...commit, items };
+	const feed = feedOf([{ ...entry, message }]);
+	return /on main: (.*)<\/td><\/tr>/.exec(feed)?.[1] ?? "";
+}
+
+const linkOf = (item: string) =>
+	`<a href="/projects/AP/items/${item}">${item}</a>`;
+
+test("a commit's line links the work item its message names, with no title", () => {
+	assert.equal(
+		messageOf("AP-7: the head", ["AP-7"]),
+		`${linkOf("AP-7")}: the head`,
+	);
+});
+
+test("a commit's line links each of two work items where it stands", () => {
+	assert.equal(
+		messageOf("AP-7 and AP-12: two heads", ["AP-12", "AP-7"]),
+		`${linkOf("AP-7")} and ${linkOf("AP-12")}: two heads`,
+	);
+});
+
+test("an id that stands twice in a commit's line is linked twice", () => {
+	assert.equal(
+		messageOf("AP-7: undo AP-7", ["AP-7"]),
+		`${linkOf("AP-7")}: undo ${linkOf("AP-7")}`,
+	);
+});
+
+test("an id of the work items that the commit's line does not have gets no link", () => {
+	assert.equal(messageOf("The head", ["AP-7"]), "The head");
+});
+
+test("AP-9 among the work items does not link AP-90 in the commit's line", () => {
+	assert.equal(messageOf("AP-90: the head", ["AP-9"]), "AP-90: the head");
+});
+
+test("an id in the commit's line that is not among its work items stays text", () => {
+	assert.equal(
+		messageOf("AP-7 and AP-8: the head", ["AP-7"]),
+		`${linkOf("AP-7")} and AP-8: the head`,
+	);
+});
+
+test("a commit's line with no work items has its message as text", () => {
+	assert.equal(messageOf("AP-7: the head"), "AP-7: the head");
+});
+
+test("a commit with an empty message and work items leaves the colon out", () => {
+	assert.match(
+		rowOf({ ...commit, message: "", items: ["AP-7"] }),
+		/commit committed 7aa737f on main$/,
+	);
+});
+
+const EDGES: ReadonlyArray<readonly [string, string]> = [
+	["XAP-7 done", "XAP-7 done"],
+	["1AP-7 done", "1AP-7 done"],
+	["-AP-7 done", "-AP-7 done"],
+	["AP-7a done", "AP-7a done"],
+	["AP-70 done", "AP-70 done"],
+	["(AP-7) done", `(${linkOf("AP-7")}) done`],
+	["AP-7- done", `${linkOf("AP-7")}- done`],
+	["AP-7, done", `${linkOf("AP-7")}, done`],
+];
+
+for (const [message, linked] of EDGES) {
+	test(`the commit's line "${message}" with AP-7 among its work items reads "${linked}"`, () => {
+		assert.equal(messageOf(message, ["AP-7"]), linked);
+	});
+}
+
+test("a < in a commit's message is escaped beside a link", () => {
+	assert.equal(messageOf("<b> AP-7", ["AP-7"]), `&lt;b&gt; ${linkOf("AP-7")}`);
 });

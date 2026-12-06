@@ -776,7 +776,8 @@ other as it is.
 - **In the history on a work item's own page** the work item is named "it": "placed it
   in epic 2", "moved it from epic 1 to epic 2" and "took it out of epic 1".
 - **Its mark on the Activity page** is the one a placing in a slice has, and the feed
-  groups its line as it groups that of a placing in a slice.
+  groups its line as it groups that of a placing in a slice. Since AP-93, the feed's
+  lines name their work item, the feed groups no lines.
 - **A work item created in an epic has two entries,** its creation and its placing, and
   one created in a slice and an epic has three.
 

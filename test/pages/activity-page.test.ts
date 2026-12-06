@@ -153,7 +153,7 @@ test("the feed shows each thing that happened as a sentence, newest first, with 
 	);
 });
 
-test("the feed tells an edit by what it changed, under the heading of its work item, linked", async () => {
+test("the feed tells an edit by what it changed, and names its work item, linked, with its title", async () => {
 	const portal = await portalWithClaim();
 	await portal.post("/projects/AP/items/AP-1/edit", {
 		kind: "feature",
@@ -165,7 +165,7 @@ test("the feed tells an edit by what it changed, under the heading of its work i
 
 	assert.match(
 		page,
-		/<td colspan="3"><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> A clearer title<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td>session 1<\/td><td><span class="mark grey">change<\/span> changed the title and the kind<\/td>/,
+		/<tr><td class="time">12:00:00<\/td><td>session 1<\/td><td><span class="mark grey">change<\/span> changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
 	);
 });
 
@@ -289,7 +289,7 @@ test("the feed shows commits and pushes, each a line, and leaves out no entry", 
 
 	assert.match(
 		page,
-		/<td><\/td><td><span class="mark violet">push<\/span> 1 commit was pushed to origin\/main<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td>session 1<\/td><td><span class="mark violet">commit<\/span> committed 0000000 on main: AP-1: a change<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td><\/td><td><span class="mark violet">commit<\/span> 1 commit arrived that was already pushed<\/td>/,
+		/<td><\/td><td><span class="mark violet">push<\/span> 1 commit was pushed to origin\/main<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td>session 1<\/td><td><span class="mark violet">commit<\/span> committed 0000000 on main: <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a>: a change<\/td><\/tr>\n<tr><td class="time">12:00:00<\/td><td><\/td><td><span class="mark violet">commit<\/span> 1 commit arrived that was already pushed<\/td>/,
 	);
 	assert.equal(page.match(/<tr><td class="time">/g)?.length, 6);
 });

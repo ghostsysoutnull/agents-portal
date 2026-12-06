@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Portal, portalWithTwoSessions } from "./portal.ts";
+import { type Portal, portalWithTwoSessions, task } from "./portal.ts";
 import {
 	commitId,
 	main,
@@ -52,6 +52,7 @@ test("a commit not pushed has an entry at the time the portal learned of it, wit
 			author: "Ada Lovelace",
 			branch: { name: "main" },
 			session: 1,
+			items: ["AP-1"],
 		},
 	]);
 });
@@ -64,6 +65,53 @@ test("a commit that names no work item is marked in its entry, and one on no bra
 	const [entry] = await commitEntriesOf(portal);
 	assert.equal(entry?.namesNoWorkItem, true);
 	assert.equal(entry !== undefined && "branch" in entry, false);
+});
+
+// The work items of the entry of the one commit that the message names.
+async function itemsOfCommit(portal: Portal, message: string) {
+	await sendState(portal, [stateCommit(c1, [], { message })], [main(c1)]);
+	const [entry] = await commitEntriesOf(portal);
+	return { items: entry?.items, namesNoWorkItem: entry?.namesNoWorkItem };
+}
+
+test("a commit's entry has the work items its message names, in the order it names them", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const named = await itemsOfCommit(portal, "AP-2 and AP-1: two changes");
+
+	assert.deepEqual(named, {
+		items: ["AP-2", "AP-1"],
+		namesNoWorkItem: undefined,
+	});
+});
+
+test("a commit's entry leaves out an id that is no work item of the project", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const named = await itemsOfCommit(portal, "AP-99 and AP-1: a change");
+
+	assert.deepEqual(named, { items: ["AP-1"], namesNoWorkItem: undefined });
+});
+
+test("a commit's entry that names no work item has no work items", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const named = await itemsOfCommit(portal, "A change of no work item");
+
+	assert.deepEqual(named, { items: undefined, namesNoWorkItem: true });
+});
+
+test("a commit that names a work item created after it has it from then on", async () => {
+	const portal = await portalWithTwoSessions();
+	const before = await itemsOfCommit(portal, "AP-3: a change");
+
+	await portal.post("/projects/AP/items", task("The third task"));
+
+	const [after] = await commitEntriesOf(portal);
+	assert.deepEqual(
+		[before, after?.items, after?.namesNoWorkItem],
+		[{ items: undefined, namesNoWorkItem: true }, ["AP-3"], undefined],
+	);
 });
 
 test("an entry of a commit with no session has none, though it names a work item", async () => {

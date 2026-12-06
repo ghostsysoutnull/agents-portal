@@ -50,9 +50,14 @@ export type DeadSession = {
 type SessionEntry = {
 	readonly what:
 		| "session-took-lead"
-		| "session-handed-off"
 		| "session-found-dead"
 		| "session-came-back";
+};
+
+// What a handoff says was done is in the feed's entry only.
+export type HandoffEntry = {
+	readonly what: "session-handed-off";
+	readonly done?: string;
 };
 
 // A work item an entry names, with the title it has now. The feed's entries
@@ -67,11 +72,22 @@ type WorkItemEntry = NamedWorkItem & {
 		| "item-created"
 		| "defect-filed"
 		| "item-claimed"
-		| "item-finished"
-		| "note-added"
-		| "finding-recorded"
-		| "finding-rejected"
-		| "finding-withdrawn";
+		| "item-finished";
+};
+
+// A note's text is in the feed's entry only, not in a work item's history.
+export type NoteEntry = NamedWorkItem & {
+	readonly what: "note-added";
+	readonly text?: string;
+};
+
+// A finding's text and who found it are in the feed's entries only. Of the
+// three, a fault's alone counts against someone.
+export type FindingEntry = NamedWorkItem & {
+	readonly what: "finding-recorded" | "finding-rejected" | "finding-withdrawn";
+	readonly text?: string;
+	readonly foundBy?: string;
+	readonly countsAgainst?: string;
 };
 
 // What an edit can change, in the order an edit's changes are named.
@@ -164,7 +180,10 @@ export type FeedEntry = {
 	readonly session?: number;
 } & (
 	| SessionEntry
+	| HandoffEntry
 	| WorkItemEntry
+	| NoteEntry
+	| FindingEntry
 	| EditEntry
 	| CauseEntry
 	| ItemPlacedEntry
@@ -190,6 +209,8 @@ export type CommitRecordedEntry = {
 	readonly branch?: BranchAnswer;
 	readonly session?: number;
 	readonly namesNoWorkItem?: true;
+	// The ids its message names that are work items of the project now.
+	readonly items?: readonly string[];
 };
 
 // The commits that one state brought and that arrived pushed, as one entry.

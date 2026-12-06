@@ -101,7 +101,7 @@ Rework is the fixing that a fault causes. The record can tell one part of it.
 | Quality page, a new section "Faults caught" | One row for each "counts against", with its model and effort: faults caught, and how many each finder found. |
 | Quality page, a new section "Finders" | One row for each "found by", with its model and effort: faults found, findings rejected, and the share rejected. |
 | Quality page, trends | The chart of defects found shows the faults caught beside them. |
-| Activity page | The feed lists a finding that was recorded, rejected or withdrawn: its work item and its session. |
+| Activity page | The feed lists a finding that was recorded, rejected or withdrawn: its work item and its session. Since AP-93, the feed's lines name their work item, also who found it, whose work it was in, and its first words. |
 | `look_up` | The findings, after the notes. `claim` leaves them out, as it does the defects caused. |
 | REST | `findings` and `rework` on a work item. The same figures as the Quality page on `totals`. |
 
@@ -173,7 +173,9 @@ fault" is a finding that is neither rejected nor withdrawn.
   the work item does not have, and with 409 for a finding that is already rejected, for
   reject, or already withdrawn, for either.
 - **A rejected finding** keeps its time and who found it, and counts against nobody. What
-  it counted against stays in the work item's history only.
+  it counted against stays in the work item's history only. Since AP-93, the feed's
+  lines name their work item, the feed's entry of the fault as it was recorded keeps it
+  too: the feed tells what happened.
 - **A withdrawn finding** stays in the history. It is left out of `findings`, of rework
   and of every count.
 - **Rejecting or withdrawing a fault changes rework from then on:** figures that were
@@ -252,7 +254,9 @@ fault" is a finding that is neither rejected nor withdrawn.
 - **The `activity` feed** gains `finding-recorded`, `finding-rejected` and
   `finding-withdrawn`, each with `item`, and `session` if one did it. The feed lists
   what happened, so a finding that is withdrawn later stays listed. A finding recorded
-  as rejected is one entry, `finding-rejected`. The text is not in the feed.
+  as rejected is one entry, `finding-rejected`. The text is not in the feed. Since AP-93,
+  the feed's lines name their work item, it is: [the API](api-and-mcp.md), "What an
+  entry says of a text".
 - **The `finding` tool** answers one line: the work item, the finding's number, and
   whether it is a fault or rejected.
 - **`look_up`** lists the findings after the notes, one line each.

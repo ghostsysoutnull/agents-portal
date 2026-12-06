@@ -4,6 +4,7 @@ import {
 	type BranchNamed,
 	EDITABLE_FIELDS,
 	type EditableField,
+	type FindingNamed,
 	type RecordedEvent,
 	TITLE_AND_DESCRIPTION_FIELDS,
 	type WorkItemKind,
@@ -51,7 +52,8 @@ export type FeedEntry = {
 	readonly what: FeedWhat;
 	readonly session?: number;
 	readonly item?: string;
-	// The work items put first in the open work, in the order given.
+	// The work items put first in the open work, in the order given, or the
+	// ids a commit's message names that are work items of the project now.
 	readonly items?: readonly string[];
 	// The title the work item has now, not the one it had then.
 	readonly itemTitle?: string;
@@ -62,6 +64,12 @@ export type FeedEntry = {
 	readonly from?: number;
 	readonly epic?: number;
 	readonly changed?: readonly EditableField[];
+	// The whole text of a note or of a finding, as it was recorded.
+	readonly text?: string;
+	// What a handoff says was done, whole.
+	readonly done?: string;
+	readonly foundBy?: string;
+	readonly countsAgainst?: string;
 	readonly subAgentId?: string;
 	readonly subAgentType?: string;
 	// When a finished sub-agent started, when its start is known.
@@ -82,10 +90,16 @@ type ItemEvent = Extract<RecordedEvent, { details: { item: string } }>;
 
 // What the feed is read with: one time, for the sessions found dead and for
 // a commit's session alike.
-type FeedReading = {
+type FeedReading = EntryReading & { readonly now: Temporal.Instant };
+
+// What an event's entries are read with, besides the event.
+type EntryReading = {
 	readonly commitEntries: CommitFeedEntries;
-	readonly now: Temporal.Instant;
+	readonly findings: ReadonlyMap<string, FoundText>;
 };
+
+// What the entry of a rejection or a withdrawal says of its finding.
+type FoundText = { readonly text: string; readonly foundBy: string };
 
 // Works a project's feed out from its events: what happened in it, one entry
 // for each thing, without model requests, tool runs and signs of life.
@@ -109,7 +123,8 @@ export class ActivityFeed {
 		const titles = titlesIn(events);
 		const now = this.#log.now();
 		const commitEntries = new CommitFeedEntries(events, this.#silence, now);
-		return this.#read(events, { commitEntries, now })
+		const findings = foundTextsIn(events);
+		return this.#read(events, { commitEntries, findings, now })
 			.toReversed()
 			.sort(newestFirst)
 			.slice(0, FEED_LENGTH)
@@ -120,7 +135,7 @@ export class ActivityFeed {
 	// its first report, which comes after anything else of that time.
 	#read(
 		events: readonly RecordedEvent[],
-		{ commitEntries, now }: FeedReading,
+		reading: FeedReading,
 	): readonly FeedEntry[] {
 		const entries: FeedEntry[] = [];
 		const silenceReading = new SilenceReading(this.#silence, entries);
@@ -129,9 +144,9 @@ export class ActivityFeed {
 		for (const event of events) {
 			silenceReading.apply(event);
 			runReading.apply(event);
-			entries.push(...entriesOf(event, commitEntries));
+			entries.push(...entriesOf(event, reading));
 		}
-		silenceReading.findDeadAt(now);
+		silenceReading.findDeadAt(reading.now);
 		return withSubAgentRuns(entries, runReading.getRuns());
 	}
 }
@@ -207,23 +222,35 @@ function newestFirst(one: FeedEntry, other: FeedEntry): number {
 
 function entriesOf(
 	event: RecordedEvent,
-	commitEntries: CommitFeedEntries,
+	{ commitEntries, findings }: EntryReading,
 ): FeedEntry[] {
 	switch (event.kind) {
 		case "session-started":
 			return [sessionEntry(event, "session-took-lead")];
 		case "handoff-recorded":
-			return [sessionEntry(event, "session-handed-off")];
+			return [
+				{
+					...sessionEntry(event, "session-handed-off"),
+					done: event.details.done,
+				},
+			];
 		case "item-created":
 			return [itemEntry(event, whatCreated(event.details.kind))];
 		case "item-claimed":
 		case "item-finished":
+			return [itemEntry(event, event.kind)];
 		case "note-added":
+			return [{ ...itemEntry(event, event.kind), text: event.details.text }];
 		case "finding-rejected":
 		case "finding-withdrawn":
-			return [itemEntry(event, event.kind)];
+			return [
+				{
+					...itemEntry(event, event.kind),
+					...findings.get(findingKey(event.details)),
+				},
+			];
 		case "finding-recorded":
-			return isRecordedAsRejected(event) ? [] : [itemEntry(event, event.kind)];
+			return isRecordedAsRejected(event) ? [] : [faultEntry(event)];
 		case "item-edited":
 			return [
 				{
@@ -274,6 +301,37 @@ function isRecordedAsRejected(
 	event: Extract<RecordedEvent, { kind: "finding-recorded" }>,
 ): boolean {
 	return event.details.countsAgainst === undefined;
+}
+
+// Without the ids of the runs, which the feed does not show.
+function faultEntry(
+	event: Extract<RecordedEvent, { kind: "finding-recorded" }>,
+): FeedEntry {
+	const { text, foundBy, countsAgainst } = event.details;
+	return { ...itemEntry(event, event.kind), text, foundBy, countsAgainst };
+}
+
+// Each finding's text and who found it, by its work item and number, withdrawn
+// ones too. Findings are numbered from 1 within their work item, in the order
+// recorded.
+function foundTextsIn(
+	events: readonly RecordedEvent[],
+): ReadonlyMap<string, FoundText> {
+	const found = new Map<string, FoundText>();
+	const counts = new Map<string, number>();
+	for (const event of events) {
+		if (event.kind === "finding-recorded") {
+			const { item, text, foundBy } = event.details;
+			const number = (counts.get(item) ?? 0) + 1;
+			counts.set(item, number);
+			found.set(findingKey({ item, number }), { text, foundBy });
+		}
+	}
+	return found;
+}
+
+function findingKey({ item, number }: FindingNamed): string {
+	return `${item}#${number}`;
 }
 
 // Of the fields given and in their order, those the edit's details hold,

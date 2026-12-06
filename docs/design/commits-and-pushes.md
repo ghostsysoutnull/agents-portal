@@ -211,7 +211,9 @@ under "Session". Since AP-58.
 
 - **A commit:** its who is its session, or its author's name when it has none. Its
   sentence is "committed 7aa737f on main:", then the first line of the message. An id
-  inside that line is text, and is not linked. A marked commit has "(names no work
+  inside that line is text, and is not linked. Since AP-93, the feed's lines name their
+  work item, an id of a work item in that line is a link: [the pages](pages.md), "Each
+  line of the feed says what it is about". A marked commit has "(names no work
   item)" after it. "The pages (AP-58)" below has the sentence of a commit with no
   branch and of one with an empty message.
 - **The commits that one state brings and that arrived pushed** are one line, not one
@@ -877,7 +879,8 @@ no address, no answer and no event changes with them.
     `remote`: "origin/main". An entry with no `branch` leaves " on main" out:
     "committed 7aa737f: " and the message.
   - **The message** is shown as text. An id in it is no link, and a character such as
-    "<" is shown as it is.
+    "<" is shown as it is. Since AP-93, the feed's lines name their work item, each id
+    of the entry's `items` is a link where it stands in the message.
   - **An empty `message`** leaves the colon and the space after it out too: "committed
     7aa737f on main".
   - **With `namesNoWorkItem`,** " (names no work item)" follows, after a space, as the
@@ -895,7 +898,9 @@ no address, no answer and no event changes with them.
   more as "origin/a, origin/b and origin/c".
 - **None of the three is under a work item's heading.** Its line stands alone, and ends
   the group of lines above it, as any line with no work item does. A commit's line
-  names its work item only inside its message.
+  names its work item only inside its message. Since AP-93, the feed's lines name their
+  work item, the feed has no groups and no headings, and an id of a work item inside
+  the message is a link.
 - **A work item's history has none of the three,** as "How they are recorded" says. The
   History section of the Item page, of the Slice page and of the Epic page stays as it
   is.

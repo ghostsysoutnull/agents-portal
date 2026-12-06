@@ -62,7 +62,7 @@ test("an order's line has the mark change, grey, and no link", () => {
 	);
 });
 
-test("an order's line stands alone and ends a group of lines of a work item", () => {
+test("an order's line between two lines of one work item leaves each of them its id and title", () => {
 	assert.deepEqual(rowsOf([noteAdded, oneFirst, claimed]), [
 		"12:00:00 | session 1 | added a note to AP-7 (Commits recorded)",
 		"12:00:00 | session 1 | put 1 work item first in the open work",

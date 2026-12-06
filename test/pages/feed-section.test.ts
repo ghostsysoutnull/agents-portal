@@ -375,56 +375,20 @@ const noteAdded: FeedEntry = {
 	itemTitle: "Commits recorded",
 };
 
-test("two lines of one work item stand under a heading with its id and title, and leave it out", () => {
+test("two lines of one work item that follow one another are two rows, each with its id and title", () => {
 	assert.deepEqual(rowsOf([noteAdded, claimed]), [
-		"AP-7 Commits recorded",
-		"12:00:00 | session 1 | added a note",
-		"12:00:00 | session 1 | claimed",
+		"12:00:00 | session 1 | added a note to AP-7 (Commits recorded)",
+		"12:00:00 | session 1 | claimed AP-7 (Commits recorded)",
 	]);
 });
 
-test("a group's heading spans the three columns and links its work item", () => {
+test("no row of the feed is a heading", () => {
 	const feed = feedSection().render([noteAdded, claimed]).toString();
 
-	assert.match(
-		feed,
-		/<tr class="group-heading"><td colspan="3"><a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> Commits recorded<\/td><\/tr>/,
-	);
+	assert.doesNotMatch(feed, /colspan|group-heading/);
 });
 
-test("a line alone keeps its work item in its sentence, under no heading", () => {
-	assert.deepEqual(rowsOf([claimed]), [
-		"12:00:00 | session 1 | claimed AP-7 (Commits recorded)",
-	]);
-});
-
-test("a line with no work item ends a group", () => {
-	const tookLead: FeedEntry = { at, session: 1, what: "session-took-lead" };
-
-	assert.deepEqual(rowsOf([noteAdded, tookLead, claimed]), [
-		"12:00:00 | session 1 | added a note to AP-7 (Commits recorded)",
-		"12:00:00 | session 1 | took the lead",
-		"12:00:00 | session 1 | claimed AP-7 (Commits recorded)",
-	]);
-});
-
-test("a line of another work item ends a group", () => {
-	const otherCreated: FeedEntry = {
-		at,
-		what: "item-created",
-		item: "AP-8",
-		itemTitle: "Branches recorded",
-	};
-
-	assert.deepEqual(rowsOf([noteAdded, claimed, otherCreated]), [
-		"AP-7 Commits recorded",
-		"12:00:00 | session 1 | added a note",
-		"12:00:00 | session 1 | claimed",
-		"12:00:00 | an API caller | created AP-8 (Branches recorded)",
-	]);
-});
-
-test("a cause inside a group is named with its title", () => {
+test("a cause that follows a line of its defect names both work items with their titles", () => {
 	const filed: FeedEntry = {
 		at,
 		what: "defect-filed",
@@ -441,13 +405,12 @@ test("a cause inside a group is named with its title", () => {
 	};
 
 	assert.deepEqual(rowsOf([cause, filed]), [
-		"AP-9 A fault",
-		"12:00:00 | an API caller | recorded AP-7 (Commits recorded) as the cause",
-		"12:00:00 | an API caller | filed the defect",
+		"12:00:00 | an API caller | recorded AP-7 (Commits recorded) as the cause of AP-9 (A fault)",
+		"12:00:00 | an API caller | filed the defect AP-9 (A fault)",
 	]);
 });
 
-test("a placing inside a group names its work item as it", () => {
+test("a placing that follows a line of its work item names it with its id and title, not as it", () => {
 	const placed: FeedEntry = {
 		at,
 		what: "item-placed",
@@ -456,12 +419,13 @@ test("a placing inside a group names its work item as it", () => {
 		slice: 3,
 	};
 
-	assert.deepEqual(rowsOf([placed, claimed]).slice(1, 2), [
-		"12:00:00 | an API caller | placed it in slice 3",
-	]);
+	assert.equal(
+		rowsOf([placed, claimed])[0],
+		"12:00:00 | an API caller | placed AP-7 (Commits recorded) in slice 3",
+	);
 });
 
-test("a placing in an epic is grouped with the lines of its work item, and names it as it", () => {
+test("a placing in an epic that follows a line of its work item names it with its id and title", () => {
 	const placed: FeedEntry = {
 		at,
 		what: "item-placed-in-epic",
@@ -470,10 +434,10 @@ test("a placing in an epic is grouped with the lines of its work item, and names
 		epic: 2,
 	};
 
-	assert.deepEqual(rowsOf([placed, claimed]).slice(0, 2), [
-		"AP-7 Commits recorded",
-		"12:00:00 | an API caller | placed it in epic 2",
-	]);
+	assert.equal(
+		rowsOf([placed, claimed])[0],
+		"12:00:00 | an API caller | placed AP-7 (Commits recorded) in epic 2",
+	);
 });
 
 test("a finished sub-agent's length is cut to whole seconds", () => {
@@ -486,17 +450,4 @@ test("a finished sub-agent's length is cut to whole seconds", () => {
 	};
 
 	assert.equal(sentenceOf(entry), "the reviewer sub-agent ran for 28 s");
-});
-
-test("a group's heading has its work item's title escaped", () => {
-	const title = `<b> "bold"`;
-	const feed = feedSection().render([
-		{ ...noteAdded, itemTitle: title },
-		{ ...claimed, itemTitle: title },
-	]);
-
-	assert.match(
-		feed.toString(),
-		/<td colspan="3"><a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> &lt;b&gt; &quot;bold&quot;<\/td>/,
-	);
 });

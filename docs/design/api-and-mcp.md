@@ -609,6 +609,9 @@ shows:
 - **`feed`:** at most 50 entries, newest first. Each is `at`, `what`, and those of
   `session`, `item`, `cause`, `changed`, `subAgentId` and `subAgentType` that apply,
   and since AP-26 `items`.
+  Since AP-93, the feed's lines name their work item, also those of `text`, `done`,
+  `foundBy` and `countsAgainst` that apply, and `items` on a commit's entry too: "What
+  an entry says of a text" below.
   An entry with `item` has `itemTitle` too, and one with `cause` has `causeTitle`: the
   work item's title as it is now, not as it was when the entry happened. Added on
   2026-12-05, with AP-67.
@@ -619,7 +622,7 @@ shows:
 | `what` | When | Also has |
 | --- | --- | --- |
 | `session-took-lead` | a session took the lead | `session` |
-| `session-handed-off` | a session handed off | `session` |
+| `session-handed-off` | a session handed off | `session`; since AP-93, `done` |
 | `session-found-dead` | a session had been silent for the limit; `at` is that moment | `session` |
 | `session-came-back` | a session taken for dead showed a sign of life | `session` |
 | `item-created` | a feature or a task was created | `item`, and `session` if one did it |
@@ -627,24 +630,68 @@ shows:
 | `item-claimed` | a session claimed a work item, or got it back | `session`, `item` |
 | `item-finished` | a work item was marked done | `item`, and `session` if one did it |
 | `item-edited` | a work item's title, description or kind was changed; added on 2026-12-05, with AP-41 | `item`, `changed`, and `session` if one did it |
-| `note-added` | a work item got a note | `item`, and `session` if one did it |
+| `note-added` | a work item got a note | `item`, and `session` if one did it; since AP-93, `text` |
 | `order-set` | work items were put first in the open work; added on 2026-12-06, with AP-26 | `items`, the ids as the event has them, and `session` if one did it |
 | `cause-recorded` | a defect's cause was recorded | `item`, `cause`, and `session` if one did it |
-| `finding-recorded` | a fault was recorded on a work item | `item`, and `session` if one did it |
-| `finding-rejected` | a finding was recorded as rejected, or a fault was rejected later | `item`, and `session` if one did it |
-| `finding-withdrawn` | a finding was withdrawn | `item`, and `session` if one did it |
+| `finding-recorded` | a fault was recorded on a work item | `item`, and `session` if one did it; since AP-93, `text`, `foundBy` and `countsAgainst` |
+| `finding-rejected` | a finding was recorded as rejected, or a fault was rejected later | `item`, and `session` if one did it; since AP-93, `text` and `foundBy` |
+| `finding-withdrawn` | a finding was withdrawn | `item`, and `session` if one did it; since AP-93, `text` and `foundBy` |
 | `sub-agent-started` | a sub-agent's run started; `at` is when its first reported request or tool run started | `session`, `subAgentId`, and `subAgentType` once known |
 | `sub-agent-finished` | Claude Code reported that a sub-agent ended; `at` is the report's own time | `session`, `subAgentId`, `subAgentType` |
-| `commit-recorded` | the portal learned of a commit that did not arrive pushed; added on 2026-12-05, with AP-64 | `commit`, the full id; `message`; `author`; `branch` when it has one; `session`, the commit's session, when it has one; `namesNoWorkItem` when it is so |
+| `commit-recorded` | the portal learned of a commit that did not arrive pushed; added on 2026-12-05, with AP-64 | `commit`, the full id; `message`; `author`; `branch` when it has one; `session`, the commit's session, when it has one; `namesNoWorkItem` when it is so; since AP-93, `items` when it is not so |
 | `commits-arrived-pushed` | one state brought commits that arrived pushed; added on 2026-12-05, with AP-64 | `count`, how many they are |
 | `push-recorded` | a push was recorded; added on 2026-12-05, with AP-64 | `count`, how many commits it has, and `branches`, the remotes' branches as in the event |
 
-Of two entries of the same time, the one recorded later comes first. A note's text is
-not in the feed, and neither is a finding's. `changed` is a list of the names of what
+Of two entries of the same time, the one recorded later comes first. Until AP-93, a
+note's text was not in the feed, and neither was a finding's: "What an entry says of a
+text" below has them now. `changed` is a list of the names of what
 an edit changed, of `title`, `description` and `kind` and in that order, whatever order
 the edit named them in. [Review findings](review-findings.md) has
 the rules of the three addresses, and what a finding is in an answer. A released claim
 joins the feed with `release`, in S4-02.
+
+**What an entry says of a text**
+
+Added on 2026-12-06, with AP-93, the feed's lines name their work item. The Activity
+page shows the first words of a note, a finding and a handoff, and links the work items
+a commit's message names: [the pages](pages.md), "Each line of the feed says what it is
+about". The feed's entries gain these keys. Each text is the exact text of its event,
+with its line breaks and with nothing trimmed.
+
+| Entry | Gains | What it is |
+| --- | --- | --- |
+| `note-added` | `text` | the note's whole text |
+| `session-handed-off` | `done` | the whole of what the handoff says was done |
+| `finding-recorded` | `text`, `foundBy`, `countsAgainst` | as the fault was recorded |
+| `finding-rejected` | `text`, `foundBy` | of the finding that was rejected, as it was recorded |
+| `finding-withdrawn` | `text`, `foundBy` | of the finding that was withdrawn, as it was recorded |
+| `commit-recorded` | `items` | the ids its message names that are work items of the project now, in the order it names them |
+
+- **`items` is on two kinds of entry,** and is a list of work items' ids on both: on
+  `order-set`, since AP-26, the order of open work, the ids as the event has them, and
+  on `commit-recorded` those the table above says.
+- **Each of these entries always has its keys,** but `items`: a `commit-recorded` has
+  either `items`, with one id at least, or `namesNoWorkItem`, and never both.
+- **`finding-rejected` and `finding-withdrawn` never have `countsAgainst`,** for a
+  fault that was rejected later too. A finding that was rejected does not count against
+  anyone.
+- **A `finding-recorded` entry keeps its `countsAgainst`** when the fault is rejected or
+  withdrawn later. The feed tells what happened.
+- **The finding of a rejection or a withdrawal** is the one of the event's work item
+  and number. Findings are numbered within their work item, so two work items can each
+  have a finding 1.
+- **The feed has no excerpt.** The page cuts a text down, and an API caller gets the
+  whole.
+- **A finding's entry has neither `foundByRun` nor `countsAgainstRun`,** though its
+  event may hold them.
+- **A finding that was rejected and then withdrawn** has `text` and `foundBy` in both
+  entries. A withdrawn finding is left out of a work item's `findings`, and the feed
+  reads its text all the same.
+- **A work item's `history` stays as it is,** and so do the histories of a slice and of
+  an epic. Its events held these texts already, under `details`.
+- **Nothing is recorded for it.** The keys are read from events the log has already, so
+  the feed of a record made before AP-93 has them too. Reading `activity` stays a sign
+  of life of no session.
 
 The three entries of commits and pushes have no `item`, `itemTitle` or `cause`, and only
 `commit-recorded` has a `session`: the commit's, not who told the portal. A branch that

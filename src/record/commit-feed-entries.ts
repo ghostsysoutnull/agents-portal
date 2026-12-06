@@ -57,8 +57,8 @@ export class CommitFeedEntries {
 		};
 	}
 
-	// A commit's entry gains its session and its mark, as they are now. Any
-	// other entry is as it was.
+	// A commit's entry gains its session, and its work items or its mark, as
+	// they are now. Any other entry is as it was.
 	withWorkOf(entry: FeedEntry): FeedEntry {
 		const named =
 			entry.commit === undefined
@@ -67,11 +67,14 @@ export class CommitFeedEntries {
 		if (named === undefined) {
 			return entry;
 		}
-		const { session, namesNoWorkItem } = this.#reading.getWorkOf(named);
+		const { workItems, session, namesNoWorkItem } =
+			this.#reading.getWorkOf(named);
 		return {
 			...entry,
 			...(session === undefined ? {} : { session }),
-			...(namesNoWorkItem === undefined ? {} : { namesNoWorkItem }),
+			...(namesNoWorkItem === undefined
+				? { items: workItems.map(({ id }) => id) }
+				: { namesNoWorkItem }),
 		};
 	}
 }
