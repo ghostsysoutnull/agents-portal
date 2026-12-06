@@ -443,6 +443,19 @@ For each page that shows something new:
 - **What is muted, and what is a mark, is said,** and whether a test pins it.
 - **The cases the tests have name one and many, each column of a table, and each state.**
   A case is listed under the page whose answer can hold it.
+- **The block is held against "Rules for every page", rule by rule,** in
+  [the pages](../design/pages.md): the page's address, missing data that is not zero,
+  each rate with its count, each estimate marked, each thing linked.
+- **A real answer is read before the rules are written,** on the running portal: each
+  key that may be missing, each figure of 0, each row with no model. The block says what
+  the page writes for each.
+- **Each cell and each line has its words, word for word:** one and many, what stands
+  between two things in one cell, and whether a line ends with a full stop. An example
+  is not a rule: two examples that differ are two readings.
+- **One thing has one wording in every table of the page,** and the wording of the page
+  that shows it already.
+- **What the address does first is read in its code,** when the page hands a thing on to
+  it: which of two refusals comes first.
 
 For the docs:
 
@@ -515,6 +528,15 @@ and 17 on AP-27, a work item can be archived and brought back. Older lines of a 
 left as they were came back on all four, though the list has them: the search of the
 docs must be for each status, list and count the block names, not only for its
 addresses.
+
+The five lines on a block held against the rules for every page, on a real answer and
+on words were added on 2026-12-06, after session 19. The faults against the lead did not
+fall: 10 on AP-37, the Quality page's figures for sub-agents and for defects, 9 on
+AP-44, its figures for faults caught, 8 on AP-38, its figures for each week, and 15 on
+AP-20, the Quality page. On the three work items of figures they were a rule with no
+case in its list of tests, older lines of a doc left as they were, a tie or an edge not
+settled, and an older test that breaks and was not named: kinds the lists had already.
+On the page, 9 of the 15 were of the five kinds above.
 
 **Texts, before a reviewer reads them with no file open:**
 
