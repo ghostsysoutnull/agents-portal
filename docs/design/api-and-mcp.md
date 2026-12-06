@@ -367,7 +367,7 @@ S4-02: until then an edit is made through REST.
 | `GET /projects/{project}` | `project`, and `counts` with `open`, `started` and `done`, and what the Project page shows: "A project in answers" below |
 | `GET .../briefing` | `briefing` |
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
-| `GET .../items/{item}` | `asOf`, `item`, `notes`, `findings`, `rework`, `claims`, `history`, `defectsCaused`, `runs`, `time`, and `cause` when it has one: the whole work item that caused it |
+| `GET .../items/{item}` | `asOf`, `item`, `notes`, `findings`, `rework`, `claims`, `history`, `defectsCaused`, `runs`, `time`, `commits`, and `cause` when it has one: the whole work item that caused it. `commits` was added on 2026-12-05, with AP-64: "The repository and its commits" below. |
 | `GET .../sessions` | `sessions` |
 | `GET .../sessions/{session}` | `session`, `runs`, `unassigned`, `time` and `overhead`, with `item` when it holds one now and `handoff` when it has handed off |
 | `GET .../handoffs` | `handoffs`, newest first |
@@ -420,6 +420,12 @@ answers:
   a session's own address, and `lastReportAt`, the time of the last report of any of
   its runs, left out when none of them reported. Every session has its main run, so
   that is how a session without telemetry is told.
+- **`commitsNotPushed`,** added on 2026-12-05 with AP-64: `count`, how many commits of
+  the project are not pushed, each counted once, and `branches`, each branch of the
+  clone that has at least one of them, with `name` and `count`, in the order of their
+  names. It is left out while the portal has no commit of the project. With commits and
+  none of them not pushed, `count` is 0 and `branches` is empty. `GET /projects` does
+  not answer it.
 
 **Claims in answers**
 
@@ -569,6 +575,9 @@ shows:
 | `finding-withdrawn` | a finding was withdrawn | `item`, and `session` if one did it |
 | `sub-agent-started` | a sub-agent's run started; `at` is when its first reported request or tool run started | `session`, `subAgentId`, and `subAgentType` once known |
 | `sub-agent-finished` | Claude Code reported that a sub-agent ended; `at` is the report's own time | `session`, `subAgentId`, `subAgentType` |
+| `commit-recorded` | the portal learned of a commit that did not arrive pushed; added on 2026-12-05, with AP-64 | `commit`, the full id; `message`; `author`; `branch` when it has one; `session`, the commit's session, when it has one; `namesNoWorkItem` when it is so |
+| `commits-arrived-pushed` | one state brought commits that arrived pushed; added on 2026-12-05, with AP-64 | `count`, how many they are |
+| `push-recorded` | a push was recorded; added on 2026-12-05, with AP-64 | `count`, how many commits it has, and `branches`, the remotes' branches as in the event |
 
 Of two entries of the same time, the one recorded later comes first. A note's text is
 not in the feed, and neither is a finding's. `changed` is a list of the names of what
@@ -576,6 +585,13 @@ an edit changed, of `title`, `description` and `kind` and in that order, whateve
 the edit named them in. [Review findings](review-findings.md) has
 the rules of the three addresses, and what a finding is in an answer. A released claim
 joins the feed with `release`, in S4-02.
+
+The three entries of commits and pushes have no `item`, `itemTitle` or `cause`, and only
+`commit-recorded` has a `session`: the commit's, not who told the portal. A branch that
+moved has no entry. The commits that one state brought and that arrived pushed are one
+entry, at the time and the place of the first of them, and count as one of the 50. The
+Activity page leaves the three out until AP-58, commits and pushes on the pages, writes
+their lines. Added on 2026-12-05, with AP-64.
 
 **The repository and its commits**
 
@@ -609,7 +625,20 @@ rules in full.
 - **`notPushed`:** the ids of the commits that are not pushed, oldest first.
 - **`commits`:** each with `id`, `message` (its first line), `author`, `at`, `branch` when
   it has one, as `name` and `remote`, and `state`: `pushed`, `not-pushed` or
-  `on-no-branch`. AP-64 adds its work items and its session.
+  `on-no-branch`.
+- **A commit's `workItems`:** each id its message names that is a work item of the
+  project, in the order named, as `id`, `kind` and `title` as they are now. A list,
+  which may be empty. `namesNoWorkItem` is `true` when it is empty, and left out
+  otherwise. The ids themselves are not answered. Added on 2026-12-05, with AP-64.
+- **A commit's `session`:** the number of the session whose claim on one of its work
+  items covered the commit's time, the work items tried in their order and each one's
+  claims oldest first. A claim covers the commit from the second it began up to, and
+  not at, the second it ended. It is left out when no claim covers the commit, and can
+  change when a session is found dead. Added on 2026-12-05, with AP-64.
+- **A work item's `commits`,** on `GET .../items/{item}` alone: the commits that name
+  it, oldest first, each as `GET .../commits` answers it. The other addresses that
+  answer a work item, and the text of `look_up`, do not have them. Added on 2026-12-05,
+  with AP-64.
 - **A project with no commit** answers with empty lists.
 
 **Where the portal listens**

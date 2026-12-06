@@ -78,7 +78,7 @@ export function assembleRecord(
 		toolCalls: new ToolCalls(log, sessions, runs),
 		totals: new Totals(log, projects, silence),
 		activityFeed: new ActivityFeed(log, projects, silence),
-		commits: new Commits(log, projects),
+		commits: new Commits(log, projects, silence),
 	};
 }
 

@@ -148,6 +148,10 @@ export type EventBody =
 	| {
 			readonly kind: "branch-moved";
 			readonly details: BranchMovedDetails;
+	  }
+	| {
+			readonly kind: "push-recorded";
+			readonly details: PushRecordedDetails;
 	  };
 
 // A branch is one by its name and its remote together. A branch of the clone
@@ -175,6 +179,13 @@ export type CommitRecordedDetails = {
 
 // The tip is absent when the branch is gone.
 export type BranchMovedDetails = BranchNamed & { readonly tip?: string };
+
+// The commits in the order they were recorded, and the remotes' branches in
+// the order the branches are answered.
+export type PushRecordedDetails = {
+	readonly commits: readonly string[];
+	readonly branches: readonly BranchNamed[];
+};
 
 // A finding recorded as rejected counts against nobody, so it has no
 // countsAgainst: its finding-rejected event is added with it.

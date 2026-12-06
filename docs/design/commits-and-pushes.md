@@ -97,6 +97,10 @@ It says which commits, and which remote's branches moved to have them.
   a state, and is shown at that time, not at the time of the push.
 - **A commit made and pushed while the portal was not running** arrives pushed. No push
   is recorded for it.
+- **A commit is in one push at most.** One that was pushed, lost its remote's branch and
+  is pushed again gets no second push. A pull looks the same: a branch is pushed, GitHub
+  merges it and removes the remote's branch, and the pull brings the merge. The portal
+  cannot tell that from a push, so it records neither. Added on 2026-12-05, with AP-64.
 
 A push has an event of its own, though it follows from the branches, because the log does
 not otherwise say where one state ends and the next begins.
@@ -128,7 +132,7 @@ New kinds of event:
 | --- | --- | --- |
 | `commit-recorded` | the portal learns of a commit it does not have | the commit's id, its parents, the first line of its message, its author's name, its time, its branch, the ids its message names, and `arrivedPushed` when a remote's branch has it in the state that brings it |
 | `branch-moved` | a branch stands at another commit than the portal has for it, is new, or is gone | the branch's name; the remote's name when it is a remote's branch; the commit at its tip, absent when the branch is gone |
-| `push-recorded` | a state makes commits pushed that the portal held as not pushed | the ids of those commits, in the order they were recorded, and the remote's branches that moved in that state and have at least one of them, in the order of their names |
+| `push-recorded` | a state makes commits pushed that the portal held as not pushed | the ids of those commits, in the order they were recorded, and the remote's branches that moved in that state and have at least one of them, in the order the branches are answered: by their remotes, then by their names |
 
 - **One state adds all its events together:** all of them, or none. They are added in
   this order: each `commit-recorded`, a parent before its children; then each
@@ -153,7 +157,8 @@ was checked out then, where it has them.
 
 **Where commits are listed in an order,** it is by their time, and where two have one
 time, by the order they were recorded. A rebase gives a whole series one time, and this
-keeps the series in its order.
+keeps the series in its order. The one exception is the list of commits in a
+`push-recorded`: it is in the order they were recorded, with no look at their time.
 
 ## The addresses
 
@@ -367,6 +372,156 @@ reviewer before any code.
   `getAll` gives each commit's `names` too, which the address leaves to AP-64.
 - **Its tests are in `test/record/commits.test.ts`,** written by the lead before the
   code.
+
+### A push, a commit's work items and its session (AP-64)
+
+Written on 2026-12-05, before the code. It adds to the rules of AP-63 above, and changes
+none of them.
+
+**A push, in what a state records**
+
+- **A state pushes a commit** when all of these hold:
+  - the portal had the commit before the state;
+  - its state was `not-pushed`, by where the portal had the branches before the state;
+  - a remote's branch has it once the state is taken;
+  - it was never pushed before: its `commit-recorded` has no `arrivedPushed`, and no
+    earlier `push-recorded` has it.
+- **`push-recorded`** is added when the state pushes at least one commit: one event for
+  the state, after all its `branch-moved`. Its details:
+  - `commits`, the ids of the commits the state pushes, in the order their
+    `commit-recorded` stand in the log, with no look at their time;
+  - `branches`, each entry of the state's `branches` that has a `remote` and has at
+    least one of those commits once the state is taken. Each is `name` and `remote`, in
+    the order the branches are answered: by their remotes, then by their names,
+    compared as plain text.
+- **Such a branch always moved in this state,** so the list is never empty: with its
+  tip where it was, the commit would have been `pushed` before. This follows from the
+  rules, and has no test of its own.
+- **No `push-recorded` is added** for a state that pushes no commit. These are not
+  pushes:
+  - a commit the state itself brings, whether a remote's branch has it or not;
+  - a commit that was `pushed` before the state;
+  - a commit that was `on-no-branch` before the state, though a remote's branch has it
+    after;
+  - a commit that was pushed once, went back to `not-pushed` when its remote's branch
+    was removed, and that a remote's branch has again.
+- **The actor** is a caller of the API. The event is added together with the state's
+  other events, or none is.
+- **`POST /projects/{project}/repository` answers as before.** A refused state records
+  no push, and the same state sent again, once it fits, records it.
+
+**A commit's work items**
+
+Worked out each time an answer is made, from the work items the project has then.
+
+- **`workItems`** of a commit: each id of its `names` that is a work item of the
+  project, in the order of `names`. Each is the work item's `id`, `kind` and `title`, as
+  they are now. A list, which may be empty.
+- **`namesNoWorkItem`** is `true` when `workItems` is empty, and is left out otherwise.
+
+**A commit's session**
+
+Worked out each time an answer is made, from the claims the record has then.
+
+- **The claims of a work item** are those that `GET /projects/{project}/items/{item}`
+  answers under `claims`: each with its session, when it began, and when it ended,
+  unless it is still held.
+- **A claim covers a commit** when the claim's beginning, cut to the whole second, is at
+  or before the commit's `at`, and the claim is still held or its end, cut to the whole
+  second, is after the commit's `at`. So a claim that began and ended within one second
+  covers no commit.
+- **`session`** of a commit is the session of the first claim that covers it: the
+  commit's `workItems` are tried in their order, and each one's claims oldest first. It
+  is the session's number. It is left out when no claim covers the commit.
+- **A commit's session can change from one answer to the next.** A claim still held
+  covers a commit made after its session's last sign of life. When that session is then
+  found dead, the claim ends at that last sign of life, and the commit has no session
+  any more.
+
+**What the addresses answer**
+
+- **`GET /projects/{project}/commits`:** each commit gains `workItems`,
+  `namesNoWorkItem` when it is so, and `session` when it has one. `names` is still not
+  answered.
+- **`GET /projects/{project}/items/{item}`** gains `commits`: the commits whose `names`
+  hold the work item's id, oldest first, each as `GET .../commits` answers it. A list,
+  which is empty for a work item no commit names. The other addresses that answer a
+  work item do not gain it, and neither does the text of the `look_up` tool.
+- **`GET /projects/{project}`** gains `commitsNotPushed`, with:
+  - `count`, how many commits of the project are `not-pushed`, each counted once;
+  - `branches`, each branch of the clone that has at least one of them, with `name` and
+    `count`, the `not-pushed` commits that branch has. They are in the order of their
+    names, compared as plain text.
+
+  It is left out while the portal has no commit of the project. With commits and none
+  of them `not-pushed` it is `count` 0 and an empty `branches`. `GET /projects` does not
+  gain it.
+
+**The feed**
+
+`feed` of `GET /projects/{project}/activity` gains three kinds of entry. A
+`branch-moved` has none.
+
+| `what` | When | Also has |
+| --- | --- | --- |
+| `commit-recorded` | a `commit-recorded` without `arrivedPushed`; `at` is the event's time | `commit`, the full id; `message`; `author`; `branch` when the event has one, as `name` and `remote`; `session` when the commit has one, as above; `namesNoWorkItem` when it is so |
+| `commits-arrived-pushed` | the `commit-recorded` events with `arrivedPushed` that one state brought | `count`, how many they are |
+| `push-recorded` | a `push-recorded`; `at` is the event's time | `count`, how many commits it has, and `branches`, as in the event |
+
+- **Which commits one state brought** is read from the log: `commit-recorded` events
+  with `arrivedPushed` are of one state when no `branch-moved` of the project stands
+  between them in the log. A state that brings such a commit always moves the remote's
+  branch that has it, after its commits.
+- **A `commits-arrived-pushed` stands where the first of its events stands:** it has
+  that event's time, and that event's place among entries of one time.
+- **None of the three has `item`, `itemTitle` or `cause`.** A `commit-recorded` entry's
+  `session` is the commit's session, not who told the portal. The other two have no
+  `session`.
+- **The 50 entries are counted with them,** a `commits-arrived-pushed` as one.
+- **The Activity page leaves the three out** until AP-58, commits and pushes on the
+  pages, builds their lines. It shows the other entries of the 50.
+
+**In the code and the docs**
+
+- **The event `push-recorded`** joins the kinds of event.
+- **The tests stand where the rule is:** those of the record in `test/record/`, those of
+  what the addresses answer in `test/api/`, the text of `look_up` in `test/mcp/`, and
+  what the Activity page leaves out in `test/pages/`. Each can fail: for every rule
+  above, a test that fails when the rule is taken out.
+- **The docs that change with it:**
+  - [the records](records.md): `push-recorded` among the kinds of event, and in the
+    order of a state's events;
+  - [the API and MCP surface](api-and-mcp.md): `commits` in what a work item answers,
+    `commitsNotPushed` in "A project in answers", the three kinds of entry and their
+    keys in the feed, and `workItems`, `namesNoWorkItem` and `session` on a commit in
+    "The repository and its commits".
+  - [the pages](pages.md): the feed of the Activity page can show fewer than 50 lines
+    until AP-58.
+
+**Cases the tests have**
+
+Beside one test for each rule:
+
+- **Two work items named, held by two sessions:** the first in `names` gives the
+  session.
+- **The commit's own second:** a claim that ends in it does not cover the commit, and
+  one that begins in it does.
+- **Another project:** `XY-5` named in a commit of XY, while `AP-5` has claims in AP;
+  and `AP-5` written in a commit of XY is no name.
+- **A refused state that would have pushed** records nothing, and the push is recorded
+  when the state is sent again and fits.
+- **One state pushes a commit and brings its child, which arrived pushed:** one
+  `push-recorded` with the first, and one `commits-arrived-pushed` with `count` 1.
+- **Pushed, back to `not-pushed`, pushed again:** no second `push-recorded`. The same
+  for a commit that arrived pushed.
+- **One commit that two branches of the clone have:** `count` 1, and 1 under each
+  branch.
+- **Every commit `on-no-branch`:** `count` 0 and an empty `branches`.
+- **The feed:** two states in a row that each bring commits that arrived pushed give
+  two entries; one state that brings both kinds gives one `commit-recorded` entry and
+  one `commits-arrived-pushed`; and a `commits-arrived-pushed` counts as one of the 50.
+- **A session found dead:** a commit made after its last sign of life has the session
+  while the claim is held, and none once the session is found dead.
 
 ## Left out
 

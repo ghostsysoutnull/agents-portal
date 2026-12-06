@@ -6,6 +6,7 @@ import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
 import type { WorkItem } from "../record/work-items.ts";
 import { actorFor } from "./actors.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
+import { commitAnswer } from "./commit-answer.ts";
 import {
 	cause,
 	sessionNumber,
@@ -127,6 +128,7 @@ export class WorkItemAddresses {
 			runs,
 			times,
 			rework,
+			commits,
 		} = this.#record;
 		return answer(context, {
 			asOf: log.now(),
@@ -143,6 +145,7 @@ export class WorkItemAddresses {
 			runs: runs.getOfWorkItem(workItem.id).map(runOnWorkItemAnswer),
 			time: times.getOfWorkItem(workItem.id),
 			rework: rework.getOfWorkItem(workItem.id),
+			commits: commits.getOfWorkItem(workItem.id).map(commitAnswer),
 		});
 	}
 

@@ -93,16 +93,7 @@ export class Claims {
 	// Oldest first, by when they began.
 	getOfWorkItem(item: string): readonly ClaimOfWorkItem[] {
 		this.#workItems.get(item);
-		const reading = this.#read(projectKeyOf(item));
-		const claims: ClaimOfWorkItem[] = [
-			...reading.getEnded(),
-			...reading.getHeld(),
-		];
-		return claims
-			.filter((claim) => claim.item === item)
-			.sort((one, other) =>
-				Temporal.Instant.compare(one.beganAt, other.beganAt),
-			);
+		return this.#read(projectKeyOf(item)).getOfWorkItem(item);
 	}
 
 	// The claims that ended because their session fell silent, for the sessions

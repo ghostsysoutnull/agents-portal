@@ -1,4 +1,4 @@
-import type { Claim } from "./claims.ts";
+import type { Claim, ClaimOfWorkItem } from "./claims.ts";
 import type { RecordedEvent } from "./event.ts";
 import { SignOfLifeShowing } from "./sign-of-life-showing.ts";
 
@@ -88,6 +88,30 @@ export class ClaimReading {
 	// Oldest first, by when they ended.
 	getEnded(): readonly EndedClaim[] {
 		return [...this.#ended];
+	}
+
+	// Ended or still held, oldest first, by when they began.
+	getOfWorkItem(item: string): readonly ClaimOfWorkItem[] {
+		return this.getByWorkItem().get(item) ?? [];
+	}
+
+	// Each work item's claims, ended or still held, oldest first by when they
+	// began, by the work item's id.
+	getByWorkItem(): ReadonlyMap<string, readonly ClaimOfWorkItem[]> {
+		const claims: ClaimOfWorkItem[] = [...this.#ended, ...this.getHeld()];
+		const byWorkItem = new Map<string, ClaimOfWorkItem[]>();
+		const oldestFirst = claims.sort((one, other) =>
+			Temporal.Instant.compare(one.beganAt, other.beganAt),
+		);
+		for (const claim of oldestFirst) {
+			const ofWorkItem = byWorkItem.get(claim.item);
+			if (ofWorkItem === undefined) {
+				byWorkItem.set(claim.item, [claim]);
+			} else {
+				ofWorkItem.push(claim);
+			}
+		}
+		return byWorkItem;
 	}
 
 	// The ended claims, then those still held, counted as ending at the time.

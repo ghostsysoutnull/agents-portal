@@ -143,9 +143,22 @@ export type FeedEntry = {
 	| SubAgentFinishedEntry
 );
 
+// The kinds of entry of commits and pushes, which the page leaves out until
+// AP-58, commits and pushes on the pages, writes their lines.
+export const LEFT_OUT_KINDS = [
+	"commit-recorded",
+	"commits-arrived-pushed",
+	"push-recorded",
+] as const;
+
+export type LeftOutEntry = {
+	readonly at: string;
+	readonly what: (typeof LEFT_OUT_KINDS)[number];
+};
+
 export type ActivityAnswer = {
 	readonly asOf: string;
 	readonly sessions: readonly LiveSession[];
 	readonly deadSessions: readonly DeadSession[];
-	readonly feed: readonly FeedEntry[];
+	readonly feed: readonly (FeedEntry | LeftOutEntry)[];
 };

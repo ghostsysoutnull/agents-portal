@@ -1,4 +1,6 @@
+import { CommitFeedEntries } from "./commit-feed-entries.ts";
 import {
+	type BranchNamed,
 	EDITABLE_FIELDS,
 	type EditableField,
 	type RecordedEvent,
@@ -33,7 +35,10 @@ export type FeedWhat =
 	| "slice-edited"
 	| "slices-ordered"
 	| "sub-agent-started"
-	| "sub-agent-finished";
+	| "sub-agent-finished"
+	| "commit-recorded"
+	| "commits-arrived-pushed"
+	| "push-recorded";
 
 // A field that does not apply to an entry is absent.
 export type FeedEntry = {
@@ -53,11 +58,26 @@ export type FeedEntry = {
 	readonly subAgentType?: string;
 	// When a finished sub-agent started, when its start is known.
 	readonly startedAt?: Temporal.Instant;
+	readonly commit?: string;
+	readonly message?: string;
+	readonly author?: string;
+	readonly branch?: BranchNamed;
+	readonly namesNoWorkItem?: true;
+	// How many commits arrived pushed, or were pushed.
+	readonly count?: number;
+	readonly branches?: readonly BranchNamed[];
 };
 
 const FEED_LENGTH = 50;
 
 type ItemEvent = Extract<RecordedEvent, { details: { item: string } }>;
+
+// What the feed is read with: one time, for the sessions found dead and for
+// a commit's session alike.
+type FeedReading = {
+	readonly commitEntries: CommitFeedEntries;
+	readonly now: Temporal.Instant;
+};
 
 // Works a project's feed out from its events: what happened in it, one entry
 // for each thing, without model requests, tool runs and signs of life.
@@ -79,16 +99,21 @@ export class ActivityFeed {
 		this.#projects.get(project);
 		const events = this.#log.getEvents(project);
 		const titles = titlesIn(events);
-		return this.#read(events)
+		const now = this.#log.now();
+		const commitEntries = new CommitFeedEntries(events, this.#silence, now);
+		return this.#read(events, { commitEntries, now })
 			.toReversed()
 			.sort(newestFirst)
 			.slice(0, FEED_LENGTH)
-			.map((entry) => withTitles(entry, titles));
+			.map((entry) => withTitles(commitEntries.withWorkOf(entry), titles));
 	}
 
 	// In the order they were recorded. A sub-agent's start is known only from
 	// its first report, which comes after anything else of that time.
-	#read(events: readonly RecordedEvent[]): readonly FeedEntry[] {
+	#read(
+		events: readonly RecordedEvent[],
+		{ commitEntries, now }: FeedReading,
+	): readonly FeedEntry[] {
 		const entries: FeedEntry[] = [];
 		const silenceReading = new SilenceReading(this.#silence, entries);
 		// Without the claims, since the feed needs no usage's work item.
@@ -96,9 +121,9 @@ export class ActivityFeed {
 		for (const event of events) {
 			silenceReading.apply(event);
 			runReading.apply(event);
-			entries.push(...entriesOf(event));
+			entries.push(...entriesOf(event, commitEntries));
 		}
-		silenceReading.findDeadAt(this.#log.now());
+		silenceReading.findDeadAt(now);
 		return withSubAgentRuns(entries, runReading.getRuns());
 	}
 }
@@ -172,7 +197,10 @@ function newestFirst(one: FeedEntry, other: FeedEntry): number {
 	return Temporal.Instant.compare(other.at, one.at);
 }
 
-function entriesOf(event: RecordedEvent): FeedEntry[] {
+function entriesOf(
+	event: RecordedEvent,
+	commitEntries: CommitFeedEntries,
+): FeedEntry[] {
 	switch (event.kind) {
 		case "session-started":
 			return [sessionEntry(event, "session-took-lead")];
@@ -212,6 +240,9 @@ function entriesOf(event: RecordedEvent): FeedEntry[] {
 			return [sessionEntry(event, event.kind)];
 		case "sub-agent-finished":
 			return [subAgentFinishedEntry(event)];
+		case "commit-recorded":
+		case "push-recorded":
+			return commitEntries.entriesOf(event);
 		default:
 			return [];
 	}

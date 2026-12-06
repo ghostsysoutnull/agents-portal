@@ -250,3 +250,37 @@ test("the page carries the script that keeps open folds open", async () => {
 
 	assert.match(page, /function keepOpenFolds\(oldMain, newPage\)/);
 });
+
+test("the feed leaves out commits and pushes, and shows its other lines", async () => {
+	const portal = await portalWithClaim();
+	const c1 = "c1".padStart(40, "0");
+	const c2 = "c2".padStart(40, "0");
+	const commit = (id: string, parents: string[]) => ({
+		id,
+		parents,
+		message: "AP-1: a change",
+		author: "Ada Lovelace",
+		at: "2026-12-04T12:00:00Z",
+	});
+	const repository = "/projects/AP/repository";
+	await portal.post(repository, {
+		commits: [commit(c1, []), commit(c2, [c1])],
+		branches: [
+			{ name: "main", tip: c2 },
+			{ name: "main", remote: "origin", tip: c1 },
+		],
+	});
+	await portal.post(repository, {
+		commits: [],
+		branches: [
+			{ name: "main", tip: c2 },
+			{ name: "main", remote: "origin", tip: c2 },
+		],
+	});
+
+	const page = await activityPage(portal);
+
+	const lines = page.match(/<tr><td class="time">/g) ?? [];
+	assert.equal(lines.length, 3);
+	assert.match(page, /claimed <a href="\/projects\/AP\/items\/AP-1">/);
+});

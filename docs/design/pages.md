@@ -148,7 +148,7 @@ only page that updates itself.
 | --- | --- |
 | Sessions | Each live session: which agent, the item it holds and for how long, its last sign of life, and its tokens so far. Sessions found dead since the last handoff. |
 | Runs | Under each live session, its runs: the main agent and each sub-agent. For each one: type, model and effort, when it started, whether it is still running or when it finished, when its last report came, its last tool run, and its tokens so far. |
-| Feed | The last 50 things that happened, newest first, each with its time and its session. |
+| Feed | The last 50 things that happened, newest first, each with its time and its session. Until AP-58, commits and pushes on the pages, builds their lines, the commits and the pushes among the 50 are left out, so the feed can show fewer. Added on 2026-12-05, with AP-64. |
 
 **What the feed lists**
 

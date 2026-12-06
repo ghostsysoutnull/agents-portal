@@ -105,17 +105,20 @@ work items after it.
 | `slices-ordered` | the order of a project's slices is set | the slices, in order |
 | `item-placed` | a work item is placed in a slice, moved to another, or taken out | item; slice, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none. Added with AP-51. |
 
-Commits and branches add two kinds. They were named on 2026-12-05, with AP-63.
+Commits and branches add three kinds. The first two were named on 2026-12-05, with AP-63,
+and `push-recorded` on the same day, with AP-64.
 [Commits and pushes](commits-and-pushes.md) has their rules.
 
 | Kind | Added when | Details |
 | --- | --- | --- |
 | `commit-recorded` | a state of the repository brings a commit the portal does not have | commit, parents, the first line of the message, author, the commit's time in whole seconds, the ids its whole message names, the branch it was first seen on when a branch had it, and arrivedPushed when a remote's branch had it |
 | `branch-moved` | a state of the repository has a branch at another commit than the portal has for it, a new branch, or lacks a branch the portal has | name, remote when it is a remote's branch, tip; the tip is absent when the branch is gone |
+| `push-recorded` | a state of the repository makes commits pushed that the portal held as not pushed and that were never pushed before | commits, the ids of those commits in the order they were recorded; branches, the remotes' branches of the state that have at least one of them, by remote and then by name. Added with AP-64. |
 
-Both are recorded as done by an API caller. The commit's author is not the event's "who",
-and when it happened is when the portal learned of it. One state adds all its events
-together, or none: each `commit-recorded` first, then each `branch-moved`.
+All three are recorded as done by an API caller. The commit's author is not the event's
+"who", and when it happened is when the portal learned of it. One state adds all its
+events together, or none: each `commit-recorded` first, then each `branch-moved`, then
+the `push-recorded`, when the state pushes a commit. Added on 2026-12-05, with AP-64.
 
 ## What the events describe
 

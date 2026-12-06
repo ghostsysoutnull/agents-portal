@@ -1,9 +1,9 @@
 import type { Hono } from "hono";
 import { z } from "zod";
 import { branchKey } from "../record/branches.ts";
-import type { Commit } from "../record/repository.ts";
 import { API_CALLER } from "./actors.ts";
 import { answer } from "./came-back.ts";
+import { commitAnswer } from "./commit-answer.ts";
 import { instant, text } from "./fields.ts";
 import { readBody } from "./input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
@@ -83,12 +83,7 @@ export class RepositoryAddresses {
 
 	#getCommits(context: ProjectContext): Response {
 		const project = context.req.param("project");
-		const commits = this.#record.commits.getAll(project).map(withoutNames);
+		const commits = this.#record.commits.getAll(project).map(commitAnswer);
 		return answer(context, { commits });
 	}
-}
-
-// A commit's work items are answered from AP-64 on.
-function withoutNames({ names: _names, ...commit }: Commit): object {
-	return commit;
 }

@@ -76,7 +76,11 @@ test("the commits are answered newest first, with what is kept and their state",
 
 	const answer = await portal.get(COMMITS);
 
-	const kept = { message: "AP-1: a change", author: "Ada Lovelace" };
+	const kept = {
+		message: "AP-1: a change",
+		author: "Ada Lovelace",
+		workItems: [{ id: "AP-1", kind: "task", title: "The first task" }],
+	};
 	const onMain = { name: "main" };
 	assert.deepEqual(answer, {
 		status: 200,

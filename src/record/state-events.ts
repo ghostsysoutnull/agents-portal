@@ -1,8 +1,15 @@
 import { BranchReach } from "./branch-reach.ts";
-import { branchKey, branchNamed } from "./branches.ts";
+import { branchKey, branchNamed, byBranchOrder } from "./branches.ts";
 import { CommitMissingError } from "./commit-missing-error.ts";
 import { idsNamedIn } from "./commit-names.ts";
-import type { Actor, Branch, EventBody, NewEvent } from "./event.ts";
+import type {
+	Actor,
+	Branch,
+	BranchNamed,
+	EventBody,
+	NewEvent,
+} from "./event.ts";
+import { inWholeSeconds } from "./in-whole-seconds.ts";
 import type { Repository } from "./repository.ts";
 
 // A commit as the script sends it.
@@ -22,36 +29,26 @@ export type RepositoryState = {
 };
 
 // What a state adds to the log, in order: each commit the portal lacks, each
-// branch that moved, then each branch that is gone.
+// branch that moved, each branch that is gone, then the push.
 export function eventsOfState(
 	repository: Repository,
 	state: RepositoryState,
 	actor: Actor,
 ): NewEvent[] {
 	const brought = commitsBrought(repository, state);
+	const reach = new BranchReach(state.branches, (commit) =>
+		parentsOf(commit, { repository, brought }),
+	);
+	const moved = movedBranches(repository, state.branches);
 	const bodies: EventBody[] = [
-		...commitsRecorded({ repository, brought }, state),
-		...movedBranches(repository, state.branches),
+		...[...brought.values()].map((commit) =>
+			commitRecorded(commit, { reach, project: state.project }),
+		),
+		...moved.map(branchMoved),
 		...goneBranches(repository, state.branches),
+		...pushRecorded({ repository, reach }, moved),
 	];
 	return bodies.map((body) => ({ project: state.project, actor, ...body }));
-}
-
-// Which branches have a commit is worked out only for a state that brings
-// one, since it costs a walk from every branch's tip.
-function commitsRecorded(
-	known: KnownCommits,
-	state: RepositoryState,
-): EventBody[] {
-	if (known.brought.size === 0) {
-		return [];
-	}
-	const reach = new BranchReach(state.branches, (commit) =>
-		parentsOf(commit, known),
-	);
-	return [...known.brought.values()].map((commit) =>
-		commitRecorded(commit, { reach, project: state.project }),
-	);
 }
 
 // The commits of the state that the portal lacks, by their ids, in the
@@ -130,20 +127,18 @@ function firstLineOf(message: string): string {
 	return message.split(/\r?\n/)[0] ?? "";
 }
 
-function inWholeSeconds(at: Temporal.Instant): Temporal.Instant {
-	return at.round({ smallestUnit: "second", roundingMode: "floor" });
-}
-
 function movedBranches(
 	repository: Repository,
 	branches: readonly Branch[],
-): EventBody[] {
-	return branches
-		.filter((branch) => !repository.standsAt(branch))
-		.map((branch) => ({
-			kind: "branch-moved",
-			details: { ...branchNamed(branch), tip: branch.tip },
-		}));
+): Branch[] {
+	return branches.filter((branch) => !repository.standsAt(branch));
+}
+
+function branchMoved(branch: Branch): EventBody {
+	return {
+		kind: "branch-moved",
+		details: { ...branchNamed(branch), tip: branch.tip },
+	};
 }
 
 // In the order the branches are answered.
@@ -156,4 +151,48 @@ function goneBranches(
 		.getBranches()
 		.filter((branch) => !listed.has(branchKey(branch)))
 		.map((branch) => ({ kind: "branch-moved", details: branchNamed(branch) }));
+}
+
+type PushContext = {
+	readonly repository: Repository;
+	readonly reach: BranchReach;
+};
+
+// None when the state pushes no commit: of those that awaited their first
+// push, the ones a remote's branch has once the state is taken. Only a
+// remote's branch that moved can push, so with none the walk from every
+// branch's tip is spared.
+function pushRecorded(
+	{ repository, reach }: PushContext,
+	moved: readonly Branch[],
+): EventBody[] {
+	if (!moved.some((branch) => branch.remote !== undefined)) {
+		return [];
+	}
+	const commits = repository
+		.getCommitsAwaitingFirstPush()
+		.filter((commit) => reach.getState(commit) === "pushed");
+	if (commits.length === 0) {
+		return [];
+	}
+	return [
+		{
+			kind: "push-recorded",
+			details: { commits, branches: remoteBranchesWith(commits, reach) },
+		},
+	];
+}
+
+// In the order the branches are answered.
+function remoteBranchesWith(
+	commits: readonly string[],
+	reach: BranchReach,
+): BranchNamed[] {
+	const branches = new Map(
+		commits
+			.flatMap((commit) => reach.getBranchesWith(commit))
+			.filter((branch) => branch.remote !== undefined)
+			.map((branch) => [branchKey(branch), branchNamed(branch)]),
+	);
+	return [...branches.values()].sort(byBranchOrder);
 }

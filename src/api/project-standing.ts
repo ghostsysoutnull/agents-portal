@@ -18,7 +18,7 @@ type SliceOfWorkItem = ReadonlyMap<string, number>;
 
 // Where a project stands, as the Project page shows it: the briefing an agent
 // gets, with nothing cut short and each work item with its slice, the
-// project's slices, and the recent work and sessions.
+// project's slices, the recent work and sessions, and the commits not pushed.
 export class ProjectStanding {
 	readonly #record: PortalRecord;
 
@@ -31,6 +31,7 @@ export class ProjectStanding {
 		const briefing = this.#record.briefings.get(project);
 		const { lastHandoff } = briefing;
 		const inSlice = withSliceFrom(slicesOfWorkItems(workItems));
+		const commitsNotPushed = this.#record.commits.findNotPushed(project);
 		return {
 			counts: countByStatus(workItems),
 			asOf: this.#record.log.now(),
@@ -49,6 +50,7 @@ export class ProjectStanding {
 				project,
 				RECENT_SESSIONS_SHOWN,
 			),
+			...(commitsNotPushed === undefined ? {} : { commitsNotPushed }),
 		};
 	}
 

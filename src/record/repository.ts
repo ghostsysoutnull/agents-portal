@@ -18,11 +18,22 @@ export type Commit = {
 	readonly state: CommitState;
 };
 
+// The commits that are not pushed, each counted once, and so many under each
+// branch of the clone that has any, in the order of their names.
+export type CommitsNotPushed = {
+	readonly count: number;
+	readonly branches: readonly {
+		readonly name: string;
+		readonly count: number;
+	}[];
+};
+
 // The commits a project's events have recorded, and where its branches stand
 // now.
 export class Repository {
 	readonly #commits = new Map<string, CommitRecordedDetails>();
 	readonly #branches = new Map<string, Branch>();
+	readonly #everPushed = new Set<string>();
 
 	constructor(events: readonly RecordedEvent[]) {
 		for (const event of events) {
@@ -51,19 +62,61 @@ export class Repository {
 	// By their time, and where two have one time, by the order they were
 	// recorded.
 	getCommitsOldestFirst(): Commit[] {
-		const reach = new BranchReach(this.getBranches(), (commit) =>
-			this.getParents(commit),
-		);
+		const reach = this.#reach();
 		return [...this.#commits.values()]
 			.map((details) => toCommit(details, reach.getState(details.commit)))
 			.sort((first, second) => Temporal.Instant.compare(first.at, second.at));
 	}
 
+	// The commits not pushed that neither arrived pushed nor were in a push, in
+	// the order they were recorded.
+	getCommitsAwaitingFirstPush(): string[] {
+		const reach = this.#reach();
+		return [...this.#commits.keys()].filter(
+			(commit) =>
+				!this.#everPushed.has(commit) &&
+				reach.getState(commit) === "not-pushed",
+		);
+	}
+
+	// Absent while the portal has no commit of the project. A commit that is
+	// not pushed is had by branches of the clone alone.
+	findCommitsNotPushed(): CommitsNotPushed | undefined {
+		if (this.#commits.size === 0) {
+			return undefined;
+		}
+		const reach = this.#reach();
+		const notPushed = [...this.#commits.keys()].filter(
+			(commit) => reach.getState(commit) === "not-pushed",
+		);
+		const branches = countedByName(
+			notPushed.flatMap((commit) => reach.getBranchesWith(commit)),
+		);
+		return { count: notPushed.length, branches };
+	}
+
+	#reach(): BranchReach {
+		return new BranchReach(this.getBranches(), (commit) =>
+			this.getParents(commit),
+		);
+	}
+
 	#apply(event: RecordedEvent): void {
 		if (event.kind === "commit-recorded") {
-			this.#commits.set(event.details.commit, event.details);
+			this.#recordCommit(event.details);
 		} else if (event.kind === "branch-moved") {
 			this.#moveBranch(event.details);
+		} else if (event.kind === "push-recorded") {
+			for (const commit of event.details.commits) {
+				this.#everPushed.add(commit);
+			}
+		}
+	}
+
+	#recordCommit(details: CommitRecordedDetails): void {
+		this.#commits.set(details.commit, details);
+		if (details.arrivedPushed) {
+			this.#everPushed.add(details.commit);
 		}
 	}
 
@@ -87,4 +140,15 @@ function toCommit(details: CommitRecordedDetails, state: CommitState): Commit {
 		names,
 		state,
 	};
+}
+
+// How many times each branch is given, in the order of their names.
+function countedByName(branches: readonly Branch[]) {
+	const counts = new Map<string, number>();
+	for (const { name } of branches) {
+		counts.set(name, (counts.get(name) ?? 0) + 1);
+	}
+	return [...counts]
+		.map(([name, count]) => ({ name, count }))
+		.sort(byBranchOrder);
 }

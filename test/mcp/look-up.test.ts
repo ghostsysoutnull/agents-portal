@@ -112,3 +112,27 @@ test("look_up lists the findings after the notes, one line each", async () => {
 		].join("\n"),
 	);
 });
+
+test("look_up does not tell a work item's commits", async () => {
+	const portal = await portalWithTwoSessions();
+	const client = new McpClient(portal);
+	const lookUp = { session: 1, item: "AP-1" };
+	const before = await client.call("look_up", lookUp);
+	const commit = "c1".padStart(40, "0");
+	await portal.post("/projects/AP/repository", {
+		commits: [
+			{
+				id: commit,
+				parents: [],
+				message: "AP-1: a change",
+				author: "Ada Lovelace",
+				at: "2026-12-04T12:00:00Z",
+			},
+		],
+		branches: [{ name: "main", tip: commit }],
+	});
+
+	const after = await client.call("look_up", lookUp);
+
+	assert.equal(after.text, before.text);
+});
