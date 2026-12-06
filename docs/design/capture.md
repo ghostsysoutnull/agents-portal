@@ -24,7 +24,7 @@ session from outside; the portal knows a session by its calls and its telemetry.
 
 | Piece | Where it lives | What it does |
 | --- | --- | --- |
-| The repository script and its git hook | In the clone's git folder, put there by the script's `install` | Tells the portal of each commit and each push, and where the branches stand. |
+| The repository script and its git hook | In the clone's git folder, put there by the script's `install` | Tells the portal of each commit and each push, and where the branches stand. Since AP-94, a commit's id leads to the commit on GitHub, also the web address of each remote on GitHub. |
 
 - **"No hooks" is narrowed to hooks that watch a Claude Code session.** It still holds for
   those.

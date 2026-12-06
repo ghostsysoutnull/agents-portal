@@ -2,6 +2,7 @@ import type { FeedEntry } from "./activity-feed.ts";
 import type { SilenceRule } from "./claim-reading.ts";
 import { CommitReading, type NamingCommit } from "./commit-reading.ts";
 import type { RecordedEvent } from "./event.ts";
+import { Repository } from "./repository.ts";
 
 type CommitRecorded = Extract<RecordedEvent, { kind: "commit-recorded" }>;
 
@@ -9,12 +10,13 @@ type PushRecorded = Extract<RecordedEvent, { kind: "push-recorded" }>;
 
 // The feed's entries of a project's commits and pushes. The commits that one
 // state brought and that arrived pushed are one entry, where the first of
-// them stands. A commit's work items and session are added apart, to the
-// entries the feed answers alone, since a session costs.
+// them stands. A commit's work items, session and web address are added
+// apart, to the entries the feed answers alone, since they cost.
 export class CommitFeedEntries {
 	readonly #reading: CommitReading;
 	readonly #arrivedPushedCounts: ReadonlyMap<number, number>;
 	readonly #namingCommits: ReadonlyMap<string, NamingCommit>;
+	readonly #repository: Repository;
 
 	constructor(
 		events: readonly RecordedEvent[],
@@ -24,6 +26,7 @@ export class CommitFeedEntries {
 		this.#reading = new CommitReading(events, silence, time);
 		this.#arrivedPushedCounts = arrivedPushedCountsIn(events);
 		this.#namingCommits = namingCommitsIn(events);
+		this.#repository = new Repository(events);
 	}
 
 	entriesOf(event: CommitRecorded | PushRecorded): FeedEntry[] {
@@ -57,25 +60,32 @@ export class CommitFeedEntries {
 		};
 	}
 
-	// A commit's entry gains its session, and its work items or its mark, as
-	// they are now. Any other entry is as it was.
-	withWorkOf(entry: FeedEntry): FeedEntry {
+	// A commit's entry gains its session, its work items or its mark, and its
+	// web address, as they are now. Any other entry is as it was.
+	withCommitAsNow(entry: FeedEntry): FeedEntry {
+		const { commit } = entry;
 		const named =
-			entry.commit === undefined
-				? undefined
-				: this.#namingCommits.get(entry.commit);
-		if (named === undefined) {
+			commit === undefined ? undefined : this.#namingCommits.get(commit);
+		if (commit === undefined || named === undefined) {
 			return entry;
 		}
+		return { ...entry, ...this.#workOf(named), ...this.#webOf(commit) };
+	}
+
+	#workOf(named: NamingCommit): Partial<FeedEntry> {
 		const { workItems, session, namesNoWorkItem } =
 			this.#reading.getWorkOf(named);
 		return {
-			...entry,
 			...(session === undefined ? {} : { session }),
 			...(namesNoWorkItem === undefined
 				? { items: workItems.map(({ id }) => id) }
 				: { namesNoWorkItem }),
 		};
+	}
+
+	#webOf(commit: string): Partial<FeedEntry> {
+		const web = this.#repository.findCommitWeb(commit);
+		return web === undefined ? {} : { web };
 	}
 }
 

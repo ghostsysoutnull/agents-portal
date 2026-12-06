@@ -33,11 +33,7 @@ export class BranchReach {
 	}
 
 	getState(commit: string): CommitState {
-		const branches = this.getBranchesWith(commit);
-		if (branches.some((branch) => branch.remote !== undefined)) {
-			return "pushed";
-		}
-		return branches.length === 0 ? "on-no-branch" : "not-pushed";
+		return commitStateOn(this.getBranchesWith(commit));
 	}
 
 	#getReached(): Reached {
@@ -47,6 +43,14 @@ export class BranchReach {
 		]);
 		return this.#reached;
 	}
+}
+
+// The state of a commit that the branches given, and no others, have.
+export function commitStateOn(branches: readonly Branch[]): CommitState {
+	if (branches.some((branch) => branch.remote !== undefined)) {
+		return "pushed";
+	}
+	return branches.length === 0 ? "on-no-branch" : "not-pushed";
 }
 
 function reachedFrom(tip: string, parentsOf: ParentsOf): Set<string> {

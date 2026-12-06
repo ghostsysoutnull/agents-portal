@@ -3,7 +3,8 @@ import type {
 	PushRecordedEntry,
 	RepositoryEntry,
 } from "./activity-answer.ts";
-import { branchText, commitWhoText, shortCommitId } from "./commit-text.ts";
+import { commitIdLink } from "./commit-link.ts";
+import { branchText, commitWhoText } from "./commit-text.ts";
 import { type Html, html } from "./html.ts";
 import { listText } from "./list-text.ts";
 import { messageWithLinks } from "./message-links.ts";
@@ -37,9 +38,10 @@ export function repositoryLineOf(
 	}
 }
 
-// Such as "committed 7aa737f on main: AP-7: the head", with " on main" left
-// out for a commit of no branch, ": " for an empty message, and the mark
-// "(names no work item)" last.
+// Such as "committed 7aa737f on main: AP-7: the head", with the short id a
+// link when the commit has a page on GitHub, " on main" left out for a commit
+// of no branch, ": " for an empty message, and the mark "(names no work item)"
+// last.
 function commitSentence(entry: CommitRecordedEntry, project: string): Html {
 	const branch =
 		entry.branch === undefined ? "" : ` on ${branchText(entry.branch)}`;
@@ -50,7 +52,7 @@ function commitSentence(entry: CommitRecordedEntry, project: string): Html {
 	const mark = entry.namesNoWorkItem
 		? html` <span class="muted">(names no work item)</span>`
 		: html``;
-	return html`committed ${shortCommitId(entry.commit)}${branch}${message}${mark}`;
+	return html`committed ${commitIdLink({ id: entry.commit, web: entry.web })}${branch}${message}${mark}`;
 }
 
 // Such as "61 commits arrived that were already pushed".

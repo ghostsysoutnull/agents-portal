@@ -60,6 +60,9 @@ a Claude Code session, and it still holds for those. This git hook is the one ex
 
 Nothing of the code is kept: no file names, and no lines added or removed.
 
+**Of a remote,** since AP-94, a commit's id leads to the commit on GitHub: its name and
+its web address, when its address is on GitHub. Nothing else of its address is kept.
+
 **Of a branch:** its name, the remote it belongs to when it is a remote's branch, and the
 commit at its tip. A remote's branch is written with its remote before it, as git does:
 "origin/main". A branch of the clone is written by its name alone: "main". A pointer to a
@@ -137,6 +140,7 @@ New kinds of event:
 | `commit-recorded` | the portal learns of a commit it does not have | the commit's id, its parents, the first line of its message, its author's name, its time, its branch, the ids its message names, and `arrivedPushed` when a remote's branch has it in the state that brings it |
 | `branch-moved` | a branch stands at another commit than the portal has for it, is new, or is gone | the branch's name; the remote's name when it is a remote's branch; the commit at its tip, absent when the branch is gone |
 | `push-recorded` | a state makes commits pushed that the portal held as not pushed | the ids of those commits, in the order they were recorded, and the remote's branches that moved in that state and have at least one of them, in the order the branches are answered: by their remotes, then by their names |
+| `remote-recorded` | a state brings a remote on GitHub that the portal does not have or has with another web address, or lacks one the portal has; added on 2026-12-06, with AP-94 | the remote's name, and its web address when it has one |
 
 - **One state adds all its events together:** all of them, or none. They are added in
   this order: each `commit-recorded`, a parent before its children; then each
@@ -144,6 +148,8 @@ New kinds of event:
   after them, by name; then the `push-recorded`.
 - **A commit the portal has is not recorded again.** A state that changes nothing adds no
   event.
+- **Since AP-94, a commit's id leads to the commit on GitHub,** each `remote-recorded`
+  comes after the `push-recorded`, and the kinds are four.
 - **Who did it** is a caller of the API, for all three kinds. The commit's author and its
   session are not the event's "who".
 - **When it happened** is when the portal learned of it. The commit's own time is in the
@@ -171,13 +177,16 @@ No tool is added: an agent has nothing to do with commits on the portal.
 | Address | What it does |
 | --- | --- |
 | `POST /projects/{project}/repository` | Takes a state of the repository from the script, and records what is new in it. |
-| `GET /projects/{project}/repository` | Where the portal has each branch, and the commits that are not pushed. The script reads it to know which commits the portal lacks. |
+| `GET /projects/{project}/repository` | Where the portal has each branch, and the commits that are not pushed. The script reads it to know which commits the portal lacks. Since AP-94, also the remotes the portal has. |
 | `GET /projects/{project}/commits` | Every commit of the project, newest first: what is kept of it, its state, its work items and its session. |
 
 **What a state holds**
 
 - **`commits`:** each with its id, its parents, its whole message, its author's name and
   its time. A parent comes before its children.
+- **`remotes`,** since AP-94, a commit's id leads to the commit on GitHub: each remote of
+  the clone whose address is on GitHub, with its name and its web address. The list is
+  whole each time, as that of the branches is.
 - **`branches`:** every branch of the clone and every branch of a remote that the clone
   knows, in the order given under "How they are recorded", each with its name, its
   remote when it has one, and the commit at its tip. The list is whole each time: a
@@ -267,7 +276,8 @@ Session page.
 
 Each is written into its own doc with the work item that builds it:
 
-- **Records:** the three kinds of event, and the commit and the branch in "What the
+- **Records:** since AP-94 a fourth kind, `remote-recorded`, and the remote. Before it,
+  the three kinds of event, and the commit and the branch in "What the
   events describe". "An item's history is the events that name it" gains its exception:
   a `commit-recorded` names work items and is no part of their history.
 - **Capture:** "No hooks" is narrowed, and the script joins the pieces.
@@ -350,7 +360,9 @@ reviewer before any code.
 - **A branch that is gone and comes back** is new again: it gets a `branch-moved` with
   its `tip`.
 - **All the events of one state are added together,** or none. A state that brings no
-  commit the portal lacks and moves no branch adds no event.
+  commit the portal lacks and moves no branch adds no event. Since AP-94, a commit's id
+  leads to the commit on GitHub, such a state adds a `remote-recorded` when it changes
+  a remote.
 - **The actor** of each event is a caller of the API.
 
 **What is worked out**
@@ -474,7 +486,7 @@ Worked out each time an answer is made, from the claims the record has then.
 
 | `what` | When | Also has |
 | --- | --- | --- |
-| `commit-recorded` | a `commit-recorded` without `arrivedPushed`; `at` is the event's time | `commit`, the full id; `message`; `author`; `branch` when the event has one, as `name` and `remote`; `session` when the commit has one, as above; `namesNoWorkItem` when it is so |
+| `commit-recorded` | a `commit-recorded` without `arrivedPushed`; `at` is the event's time | `commit`, the full id; `message`; `author`; `branch` when the event has one, as `name` and `remote`; `session` when the commit has one, as above; `namesNoWorkItem` when it is so; since AP-94, `web` when the commit has one now |
 | `commits-arrived-pushed` | the `commit-recorded` events with `arrivedPushed` that one state brought | `count`, how many they are |
 | `push-recorded` | a `push-recorded`; `at` is the event's time | `count`, how many commits it has, and `branches`, as in the event |
 
@@ -874,7 +886,8 @@ no address, no answer and no event changes with them.
   violet.
 - **The time** is the entry's `at`, written as on the other lines.
 - **A `commit-recorded` reads** "committed 7aa737f on main: " and then its `message`:
-  - "7aa737f" is the first seven characters of `commit`. It is no link.
+  - "7aa737f" is the first seven characters of `commit`. It is no link. Since AP-94, a commit's id leads to the commit on GitHub,
+    it is a link when the entry has `web`.
   - **The branch** is its `name`, with its `remote` and a slash before it when it has a
     `remote`: "origin/main". An entry with no `branch` leaves " on main" out:
     "committed 7aa737f: " and the message.
@@ -944,7 +957,7 @@ order of the answer, which is oldest first.
   | Column | What the cell holds |
   | --- | --- |
   | Time | The commit's `at`, the time git gives it, written as the other times of the page: the clock time, with the date before it when it is not the day the page was loaded. |
-  | Commit | The first seven characters of its `id`. It is no link. |
+  | Commit | The first seven characters of its `id`. It is no link. Since AP-94, a commit's id leads to the commit on GitHub, it is a link when the commit has `web`. |
   | Branch | Its `branch`, written as in the feed. Empty when the commit has none. |
   | Message | Its `message`, as text. An id in it is no link. Empty when the message is empty. |
   | Who | "session 13" when it has a `session`, its `author` when it has none. |
@@ -990,6 +1003,247 @@ a slice and of an epic have none.
   - [the API and MCP surface](api-and-mcp.md): the sentence that the Activity page
     leaves the three out.
 
+### A commit's link to GitHub (AP-94)
+
+Settled on 2026-12-06, with AP-94, at the human's word: a commit's short id in the feed
+and on a work item's page was text, and the human wanted to reach the commit's changes
+in one click. Until then "Left out" below named this link.
+
+The portal reads no repository, and it does not know where a remote is. So the
+repository's script tells it, in each state, the web address of each remote that is on
+GitHub. The portal keeps it, and gives a pushed commit the address of its page.
+
+**What the script sends**
+
+- **A state's body gains `remotes`:** a list with one entry for each remote of the clone
+  whose address is on GitHub, in the order of their names, compared as plain text. Each
+  entry has `name`, the remote's name, and `web`, its web address. With no such remote
+  the list is empty. The script sends `remotes` in every state.
+- **The script reads a remote's address** with `git remote get-url` and the remote's
+  name, as git prints it, without the line break at its end. A remote for which that
+  command fails is left out.
+- **A remote with no address in the clone's settings** does not make that command fail:
+  git, seen with 2.53, prints the remote's name in place of an address. A name is not
+  on GitHub, so the remote is left out all the same. Only a remote that has no address
+  and is named like an address on GitHub would be sent, with the web address its name
+  gives. That is accepted.
+- **When git cannot list the remotes,** the try fails as any command of git that fails
+  while a noted state is worked on, by "Whatever else fails" of AP-65: the noted state
+  is removed, and `send` goes on with the next. No `remotes` is sent for it, so the
+  portal's remotes stay as they are.
+- **An address is on GitHub** when the whole of it has one of these four forms. `OWNER`
+  and `REPO` are each one or more characters out of the letters A to Z and a to z, the
+  digits, ".", "_" and "-". `USER` is one or more characters, none of them "/", "@",
+  "?", "#" or whitespace, and in the fourth form none of them ":" either. Where `USER`
+  stands it may be left out with its "@". The host is `github.com`, in capitals or
+  not: each of its letters is the plain letter, small or capital, and no other
+  character that a language counts as the same letter, such as a dotless "ı". The
+  scheme, such as `https://`, is in small letters.
+
+  | Form | Such as |
+  | --- | --- |
+  | `https://USER@github.com/OWNER/REPO`, and the same with `http://` | `https://github.com/ada/engine.git` |
+  | `ssh://USER@github.com/OWNER/REPO`, and the same with ":" and one or more digits after the host | `ssh://git@github.com:22/ada/engine` |
+  | `git://github.com/OWNER/REPO` | `git://github.com/ada/engine.git` |
+  | `USER@github.com:OWNER/REPO` | `git@github.com:ada/engine.git` |
+
+- **After `REPO` may stand one "/",** which is not part of it. A `REPO` that then ends
+  with ".git" loses these four characters, once. With nothing left of it, the address
+  is not on GitHub.
+- **An `OWNER` or a `REPO` that is "." or ".."** is not on GitHub, the `REPO` as it is
+  after ".git" is taken away. GitHub has no such name, and a link with it would lead
+  elsewhere.
+- **Why `USER` is so narrow:** git reads `a:b@github.com:ada/engine` as the host "a",
+  and an address with "?" or "#" before the "@" ends its host there. Neither is on
+  GitHub.
+- **`USER` may hold a password or a token,** as in `https://ada:secret@github.com/…`.
+- **The web address** is `https://github.com/`, then `OWNER`, "/", and `REPO`, both as
+  they are written in the address.
+- **Nothing else of an address leaves the clone:** no user name, no password, no token,
+  and nothing of an address that is not on GitHub.
+- **Any other address is not on GitHub:** another host, such as `gitlab.com` or
+  `github.com.example.org`; a path in a folder; one part after the host, or three; a
+  port after the host of an `https://` address; a scheme in capitals.
+- **The addresses are read anew at each try to send a state,** at the try's start,
+  before the script asks the portal where its branches stand. A noted state holds no
+  remotes. The two sendings of one try, the second with every commit after a 409, hold
+  what was read at its start, also when a remote changes between the two.
+- **An address that changes while no branch moves** is not noticed: `git remote add` and
+  `git remote set-url` move no branch, so git runs no hook. The portal learns of it with
+  the next state, or at once when `install` is run again.
+- **A remote renamed between the noting and the sending of a state** is sent under its
+  new name, while the state's branches still have the old one. Its commits have no link
+  until the next state. That is accepted.
+- **What each command of the script does now:** `note` is as it was. `send` and
+  `install` send `remotes`, since both send through the same steps. `uninstall` tells
+  the portal nothing, and the portal keeps the remotes it has.
+
+**What the body takes**
+
+In the body of `POST /projects/{project}/repository`, beside `commits` and `branches`:
+
+- **`remotes`** may be left out. When it is there it is a list, which may be empty. Each
+  entry has:
+  - `name`, needed: text of at least one character;
+  - `web`, needed: text that is, as a whole, `https://github.com/`, then one or more
+    characters out of the letters A to Z and a to z, the digits, ".", "_" and "-", then
+    "/", then one or more of the same characters. Nothing follows, a "/" neither.
+    Neither of the two parts is "." or "..".
+- **The body does not fit** when `remotes` is of another type than a list, when an
+  entry lacks a field or has one of another type, when a `web` is not written so, or
+  when two entries have the same `name`. It is refused with 400, as any body that does
+  not fit: before an unknown project and before a missing commit. Nothing is recorded.
+  The tests pin the status and that nothing was recorded, not the refusal's words.
+- **Whatever else an entry holds is not read.**
+
+**What a state records**
+
+- **`remote-recorded`,** a new kind of event. Its details are `remote`, the remote's
+  name, and `web`, its web address. A remote that is gone has no `web`.
+- **A state with `remotes` adds,** after all its other events, the push included:
+  - one `remote-recorded` with `web` for each entry of `remotes` that the portal does
+    not have, or has with another `web`, in the order of `remotes`;
+  - then one `remote-recorded` with no `web` for each remote the portal has and
+    `remotes` lacks, in the order of their names, compared as plain text, so "Z" comes
+    before "a".
+- **The portal has a remote** when the last `remote-recorded` of that name in the
+  project has a `web`.
+- **"Another `web`" is another text.** Nothing is trimmed, and a capital letter differs
+  from a small one.
+- **A state with no `remotes`** adds no `remote-recorded`, and the remotes stay as they
+  are. It is a state of a copy of the script from before AP-94.
+- **A state that changes no remote adds no `remote-recorded`.** With no new commit and
+  no branch moved either, it adds no event, as before.
+- **All the events of one state are added together, or none.** A state refused for a
+  missing commit records no remote.
+- **A remote that is gone and comes back** is recorded anew, with its `web`.
+- **The actor** is a caller of the API, as for the state's other events.
+- **A `remote-recorded` is no entry of the feed.** It names no work item, no slice and
+  no epic, so it is in no history. The `events` address answers it, as every event.
+- **A remote is of its project.** Two projects can each have a remote "origin".
+
+**What is worked out**
+
+- **A remote has a commit** when one of its branches has it, as "What is kept" says, from
+  where the branches stand now.
+- **A commit has a web address** when a remote that has it is one the portal has. It is
+  that remote's `web`, then `/commit/`, then the commit's id, all 40 characters.
+- **Of several such remotes,** the first in the order of their names, compared as plain
+  text.
+- **A commit that is not pushed, or is on no branch, has none.** Neither has a pushed
+  commit whose remotes the portal does not have.
+- **What it costs is kept small,** since the Activity page asks every 5 seconds. For a
+  project with no remote nothing is worked out. For the feed it is worked out for the
+  commits among its 50 entries alone, not for every commit of the project. A commit's
+  branches are looked up once for its state and its web address together.
+- **It is worked out when an answer is made,** from the remotes and the branches as they
+  are now. A commit gains it when it is pushed, and loses it when its remote's branch
+  is gone or its remote is.
+
+**What the addresses answer**
+
+- **`GET /projects/{project}/repository`** gains `remotes`: each remote the portal has,
+  with `name` and `web`, in the order of their names, compared as plain text. With none
+  it is an empty list. `POST` answers the same, as it is after the state is taken.
+- **`GET /projects/{project}/commits`** and the `commits` of a work item: a commit that
+  has a web address gains `web`. One that has none has no `web`.
+- **The feed's `commit-recorded` entry** gains `web` in the same way, as the commit is
+  now, not as it was when the entry happened. The entries of commits that arrived
+  pushed and of a push gain nothing: they name no single commit.
+
+**The pages**
+
+- **A commit's short id is a link when the commit has `web`:** in its line of the feed,
+  and in the column "Commit" of the Commits section of a work item's page.
+  `<a href="https://github.com/ada/engine/commit/7aa737f…" rel="noreferrer">7aa737f</a>`,
+  with the whole id in the address and the short one as the text.
+- **With no `web` the short id is text,** as before.
+- **The page links only a `web` that starts with `https://github.com/`.** Another one is
+  a case the answer cannot give, since the portal takes in no other. Its short id is
+  text.
+- **The link opens in the same tab,** as every link of the pages. It is the first link
+  that leaves the portal.
+- **Nothing else of the line or the row changes.**
+
+**A clone with an older copy of the script**
+
+- **It sends no `remotes`,** so its project has no remote and its commits have no link.
+- **Running `install` again brings the copy up to date,** as it does for a repository
+  moved to another project. The state it sends at once has the remotes.
+  [Running the portal](../running/running.md) says so.
+
+**In the code and the docs**
+
+- The records gain the event `remote-recorded` and the thing "Remote".
+- In the record's code, a state that is taken has `remotes`, left out or a list of
+  `name` and `web`. What the record answers of a repository has `remotes`, and a commit
+  it answers has `web` when it has one: every commit of a project, and those of a work
+  item.
+- The API's part "The repository and its commits" gains `remotes` and `web`.
+- The pages' rules for a commit's line of the feed and for the Commits section say that
+  the short id is a link when the commit has `web`.
+- "Left out" below no longer names the link, and names the remotes of other hosts.
+
+**Cases the tests have**
+
+- **The script, each address form:** `https://` with and without ".git"; with a user;
+  with a user and a password, of which nothing is sent; `http://`; `ssh://` with a user,
+  and with a port; `git://`; the form `git@github.com:`; the same with no user; a "/"
+  at the end; "GitHub.com" in capitals; an owner and a repository with ".", "_" and "-"
+  and with capitals, kept as written; a repository "engine.git.git", which is
+  "engine.git".
+- **The script, a user that is too wide:** `a:b@github.com:ada/engine`,
+  `https://x?@github.com/ada/engine` and `https://x#@github.com/ada/engine` are not on
+  GitHub.
+- **The script, not on GitHub:** `gitlab.com`; `github.com.example.org`;
+  `example.org/github.com/ada/engine`; a path in a folder; one part after the host;
+  three parts; `https://github.com:8443/ada/engine`; a repository that is ".git" alone;
+  an owner of ".."; a repository of "." and of "..git"; `ssh://git@github.com:/ada/engine`
+  with no digit; `HTTPS://github.com/ada/engine`.
+- **The script, in a clone:** a clone with one remote on GitHub and one in a folder
+  sends the first alone; two remotes on GitHub are sent in the order of their names; a
+  clone with no remote on GitHub sends an empty list; `install` sends the remotes in
+  its first state; a state noted before a remote was added is sent with it; a remote
+  with no address in the clone's settings is left out, and the others are sent.
+- **The script, a remote that changes after the try's start:** the stand-in for the
+  portal adds a remote to the clone before it answers where its branches stand, and the
+  sending that follows does not have it.
+- **The script, a host that only looks like GitHub's:** `https://gıthub.com/ada/engine`,
+  with a dotless "ı", and `https://GİTHUB.com/ada/engine`, with a dotted capital, are
+  not on GitHub.
+- **The script, a remote that changes between two sendings:** the stand-in for the
+  portal adds a remote to the clone before it answers the first sending with 409, and
+  the second sending has the `remotes` of the first.
+- **The script, from a clone through to the answer:** a clone whose remote has an
+  address on GitHub to fetch from and its folder to push to, set with `pushurl`. After a
+  commit and a push, the portal's answer of the commits has the commit's `web`.
+- **The door:** a state with `remotes` is answered 200 with them; one with no `remotes`;
+  an empty list; `remotes` that is no list; an entry with no `name`, with no `web`, with
+  an empty `name`; a `web` of `http://`, of another host, with one part, with three
+  parts, with a "/" at its end, with a space, of `javascript:`; one name twice; each
+  refused with 400 and with nothing recorded; 400 for `remotes` before 404 for an
+  unknown project and before 409 for a missing commit. Also refused: a `name` that is a
+  number, a `web` that is `null`, and a `web` whose owner is "..". An entry with a
+  third field is taken, and the field is not read.
+- **The record:** the lead's tests, in `test/record/remotes.test.ts`. They have the
+  event's actor, the entries of the feed that gain nothing, and the feed's entry that
+  loses `web` when its remote is gone.
+- **The `events` address** answers a `remote-recorded`.
+- **The answers:** `GET repository` and the answer of `POST` have `remotes`; `GET
+  commits`, a work item's `commits` and the feed's entry have `web` for a pushed commit
+  and none for one that is not pushed. The feed's entry loses `web` when the remote is
+  gone.
+- **The pages:** in the feed and in the Commits section, a commit with `web` has its
+  short id linked, with `rel="noreferrer"` and the whole id in the address; one with no
+  `web` has text; one with a `web` of another host has text; a `web` is escaped; the
+  link has no `target`.
+- **The tests of before that change,** since the answer of a repository gains
+  `remotes`: in `test/api/repository.test.ts` the three that compare a whole answer, in
+  `test/api/commit-answers.test.ts` the one that does, and in
+  `test/record/commits.test.ts` the one that compares what the record answers of a
+  repository. Each gains `remotes: []`. The stand-in portal's answer of a repository
+  with nothing may stay as it is: the script does not read `remotes`.
+
 ## Left out
 
 - **Pull requests.** The scope has them as later.
@@ -1007,7 +1261,9 @@ a slice and of an epic have none.
 - **A clone that keeps its hooks elsewhere,** with `core.hooksPath`.
 - **When a commit was pushed,** on a work item's page. The feed has the push.
 - **A repository whose ids have 64 characters,** which git calls SHA-256.
-- **A link from a commit to its page on GitHub.**
+- **A link from a commit to its page on GitHub.** No longer left out: AP-94, a commit's id
+  leads to the commit on GitHub, added it on 2026-12-06.
+- **A link for a remote of another host than GitHub,** such as GitLab.
 - **Commits in the briefing.** An agent reads them from git.
 
 ## Decided when building

@@ -4,6 +4,7 @@ import type { Actor, Branch, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { Projects } from "./projects.ts";
+import type { Remote } from "./remotes.ts";
 import {
 	type Commit,
 	type CommitsNotPushed,
@@ -11,11 +12,12 @@ import {
 } from "./repository.ts";
 import { eventsOfState, type RepositoryState } from "./state-events.ts";
 
-// Where the portal has each branch, and the commits that are not pushed,
-// oldest first.
+// Where the portal has each branch, the commits that are not pushed, oldest
+// first, and the remotes it has, in the order of their names.
 export type RepositoryStanding = {
 	readonly branches: readonly Branch[];
 	readonly notPushed: readonly string[];
+	readonly remotes: readonly Remote[];
 };
 
 // A commit with its work items and its session, as they are now.
@@ -58,7 +60,11 @@ export class Commits {
 			.getCommitsOldestFirst()
 			.filter((commit) => commit.state === "not-pushed")
 			.map((commit) => commit.id);
-		return { branches: repository.getBranches(), notPushed };
+		return {
+			branches: repository.getBranches(),
+			notPushed,
+			remotes: repository.getRemotes(),
+		};
 	}
 
 	// Absent while the portal has no commit of the project.

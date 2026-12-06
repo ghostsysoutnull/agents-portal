@@ -132,8 +132,10 @@ and `push-recorded` on the same day, with AP-64.
 | `commit-recorded` | a state of the repository brings a commit the portal does not have | commit, parents, the first line of the message, author, the commit's time in whole seconds, the ids its whole message names, the branch it was first seen on when a branch had it, and arrivedPushed when a remote's branch had it |
 | `branch-moved` | a state of the repository has a branch at another commit than the portal has for it, a new branch, or lacks a branch the portal has | name, remote when it is a remote's branch, tip; the tip is absent when the branch is gone |
 | `push-recorded` | a state of the repository makes commits pushed that the portal held as not pushed and that were never pushed before | commits, the ids of those commits in the order they were recorded; branches, the remotes' branches of the state that have at least one of them, by remote and then by name. Added with AP-64. |
+| `remote-recorded` | a state of the repository brings a remote on GitHub that the portal does not have or has with another web address, or lacks one the portal has; added on 2026-12-06, with AP-94 | remote, its name; web, its web address, left out when the remote is gone |
 
-All three are recorded as done by an API caller. The commit's author is not the event's
+Since AP-94, a commit's id leads to the commit on GitHub, a fourth kind,
+`remote-recorded`, is added after the `push-recorded` of its state. All four are recorded as done by an API caller. The commit's author is not the event's
 "who", and when it happened is when the portal learned of it. One state adds all its
 events together, or none: each `commit-recorded` first, then each `branch-moved`, then
 the `push-recorded`, when the state pushes a commit. Added on 2026-12-05, with AP-64.
@@ -156,6 +158,7 @@ the `push-recorded`, when the state pushes a commit. Added on 2026-12-05, with A
 | Finding | A fault caught in a work item before it is done, or a report of one that was rejected. | Its number within the work item, who found it, whose work it counts against or that it was rejected, the run of each side when it was named, one line of text, and when. |
 | Commit | One commit of a project's repository, as git made it. | Its id, its parents, the first line of its message, its author's name, its time, the branch it was first seen on, and the ids of work items its message names. Never removed. Its state, pushed, not pushed or no longer on a branch, is worked out from where the branches stand. Added on 2026-12-05, with AP-63. |
 | Branch | A branch of the clone, or of a remote that the clone knows. | Its name, its remote when it has one, and the commit at its tip. It is one by its name and its remote together. Added on 2026-12-05, with AP-63. |
+| Remote | A remote of the clone whose address is on GitHub. Added on 2026-12-06, with AP-94. | Its name and its web address. It is one by its name, within its project. |
 
 ### Id of a work item
 

@@ -84,6 +84,7 @@ has its rules.
 | To | Run, in the clone |
 | --- | --- |
 | Install it, or move the repository to another project or address | `python3 {portal}/templates/repository-script.py install` |
+| Bring its copy in the clone up to date, after the portal's script changed | the same `install`, run again |
 | Remove it | `python3 "$(git rev-parse --git-common-dir)/hooks/agents-portal-repository.py" uninstall` |
 | Send what waits, now | `python3 "$(git rev-parse --git-common-dir)/hooks/agents-portal-repository.py" send` |
 

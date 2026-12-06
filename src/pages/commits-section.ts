@@ -1,5 +1,6 @@
 import type { CommitAnswer } from "./commit-answer.ts";
-import { branchText, commitWhoText, shortCommitId } from "./commit-text.ts";
+import { commitIdLink } from "./commit-link.ts";
+import { branchText, commitWhoText } from "./commit-text.ts";
 import { countedHeading } from "./counted-heading.ts";
 import { type Html, html } from "./html.ts";
 import { commitStateMark } from "./marks.ts";
@@ -29,7 +30,7 @@ export class CommitsSection {
 
 	#row(commit: CommitAnswer): Html {
 		const branch = commit.branch === undefined ? "" : branchText(commit.branch);
-		return html`<tr><td class="time">${this.#times.clockTime(commit.at)}</td><td>${shortCommitId(commit.id)}</td><td>${branch}</td><td>${commit.message}</td><td>${commitWhoText(commit)}</td><td>${commitStateMark(commit.state)}</td></tr>
+		return html`<tr><td class="time">${this.#times.clockTime(commit.at)}</td><td>${commitIdLink(commit)}</td><td>${branch}</td><td>${commit.message}</td><td>${commitWhoText(commit)}</td><td>${commitStateMark(commit.state)}</td></tr>
 `;
 	}
 }

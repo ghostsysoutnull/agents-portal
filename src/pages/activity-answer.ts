@@ -211,6 +211,8 @@ export type CommitRecordedEntry = {
 	readonly namesNoWorkItem?: true;
 	// The ids its message names that are work items of the project now.
 	readonly items?: readonly string[];
+	// The address of its page on GitHub, when it has one now.
+	readonly web?: string;
 };
 
 // The commits that one state brought and that arrived pushed, as one entry.

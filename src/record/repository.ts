@@ -1,4 +1,8 @@
-import { BranchReach, type CommitState } from "./branch-reach.ts";
+import {
+	BranchReach,
+	type CommitState,
+	commitStateOn,
+} from "./branch-reach.ts";
 import { branchKey, byBranchOrder } from "./branches.ts";
 import type {
 	Branch,
@@ -6,7 +10,9 @@ import type {
 	BranchNamed,
 	CommitRecordedDetails,
 	RecordedEvent,
+	RemoteRecordedDetails,
 } from "./event.ts";
+import { type Remote, Remotes } from "./remotes.ts";
 
 export type Commit = {
 	readonly id: string;
@@ -16,6 +22,8 @@ export type Commit = {
 	readonly branch?: BranchNamed;
 	readonly names: readonly string[];
 	readonly state: CommitState;
+	// The address of the commit's page on GitHub, when it has one.
+	readonly web?: string;
 };
 
 // The commits that are not pushed, each counted once, and so many under each
@@ -28,12 +36,14 @@ export type CommitsNotPushed = {
 	}[];
 };
 
-// The commits a project's events have recorded, and where its branches stand
-// now.
+// The commits a project's events have recorded, and where its branches and
+// its remotes stand now.
 export class Repository {
 	readonly #commits = new Map<string, CommitRecordedDetails>();
 	readonly #branches = new Map<string, Branch>();
 	readonly #everPushed = new Set<string>();
+	readonly #remotes = new Remotes();
+	#remotesReach: BranchReach | undefined;
 
 	constructor(events: readonly RecordedEvent[]) {
 		for (const event of events) {
@@ -59,13 +69,46 @@ export class Repository {
 		return [...this.#branches.values()].sort(byBranchOrder);
 	}
 
+	// In the order of their names.
+	getRemotes(): Remote[] {
+		return this.#remotes.getAll();
+	}
+
+	// The remote-recorded events' details that the remotes given add.
+	getRemoteChangesTo(stated: readonly Remote[]): RemoteRecordedDetails[] {
+		return this.#remotes.getChangesTo(stated);
+	}
+
 	// By their time, and where two have one time, by the order they were
 	// recorded.
 	getCommitsOldestFirst(): Commit[] {
 		const reach = this.#reach();
 		return [...this.#commits.values()]
-			.map((details) => toCommit(details, reach.getState(details.commit)))
+			.map((details) => this.#toCommit(details, reach))
 			.sort((first, second) => Temporal.Instant.compare(first.at, second.at));
+	}
+
+	// The branches with the commit are looked up once, for its state and its
+	// web address.
+	#toCommit(details: CommitRecordedDetails, reach: BranchReach): Commit {
+		const branches = reach.getBranchesWith(details.commit);
+		const web = this.#remotes.findCommitWeb(details.commit, branches);
+		return {
+			...toCommit(details, commitStateOn(branches)),
+			...(web === undefined ? {} : { web }),
+		};
+	}
+
+	// The address of the commit's page on GitHub, absent when it has none.
+	// Only the branches of the remotes the portal has are walked, once for all
+	// the questions, so with no remote nothing is.
+	findCommitWeb(commit: string): string | undefined {
+		this.#remotesReach ??= new BranchReach(
+			this.getBranches().filter((branch) => this.#remotes.has(branch.remote)),
+			(parent) => this.getParents(parent),
+		);
+		const branches = this.#remotesReach.getBranchesWith(commit);
+		return this.#remotes.findCommitWeb(commit, branches);
 	}
 
 	// The commits not pushed that neither arrived pushed nor were in a push, in
@@ -110,6 +153,8 @@ export class Repository {
 			for (const commit of event.details.commits) {
 				this.#everPushed.add(commit);
 			}
+		} else if (event.kind === "remote-recorded") {
+			this.#remotes.record(event.details);
 		}
 	}
 

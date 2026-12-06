@@ -168,6 +168,6 @@ test("a state that pushes is answered as any state, with where the branches stan
 
 	assert.deepEqual(answer, {
 		status: 200,
-		body: { branches: [main(c2), originMain(c2)], notPushed: [] },
+		body: { branches: [main(c2), originMain(c2)], notPushed: [], remotes: [] },
 	});
 });

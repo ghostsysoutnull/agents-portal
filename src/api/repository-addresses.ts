@@ -30,6 +30,30 @@ const StateBranch = z.object({
 	tip: commitId,
 });
 
+// A remote's page on GitHub: its owner and its repository, each a name GitHub
+// can have, and nothing after them.
+const GITHUB_REPOSITORY =
+	/^https:\/\/github\.com\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/;
+
+const NAMES_GITHUB_HAS_NOT = [".", ".."];
+
+const githubWeb = z
+	.string()
+	.refine(
+		isGitHubRepository,
+		"a remote's web is https://github.com/, its owner, / and its repository",
+	);
+
+function isGitHubRepository(web: string): boolean {
+	const parts = GITHUB_REPOSITORY.exec(web)?.slice(1) ?? [];
+	return (
+		parts.length > 0 &&
+		parts.every((part) => !NAMES_GITHUB_HAS_NOT.includes(part))
+	);
+}
+
+const StateRemote = z.object({ name: text, web: githubWeb });
+
 // Whatever else the body holds is not read, a session included: a state is no
 // sign of life of any session.
 const RepositoryStateBody = z.object({
@@ -45,6 +69,13 @@ const RepositoryStateBody = z.object({
 			(branches) => isEachOnce(branches.map(branchKey)),
 			"a branch is in branches once, by its name and its remote",
 		),
+	remotes: z
+		.array(StateRemote)
+		.refine(
+			(remotes) => isEachOnce(remotes.map((remote) => remote.name)),
+			"a remote is in remotes once, by its name",
+		)
+		.optional(),
 });
 
 function isEachOnce(keys: readonly string[]): boolean {

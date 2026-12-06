@@ -691,6 +691,7 @@ test("a project with no commit has none, and no branch", () => {
 	assert.deepEqual(setup.commits.getRepository("AP"), {
 		branches: [],
 		notPushed: [],
+		remotes: [],
 	});
 });
 

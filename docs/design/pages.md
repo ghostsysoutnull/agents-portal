@@ -129,7 +129,8 @@ Everything about one work item.
 - for a defect: its cause item, and how long it lived;
 - for any item: the defects it caused;
 - its commits, oldest first: when, the short id, the branch, the message, its session or
-  its author, and whether it is pushed. Added on 2026-12-06, with AP-58:
+  its author, and whether it is pushed. Since AP-94, a commit's id leads to the commit
+  on GitHub, the short id of a commit that has `web` is a link to its page there. Added on 2026-12-06, with AP-58:
   [commits and pushes](commits-and-pushes.md), "The pages (AP-58)";
 - history: the item's events.
 
@@ -577,7 +578,9 @@ column "What happened":
 - **An entry with no `items`** has its message as text, as before. It is the entry of a
   commit marked "(names no work item)".
 - **The short id of the commit stays text.** A link to the commit on GitHub is a work
-  item of its own.
+  item of its own. Since AP-94, a commit's id leads to the commit on GitHub, the short id is a link
+  when the entry has `web`: [commits and pushes](commits-and-pushes.md), "A commit's
+  link to GitHub (AP-94)".
 
 *What stays as it is*
 

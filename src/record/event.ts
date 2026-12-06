@@ -182,6 +182,10 @@ export type EventBody =
 	| {
 			readonly kind: "push-recorded";
 			readonly details: PushRecordedDetails;
+	  }
+	| {
+			readonly kind: "remote-recorded";
+			readonly details: RemoteRecordedDetails;
 	  };
 
 // A branch is one by its name and its remote together. A branch of the clone
@@ -215,6 +219,13 @@ export type BranchMovedDetails = BranchNamed & { readonly tip?: string };
 export type PushRecordedDetails = {
 	readonly commits: readonly string[];
 	readonly branches: readonly BranchNamed[];
+};
+
+// A remote of the clone whose address is on GitHub, with its web address.
+// The web address is absent when the remote is gone.
+export type RemoteRecordedDetails = {
+	readonly remote: string;
+	readonly web?: string;
 };
 
 // A finding recorded as rejected counts against nobody, so it has no

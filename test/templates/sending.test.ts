@@ -5,7 +5,6 @@ import {
 	readFileSync,
 	rmSync,
 	symlinkSync,
-	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { describe, type TestContext, test } from "node:test";
@@ -15,7 +14,9 @@ import {
 	install,
 	installedScene,
 	lastErrorFile,
+	statesFolder,
 	untilLastError,
+	writeNotedState,
 } from "./scene.ts";
 import { freePort } from "./served-portal.ts";
 import {
@@ -28,10 +29,6 @@ import {
 
 const NOTED_STATE = /^\d{20}-\d+\.json$/;
 
-function statesFolder(clone: string): string {
-	return join(clone, ".git", "agents-portal-states");
-}
-
 function notedStates(clone: string): string[] {
 	return readdirSync(statesFolder(clone)).filter((name) =>
 		NOTED_STATE.test(name),
@@ -41,17 +38,6 @@ function notedStates(clone: string): string[] {
 function lastError(clone: string): string | undefined {
 	const file = lastErrorFile(clone);
 	return existsSync(file) ? readFileSync(file, "utf8") : undefined;
-}
-
-// A noted state as the hook writes it, at the place in the order a test
-// gives: 1 before 2, and both before any the hook notes.
-function writeNotedState(
-	clone: string,
-	place: number,
-	branches: object[],
-): void {
-	const name = `${String(place).padStart(20, "0")}-1.json`;
-	writeFileSync(join(statesFolder(clone), name), JSON.stringify({ branches }));
 }
 
 test("the portal down: git's command and send write nothing, no noted state is left, and last-error says so", async (t) => {

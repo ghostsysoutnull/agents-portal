@@ -10,6 +10,7 @@ import type {
 	NewEvent,
 } from "./event.ts";
 import { inWholeSeconds } from "./in-whole-seconds.ts";
+import type { Remote } from "./remotes.ts";
 import type { Repository } from "./repository.ts";
 
 // A commit as the script sends it.
@@ -21,15 +22,17 @@ export type StateCommit = {
 	readonly at: Temporal.Instant;
 };
 
-// Where a clone's branches stand, with the commits the portal may lack.
+// Where a clone's branches stand, with the commits the portal may lack, and
+// its remotes on GitHub. A script from before sends no remotes.
 export type RepositoryState = {
 	readonly project: string;
 	readonly commits: readonly StateCommit[];
 	readonly branches: readonly Branch[];
+	readonly remotes?: readonly Remote[];
 };
 
 // What a state adds to the log, in order: each commit the portal lacks, each
-// branch that moved, each branch that is gone, then the push.
+// branch that moved, each branch that is gone, the push, then the remotes.
 export function eventsOfState(
 	repository: Repository,
 	state: RepositoryState,
@@ -47,6 +50,7 @@ export function eventsOfState(
 		...moved.map(branchMoved),
 		...goneBranches(repository, state.branches),
 		...pushRecorded({ repository, reach }, moved),
+		...remotesRecorded(repository, state.remotes),
 	];
 	return bodies.map((body) => ({ project: state.project, actor, ...body }));
 }
@@ -195,4 +199,17 @@ function remoteBranchesWith(
 			.map((branch) => [branchKey(branch), branchNamed(branch)]),
 	);
 	return [...branches.values()].sort(byBranchOrder);
+}
+
+// None when the state has no list of remotes: they stay as they are.
+function remotesRecorded(
+	repository: Repository,
+	remotes: readonly Remote[] | undefined,
+): EventBody[] {
+	if (remotes === undefined) {
+		return [];
+	}
+	return repository
+		.getRemoteChangesTo(remotes)
+		.map((details) => ({ kind: "remote-recorded", details }));
 }

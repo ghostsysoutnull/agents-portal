@@ -66,6 +66,23 @@ MCP_URL = re.compile(r"^(?P<address>.+)/mcp/(?P<project>[^/]+)$")
 GIT_VERSION = re.compile(r"(\d+)\.(\d+)")
 FIELDS_OF_A_COMMIT = 5
 
+# The four forms of an address on GitHub. Its user may hold a password or a
+# token, so nothing of it but the owner and the repository leaves the clone.
+# Each letter plain, small or capital: a pattern of str that ignores case would
+# also take letters such as a dotless "ı" for an "i".
+GITHUB_HOST = r"[Gg][Ii][Tt][Hh][Uu][Bb]\.[Cc][Oo][Mm]"
+GITHUB_PATH = r"(?P<owner>[A-Za-z0-9._-]+)/(?P<repo>[A-Za-z0-9._-]+)/?"
+GITHUB_USER = r"[^/@?#\s]+"
+GITHUB_USER_BEFORE_COLON = r"[^/@?#\s:]+"
+GITHUB_ADDRESSES = (
+    re.compile(rf"https?://(?:{GITHUB_USER}@)?{GITHUB_HOST}/{GITHUB_PATH}"),
+    re.compile(rf"ssh://(?:{GITHUB_USER}@)?{GITHUB_HOST}(?::[0-9]+)?/{GITHUB_PATH}"),
+    re.compile(rf"git://{GITHUB_HOST}/{GITHUB_PATH}"),
+    re.compile(rf"(?:{GITHUB_USER_BEFORE_COLON}@)?{GITHUB_HOST}:{GITHUB_PATH}"),
+)
+GITHUB_WEB = "https://github.com/"
+NAMES_GITHUB_HAS_NOT = ("", ".", "..")
+
 HOOK_TEXT = f"""#!/bin/sh
 {HOOK_MARK}
 # Written by the repository script of the Agents Portal: "python3 {SCRIPT_COPY_NAME} uninstall"
@@ -180,6 +197,23 @@ class Git:
     def remotes(self) -> list[str]:
         return self.run("remote").split()
 
+    def github_remotes(self) -> list[dict]:
+        """Each remote whose address is on GitHub, in the order of their names, with its web address."""
+        remotes = []
+        for name in sorted(self.remotes()):
+            address = self.remote_address(name)
+            web = None if address is None else github_web_of(address)
+            if web is not None:
+                remotes.append({"name": name, "web": web})
+        return remotes
+
+    def remote_address(self, name: str) -> Optional[str]:
+        """The address as git prints it, without the line break at its end, or None when git fails."""
+        try:
+            return self.run("remote", "get-url", name).removesuffix("\n")
+        except GitFailed:
+            return None
+
     def commits_reached(self, tips: list[str], left_out: list[str]) -> list[dict]:
         """The commits reached from tips and from none of left_out, a parent before its children."""
         if not tips:
@@ -227,6 +261,22 @@ def remote_of(remote_and_name: str, remotes: list[str]) -> Optional[str]:
     if "/" in remote_and_name:
         return remote_and_name.split("/", 1)[0]
     return None
+
+
+def github_web_of(address: str) -> Optional[str]:
+    """The web address of a remote whose address is on GitHub, else None."""
+    for form in GITHUB_ADDRESSES:
+        found = form.fullmatch(address)
+        if found is not None:
+            return web_of(found["owner"], found["repo"].removesuffix(".git"))
+    return None
+
+
+def web_of(owner: str, repository: str) -> Optional[str]:
+    """None for a name GitHub has not: a link with it would lead elsewhere."""
+    if owner in NAMES_GITHUB_HAS_NOT or repository in NAMES_GITHUB_HAS_NOT:
+        return None
+    return f"{GITHUB_WEB}{owner}/{repository}"
 
 
 def commits_of(log_output: str) -> list[dict]:
@@ -654,24 +704,29 @@ def is_running(process_id: int) -> bool:
 
 
 def send_state(clone: Clone, state: dict) -> None:
-    """Steps 3 to 7, to the address the registration has now: install may have changed it."""
+    """Steps 3 to 7, to the address the registration has now: install may have changed it.
+
+    The remotes are read at the try's start, and both sendings hold them as read then.
+    """
     portal = Portal(clone.states.registration())
     branches = state["branches"]
     tips = [branch["tip"] for branch in branches]
+    standing = {"branches": branches, "remotes": clone.git.github_remotes()}
     held = portal.get("/repository")
     if held.status != ANSWERED:
         raise_refused(held)
     portal_tips = [branch["tip"] for branch in json.loads(held.text)["branches"]]
-    answer = post_state(portal, clone.git.commits_reached(tips, portal_tips), branches)
+    answer = post_state(portal, clone.git.commits_reached(tips, portal_tips), standing)
     if answer.status == COMMIT_MISSING:
-        answer = post_state(portal, clone.git.commits_reached(tips, []), branches)
+        answer = post_state(portal, clone.git.commits_reached(tips, []), standing)
     if answer.status != ANSWERED:
         raise_refused(answer)
     clone.states.clear_last_error()
 
 
-def post_state(portal: Portal, commits: list[dict], branches: list[dict]) -> Answer:
-    return portal.post("/repository", {"commits": commits, "branches": branches})
+def post_state(portal: Portal, commits: list[dict], standing: dict) -> Answer:
+    """standing is the state's branches and remotes."""
+    return portal.post("/repository", {"commits": commits, **standing})
 
 
 def raise_refused(answer: Answer) -> None:

@@ -82,6 +82,8 @@ export type FeedEntry = {
 	// How many commits arrived pushed, or were pushed.
 	readonly count?: number;
 	readonly branches?: readonly BranchNamed[];
+	// The address of a commit's page on GitHub, as the commit is now.
+	readonly web?: string;
 };
 
 const FEED_LENGTH = 50;
@@ -128,7 +130,7 @@ export class ActivityFeed {
 			.toReversed()
 			.sort(newestFirst)
 			.slice(0, FEED_LENGTH)
-			.map((entry) => withTitles(commitEntries.withWorkOf(entry), titles));
+			.map((entry) => withTitles(commitEntries.withCommitAsNow(entry), titles));
 	}
 
 	// In the order they were recorded. A sub-agent's start is known only from

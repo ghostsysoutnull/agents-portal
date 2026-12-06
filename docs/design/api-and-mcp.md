@@ -767,7 +767,7 @@ shows:
 | `finding-withdrawn` | a finding was withdrawn | `item`, and `session` if one did it; since AP-93, `text` and `foundBy` |
 | `sub-agent-started` | a sub-agent's run started; `at` is when its first reported request or tool run started | `session`, `subAgentId`, and `subAgentType` once known |
 | `sub-agent-finished` | Claude Code reported that a sub-agent ended; `at` is the report's own time | `session`, `subAgentId`, `subAgentType` |
-| `commit-recorded` | the portal learned of a commit that did not arrive pushed; added on 2026-12-05, with AP-64 | `commit`, the full id; `message`; `author`; `branch` when it has one; `session`, the commit's session, when it has one; `namesNoWorkItem` when it is so; since AP-93, `items` when it is not so |
+| `commit-recorded` | the portal learned of a commit that did not arrive pushed; added on 2026-12-05, with AP-64 | `commit`, the full id; `message`; `author`; `branch` when it has one; `session`, the commit's session, when it has one; `namesNoWorkItem` when it is so; since AP-93, `items` when it is not so; since AP-94, `web` when the commit has one now |
 | `commits-arrived-pushed` | one state brought commits that arrived pushed; added on 2026-12-05, with AP-64 | `count`, how many they are |
 | `push-recorded` | a push was recorded; added on 2026-12-05, with AP-64 | `count`, how many commits it has, and `branches`, the remotes' branches as in the event |
 
@@ -836,12 +836,20 @@ rules in full.
 
 *What `POST .../repository` takes*
 
+- **`remotes`,** since AP-94, a commit's id leads to the commit on GitHub: left out, or
+  a list, which may be empty. Each has `name`, text of at least one character, and
+  `web`, an address of the form `https://github.com/OWNER/REPO`. One name twice does
+  not fit. [Commits and pushes](commits-and-pushes.md), "A commit's link to GitHub
+  (AP-94)", has the rules in full.
 - **`commits`:** a list, which may be empty. Each has `id`, 40 characters, each a digit
   or a letter from `a` to `f`; `parents`, a list of such ids, which may be empty;
   `message`, any text; `author`, text of at least one character; and `at`, a time as
   ISO 8601 text with `Z` or an offset. The time is kept in whole seconds, in UTC.
 - **`branches`:** a list, which may be empty. Each has `name`, text of at least one
   character; `remote`, the same, or left out for a branch of the clone; and `tip`, an id.
+- **Since AP-94, `remotes` that do not fit are refused with 400 too,** before 404 and
+  409 as the rest of the body: no list, an entry that lacks `name` or `web` or has one
+  of another type, a `web` not written so, or one `name` twice.
 - **A body that does not fit is refused with 400:** a needed field is missing or of
   another type, an id is not written so, one id is twice in `commits`, or two entries of
   `branches` have the same `name` and the same `remote`. An unknown project comes after,
@@ -859,6 +867,12 @@ rules in full.
   `tip`. The clone's branches come first, by name, then the remotes' by remote and then
   by name.
 - **`notPushed`:** the ids of the commits that are not pushed, oldest first.
+- **`remotes`,** since AP-94, a commit's id leads to the commit on GitHub: each remote
+  the portal has, with `name` and `web`, in the order of their names. A list, which
+  may be empty. `GET .../repository` and the answer of `POST` have it.
+- **A commit's `web`,** since AP-94: the address of its page on GitHub, when it is
+  pushed to a remote the portal has. Left out otherwise. `GET .../commits`, a work
+  item's `commits` and the feed's `commit-recorded` entry have it.
 - **`commits`:** each with `id`, `message` (its first line), `author`, `at`, `branch` when
   it has one, as `name` and `remote`, and `state`: `pushed`, `not-pushed` or
   `on-no-branch`.

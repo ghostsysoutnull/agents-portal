@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TestContext } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -37,9 +37,24 @@ export async function installedScene(t: TestContext): Promise<Scene> {
 const POLL_MS = 20;
 const LONGEST_POLL_MS = 10_000;
 
+export function statesFolder(clone: string): string {
+	return join(clone, ".git", "agents-portal-states");
+}
+
 // The file where the script keeps what went wrong last.
 export function lastErrorFile(clone: string): string {
-	return join(clone, ".git", "agents-portal-states", "last-error");
+	return join(statesFolder(clone), "last-error");
+}
+
+// A noted state as the hook writes it, at the place in the order a test
+// gives: 1 before 2, and both before any the hook notes.
+export function writeNotedState(
+	clone: string,
+	place: number,
+	branches: object[],
+): void {
+	const name = `${String(place).padStart(20, "0")}-1.json`;
+	writeFileSync(join(statesFolder(clone), name), JSON.stringify({ branches }));
 }
 
 // Returns once send has written last-error, as it does at a try that does

@@ -47,6 +47,7 @@ const twoCommitRepository = {
 		{ name: "main", remote: "origin", tip: c1 },
 	],
 	notPushed: [c2],
+	remotes: [],
 };
 
 async function eventCount(portal: Portal): Promise<number> {
@@ -124,7 +125,11 @@ test("a project with no commit answers with empty lists", async () => {
 	const repository = await portal.get(REPOSITORY);
 	const commits = await portal.get(COMMITS);
 
-	assert.deepEqual(repository.body, { branches: [], notPushed: [] });
+	assert.deepEqual(repository.body, {
+		branches: [],
+		notPushed: [],
+		remotes: [],
+	});
 	assert.deepEqual(commits.body, { commits: [] });
 });
 
