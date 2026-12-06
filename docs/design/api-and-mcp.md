@@ -721,7 +721,19 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 1. The agent reads the setup guide.
 2. It creates the project with `POST /projects`.
 3. It writes the MCP registration and the two skills into the repository.
-4. The next session in the repository starts with `/lead`.
+4. It installs the repository script: in the clone, it runs
+   `python3 {portal}/templates/repository-script.py install`, where `{portal}` is the
+   portal's own folder. The script copies itself and its git hook into the clone's git
+   folder, and sends the portal every commit that a branch has. It reads the portal's
+   address and the project from the MCP registration of step 3.
+5. The next session in the repository starts with `/lead`.
+
+Step 4 was added on 2026-12-05, with AP-65. `install` refuses, with one line and
+changing nothing, a clone that is shallow, that keeps its hooks elsewhere with
+`core.hooksPath`, or that has a `reference-transaction` hook of its own, and a git older
+than 2.28. It ends with one line: the count of commits the portal has, or that the portal
+did not answer, or what the portal refused. [Commits and pushes](commits-and-pushes.md)
+has the rules in full.
 
 Two steps stay with the human, and neither is the portal's to remove:
 

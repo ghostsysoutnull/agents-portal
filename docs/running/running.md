@@ -73,6 +73,38 @@ Pass the same `PORTAL_SERVICE` to the other commands, and remove it with `uninst
 when you are done. "Where the portal listens" in
 [the API design](../design/api-and-mcp.md) has the portal's settings.
 
+## The repository script
+
+Written on 2026-12-05, with AP-65.
+
+A repository tells the portal of its commits and pushes by itself, through a git hook
+that runs the repository script. [Commits and pushes](../design/commits-and-pushes.md)
+has its rules.
+
+| To | Run, in the clone |
+| --- | --- |
+| Install it, or move the repository to another project or address | `python3 {portal}/templates/repository-script.py install` |
+| Remove it | `python3 "$(git rev-parse --git-common-dir)/hooks/agents-portal-repository.py" uninstall` |
+| Send what waits, now | `python3 "$(git rev-parse --git-common-dir)/hooks/agents-portal-repository.py" send` |
+
+`{portal}` is the portal's own folder. `git rev-parse --git-common-dir` names the clone's
+git folder from anywhere in the clone, and from its worktrees too, where `.git` is a file. `install` reads the portal's address and the
+project from `.mcp.json`, and says in one line what it did or why it refused.
+
+**Where it keeps its things,** in the clone's common git folder, the one
+`git rev-parse --git-common-dir` names, shared by all its worktrees:
+
+- `hooks/reference-transaction`, the hook, and `hooks/agents-portal-repository.py`, a copy
+  of the script;
+- `agents-portal-states/registration.json`, the project and the portal's API address;
+- `agents-portal-states/` also holds the states noted and not yet sent, one file each;
+- `agents-portal-states/last-error`, one line: when and what went wrong last. It is gone
+  once a state is taken.
+
+**While the portal is stopped,** commits and pushes go through as usual. What was noted
+is dropped, and `last-error` says the portal did not answer. The next commit, push or
+fetch sends every commit the portal lacks.
+
 ## Telemetry
 
 Claude Code sends its reports to the portal when five settings are in

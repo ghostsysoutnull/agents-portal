@@ -35,7 +35,10 @@ commits that built it either, though each commit's message starts with the work 
 - **The same script brings in the commits from before.** It is run once when the clone is
   set up, and sends every commit that a branch has, in one state.
 - **The script takes the portal's address and the project from the repository's MCP
-  registration,** so one place names them.
+  registration,** when it is installed, so one place names them.
+- **One command of git is one state.** Git runs the hook once for each branch that a
+  command moves, and the script sends only the last state that the command left. Added
+  on 2026-12-05, with AP-65.
 
 This narrows a rule of [capture](capture.md). "No hooks" was decided for hooks that watch
 a Claude Code session, and it still holds for those. This git hook is the one exception.
@@ -523,6 +526,224 @@ Beside one test for each rule:
 - **A session found dead:** a commit made after its last sign of life has the session
   while the claim is held, and none once the session is found dead.
 
+### The repository script and its hook (AP-65)
+
+Written on 2026-12-05, before the code. A reviewer checked it against git 2.53 on the
+same day, and its 13 faults are corrected here. It settles the three points of "Decided
+when building" below, and changes nothing in what the portal takes or answers.
+
+**What it is made of**
+
+- **The script is one file,** `templates/repository-script.py`, in Python 3 with nothing
+  beyond what Python brings, and git. The portal is in TypeScript, but the script runs
+  in other repositories, where the portal's Node cannot be counted on.
+- **It has four commands:** `install`, `note`, `send` and `uninstall`. A human or an
+  agent runs the first and the last. The hook runs `note`, and `note` starts `send`.
+- **Its two folders** are both in the clone's common git folder, as
+  `git rev-parse --git-common-dir` gives it, so a clone and all its worktrees share
+  them:
+  - the hooks folder, `hooks`;
+  - the states folder, `agents-portal-states`.
+- **Git gives some of its folders relative to where it runs.** The script makes each a
+  whole path before it uses it.
+
+**`install`**
+
+- **It refuses, with one line and exit 1, and changes nothing,** when, tried in this
+  order:
+  1. the folder is not inside a working tree of a git clone;
+  2. git is older than 2.28;
+  3. the clone holds only part of its history, which git calls shallow;
+  4. the clone keeps its hooks elsewhere: `core.hooksPath` is set;
+  5. the registration is not there, or does not fit: the file `.mcp.json` at the top of
+     the working tree, as `git rev-parse --show-toplevel` gives it, and in it the `url`
+     of the server `agents-portal` under `mcpServers`, which must end in
+     `/mcp/{project}`;
+  6. the hooks folder has a `reference-transaction` that this script did not write. The
+     one it writes has the line `# agents-portal repository hook` as its second line.
+- **Otherwise it:**
+  1. copies itself into the hooks folder as `agents-portal-repository.py`;
+  2. writes the hook `reference-transaction` there, able to be run;
+  3. makes the states folder, and writes the file `registration.json` into it, with
+     `project` and `api`: the registration's `url` with `/api` in place of
+     `/mcp/{project}`;
+  4. notes the state as `note` does, with no command to wait for, and sends as `send`
+     does, waiting for it to end.
+- **It then says one of three lines and exits 0:**
+  - "OK: the portal has {n} commits of this repository.", with the count of
+    `GET .../commits`, when the state was answered 200;
+  - "Installed. The portal did not answer: the commits are sent when a branch next
+    moves.";
+  - "Installed. The portal refused the commits: {what `last-error` holds}", for any
+    other answer.
+- **Run again, it writes the script, the hook and the registration anew,** and sends as
+  before. This is how a repository is moved to another project or another address. Run
+  from the copy in the hooks folder, it leaves that copy as it is.
+- **When the portal did not answer the sending,** `install` asks it nothing more.
+
+**`uninstall`** removes the hook, when it is the script's own, the copy of the script
+and the states folder, says "OK: the hook is removed.", and exits 0. With a hook that is
+not its own it refuses as `install` does. With nothing installed it says the same line.
+
+**The hook**
+
+- **It is a shell script.** Git runs it with a word, and with one line on its input for
+  each pointer that one change of git moves: the old id, the new id and the name. One
+  command of git can make several such changes: a push of two branches makes two.
+- **It starts `note` only when** the word is `committed` and at least one name starts
+  with `refs/heads/` or `refs/remotes/`. So a step of a rebase, which moves `HEAD`
+  alone, starts nothing.
+- **It hands `note` the id of the process that ran it,** which is git's command.
+- **It always exits 0 and writes nothing,** to either output: also when Python is
+  missing, when the copy of the script is gone and when `note` fails.
+
+**`note`**
+
+- **It writes one noted state** into the states folder, starts `send` apart from git's
+  command, and returns without waiting for it. `send` gets no input and no output, and
+  lives on when git's command ends.
+- **It takes the time and reads the branches under one lock,** on the file `note-lock`
+  of the states folder, held only for that. So the order of the files' names is the
+  order in which the branches were read.
+- **It waits for that lock 2 seconds at most,** then notes without it. A `note` that was
+  stopped while it held the lock would otherwise hang every other command of git.
+- **A noted state is a file of JSON** with `branches`, as a state has them, each with
+  `name`, `remote` for a remote's branch, and `tip`; and with `command`, the id of
+  git's process, when the hook gave one.
+- **The branches are** every name under `refs/heads/` and `refs/remotes/` that is not a
+  pointer to another name. `refs/remotes/origin/HEAD` is such a pointer when git made
+  it.
+- **Their order:** the branch that is checked out where the command ran, when one is;
+  then the clone's other branches; then the remotes' branches. Each of the two groups
+  is in the order of their full names, compared as plain text.
+- **During a rebase no branch is checked out** when the hook runs. The rebased commits
+  then get the first branch by name that has them, which is their own unless the rebase
+  moved several branches.
+- **A remote's branch is split** into `remote` and `name` at the longest name of
+  `git remote` that its name starts with, followed by `/`. With no such remote, it is
+  split at the first `/`.
+- **The file's name** is the time it was noted, in nanoseconds since 1970 written with
+  20 digits, a hyphen, the id of `note`'s own process, and `.json`. The time is the
+  present one, or one more than that of the newest noted state, whichever is greater:
+  a clock that steps back does not turn the order around. It is written under
+  another name first and renamed, so that `send` never reads half a file.
+- **It does nothing** when `registration.json` is not there, or when the clone is
+  shallow by now.
+- **It exits 0 and writes nothing,** whatever happens.
+
+**`send`**
+
+- **One `send` works at a time.** It takes a lock on the file `lock` in the states
+  folder, and a second one waits for it. So `send`, run by hand, returns when no noted
+  state is left: a test waits for the sending that way.
+- **It goes through the noted states oldest first,** by their files' names, until none
+  is left. For the oldest:
+  1. When it has a `command`, `send` waits until that process has ended, for 30 seconds
+     at most.
+  2. It then takes the noted states that follow it without a break and have the same
+     `command`, removes all of them but the last, and sends that last one. So one
+     command of git gives one state: a push of two branches is one push.
+  3. It asks `GET /projects/{project}/repository` for the tips the portal has.
+  4. It sends the state with these `commits`: every commit reached from the state's
+     tips and from none of the portal's tips that the clone has, a parent before its
+     children. Each has its id, its parents, its whole message, its author's name and
+     the committer's time with its offset.
+  5. Answered 200, the noted state is removed.
+  6. Answered 409, it sends the state once more, with every commit reached from the
+     state's tips. Whatever the answer then, the noted state is removed.
+  7. Answered anything else, the noted state is removed.
+  8. Not answered at all, at step 3 or later: every noted state is removed, and `send`
+     ends. A call that takes more than 60 seconds in all, from its start to the
+     end of its answer, counts as not answered. A test sets another limit, in seconds,
+     in `PORTAL_SCRIPT_TIMEOUT`.
+- **Whatever else fails while a noted state is worked on,** such as a command of git, a
+  tip the clone no longer has or a file that cannot be read: that noted state is
+  removed, and `send` goes on with the next.
+- **What git gives as text is read as UTF-8,** and what is not UTF-8 in it is replaced
+  by the mark Unicode has for that. An author's name that is empty is sent as
+  "(no name)", since the portal takes no empty one.
+- **The calls go straight to the portal,** whatever proxy the machine has set.
+- **What went wrong is one line** in the file `last-error` of the states folder: the
+  time and what happened. It is written anew each time, and removed when a state is
+  answered 200.
+- **It exits 0 and writes nothing else,** whatever happens.
+
+So a commit or a push made while the portal is down is never sent as a state of its own.
+The next state that is sent brings every commit the portal lacks, and those that a
+remote's branch has by then arrive pushed, as "What counts as a push" says.
+
+**What it costs a command of git**
+
+- **About 85 milliseconds for each branch that the command moves,** measured on
+  2026-12-05: the hook starts Python once for each. A commit moves one. A push of 100
+  branches takes about 8 seconds more than without the hook. Making it cheaper is left
+  to a work item of its own.
+
+**What git does not tell**
+
+- **A push to an address,** in place of a remote that has a name, moves no branch that
+  the clone knows. Its commits read "not pushed" until a fetch from a named remote
+  brings that branch.
+- **A clone with hooks of its own:** `install` refuses when `core.hooksPath` is set, and
+  when the hooks folder has a `reference-transaction` already. Other hooks do not
+  matter.
+- **A shallow clone:** `install` refuses, and `note` does nothing.
+
+**In the code and the docs**
+
+- **The tests are in `test/templates/`.** They run the script in clones made for the
+  test, against a portal that listens on a free port, and for the answers a real portal
+  never gives, against a stand-in. A test waits for the sending by running `send`
+  itself.
+- **The docs that change with it:**
+  - [capture](capture.md): "No hooks" is narrowed to hooks that watch a Claude Code
+    session, and the script joins the pieces;
+  - [the API and MCP surface](api-and-mcp.md), "Setting up a repository": the step
+    that installs the script;
+  - [running the portal](../running/running.md): where the script keeps its states and
+    its last error, and how it is installed and removed;
+  - "Decided when building" and "Left out" below.
+
+**Cases the tests have**
+
+- **Install in a clone with commits,** some of them pushed: the portal has every commit
+  that a branch has, and those of the remote's branch arrived pushed.
+- **Install in an empty clone,** then the first commit: it reaches the portal.
+- **Install from inside a worktree,** and a second time: both work, and the hook is one.
+- **Each refusal of `install`,** in its order, with nothing changed. Git older than 2.28
+  is tried with a stand-in for git.
+- **Each of the three lines `install` ends with:** the portal answers, does not answer,
+  and answers 404 for a project that does not exist.
+- **A commit:** it reaches the portal as `not-pushed`, on the branch it was made on.
+- **A push:** one `push-recorded`.
+- **A push of two branches in one command:** one `push-recorded`, with both branches.
+- **A commit and a push with nothing between them:** the commit is recorded as not
+  pushed first, then the push.
+- **An amend:** the commit from before reads `on-no-branch`.
+- **A rebase of three commits:** the new commits are on their branch, the ones from
+  before read `on-no-branch`, and nothing was noted for the steps.
+- **A fetch that brings commits:** they arrive pushed, with no `push-recorded`.
+- **A remote's branch removed by a fetch with `--prune`,** and a branch of the clone
+  deleted: the portal no longer has them.
+- **A commit on no branch,** with `HEAD` detached: nothing is noted.
+- **The pointer `origin/HEAD`** is in no state.
+- **A commit in a worktree of the clone** reaches the portal, on the worktree's branch.
+- **A commit by an author with an empty name,** and one whose message is not UTF-8:
+  both reach the portal.
+- **The portal is down:** git's command succeeds and writes nothing more than without
+  the hook, no noted state is left, and `last-error` has its line. With the portal up
+  again, the next commit brings both commits, and `last-error` is gone.
+- **Python is missing,** and the copy of the script is gone: git's command succeeds and
+  writes nothing more.
+- **Answered 409:** the state is sent a second time with every commit; answered 409
+  again, it is removed and the next noted state is still sent. The same for 400.
+- **A call that outlasts the limit** counts as not answered.
+- **A noted state whose tip the clone lacks** is removed, and the next is still sent.
+- **Two `send` at once:** the second waits, and each state reaches the portal once.
+- **A proxy set in the environment** is not used.
+- **`uninstall`,** then a commit: nothing reaches the portal. `uninstall` with a hook
+  that is not the script's refuses.
+
 ## Left out
 
 - **Pull requests.** The scope has them as later.
@@ -533,13 +754,19 @@ Beside one test for each rule:
   Worktrees of one clone share its branches and its hook, and count as that one clone.
 - **Tags, and commits that no branch has** when they are made.
 - **A clone that holds only the newest part of its history.** Its oldest commits have
-  parents that the clone lacks, and the portal refuses them.
+  parents that the clone lacks, and the portal refuses them. The script is not installed
+  in such a clone.
+- **A push to an address,** in place of a remote that has a name. Git moves no branch
+  the clone knows, so the portal learns of it at the next fetch.
+- **A clone that keeps its hooks elsewhere,** with `core.hooksPath`.
 - **When a commit was pushed,** on a work item's page. The feed has the push.
 - **A repository whose ids have 64 characters,** which git calls SHA-256.
 - **A link from a commit to its page on GitHub.**
 - **Commits in the briefing.** An agent reads them from git.
 
 ## Decided when building
+
+Settled on 2026-12-05, with AP-65: "The repository script and its hook" above has each.
 
 - How the script keeps the states it noted until they are sent, and sends them in order.
 - How the script finds the commits the portal lacks, from what

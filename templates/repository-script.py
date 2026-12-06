@@ -1,0 +1,701 @@
+#!/usr/bin/env python3
+"""The repository script of the Agents Portal.
+
+It tells the portal where the branches of this clone stand, each time one moves.
+Git's hook reference-transaction runs it. Python 3.9 or newer, and git 2.28 or newer.
+
+    install    puts the hook into the clone and sends every commit a branch has
+    uninstall  takes the hook out again
+    note       the hook's command: notes where the branches stand
+    send       sends what was noted, oldest first
+
+docs/design/commits-and-pushes.md, "The repository script and its hook (AP-65)",
+has the rules.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import fcntl
+import http.client
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Iterator, Optional
+
+HOOK_NAME = "reference-transaction"
+HOOK_MARK = "# agents-portal repository hook"
+SCRIPT_COPY_NAME = "agents-portal-repository.py"
+STATES_FOLDER_NAME = "agents-portal-states"
+REGISTRATION_FILE_NAME = "registration.json"
+LAST_ERROR_FILE_NAME = "last-error"
+SEND_LOCK_FILE_NAME = "lock"
+NOTE_LOCK_FILE_NAME = "note-lock"
+MCP_FILE_NAME = ".mcp.json"
+MCP_SERVER_NAME = "agents-portal"
+
+OLDEST_GIT = (2, 28)
+COMMAND_WAIT_SECONDS = 30
+NOTE_LOCK_WAIT_SECONDS = 2
+COMMAND_POLL_SECONDS = 0.05
+DEFAULT_TIMEOUT_SECONDS = 60
+TIMEOUT_VARIABLE = "PORTAL_SCRIPT_TIMEOUT"
+NOTED_TIME_DIGITS = 20
+NAMELESS_AUTHOR = "(no name)"
+NOT_ANSWERED_LINE = "Installed. The portal did not answer: the commits are sent when a branch next moves."
+ANSWERED = 200
+COMMIT_MISSING = 409
+EXECUTABLE_MODE = 0o755
+
+NOTED_STATE_NAME = re.compile(r"^\d{20}-\d+\.json$")
+MCP_URL = re.compile(r"^(?P<address>.+)/mcp/(?P<project>[^/]+)$")
+GIT_VERSION = re.compile(r"(\d+)\.(\d+)")
+FIELDS_OF_A_COMMIT = 5
+
+HOOK_TEXT = f"""#!/bin/sh
+{HOOK_MARK}
+# Written by the repository script of the Agents Portal: "python3 {SCRIPT_COPY_NAME} uninstall"
+# takes it out. It always exits 0 and writes nothing, so git's command is never touched.
+[ "$1" = committed ] || exit 0
+moved=no
+while read -r old new name; do
+	case "$name" in
+	refs/heads/* | refs/remotes/*) moved=yes ;;
+	esac
+done
+[ "$moved" = yes ] || exit 0
+python3 "${{0%/*}}/{SCRIPT_COPY_NAME}" note "$PPID" </dev/null >/dev/null 2>&1
+exit 0
+"""
+
+
+class Refusal(Exception):
+    """A reason not to install, as the one line the human reads."""
+
+
+class GitFailed(Exception):
+    pass
+
+
+class NotAnswered(Exception):
+    pass
+
+
+class PortalRefused(Exception):
+    """The portal answered, with anything but 200."""
+
+
+class Answer:
+    def __init__(self, status: int, text: str) -> None:
+        self.status = status
+        self.text = text
+
+    def refusal(self) -> str:
+        """The portal's line, from {"refusal": ...}, or the text as it came."""
+        with contextlib.suppress(ValueError, KeyError, TypeError):
+            return str(json.loads(self.text)["refusal"])
+        return " ".join(self.text.split())
+
+
+# --- Git -------------------------------------------------------------------
+
+
+class Git:
+    """Runs git where this script runs, and reads what it says as UTF-8."""
+
+    def run(self, *arguments: str, input_text: str = "") -> str:
+        completed = subprocess.run(
+            ["git", *arguments],
+            input=input_text,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        if completed.returncode != 0:
+            raise GitFailed(f"git {arguments[0]} failed: {completed.stderr.strip()}")
+        return completed.stdout
+
+    def answers(self, *arguments: str) -> Optional[str]:
+        """What git says, or None when it fails."""
+        try:
+            return self.run(*arguments).strip()
+        except (GitFailed, OSError):
+            return None
+
+    def folder(self, *arguments: str) -> Path:
+        """A folder git names, as a whole path: git gives some relative to here."""
+        return Path(os.path.abspath(self.run("rev-parse", *arguments).strip()))
+
+    def is_shallow(self) -> bool:
+        return self.answers("rev-parse", "--is-shallow-repository") == "true"
+
+    def version(self) -> str:
+        return self.run("--version").strip()
+
+    def config(self, name: str) -> Optional[str]:
+        return self.answers("config", "--get", name)
+
+    def branches(self) -> list[dict]:
+        """Every branch of the clone and of its remotes, in the order a state lists them."""
+        checked_out = self.answers("symbolic-ref", "-q", "HEAD")
+        tips = self.branch_tips()
+        names = sorted(tips, key=lambda name: (name != checked_out, name))
+        remotes = self.remotes()
+        branches = [branch_of(name, tips[name], remotes) for name in names]
+        return [branch for branch in branches if branch is not None]
+
+    def branch_tips(self) -> dict[str, str]:
+        """The tip of each branch by its full name, leaving out pointers to another name."""
+        lines = self.run(
+            "for-each-ref",
+            "--format=%(refname)%00%(objectname)%00%(symref)",
+            "refs/heads/",
+            "refs/remotes/",
+        ).splitlines()
+        fields = [line.split("\0") for line in lines]
+        return {name: tip for name, tip, pointer in fields if pointer == ""}
+
+    def remotes(self) -> list[str]:
+        return self.run("remote").split()
+
+    def commits_reached(self, tips: list[str], left_out: list[str]) -> list[dict]:
+        """The commits reached from tips and from none of left_out, a parent before its children."""
+        if not tips:
+            return []
+        revisions = tips + [f"^{tip}" for tip in self.commits_held(left_out)]
+        output = self.run(
+            "log",
+            "--stdin",
+            "-z",
+            "--no-show-signature",
+            "--topo-order",
+            "--reverse",
+            "--format=%H%x00%P%x00%an%x00%cI%x00%B",
+            input_text="\n".join(revisions) + "\n",
+        )
+        return commits_of(output)
+
+    def commits_held(self, ids: list[str]) -> list[str]:
+        """Those of ids that the clone has as commits."""
+        if not ids:
+            return []
+        output = self.run(
+            "cat-file",
+            "--batch-check=%(objectname) %(objecttype)",
+            input_text="\n".join(ids) + "\n",
+        )
+        return [line.split()[0] for line in output.splitlines() if line.endswith(" commit")]
+
+
+def branch_of(full_name: str, tip: str, remotes: list[str]) -> Optional[dict]:
+    if full_name.startswith("refs/heads/"):
+        return {"name": full_name[len("refs/heads/") :], "tip": tip}
+    remote_and_name = full_name[len("refs/remotes/") :]
+    remote = remote_of(remote_and_name, remotes)
+    if remote is None:
+        return None
+    return {"name": remote_and_name[len(remote) + 1 :], "remote": remote, "tip": tip}
+
+
+def remote_of(remote_and_name: str, remotes: list[str]) -> Optional[str]:
+    """The longest remote the name starts with, followed by /; else what comes before the first /."""
+    named = [remote for remote in remotes if remote_and_name.startswith(remote + "/")]
+    if named:
+        return max(named, key=len)
+    if "/" in remote_and_name:
+        return remote_and_name.split("/", 1)[0]
+    return None
+
+
+def commits_of(log_output: str) -> list[dict]:
+    """The commits of git log -z, five fields each, as a state sends them."""
+    fields = log_output.split("\0")
+    whole = len(fields) - len(fields) % FIELDS_OF_A_COMMIT
+    commits = []
+    for start in range(0, whole, FIELDS_OF_A_COMMIT):
+        commit_id, parents, author, at, message = fields[start : start + FIELDS_OF_A_COMMIT]
+        commits.append(
+            {
+                "id": commit_id.strip(),
+                "parents": parents.split(),
+                "message": message,
+                "author": author or NAMELESS_AUTHOR,
+                "at": at,
+            }
+        )
+    return commits
+
+
+# --- The clone and its folders ---------------------------------------------
+
+
+class Clone:
+    """The clone this script runs in, and the folders it keeps in the common git folder."""
+
+    def __init__(self, git: Git) -> None:
+        self.git = git
+        common = git.folder("--git-common-dir")
+        self.hooks = common / "hooks"
+        self.states = StatesFolder(common / STATES_FOLDER_NAME)
+
+    @classmethod
+    def here(cls, git: Git) -> Clone:
+        if git.answers("rev-parse", "--is-inside-work-tree") != "true":
+            raise Refusal("Refused: this folder is not inside the working tree of a git clone.")
+        return cls(git)
+
+    def top(self) -> Path:
+        return self.git.folder("--show-toplevel")
+
+    def hook(self) -> Path:
+        return self.hooks / HOOK_NAME
+
+    def script_copy(self) -> Path:
+        return self.hooks / SCRIPT_COPY_NAME
+
+    def refuse_a_hook_of_its_own(self) -> None:
+        hook = self.hook()
+        if hook.exists() and not is_our_hook(hook):
+            raise Refusal(
+                f"Refused: the hooks folder has a {HOOK_NAME} hook of its own, and it is left as it is."
+            )
+
+
+def is_our_hook(hook: Path) -> bool:
+    lines = hook.read_text(encoding="utf-8", errors="replace").splitlines()
+    return len(lines) > 1 and lines[1] == HOOK_MARK
+
+
+class StatesFolder:
+    """The noted states that wait to be sent, the registration and the last error."""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+
+    def exists(self) -> bool:
+        return self.folder.is_dir()
+
+    def make(self) -> None:
+        self.folder.mkdir(parents=True, exist_ok=True)
+
+    def remove(self) -> None:
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    def has_registration(self) -> bool:
+        return (self.folder / REGISTRATION_FILE_NAME).is_file()
+
+    def registration(self) -> Registration:
+        data = json.loads((self.folder / REGISTRATION_FILE_NAME).read_text(encoding="utf-8"))
+        return Registration(data["api"], data["project"])
+
+    def write_registration(self, registration: Registration) -> None:
+        text = json.dumps({"project": registration.project, "api": registration.api})
+        (self.folder / REGISTRATION_FILE_NAME).write_text(text + "\n", encoding="utf-8")
+
+    @contextlib.contextmanager
+    def locked(self, lock_name: str) -> Iterator[None]:
+        with open(self.folder / lock_name, "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(lock, fcntl.LOCK_UN)
+
+    @contextlib.contextmanager
+    def locked_at_most(self, lock_name: str, seconds: float) -> Iterator[None]:
+        """Goes on without the lock once the time is up, so a stopped holder never holds up git."""
+        with open(self.folder / lock_name, "a") as lock:
+            held = take_lock_within(lock, seconds)
+            try:
+                yield
+            finally:
+                if held:
+                    fcntl.flock(lock, fcntl.LOCK_UN)
+
+    def newest_noted_time(self) -> int:
+        """The time in the name of the newest noted state, or 0 with none."""
+        noted = self.noted_states()
+        return int(noted[-1].name[:NOTED_TIME_DIGITS]) if noted else 0
+
+    def write_noted_state(self, state: dict, noted_at_ns: int) -> None:
+        """Written under another name first, so that send never reads half a file."""
+        name = f"{noted_at_ns:0{NOTED_TIME_DIGITS}d}-{os.getpid()}.json"
+        written = self.folder / f".{name}.part"
+        written.write_text(json.dumps(state), encoding="utf-8")
+        os.replace(written, self.folder / name)
+
+    def noted_states(self) -> list[Path]:
+        """Oldest first."""
+        names = sorted(path.name for path in self.folder.iterdir() if NOTED_STATE_NAME.match(path.name))
+        return [self.folder / name for name in names]
+
+    def write_last_error(self, what: str) -> None:
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        (self.folder / LAST_ERROR_FILE_NAME).write_text(f"{now} {one_line(what)}\n", encoding="utf-8")
+
+    def last_error(self) -> Optional[str]:
+        path = self.folder / LAST_ERROR_FILE_NAME
+        if not path.is_file():
+            return None
+        return path.read_text(encoding="utf-8").strip()
+
+    def clear_last_error(self) -> None:
+        (self.folder / LAST_ERROR_FILE_NAME).unlink(missing_ok=True)
+
+
+def take_lock_within(lock, seconds: float) -> bool:
+    """Whether the lock was taken before the time was up."""
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(COMMAND_POLL_SECONDS)
+
+
+def one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def read_noted_state(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def remove_file(path: Path) -> None:
+    path.unlink(missing_ok=True)
+
+
+# --- The portal ------------------------------------------------------------
+
+
+class Registration:
+    """Where the portal's API is, and the project this repository belongs to."""
+
+    def __init__(self, api: str, project: str) -> None:
+        self.api = api
+        self.project = project
+
+    @classmethod
+    def from_mcp_file(cls, top: Path) -> Registration:
+        try:
+            servers = json.loads((top / MCP_FILE_NAME).read_text(encoding="utf-8"))["mcpServers"]
+            match = MCP_URL.match(servers[MCP_SERVER_NAME]["url"])
+        except (OSError, ValueError, KeyError, TypeError):
+            match = None
+        if match is None:
+            raise Refusal(
+                f"Refused: {MCP_FILE_NAME} at the top of the working tree has no url of the server "
+                f"{MCP_SERVER_NAME} under mcpServers that ends in /mcp/{{project}}."
+            )
+        return cls(match["address"] + "/api", match["project"])
+
+
+class Portal:
+    """The portal's REST API. The calls go straight to it, whatever proxy is set."""
+
+    def __init__(self, registration: Registration) -> None:
+        self.project_address = f"{registration.api}/projects/{registration.project}"
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self.timeout = timeout_seconds()
+
+    def get(self, path: str) -> Answer:
+        return self.call(urllib.request.Request(self.project_address + path))
+
+    def post(self, path: str, body: dict) -> Answer:
+        request = urllib.request.Request(
+            self.project_address + path,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"content-type": "application/json"},
+            method="POST",
+        )
+        return self.call(request)
+
+    def call(self, request: urllib.request.Request) -> Answer:
+        """A call that takes more than the limit in all counts as not answered.
+
+        urllib's own timeout is for each wait for data, so the call runs in a
+        thread of its own that is given up on once the limit is past.
+        """
+        outcome: list = []
+        caller = threading.Thread(target=lambda: outcome.append(self.attempt(request)), daemon=True)
+        caller.start()
+        caller.join(self.timeout)
+        if not outcome:
+            raise NotAnswered(
+                f"The portal at {request.full_url} did not answer within {self.timeout:g} seconds."
+            )
+        if isinstance(outcome[0], NotAnswered):
+            raise outcome[0]
+        return outcome[0]
+
+    def attempt(self, request: urllib.request.Request):
+        """The answer, or NotAnswered as a value, for call to raise in its own thread."""
+        try:
+            with self.opener.open(request, timeout=self.timeout) as response:
+                return Answer(response.status, read_text(response))
+        except urllib.error.HTTPError as error:
+            return Answer(error.code, read_text(error))
+        except (OSError, http.client.HTTPException) as error:
+            return NotAnswered(f"The portal at {request.full_url} did not answer: {error}")
+
+
+def read_text(response) -> str:
+    return response.read().decode("utf-8", errors="replace")
+
+
+def timeout_seconds() -> float:
+    with contextlib.suppress(KeyError, ValueError):
+        return float(os.environ[TIMEOUT_VARIABLE])
+    return DEFAULT_TIMEOUT_SECONDS
+
+
+# --- note --------------------------------------------------------------------
+
+
+def note(arguments: list[str]) -> None:
+    """The hook's command. Whatever happens, it writes nothing and git goes on."""
+    with contextlib.suppress(Exception):
+        clone = Clone(Git())
+        if not clone.states.has_registration() or clone.git.is_shallow():
+            return
+        note_state(clone, command_of(arguments))
+        start_send()
+
+
+def command_of(arguments: list[str]) -> Optional[int]:
+    if arguments and arguments[0].isdigit():
+        return int(arguments[0])
+    return None
+
+
+def note_state(clone: Clone, command: Optional[int]) -> None:
+    """The time and the branches are read under one lock, so the names keep their order.
+
+    A name never sorts before one already noted, also when the clock steps back.
+    """
+    states = clone.states
+    with states.locked_at_most(NOTE_LOCK_FILE_NAME, NOTE_LOCK_WAIT_SECONDS):
+        noted_at_ns = max(time.time_ns(), states.newest_noted_time() + 1)
+        state: dict = {"branches": clone.git.branches()}
+        if command is not None:
+            state["command"] = command
+        states.write_noted_state(state, noted_at_ns)
+
+
+def start_send() -> None:
+    """send lives on apart from git's command, with no input and no output."""
+    subprocess.Popen(
+        [sys.executable, os.path.abspath(__file__), "send"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+# --- send --------------------------------------------------------------------
+
+
+def send() -> None:
+    with contextlib.suppress(Exception):
+        clone = Clone(Git())
+        if clone.states.has_registration():
+            send_noted_states(clone)
+
+
+def send_noted_states(clone: Clone) -> bool:
+    """One send works at a time; a second waits for the lock. False when the portal did not answer."""
+    states = clone.states
+    portal = Portal(states.registration())
+    with states.locked(SEND_LOCK_FILE_NAME):
+        while True:
+            noted = states.noted_states()
+            if not noted:
+                return True
+            try:
+                send_oldest(clone, portal, noted[0])
+            except NotAnswered as error:
+                states.write_last_error(str(error))
+                for path in states.noted_states():
+                    remove_file(path)
+                return False
+
+
+def send_oldest(clone: Clone, portal: Portal, oldest: Path) -> None:
+    """Sends the last noted state of the oldest one's command, and removes those it stands for."""
+    last = oldest
+    try:
+        last = last_of_its_command(clone.states, oldest)
+        send_state(clone, portal, read_noted_state(last))
+    except NotAnswered:
+        raise
+    except PortalRefused as refused:
+        clone.states.write_last_error(str(refused))
+    except Exception as error:
+        clone.states.write_last_error(f"A noted state could not be sent: {error}")
+    finally:
+        remove_file(last)
+
+
+def last_of_its_command(states: StatesFolder, oldest: Path) -> Path:
+    """The noted states of one command of git give one state: the last of them."""
+    command = read_noted_state(oldest).get("command")
+    if command is None:
+        return oldest
+    wait_for_end(command)
+    run = [oldest]
+    for path in states.noted_states()[1:]:
+        if read_noted_state(path).get("command") != command:
+            break
+        run.append(path)
+    for path in run[:-1]:
+        remove_file(path)
+    return run[-1]
+
+
+def wait_for_end(process_id: int) -> None:
+    deadline = time.monotonic() + COMMAND_WAIT_SECONDS
+    while is_running(process_id) and time.monotonic() < deadline:
+        time.sleep(COMMAND_POLL_SECONDS)
+
+
+def is_running(process_id: int) -> bool:
+    try:
+        os.kill(process_id, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def send_state(clone: Clone, portal: Portal, state: dict) -> None:
+    branches = state["branches"]
+    tips = [branch["tip"] for branch in branches]
+    held = portal.get("/repository")
+    if held.status != ANSWERED:
+        raise_refused(held)
+    portal_tips = [branch["tip"] for branch in json.loads(held.text)["branches"]]
+    answer = post_state(portal, clone.git.commits_reached(tips, portal_tips), branches)
+    if answer.status == COMMIT_MISSING:
+        answer = post_state(portal, clone.git.commits_reached(tips, []), branches)
+    if answer.status != ANSWERED:
+        raise_refused(answer)
+    clone.states.clear_last_error()
+
+
+def post_state(portal: Portal, commits: list[dict], branches: list[dict]) -> Answer:
+    return portal.post("/repository", {"commits": commits, "branches": branches})
+
+
+def raise_refused(answer: Answer) -> None:
+    raise PortalRefused(f"The portal answered {answer.status}: {answer.refusal()}")
+
+
+# --- install and uninstall -----------------------------------------------------
+
+
+def install() -> None:
+    git = Git()
+    clone = Clone.here(git)
+    refuse_old_git(git)
+    if git.is_shallow():
+        raise Refusal("Refused: this clone is shallow: it holds only part of its history.")
+    if git.config("core.hooksPath") is not None:
+        raise Refusal("Refused: this clone keeps its hooks elsewhere, in core.hooksPath.")
+    registration = Registration.from_mcp_file(clone.top())
+    clone.refuse_a_hook_of_its_own()
+    put_in_place(clone, registration)
+    note_state(clone, None)
+    if send_noted_states(clone):
+        print(installed_line(clone, Portal(registration)))
+    else:
+        print(NOT_ANSWERED_LINE)
+
+
+def refuse_old_git(git: Git) -> None:
+    said = git.version()
+    found = GIT_VERSION.search(said)
+    if found is None or (int(found[1]), int(found[2])) < OLDEST_GIT:
+        raise Refusal(f"Refused: {said} is older than git 2.28, which the hook needs.")
+
+
+def put_in_place(clone: Clone, registration: Registration) -> None:
+    clone.hooks.mkdir(parents=True, exist_ok=True)
+    copy_script(clone.script_copy())
+    clone.hook().write_text(HOOK_TEXT, encoding="utf-8")
+    clone.hook().chmod(EXECUTABLE_MODE)
+    clone.states.make()
+    clone.states.write_registration(registration)
+
+
+def copy_script(copy: Path) -> None:
+    """Run from the copy itself, there is nothing to copy."""
+    source = Path(os.path.abspath(__file__))
+    if not (copy.exists() and os.path.samefile(source, copy)):
+        shutil.copyfile(source, copy)
+
+
+def installed_line(clone: Clone, portal: Portal) -> str:
+    try:
+        answer = portal.get("/commits")
+    except NotAnswered:
+        return NOT_ANSWERED_LINE
+    last_error = clone.states.last_error()
+    if last_error is not None or answer.status != ANSWERED:
+        return f"Installed. The portal refused the commits: {last_error or answer.refusal()}"
+    count = len(json.loads(answer.text)["commits"])
+    return f"OK: the portal has {count} commits of this repository."
+
+
+def uninstall() -> None:
+    clone = Clone.here(Git())
+    clone.refuse_a_hook_of_its_own()
+    remove_file(clone.hook())
+    remove_file(clone.script_copy())
+    clone.states.remove()
+    print("OK: the hook is removed.")
+
+
+# --- The commands ------------------------------------------------------------
+
+
+def main(arguments: list[str]) -> int:
+    command = arguments[0] if arguments else ""
+    if command == "note":
+        note(arguments[1:])
+    elif command == "send":
+        send()
+    elif command in ("install", "uninstall"):
+        return run_with_refusals(install if command == "install" else uninstall)
+    else:
+        print("Usage: repository-script.py install | uninstall | note [process id] | send", file=sys.stderr)
+        return 2
+    return 0
+
+
+def run_with_refusals(command) -> int:
+    try:
+        command()
+    except Refusal as refusal:
+        print(refusal, file=sys.stderr)
+        return 1
+    except (GitFailed, OSError) as error:
+        print(f"Refused: {one_line(str(error))}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

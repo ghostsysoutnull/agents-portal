@@ -8,7 +8,8 @@ spending tokens to report them. It builds on [the records](records.md) and
 
 ## The pieces
 
-The first version has three pieces and no more:
+The first version has three pieces for a session, and a fourth for the repository, the
+repository script, below "No hooks":
 
 | Piece | Where it lives | What it does |
 | --- | --- | --- |
@@ -18,6 +19,19 @@ The first version has three pieces and no more:
 
 **No hooks.** Decided on 2026-12-04, to keep the first version simple. Nothing watches a
 session from outside; the portal knows a session by its calls and its telemetry.
+
+**The repository script joins the pieces.** Added on 2026-12-05, with AP-65.
+
+| Piece | Where it lives | What it does |
+| --- | --- | --- |
+| The repository script and its git hook | In the clone's git folder, put there by the script's `install` | Tells the portal of each commit and each push, and where the branches stand. |
+
+- **"No hooks" is narrowed to hooks that watch a Claude Code session.** It still holds for
+  those.
+- **The git hook `reference-transaction` is the one exception.** It watches the
+  repository, not a session, and the agent does nothing for it.
+- [Commits and pushes](commits-and-pushes.md) has the script's rules, under "The
+  repository script and its hook (AP-65)".
 
 ## Telemetry
 
