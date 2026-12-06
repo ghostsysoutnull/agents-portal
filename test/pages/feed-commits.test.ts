@@ -241,6 +241,7 @@ test("the Activity page shows each entry of the feed it is answered", () => {
 		sessions: [],
 		deadSessions: [],
 		feed,
+		work: { started: [], doneToday: [], open: 0 },
 	};
 
 	const page = new ActivityView("AP", answer, "UTC").render().toString();

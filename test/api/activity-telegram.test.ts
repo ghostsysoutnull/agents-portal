@@ -89,6 +89,7 @@ test("with telegram, every other key of the answer is as it was", async (context
 		sessions: [],
 		deadSessions: [],
 		feed: [],
+		work: { started: [], doneToday: [], open: 0 },
 		telegram: { connected: true, on: false, bot: BOT },
 	});
 });

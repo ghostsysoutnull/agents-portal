@@ -9,6 +9,7 @@ import {
 	type WorkItemKind,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { isBefore } from "./is-before.ts";
 import {
 	isFirstOf,
 	requireOpenWorkItemsOnce,
@@ -294,14 +295,29 @@ export class WorkItems {
 	// Newest first: in the reverse of the order the log recorded them done, so
 	// those done at one moment are in the reverse of the order they were done.
 	getLastDone(projectKey: string, limit: number): readonly DoneWorkItem[] {
+		return this.#getDone(projectKey).slice(0, limit);
+	}
+
+	// Newest first, as getLastDone orders them. Today begins at the first moment
+	// of the day that holds the clock's time, in the clock's time zone.
+	getDoneToday(projectKey: string): readonly DoneWorkItem[] {
+		const startOfToday = this.#log
+			.now()
+			.toZonedDateTimeISO(this.#log.timeZone())
+			.startOfDay()
+			.toInstant();
+		return this.#getDone(projectKey).filter(
+			({ doneAt }) => !isBefore(doneAt, startOfToday),
+		);
+	}
+
+	// Newest first.
+	#getDone(projectKey: string): DoneWorkItem[] {
 		const events = this.#getEventsOf(projectKey);
 		const workItems = new Map(
 			workItemsIn(events).map((workItem) => [workItem.id, workItem]),
 		);
-		return events
-			.flatMap((event) => doneBy(event, workItems))
-			.reverse()
-			.slice(0, limit);
+		return events.flatMap((event) => doneBy(event, workItems)).reverse();
 	}
 
 	// The events that name the work item, as the item or as a defect's cause.

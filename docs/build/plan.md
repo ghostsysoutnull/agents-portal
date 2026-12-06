@@ -139,7 +139,9 @@ first. The slices keep what they build, and their work is taken in this order:
    forward from slice 4, and the open work items rewritten so that the portal says what
    each one is.
 5. **The Activity page, enhanced into a live dashboard (AP-40):** design with the human,
-   then build. Its place after the two pages is the lead's proposal, not yet agreed.
+   then build. Its place after the two pages was the lead's proposal. The human started
+   it on 2026-12-06, and agreed its design on a sample: a section "Work" at the top of
+   the page. [The pages](../design/pages.md), "The section 'Work'", has it.
 6. **Quality, together:** the rest of the totals address (AP-37 and AP-38), then the
    Quality page (AP-20).
 7. **The rest:** "no data" stretches (AP-9), the Projects page (AP-18), the Session page

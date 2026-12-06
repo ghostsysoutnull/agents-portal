@@ -37,6 +37,7 @@ test("the Activity page shows its clock times in the time zone given", () => {
 		sessions: [],
 		deadSessions: [],
 		feed: [],
+		work: { started: [], doneToday: [], open: 0 },
 	};
 
 	const page = new ActivityView("AP", answer, "Asia/Tokyo").render();

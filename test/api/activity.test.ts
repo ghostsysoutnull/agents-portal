@@ -47,6 +47,7 @@ test("a project with nothing in it answers empty lists", async () => {
 		sessions: [],
 		deadSessions: [],
 		feed: [],
+		work: { started: [], doneToday: [], open: 0 },
 		telegram: { connected: false, on: false },
 	});
 });

@@ -11,7 +11,7 @@ import { PlaceText } from "./place-text.ts";
 import { type FeedLine, repositoryLineOf } from "./repository-lines.ts";
 import { saidLineOf } from "./said-line.ts";
 import type { TimeText } from "./time-text.ts";
-import { API_CALLER, sessionText } from "./who-text.ts";
+import { entryWhoText } from "./who-text.ts";
 
 // The feed of a project, newest first, one row for each entry: a plain
 // sentence after a mark for what happened, which names the work item it is
@@ -53,7 +53,7 @@ export class FeedSection {
 			return repositoryLineOf(entry, this.#project);
 		}
 		return {
-			who: whoOf(entry),
+			who: entryWhoText(entry),
 			sentence: html`${this.#sentences.write(entry)}${this.#places.write(placeOf(entry))}${saidLineOf(entry)}`,
 		};
 	}
@@ -66,8 +66,4 @@ function placeOf(entry: FeedEntry): WorkItemPlace {
 		return {};
 	}
 	return { slice: entry.itemSlice, epic: entry.itemEpic };
-}
-
-function whoOf({ session }: FeedEntry): string {
-	return session === undefined ? API_CALLER : sessionText(session);
 }

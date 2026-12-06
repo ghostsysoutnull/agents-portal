@@ -356,7 +356,7 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/search` | Text search over items, notes and handoffs. Built on 2026-12-06, with AP-24: "Search" above. |
 | `GET /projects/{project}/totals` | Cost, time and defects, grouped by kind of work, model and effort. Since AP-37 and AP-44, also by agent, and the faults caught in review with who found them. |
 | `GET /projects/{project}/events` | The log itself, from a given time. |
-| `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. |
+| `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. Since AP-108, also whether Telegram is connected and on. Since AP-40, also the work items under way, those finished today and how many are open. |
 | `GET /projects/{project}/slices` | The project's slices, in their order. Added on 2026-12-05, with AP-50. |
 | `GET /projects/{project}/slices/{slice}` | One slice, with its history, its state and its work items, the time of the answer, and since AP-80 the epics its work items are in. Added on 2026-12-05, with AP-50. |
 | `GET /projects/{project}/epics` | The project's epics, in the order of their numbers, each with its state and its counts. Added on 2026-12-05, with AP-78, and the state with AP-79. |
@@ -1105,6 +1105,9 @@ shows:
 - **`telegram`:** since AP-108, whether the portal is connected to Telegram and whether
   the project's switch is on: `connected`, `on`, and `bot` when connected.
   [Telegram](telegram.md), "The Activity answer", has it.
+- **`work`:** since AP-40, the Activity page as a live dashboard, the work items under
+  way, those finished today and how many are open: "What `activity` says of the work"
+  below.
 - **`feed`:** at most 50 entries, newest first. Each is `at`, `what`, and those of
   `session`, `item`, `cause`, `changed`, `subAgentId` and `subAgentType` that apply,
   and since AP-26 `items`.
@@ -1247,6 +1250,89 @@ has what the page writes.
 - **Nothing is recorded for it.** The keys are read from events the log has already, so
   the feed of a record made before AP-102 has them too. Reading `activity` stays a sign
   of life of no session, and its status and its refusals are as before.
+
+**What `activity` says of the work**
+
+Added on 2026-12-06, with AP-40, the Activity page as a live dashboard.
+[The pages](pages.md), "The section 'Work'", has what the page writes. `activity`
+answers one more key, `work`, an object of three keys: `started`, `doneToday` and
+`open`. All three are always there. No rule holds for the order of the keys, of `work`
+or of the answer. A project with no work item answers
+`{ "started": [], "doneToday": [], "open": 0 }`.
+
+*`started`*
+
+- **Every work item of the project whose status is started,** however long ago it was
+  started. An open, a done and an archived work item are not in it.
+- **Each has `id`, `kind` and `title`,** as they are now, and no `description`.
+- **`slice` and `epic`,** when the work item is in one: an object of `number` and
+  `title`, as a live session of `sessions` has them. One in no slice has no `slice` key,
+  and one in no epic no `epic` key. `startedItems` of `GET /projects/{project}` has
+  `slice` as a number, and stays so.
+- **`heldBy` and `heldSince`,** when a session holds the work item now: the session's
+  number, and when the claim that is held began. A work item has both or neither. One
+  whose session handed off, claimed other work or was found dead has neither. One that a
+  session got back has the `heldSince` of the new claim.
+- **`last`,** always: the entry of the project's feed that names the work item as its
+  `item` and is the newest, read from the whole record and not from the 50 entries of
+  `feed`. It has every key that `feed` gives such an entry, `itemTitle`, `itemSlice` and
+  `itemEpic` among them. Of two of the same time it is the one recorded later, as in
+  `feed`. A started work item was claimed, and its claim is such an entry, so there is
+  always one.
+- **What is not its `last`:** an entry that names the work item as `cause`, an
+  `order-set` or a `commit-recorded` that has it among `items`, and an entry of its
+  session or of a sub-agent, which has no `item`.
+- **The order:** first the work items that are held, by the number of the session that
+  holds each, lowest first; then those that are not held, in the order they were
+  created. A session holds one work item at a time, so no two share a number.
+
+*`doneToday`*
+
+- **Every work item marked done today,** newest first, as `recentlyDone` of `GET
+  /projects/{project}` orders them: in the reverse of the order the log recorded them
+  done, so of two done at one moment the one done later comes first. Their `doneAt` is
+  not compared. It is not cut at a count. A done work item is never archived, so none
+  leaves the list during the day.
+- **Today is the day that holds the moment the record is read,** in the portal's time
+  zone, the one the weeks of `totals` are counted in. It begins at the first moment of
+  that day: a work item done at that moment is in it, and one done before is not.
+- **The record reads the clock itself,** as the feed does for the sessions found dead.
+  It is another reading than the one of `asOf`, a moment apart. So an answer made across
+  the first moment of a day may count the day of either side, and nothing guards
+  against it.
+- **Each has `id`, `kind`, `title` and `doneAt`,** and `slice` and `epic` as an entry
+  of `started` has them.
+
+*`open`*
+
+- **The count of the project's open work items,** a number: the `counts.open` of `GET
+  /projects/{project}`. An archived work item is not counted.
+
+*What stays as it is*
+
+- **Every other key of `activity`:** `asOf`, `sessions`, `deadSessions`, `telegram` and
+  `feed`, which still has 50 entries at most.
+- **`GET /projects/{project}`,** the briefing, a work item's own answer and its
+  `history`.
+- **The status and the refusals:** a project that does not exist is refused with 404,
+  as before, and the answer of a project that exists is 200.
+- **Nothing is recorded for it.** The keys are read from events the log has already, so
+  a record made before AP-40 has them too. Reading `activity` stays a sign of life of
+  no session, and adds no event of any kind.
+- **What it may cost:** the page asks for the answer every 5 seconds, and every read of
+  the record goes through the whole log of the project. So `work` reads the work items,
+  the claims, the slices, the epics and the feed once each for an answer, not once for
+  each work item, and the feed's entries are worked out once for `feed` and for every
+  `last`. On the real record of 2026-12-06, of 17,593 events, the answer without `work`
+  took about 3.1 seconds, and `work` adds about 0.7 seconds to it. The work items done
+  today are a read of their own. AP-33, the portal stays fast as its record grows, has
+  the whole.
+- **In the record, two reads are new:** the last entry of each of some work items of a
+  project, and the work items of a project done today. Each refuses a project that does
+  not exist, as the feed does, and the first leaves out an id that is no work item of
+  the project.
+- **Who reads `work`:** the Activity page, and nothing else. The messages on Telegram,
+  which are not built yet, read `feed`.
 
 **The repository and its commits**
 

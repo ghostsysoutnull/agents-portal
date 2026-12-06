@@ -1,0 +1,47 @@
+import type { LiveSession } from "./activity-answer.ts";
+import { type Html, html } from "./html.ts";
+import { LastHappenedCell } from "./last-happened-cell.ts";
+import { RunsAtWorkCell } from "./runs-at-work-cell.ts";
+import type { TimeText } from "./time-text.ts";
+import { sessionText } from "./who-text.ts";
+import type { StartedWorkItem } from "./work-answer.ts";
+import { WorkItemCell } from "./work-item-cell.ts";
+
+// The work items under way, one row each, in the answer's order: the work
+// item, who holds it, the runs at work on it now and the last thing that
+// happened to it. The session is not linked: sessions have no page yet.
+export class UnderWayTable {
+	readonly #times: TimeText;
+	readonly #workItemCell: WorkItemCell;
+	readonly #lastHappenedCell: LastHappenedCell;
+
+	constructor(times: TimeText, project: string) {
+		this.#times = times;
+		this.#workItemCell = new WorkItemCell(project);
+		this.#lastHappenedCell = new LastHappenedCell(times, project);
+	}
+
+	render(
+		started: readonly StartedWorkItem[],
+		sessions: readonly LiveSession[],
+	): Html {
+		const runsAtWork = new RunsAtWorkCell(this.#times, sessions);
+		return html`<table>
+<thead><tr><th>Work item</th><th>Held by</th><th>At work on it now</th><th>Last thing that happened</th></tr></thead>
+<tbody>${started.map((workItem) => this.#row(workItem, runsAtWork))}</tbody>
+</table>`;
+	}
+
+	#row(workItem: StartedWorkItem, runsAtWork: RunsAtWorkCell): Html {
+		return html`<tr><td>${this.#workItemCell.write(workItem)}</td>${this.#heldBy(workItem)}${runsAtWork.write(workItem.heldBy)}${this.#lastHappenedCell.write(workItem)}</tr>
+`;
+	}
+
+	// Such as "session 19" over "for 14 min".
+	#heldBy({ heldBy, heldSince }: StartedWorkItem): Html {
+		if (heldBy === undefined || heldSince === undefined) {
+			return html`<td class="who"><span class="muted">not held</span></td>`;
+		}
+		return html`<td class="who">${sessionText(heldBy)}<div class="said muted">for ${this.#times.elapsedSince(heldSince)}</div></td>`;
+	}
+}

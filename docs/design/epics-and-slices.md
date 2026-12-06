@@ -261,7 +261,7 @@ The six pages become eight.
 | A new page, Slice | The slice's title, state and description. For a done slice, its closing note, when it was closed, and who closed it. Its work items, each with kind, status, epic, tokens, money and working time. Its figures. The defects it caused. Its history. |
 | A new page, Epic | The epic's title, state and description. Its work items, each with kind, status, slice, tokens, money and working time. Its figures. The defects it caused. Its history. |
 | Item page | The head names the work item's epic and slice, each linked. |
-| Activity page | The feed lists an epic or a slice that was created or edited, a work item that was placed, the slices put in order, and a slice closed or reopened. Since AP-102, a line about a work item, other than a placing, says after its sentence which slice and which epic the work item is in now, and so does the line of the work item a live session holds. |
+| Activity page | The feed lists an epic or a slice that was created or edited, a work item that was placed, the slices put in order, and a slice closed or reopened. Since AP-102, a line about a work item, other than a placing, says after its sentence which slice and which epic the work item is in now, and so does the line of the work item a live session holds. Since AP-40, the section "Work" names under each work item its slice and its epic, each with its number and its title: [the pages](pages.md), "The section 'Work'". |
 
 The Quality page does not change.
 

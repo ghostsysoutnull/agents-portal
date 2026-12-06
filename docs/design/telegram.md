@@ -579,8 +579,9 @@ the first thing a page changes.
 **The line**
 
 - **Where:** in the page's content, under the line that says when the page was updated
-  and above the sessions. It is part of what the page replaces every 5 seconds, so a
-  turn made by an agent shows there without a reload.
+  and above the sessions. Since AP-40, the Activity page as a live dashboard, the
+  section "Work" stands between it and the sessions. It is part of what the page
+  replaces every 5 seconds, so a turn made by an agent shows there without a reload.
 - **It is made from `telegram` of the Activity answer,** which is always there since
   AP-108. Its four cases:
 

@@ -6,6 +6,7 @@ import { whoColour, whoMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
 import { costOf, moneyOf } from "./money-text.ts";
 import { percentOf } from "./percent.ts";
+import { runName } from "./run-name.ts";
 import { tokensFigure } from "./tokens-figure.ts";
 
 // The full mix of what was spent on a work item: one row for each run, in the
@@ -55,13 +56,6 @@ function runRow(run: RunOnWorkItem, totalCost: number): Html {
 			: shareOf(name, percentOf(costOf(usage), totalCost, 0));
 	return html`<tr><td>${whoMark(name)}</td><td>${run.session}</td><td>${usage.map(modelAndEffortLine)}</td><td class="number">${usage.map(tokensLine)}</td><td class="number">${usage.map(moneyLine)}</td><td class="share">${share}</td><td class="number">${lengthText(run.workingMs)}</td></tr>
 `;
-}
-
-function runName({ subAgentId, subAgentType }: RunOnWorkItem): string {
-	if (subAgentId === undefined) {
-		return "main";
-	}
-	return subAgentType ?? "sub-agent";
 }
 
 // In whole percent, a half rounded upward, with a bar filled that far in the

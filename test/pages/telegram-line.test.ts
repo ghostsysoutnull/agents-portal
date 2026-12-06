@@ -13,6 +13,7 @@ function activityPage(telegram: TelegramAnswer, project = "AP"): string {
 		sessions: [],
 		deadSessions: [],
 		feed: [],
+		work: { started: [], doneToday: [], open: 0 },
 	};
 	return new ActivityView(project, answer, "UTC").render().toString();
 }
@@ -57,12 +58,12 @@ for (const [name, telegram, line] of CASES) {
 	});
 }
 
-test("the Telegram line is under the line of the update and above the sessions", () => {
+test("the Telegram line is under the line of the update and above the work and the sessions", () => {
 	const page = activityPage({ connected: false, on: false });
 
 	assert.match(
 		page,
-		/The page updates itself [^\n]*<\/p>\n<p>Telegram: [^\n]*\n<h2>Sessions<\/h2>/,
+		/The page updates itself [^\n]*<\/p>\n<p>Telegram: [^\n]*\n<h2>Work<\/h2>[\s\S]*<h2>Sessions<\/h2>/,
 	);
 });
 

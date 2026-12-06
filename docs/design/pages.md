@@ -177,6 +177,7 @@ is on for the project, with a button that turns it.
 
 | Section | What it shows |
 | --- | --- |
+| Work | Since AP-40, the Activity page as a live dashboard: each work item under way, with the session that holds it and for how long, the runs at work on it now and the last thing that happened to it; the work items finished today; and how many are open. "The section 'Work'" below has it. |
 | Sessions | Each live session: which agent, the item it holds and for how long, its last sign of life, and its tokens so far. Sessions found dead since the last handoff. Since AP-102, the item it holds is followed by its slice and its epic, and the tokens by the session's money. |
 | Runs | Under each live session, its runs: the main agent and each sub-agent. For each one: type, model and effort, when it started, whether it is still running or when it finished, since AP-97 with how long it has run or ran, when its last report came, its last tool run, and its tokens so far. Since AP-102, its money too. |
 | Feed | The last 50 things that happened, newest first, each with its time and who did it: a session, an API caller, or for a commit with no session its author. A push, and the commits that arrived already pushed, have no who. Since AP-58, commits and pushes on the pages, the commits and the pushes among the 50 are shown, and the column is headed "Who". Since AP-93, the feed's lines name their work item, each line about a work item has its id and title, and a note, a finding and a handoff show their first words. Since AP-102, a line about a work item, other than a placing, says after its sentence which slice and which epic the work item is in now. |
@@ -1199,6 +1200,213 @@ no money. [The API](api-and-mcp.md), "Where an entry's work item is", has the ke
   that says a placing in a slice names no epic. The tests of the activity's feed in
   `test/api/work-item-slices.test.ts` and `test/api/work-item-epics.test.ts` stay as
   they are: each ends with the work item taken out, so no entry of theirs has a place.
+
+**The section "Work"**
+
+Settled on 2026-12-06, with AP-40, the Activity page as a live dashboard, at the human's
+word and on a sample: the page showed the sessions and what happened, and no view of the
+work itself. A work item was on it only while a session held it, or as a line of the feed.
+[The API](api-and-mcp.md), "What `activity` says of the work", has the keys.
+
+*Where it stands*
+
+- **The section stands directly above the heading "Sessions",** under whatever the page
+  has above that heading. It is always there, on the page of a project with no work item
+  too.
+- **It updates with the rest of the page,** every 5 seconds: it is inside the part of the
+  page that the page's script puts in place.
+- **Its parts, in this order:** the heading, the table of the work items under way, the
+  work items finished today, and the line of the open work.
+- **"Under way" is the section's word for the status started.** The mark of the status
+  is not shown in it.
+- **What the tests pin:** the words, each mark with its word and its colour, the links,
+  what is muted, and the order of the parts and of the cells. No test pins a style.
+
+*The heading*
+
+- **With a started work item** it reads "Work" and a count:
+  `<h2>Work <span class="count">4 under way, 3 of them held</span></h2>`. The first
+  number is how many entries `work.started` has, and the second how many of them have
+  `heldBy`. The words are the same for every number: "1 under way, 0 of them held".
+- **With none** it is `<h2>Work</h2>`, and in place of the table one line:
+  `<p class="muted">No work item is under way.</p>`. The two parts after it are there
+  all the same.
+
+*The table of the work items under way*
+
+One row for each entry of `work.started`, in the answer's order. Its head is "Work item",
+"Held by", "At work on it now" and "Last thing that happened":
+`<thead><tr><th>Work item</th><th>Held by</th><th>At work on it now</th><th>Last thing that happened</th></tr></thead>`.
+
+- **"Work item"** is the id in bold, linked to the Item page, then the kind as a mark,
+  then the title:
+  `<strong><a href="/projects/AP/items/AP-56">AP-56</a></strong> <span class="mark blue">feature</span> The title`.
+  The title is escaped.
+- **Under it, where the work item is,** as a second line in the same cell, when it is
+  in a slice or in an epic:
+  `<div class="said muted"><a href="/projects/AP/slices/15">slice 15</a>, The slice's title · <a href="/projects/AP/epics/11">epic 11</a>, The epic's title</div>`.
+  The slice comes first. Between the two stands " · ", a space on each side. With a
+  slice alone the line holds the slice alone, with an epic alone the epic alone, and
+  with neither there is no second line. A title is escaped, and a link has no text under
+  the pointer, since the title is written out. It is read from the entry's `slice` and
+  `epic`. This is not the place as the feed writes it, "· slice 10 · epic 3": a row of
+  this table has the room for the titles.
+- **"Held by"** is "session 19", and under it for how long:
+  `<td class="who">session 19<div class="said muted">for 14 min</div></td>`. The length
+  runs from the entry's `heldSince` to the answer's `asOf`, by the rule for a length of
+  time on every page. The session is not linked: sessions get their links with the
+  Session page.
+- **A work item that no session holds** reads
+  `<td class="who"><span class="muted">not held</span></td>`.
+- **"At work on it now"** lists the runs of the session that holds the work item that
+  have not finished: of the session of `sessions` whose number is the entry's `heldBy`,
+  each run with no `finishedAt`, in the order of its `runs`. Each is a line of its own,
+  a `<div>`, in a cell of the class `who`.
+  - **The main agent's run,** the one with no `subAgentId`, reads the mark "main" and
+    when its last report came:
+    `<div><span class="mark violet">main</span> last report 36 s ago</div>`. It has no
+    "running for": it runs for the whole session, not for the work item.
+  - **A sub-agent's run** reads the mark of its type, or "sub-agent" while the type is
+    not known, then how long it has run and when its last report came:
+    `<div><span class="mark blue">developer</span> running for 59 s, last report 7 s ago</div>`.
+    The length is the one the table of runs writes for a running run, from `startedAt`
+    to `asOf`, and "0 s" when the start is after `asOf`.
+  - **The marks are those of a run on the Item page:** main violet, developer blue,
+    reviewer amber, tester green, and any other name grey, "sub-agent" and "Explore"
+    included.
+  - **A run with no report,** which has no `lastReportAt`, reads "no data" in place of
+    "last report … ago": `<span class="mark violet">main</span> no data` for the main
+    agent, and "running for 59 s, no data" for a sub-agent. The second the answer
+    cannot give: a sub-agent's run begins with its first report.
+  - **A sub-agent that never reported its end** is listed for as long as its session
+    holds the work item, with a "running for" that grows. "What 'live' cannot show"
+    above has why.
+  - **With no such run** the cell reads `<span class="muted">none</span>`: for a work
+    item that is not held, for a session with no runs, for one whose runs have all
+    finished, and for a `heldBy` that names no session of `sessions`. The last three the
+    answer cannot give: a live session has the run of its main agent, which does not
+    finish, and a work item is held by a live session only.
+- **"Last thing that happened"** is made from the entry's `last`: how long ago, a muted
+  "·", who, the mark of the feed for what happened, and the sentence:
+  `<span class="time">3 min ago</span> <span class="muted">·</span> session 19 <span class="mark red">finding</span> recorded a finding`.
+  - **How long ago** runs from the `at` of `last` to `asOf`.
+  - **Who** is "session 19" when `last` has a `session`, and "an API caller" when it has
+    none, as in the feed.
+  - **The sentence** is the one the History of the work item's own page writes for the
+    entry, which leaves the work item out: "claimed", "recorded a finding", "changed the
+    description". The row names the work item already.
+  - **A placing reads as History writes it too:** "placed it in slice 3", "moved it
+    from slice 2 to slice 3", and the same for an epic.
+  - **Under it, the first words** of a note, of a fault, and of a finding that was
+    rejected or withdrawn, as the feed writes them under its sentence, in the same
+    cell. A handoff has first words in the feed and is never a work item's `last`.
+  - **It has no place:** the first cell says where the work item is.
+
+*The work items finished today*
+
+- **With one or more** they are folded under one line with their count:
+  `<details id="finished-today"><summary>23 finished today</summary>`, and "1 finished
+  today" for one. The fold is closed when the page is opened, and one that the human
+  opened stays open when the page updates itself, as a fold of finished runs does.
+- **Inside the fold is a table** with the head "Finished at" and "Work item", and one
+  row for each entry of `work.doneToday`, in the answer's order: the clock time of its
+  `doneAt`, `<td class="time">13:07:55</td>`, then a cell written as the cell "Work
+  item" of the table above, with its second line.
+- **With none** there is no fold, and one line:
+  `<p class="muted">No work item was finished today.</p>`.
+
+*The line of the open work*
+
+- **It counts the open work items and leads to the Project page:**
+  `<p><a href="/projects/AP">26 open work items</a> <span class="muted">wait on the Project page.</span></p>`.
+  The number is `work.open`.
+- **With one** it reads "1 open work item" and "waits on the Project page."
+- **With none** it is `<p class="muted">No work item is open.</p>`, with no link.
+
+*What stays as it is*
+
+- **The sessions, their runs and the feed** are as before. A session's line still names
+  the work item it holds, and the feed still has its 50 lines.
+- **The Project page** and its answer: its lists of started, open and recently done
+  work are as before.
+- **The Item page:** its History writes the sentences as before.
+- **What a run's command was for is not shown.** The reports say which tool ran, not
+  what it did.
+
+*The cases the tests have*
+
+- **The record, the last entry of a work item:** a work item created and then claimed
+  has the claim as its last. A note added after has the note, with its text. It is found
+  when more than 50 entries of other work items came after it. Of two entries of one
+  moment it is the one recorded later. For every work item of a busy record it is the
+  first entry of the whole feed that has it as `item`. An entry that names the work item
+  as `cause` is not its last, and neither is the open work put in order nor a commit
+  that names it. It has the title, the slice and the epic as they are now, after an
+  edit of the slice's title too. A work item that was not asked for is not answered, and
+  neither is an id of another project or an id that is no work item. Reading it adds no
+  event.
+- **The record, the work items done today:** one done today is answered with its
+  `doneAt`, and one done the day before is not. They are in the reverse of the order they were done,
+  two done at one moment too. In a time zone three hours
+  behind UTC, one done at the first moment of the day is answered and one done a second
+  before is not. A clock with no time zone counts the day in UTC. Twelve done today are
+  all answered. An open and a started work item are not, and neither is one of another
+  project done today. The day after, none is answered. Reading them adds no event.
+- **The answer:** an empty project answers `work` as `{ started: [], doneToday: [],
+  open: 0 }`. A started work item that a session holds has `id`, `kind`, `title`,
+  `heldBy`, `heldSince` and `last`, and no `description`. One in a slice and an epic has
+  `slice` and `epic`, each with `number` and `title`; one in a slice alone has no
+  `epic`, and one in neither has neither key. One whose session handed off has neither
+  `heldBy` nor `heldSince`, and neither has one whose session was found dead. One whose
+  session came back and got it back has the `heldSince` of the new claim. One that is
+  not held has `last` all the same. Two held work
+  items are in the order of their sessions, whatever order they were created in, and a
+  work item that is not held comes after them. An open, a done and an archived work
+  item are not in `started`. `doneToday` has a work item done today with its `doneAt`,
+  its `slice` and its `epic`, and not one done the day before. `open` counts the open work items
+  and not an archived one. A project that does not exist is refused with 404, as before.
+  The `Portal` of the tests runs in UTC, so the time zone of "today" is tested in the
+  record alone. Reading `activity` adds no event. `GET /projects/{project}` answers its
+  `startedItems` as before, with `slice` as a number and no `last`. Two reads
+  of `activity` answer the same `feed`.
+- **The heading:** one and many under way, with all, some and none of them held; none
+  under way, with the line in place of the table.
+- **A row:** the first cell with a slice and an epic, a slice alone, an epic alone and
+  neither; a title with `<` and `"` in it, of the work item, of the slice and of the
+  epic, is escaped. "Held by" for a held work item and for one that is not. "At work on
+  it now" with the main agent alone; with a sub-agent of each of the four colours and of
+  a type that has none; with a sub-agent whose type is not known; with a finished run of
+  the same session, which is not listed; with a run of another session, which is not
+  listed; with a main agent's run with no report; with a sub-agent's run
+  with no report, which the answer cannot give; with a sub-agent whose start is after
+  `asOf`, which reads "running for 0 s"; and "none" for a work item that is not held,
+  and for the three cases the answer cannot give. "Last thing that happened"
+  by a session and by an API caller; for a claim, a note with its first words, a fault,
+  a rejection and a withdrawal with their first words, an edit, a placing in a slice and
+  a placing in an epic; and with no place for a work item in a slice. The row has no
+  mark of a status, and its session is not linked.
+- **Finished today:** none, one and many; the fold's id, and no `open` on it; a row's
+  clock time and its second line, with a slice and an epic.
+- **The open work:** none, one and many.
+- **The whole page:** the section stands above "Sessions" and inside `<main>`, the part
+  the page's script puts in place. The page of a project with no work item has the
+  heading, "No work item is under way.", "No work item was finished today." and "No
+  work item is open." together. A real answer of the portal,
+  with a work item claimed in a slice, a sub-agent at work and a work item finished
+  today, makes the section with its row, its fold and its line. The feed's rows of that
+  page are as they were.
+- **The tests of before that change:** two compare a whole answer and gain `work`: in
+  `test/api/activity.test.ts`, "a project with nothing in it answers empty lists", and
+  in `test/api/activity-telegram.test.ts`, "with telegram, every other key of the
+  answer is as it was". Two write an Activity answer by hand, which gains `work`: in
+  `test/pages/feed-commits.test.ts`, the test of the 50 rows, and in
+  `test/pages/time-text.test.ts`, "the Activity page shows its clock times in the time
+  zone given". Since AP-106, the Telegram switch on the Activity page, a third does, in
+  `test/pages/telegram-line.test.ts`, and its test of where the Telegram line stands
+  has the section "Work" between that line and the sessions. A test that counts the rows
+  that start with a time, `<tr><td class="time">`, as that one and one of
+  `test/pages/activity-page.test.ts` do, stays as it is while its scene has no work
+  item finished today: a row of "finished today" starts so too.
 
 **The Item page at a glance**
 

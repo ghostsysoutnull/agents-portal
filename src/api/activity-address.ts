@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import type { ConnectionReader } from "../telegram/telegram-setup.ts";
+import { feedAndWorkOf } from "./activity-work.ts";
 import { answer } from "./came-back.ts";
 import { liveSessionsOf } from "./live-sessions.ts";
 import { sliceAndEpicOf } from "./number-and-title.ts";
@@ -26,12 +27,13 @@ export class ActivityAddress {
 
 	#get(context: ProjectContext): Response {
 		const project = context.req.param("project");
-		const feed = this.#record.activityFeed.getOf(project);
+		const { feed, work } = feedAndWorkOf(this.#record, project);
 		return answer(context, {
 			asOf: this.#record.log.now(),
 			sessions: this.#liveSessions(project),
 			deadSessions: this.#record.briefings.get(project).deadSessions,
 			feed,
+			work,
 			telegram: telegramAnswer(
 				this.#connectionFile.read(),
 				this.#record.telegramSwitch.isOn(project),

@@ -117,6 +117,20 @@ type EntryReading = {
 // What the entry of a rejection or a withdrawal says of its finding.
 type FoundText = { readonly text: string; readonly foundBy: string };
 
+// The feed of a project, and the last entry of each of some of its work items,
+// by the work item's id.
+export type FeedWithLast = {
+	readonly feed: readonly FeedEntry[];
+	readonly last: ReadonlyMap<string, FeedEntry>;
+};
+
+// Every entry of a feed, newest first, as recorded, and how an entry is told
+// as things are now.
+type WholeFeed = {
+	readonly newestFirst: readonly FeedEntry[];
+	readonly asNow: (entry: FeedEntry) => FeedEntry;
+};
+
 // Works a project's feed out from its events: what happened in it, one entry
 // for each thing, without model requests, tool runs and signs of life.
 export class ActivityFeed {
@@ -131,22 +145,53 @@ export class ActivityFeed {
 	}
 
 	// The last entries, newest first, counted after a finished sub-agent's start
-	// is left out. Reversed before the sort, which is stable, so that of two
-	// entries of the same time the one recorded later comes first.
+	// is left out.
 	getOf(project: string): readonly FeedEntry[] {
+		return this.getWithLastOf(project, []).feed;
+	}
+
+	// The newest entry of the whole feed that names each work item asked for as
+	// its `item`, by the work item's id. An id with no such entry, as one that
+	// is no work item of the project, is left out.
+	getLastOf(
+		project: string,
+		items: readonly string[],
+	): ReadonlyMap<string, FeedEntry> {
+		return this.getWithLastOf(project, items).last;
+	}
+
+	// The feed and the last entries of the work items asked for together, the
+	// entries worked out once for both.
+	getWithLastOf(project: string, items: readonly string[]): FeedWithLast {
+		const { newestFirst, asNow } = this.#readWhole(project);
+		const asked = new Set(items);
+		const last = new Map<string, FeedEntry>();
+		for (const entry of newestFirst) {
+			if (entry.item !== undefined && asked.has(entry.item)) {
+				last.set(entry.item, last.get(entry.item) ?? asNow(entry));
+			}
+		}
+		return { feed: newestFirst.slice(0, FEED_LENGTH).map(asNow), last };
+	}
+
+	// Every entry, newest first, and how one is told as things are now, which
+	// is done only for the entries answered. Reversed before the sort, which is
+	// stable, so that of two entries of the same time the one recorded later
+	// comes first.
+	#readWhole(project: string): WholeFeed {
 		this.#projects.get(project);
 		const events = this.#log.getEvents(project);
 		const workItems = workItemsNowIn(events);
 		const now = this.#log.now();
 		const commitEntries = new CommitFeedEntries(events, this.#silence, now);
 		const findings = foundTextsIn(events);
-		return this.#read(events, { commitEntries, findings, now })
-			.toReversed()
-			.sort(newestFirst)
-			.slice(0, FEED_LENGTH)
-			.map((entry) =>
+		return {
+			newestFirst: this.#read(events, { commitEntries, findings, now })
+				.toReversed()
+				.sort(newestFirst),
+			asNow: (entry) =>
 				withWorkItemsNow(commitEntries.withCommitAsNow(entry), workItems),
-			);
+		};
 	}
 
 	// In the order they were recorded. A sub-agent's start is known only from

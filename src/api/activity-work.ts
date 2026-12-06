@@ -1,0 +1,147 @@
+import type { FeedEntry } from "../record/activity-feed.ts";
+import type { Claim } from "../record/claims.ts";
+import type { TitledThing } from "../record/titled-things.ts";
+import type { WorkItem } from "../record/work-items.ts";
+import { numberAndTitle } from "./number-and-title.ts";
+import type { PortalRecord } from "./portal-record.ts";
+
+// The claims held now, by the id of the work item each holds.
+type HeldClaims = ReadonlyMap<string, Claim>;
+
+// The slices and the epics of a project, each by its number.
+type Groups = {
+	readonly slices: ReadonlyMap<number, TitledThing>;
+	readonly epics: ReadonlyMap<number, TitledThing>;
+};
+
+// The feed of a project and its work as the Activity page shows it: the work
+// items under way, those finished today and how many are open. The page asks
+// every 5 seconds and each read goes through the whole log, so each thing is
+// read once for the answer, never once for each work item.
+export function feedAndWorkOf(record: PortalRecord, project: string) {
+	const workItems = record.workItems.getAll(project);
+	const started = inOrderOfWork(
+		workItems.filter(({ status }) => status === "started"),
+		heldClaimsOf(record, project),
+	);
+	const { feed, last } = record.activityFeed.getWithLastOf(
+		project,
+		started.map(({ id }) => id),
+	);
+	const groups = groupsOf(record, project);
+	return {
+		feed,
+		work: {
+			started: started.map((workItem) =>
+				startedAnswer(workItem, { groups, last }),
+			),
+			doneToday: record.workItems
+				.getDoneToday(project)
+				.map(({ doneAt, ...done }) => ({ ...listed(done, groups), doneAt })),
+			open: workItems.filter(({ status }) => status === "open").length,
+		},
+	};
+}
+
+// What a started work item is answered with, besides itself.
+type StartedReading = {
+	readonly groups: Groups;
+	readonly last: ReadonlyMap<string, FeedEntry>;
+};
+
+function startedAnswer(
+	workItem: StartedWorkItem,
+	{ groups, last }: StartedReading,
+) {
+	return {
+		...listed(workItem, groups),
+		...heldOf(workItem),
+		last: lastOf(workItem, last),
+	};
+}
+
+function heldClaimsOf(record: PortalRecord, project: string): HeldClaims {
+	return new Map(
+		record.claims.getHeld(project).map((claim) => [claim.item, claim]),
+	);
+}
+
+// A started work item and the claim that holds it, if one does.
+type StartedWorkItem = WorkItem & { readonly claim?: Claim };
+
+// The held first, by the number of the session that holds each, lowest
+// first; then the rest, in the order created.
+function inOrderOfWork(
+	started: readonly WorkItem[],
+	claims: HeldClaims,
+): StartedWorkItem[] {
+	const withClaims = started.map((workItem): StartedWorkItem => {
+		const claim = claims.get(workItem.id);
+		return claim === undefined ? workItem : { ...workItem, claim };
+	});
+	const held = withClaims.filter(({ claim }) => claim !== undefined);
+	return [
+		...held.sort((one, other) => sessionOf(one) - sessionOf(other)),
+		...withClaims.filter(({ claim }) => claim === undefined),
+	];
+}
+
+function sessionOf({ claim }: StartedWorkItem): number {
+	return claim?.session ?? 0;
+}
+
+function heldOf({ claim }: StartedWorkItem): object {
+	return claim === undefined
+		? {}
+		: { heldBy: claim.session, heldSince: claim.beganAt };
+}
+
+// A started work item was claimed, and its claim is an entry of the feed, so
+// a work item with none is a fault of the portal.
+function lastOf(
+	{ id }: WorkItem,
+	last: ReadonlyMap<string, FeedEntry>,
+): FeedEntry {
+	const entry = last.get(id);
+	if (entry === undefined) {
+		throw new Error(
+			`The started work item ${id} has no entry in the feed, though its claim should be one.`,
+		);
+	}
+	return entry;
+}
+
+function groupsOf(record: PortalRecord, project: string): Groups {
+	return {
+		slices: byNumber(record.slices.getAll(project)),
+		epics: byNumber(record.epics.getAll(project)),
+	};
+}
+
+function byNumber(
+	things: readonly TitledThing[],
+): ReadonlyMap<number, TitledThing> {
+	return new Map(things.map((thing) => [thing.number, thing]));
+}
+
+// Without its description and its status, and with its slice and its epic
+// named by their numbers and their titles, each only if it is in one.
+function listed(workItem: WorkItem, { slices, epics }: Groups) {
+	const { id, kind, title } = workItem;
+	return {
+		id,
+		kind,
+		title,
+		...groupOf("slice", workItem.slice, slices),
+		...groupOf("epic", workItem.epic, epics),
+	};
+}
+
+function groupOf(
+	key: "slice" | "epic",
+	number: number | undefined,
+	things: ReadonlyMap<number, TitledThing>,
+): object {
+	const thing = number === undefined ? undefined : things.get(number);
+	return thing === undefined ? {} : { [key]: numberAndTitle(thing) };
+}

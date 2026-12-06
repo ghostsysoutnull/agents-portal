@@ -1,5 +1,6 @@
 import type { BranchAnswer } from "./commit-answer.ts";
 import type { NumberAndTitle } from "./group-answer.ts";
+import type { WorkAnswer } from "./work-answer.ts";
 
 // What GET /projects/{project}/activity answers, as the Activity page reads
 // it: times are text, and only the fields the page shows are named.
@@ -287,4 +288,5 @@ export type ActivityAnswer = {
 	readonly sessions: readonly LiveSession[];
 	readonly deadSessions: readonly DeadSession[];
 	readonly feed: readonly ActivityEntry[];
+	readonly work: WorkAnswer;
 };
