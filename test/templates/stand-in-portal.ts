@@ -1,5 +1,6 @@
 import {
 	createServer,
+	type IncomingHttpHeaders,
 	type IncomingMessage,
 	type Server,
 	type ServerResponse,
@@ -12,17 +13,24 @@ import { mcpUrl } from "./served-portal.ts";
 export type Call = {
 	readonly method: string;
 	readonly path: string;
+	readonly headers: IncomingHttpHeaders;
 	readonly at: number;
 	// biome-ignore lint/suspicious/noExplicitAny: each test knows the shape it sent.
 	readonly body: any;
 };
 
-// What the stand-in answers to a call: "never" leaves it hanging,
+// What the stand-in answers to a call: a body in JSON, a text that is not
+// JSON, with an address to go to instead when there is one, or one of these. "never" leaves it hanging,
 // "trickle" begins an answer and sends one byte of it each second, "break"
 // closes the connection with no answer, and "break-midway" begins an answer
 // of 500 and closes the connection after the first part of its text.
 export type Reply =
 	| { readonly status: number; readonly body: object }
+	| {
+			readonly status: number;
+			readonly text: string;
+			readonly location?: string;
+	  }
 	| "never"
 	| "trickle"
 	| "break"
@@ -86,6 +94,7 @@ export class StandInPortal {
 		const call = {
 			method: request.method ?? "",
 			path: request.url ?? "",
+			headers: request.headers,
 			at: performance.now(),
 			body: text === "" ? undefined : JSON.parse(text),
 		};
@@ -102,9 +111,26 @@ export class StandInPortal {
 			breakMidway(response);
 		} else if (reply !== "never") {
 			await new Promise((resolve) => setTimeout(resolve, this.#replyDelayMs));
-			response.writeHead(reply.status, { "content-type": "application/json" });
-			response.end(JSON.stringify(reply.body));
+			answerWhole(reply, response);
 		}
+	}
+}
+
+function answerWhole(
+	reply: Exclude<Reply, string>,
+	response: ServerResponse,
+): void {
+	if ("body" in reply) {
+		response.writeHead(reply.status, { "content-type": "application/json" });
+		response.end(JSON.stringify(reply.body));
+	} else {
+		const location =
+			reply.location === undefined ? {} : { location: reply.location };
+		response.writeHead(reply.status, {
+			"content-type": "text/plain",
+			...location,
+		});
+		response.end(reply.text);
 	}
 }
 

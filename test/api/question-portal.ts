@@ -7,7 +7,13 @@ import { ConnectionFile } from "../../src/telegram/connection-file.ts";
 import { SentFile } from "../../src/telegram/sent-file.ts";
 import { CHAT } from "../telegram/telegram-portal.ts";
 import { BOT, KEY, TelegramScene } from "../telegram/telegram-scene.ts";
-import { type Answer, noon, Portal, task } from "./portal.ts";
+import {
+	type Answer,
+	noon,
+	Portal,
+	type PortalTiming,
+	task,
+} from "./portal.ts";
 
 const API_CALLER = { kind: "api" } as const;
 
@@ -16,6 +22,8 @@ const API_CALLER = { kind: "api" } as const;
 const NO_TELEGRAM_ADDRESS = "";
 
 const PASS_WAIT = Temporal.Duration.from({ seconds: 5 });
+
+export type WaitCall = RequestInit & { readonly project?: string };
 
 export type LoggedEvent = {
 	readonly kind: string;
@@ -36,31 +44,40 @@ export class QuestionPortal {
 	readonly #scene = new TelegramScene();
 	#now = noon;
 
-	private constructor(withTelegram: boolean) {
+	private constructor(withTelegram: boolean, timing: PortalTiming) {
 		const database = new DatabaseSync(":memory:");
 		this.portal = new Portal(
 			database,
-			withTelegram ? { telegram: this.#telegramAssembly() } : {},
+			withTelegram ? { telegram: this.#telegramAssembly(), ...timing } : timing,
 		);
-		this.#record = assembleRecord(database, { now: () => this.#now });
+		this.#record = assembleRecord(
+			database,
+			{ now: () => this.#now },
+			timing.silenceLimit,
+		);
 	}
 
-	static async start(context: TestContext): Promise<QuestionPortal> {
-		return QuestionPortal.#started(context, true);
+	// With the lengths of time the test gives, and the real ones else.
+	static async start(
+		context: TestContext,
+		timing: PortalTiming = {},
+	): Promise<QuestionPortal> {
+		return QuestionPortal.#started(context, true, timing);
 	}
 
 	// A portal put together with no Telegram.
 	static async startWithoutTelegram(
 		context: TestContext,
 	): Promise<QuestionPortal> {
-		return QuestionPortal.#started(context, false);
+		return QuestionPortal.#started(context, false, {});
 	}
 
 	static async #started(
 		context: TestContext,
 		withTelegram: boolean,
+		timing: PortalTiming,
 	): Promise<QuestionPortal> {
-		const scene = new QuestionPortal(withTelegram);
+		const scene = new QuestionPortal(withTelegram, timing);
 		context.after(() => scene.#scene.remove());
 		await scene.#createProject();
 		scene.turnTelegram(true);
@@ -81,8 +98,8 @@ export class QuestionPortal {
 		writeFileSync(this.#scene.connectionFile, "not JSON");
 	}
 
-	turnTelegram(on: boolean): void {
-		this.#record.telegramSwitch.turn({ project: "AP", on }, API_CALLER);
+	turnTelegram(on: boolean, project = "AP"): void {
+		this.#record.telegramSwitch.turn({ project, on }, API_CALLER);
 	}
 
 	answerOnTelegram(question: number, answer: string): void {
@@ -106,6 +123,24 @@ export class QuestionPortal {
 
 	async answer(question: number | string, body: object): Promise<Answer> {
 		return this.portal.post(`/projects/AP/questions/${question}/answer`, body);
+	}
+
+	// The waiting address of a question of AP, or of the project given, as
+	// the waiting script asks it. A test may change what is sent, or hang up
+	// through a signal.
+	async wait(
+		question: number | string,
+		{ project = "AP", ...changed }: WaitCall = {},
+	): Promise<Answer> {
+		return this.portal.request(
+			`http://127.0.0.1:4270/api/projects/${project}/questions/${question}/wait`,
+			{
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: "{}",
+				...changed,
+			},
+		);
 	}
 
 	async events(): Promise<LoggedEvent[]> {

@@ -322,7 +322,10 @@ detail's first line is the second line of the answer.
 - **The registration** is an entry named `agents-portal` in the repository's `.mcp.json`,
   with the project's key at the end of its address. Its template is `templates/mcp.json`.
 - **The two skills** are kept as templates in `templates/skills/`, and are copied to a
-  repository's `.claude/skills/` at setup.
+  repository's `.claude/skills/` at setup. Since AP-116 the `/lead` skill's folder holds
+  the waiting script too, `wait-for-answer.py`, and `templates/settings.json` is copied
+  to the repository's `.claude/settings.json`, for the one entry that lets the script
+  run with no prompt.
 - **`/lead` passes the Claude Code session id** that Claude Code writes into the skill's
   text when it loads it.
 
@@ -332,7 +335,8 @@ Two skills live in the repository:
 
 - **`/lead`** tells the agent to call `lead` with the session id, read the briefing, pass
   the session's number on every later call, and put the id of the item it works on in
-  commit messages and pull request titles.
+  commit messages and pull request titles. Since AP-116 it also says how to ask the
+  human a question: `ask`, the waiting script in the background, and `answered`.
 - **`/handoff`** tells the agent to write the three sections and call `handoff`.
 
 The item id in commit messages is how a faulty line of code leads back to the work item
@@ -385,6 +389,7 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/telegram` | Turns Telegram on or off for the project. Added on 2026-12-06, with AP-108: [Telegram](telegram.md), "The switch in the record, and its address (AP-108)", has its rules. |
 | `POST /projects/{project}/questions` | Asks a question, while Telegram is on and connected. Added on 2026-12-06, with AP-115, as the next one. |
 | `POST /projects/{project}/questions/{number}/answer` | Records the answer typed at the terminal. |
+| `POST /projects/{project}/questions/{number}/wait` | Holds the request until the question is no longer open, or for two thirds of the silence limit, and records the sign of life of the question's session when the question is open. Added on 2026-12-06, with AP-116: [questions on Telegram](telegram-questions.md), "The answer wakes the session that asked (AP-116)". |
 | `POST /projects/{project}/items` | Creates an item of any kind, a defect included. |
 | `POST /projects/{project}/items/{item}/claim` | Claims the item for a session. |
 | `POST /projects/{project}/items/{item}/release` | Ends the claim on the item. |
@@ -428,6 +433,9 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
   calls included. So a call that changes something adds a `session-seen` event too.
   The one exception is a state of the repository: its body may hold a `session`, which
   is not read. Added on 2026-12-05, with AP-63.
+- **The waiting address names no session, and still records one sign of life:** that of
+  the question's session, after the question is read, and only while it is open. Added
+  on 2026-12-06, with AP-116.
 - **A session that was taken for dead is told so.** The answer carries `cameBack`, on a
   refusal too. It holds the work item the session held and whether it got the claim back.
   It is empty when the session held nothing.
@@ -486,6 +494,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../items/{item}/findings/{number}/reject` and `.../withdraw` | `session` if there is one | `item`, with its notes and its findings |
 | `POST .../questions` | `session`, `text`, and `options` if any; added with AP-115 | `recorded`, and `question` when true or `because`, `off` or `not-connected`, when false |
 | `POST .../questions/{number}/answer` | `session`, `answer`; added with AP-115 | `recorded`, and `question`, which holds the answer that holds or why it was closed |
+| `POST .../questions/{number}/wait` | `{}`; added with AP-116 | `question`, once it is no longer open or the hold ends |
 | `POST .../sessions/{session}/handoff` | `done`, `left`, `learned`, `itemsDone`, `itemsLeft` | `handoff` |
 | `POST .../sessions/{session}/tool-call` | `tool`, `inputBytes`, `resultBytes` | `overhead` |
 | `POST .../repository` | `commits`, `branches`; added on 2026-12-05, with AP-63 | `branches` and `notPushed`, as `GET .../repository` |
@@ -1773,7 +1782,12 @@ slice is a work item of its own. Archiving a project is a work item of its own t
 
 1. The agent reads the setup guide.
 2. It creates the project with `POST /projects`.
-3. It writes the MCP registration and the two skills into the repository.
+3. It writes the MCP registration and the two skills into the repository. Since AP-116,
+   also the waiting script beside the `/lead` skill, `wait-for-answer.py`, and
+   `.claude/settings.json` with the one entry that lets the script run with no prompt,
+   from `templates/settings.json`. A repository set up before is set up again for
+   them: [questions on Telegram](telegram-questions.md), "The answer wakes the session
+   that asked (AP-116)".
 4. It installs the repository script: in the clone, it runs
    `python3 {portal}/templates/repository-script.py install`, where `{portal}` is the
    portal's own folder. The script copies itself and its git hook into the clone's git

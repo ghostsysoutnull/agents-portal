@@ -6,6 +6,7 @@ import type { Hono } from "hono";
 import { type BuiltPortal, buildApp, type TelegramTimer } from "./api/app.ts";
 import type { PortalEnv } from "./api/portal-env.ts";
 import type { PortalRecord } from "./api/portal-record.ts";
+import { type QuestionWait, questionWaitFor } from "./api/question-hold.ts";
 import { ReportLines } from "./api/report-lines.ts";
 import type { LogOutput } from "./logging/log-output.ts";
 import { Logger } from "./logging/logger.ts";
@@ -136,6 +137,8 @@ export type AppAssembly = {
 	// Present, the MCP text of finish and of the briefing tell of a
 	// retrospective. The portal's own assembly leaves it out until AP-127.
 	readonly retrospectiveLines?: true;
+	// Left out, it fits the default silence limit.
+	readonly questionWait?: QuestionWait;
 };
 
 // What the portal is handed to reach Telegram, and to send what happens.
@@ -172,6 +175,7 @@ export function assemblePortal({
 	output,
 	telegram,
 	retrospectiveLines,
+	questionWait = questionWaitFor(DEFAULT_SILENCE_LIMIT),
 }: AppAssembly): AssembledPortal {
 	const logger = new Logger({ output, clock, timeZone });
 	const notReached = new NotReachedTimes(clock);
@@ -182,6 +186,7 @@ export function assemblePortal({
 		reportLines: new ReportLines(logger),
 		telegram: telegram ?? NOTHING_CONNECTED,
 		notReached,
+		questionWait,
 		buildMcpEndpoint: (api) =>
 			new McpEndpoint({ api, logger, retrospectiveLines }),
 		buildPages: (api) => new Pages(api, timeZone),
@@ -246,6 +251,7 @@ function start(): void {
 			sentFile: SentFile.besideRecord(settings.databaseFile),
 			passWait: TELEGRAM_PASS_WAIT,
 		},
+		questionWait: questionWaitFor(settings.silenceLimit),
 	});
 	serve({ fetch: app.fetch, hostname: HOSTNAME, port }, () => {
 		console.log(startedLine(settings));

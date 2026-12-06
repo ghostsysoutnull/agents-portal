@@ -13,6 +13,7 @@ import type { PortalRecord } from "./portal-record.ts";
 import { ProjectAddresses } from "./project-addresses.ts";
 import { ProjectStanding } from "./project-standing.ts";
 import { QuestionAddresses } from "./question-addresses.ts";
+import { QuestionHold, type QuestionWait } from "./question-hold.ts";
 import {
 	answerMcpMethodNotAllowed,
 	answerNoAddress,
@@ -68,6 +69,7 @@ export type AppSetup = {
 	// Shared by the Activity address, the address of the switch and the
 	// sender to Telegram.
 	readonly notReached: NotReachedTimes;
+	readonly questionWait: QuestionWait;
 	// The MCP tools call the REST API inside the process, so they are built
 	// over it.
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
@@ -86,11 +88,12 @@ export function buildApp({
 	reportLines,
 	telegram,
 	notReached,
+	questionWait,
 	buildMcpEndpoint,
 	buildPages,
 	buildTelegramTimer,
 }: AppSetup): BuiltPortal {
-	const api = buildApi({ record, telegram, notReached, logger });
+	const api = buildApi({ record, telegram, notReached, questionWait, logger });
 	const mcp = buildMcpEndpoint(api);
 	const pages = buildPages(api);
 
@@ -130,7 +133,10 @@ export function buildApp({
 	return { app, telegramTimer: buildTelegramTimer(api) };
 }
 
-type ApiSetup = Pick<AppSetup, "record" | "telegram" | "notReached" | "logger">;
+type ApiSetup = Pick<
+	AppSetup,
+	"record" | "telegram" | "notReached" | "questionWait" | "logger"
+>;
 
 // The REST API on its own, without the door: it answers its refusals itself,
 // so that it can be called inside the process.
@@ -138,6 +144,7 @@ function buildApi({
 	record,
 	telegram,
 	notReached,
+	questionWait,
 	logger,
 }: ApiSetup): Hono<PortalEnv> {
 	const api = new Hono<PortalEnv>();
@@ -162,6 +169,7 @@ function buildApi({
 	new QuestionAddresses({
 		record,
 		connectionFile: telegram.connectionFile,
+		hold: new QuestionHold(questionWait),
 	}).addTo(api);
 	api.notFound(answerNoAddress);
 	api.onError(answerRefusal(record.projects));

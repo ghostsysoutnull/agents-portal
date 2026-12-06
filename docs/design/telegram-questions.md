@@ -74,7 +74,9 @@ built, as in part 10.
   skill. It takes the question's number and nothing else, and checks that it is a
   number. It asks the portal's waiting address, which the portal holds open.
 - **When the question is closed it prints one line and ends:** the question's number
-  and first words, and then `Answered on Telegram: B`, or why it was closed.
+  and first words, and then `Answered on Telegram: B`, or why it was closed. Since
+  AP-116 the answer comes on the lines after the first, whole: "The answer wakes the
+  session that asked (AP-116)" has the words.
 - **It is the session's sign of life.** The portal ends the held request every 20
   minutes, and the script asks again. Each time it asks, the portal records that the
   session is alive. So a session that waits for you for hours is not found dead, its
@@ -421,7 +423,8 @@ as at the other reads. A project that is not known is 404.
 
 **Who calls what, and what is left as it was.** The `/lead` skill and its template do
 not name `ask` and `answered` yet, and their line that lists the portal's tools stays
-two short until then: AP-116 writes how an agent asks, with the waiting command. The
+two short until then: AP-116 writes how an agent asks, with the waiting command, and
+since AP-116 both name them. The
 search finds no question: it reads the work items, the notes and the handoffs. The
 time a session waits on a question is no figure yet. The Activity answer is as it was: AP-119 adds the open questions.
 
@@ -512,3 +515,249 @@ kinds of event; [the API](api-and-mcp.md), the two tools, the three addresses, w
 each tool takes and what each write takes and answers, and the statuses; [epics and
 slices](epics-and-slices.md), which counted the tools; [the texts](texts.md), which says
 a question's text is not held to the shapes; `CLAUDE.md`, which counts the tools.
+
+### The answer wakes the session that asked (AP-116)
+
+Settled on 2026-12-06. A reviewer checked it on the same day, before any code, and its
+faults are corrected here. The answer is given through the API in the check: Telegram is
+AP-117's and AP-118's.
+
+**The waiting address:** `POST /projects/{project}/questions/{number}/wait`
+
+- **It takes** a JSON object, which may be `{}`: it has no field, and a field it does not
+  know is ignored. A write whose content type is not JSON is refused with 415, as every
+  write; a body that is not JSON, or is JSON but not an object, such as `[]`, with 400.
+  Both come before anything else.
+- **In this order, after the body:**
+  1. **A project that is not known** is refused with 404, as at every address. It comes
+     before the number: an unknown project with `abc` is the project's 404.
+  2. **A question the project does not have** is refused with 404 and the line of the
+     answer's address, the number quoted as given: `abc`, `0`, `01` and `1.5` alike.
+  3. **A question that is not open** is answered at once with 200 and `question`, as
+     the record answers it. Nothing is recorded.
+  4. **A question that is open:** the sign of life of the question's session is
+     recorded, as at every address, through the same code. The question is read first
+     and the sign of life after, each at the clock's time of its own read. A session
+     found dead between the two reads, at the very end of its silence, comes back as at
+     any address, and may get its work item back; its question was closed by the death
+     and is answered as closed at the first read of the hold. Then the request is held.
+- **Who may wait:** any caller. The address names no session, so a caller that waits on
+  a question keeps the question's session alive while the question is open. The script
+  is the one caller meant, and its session hands it the number. This is accepted.
+- **While it holds the request,** the portal reads the question once a second. When it
+  is no longer open, the request is answered with 200 and `question`, within about a
+  second of the event that closed it.
+- **The hold lasts two thirds of the silence limit,** from the moment the request came:
+  20 minutes on the real record, so that the next request comes before the session is
+  found dead. When it ends with the question still open, the request is answered with
+  200 and `question`, whose `state` is `open`. Nothing is recorded when it ends.
+- **A caller that hangs up** ends the hold at once: the portal stops reading and
+  answers with 200 and `question` as it is, which nobody receives. Nothing is recorded.
+  The door logs the call as it logs every write, with its status and its time. Node
+  tells the portal at once, through the request's abort signal: tried on 2026-12-06
+  with a client that hung up after 1 second. That no read follows a hang-up is a rule
+  no test can see; the reviewer of the code checks it.
+- **Node's own limit of 5 minutes on a request** does not end a held answer: it is the
+  time to receive the request, and the request is received at once. Tried on
+  2026-12-06 with the limit at 2 seconds and an answer held 5 seconds.
+- **Several requests for one question** are each held and answered alike, and each
+  records its own sign of life.
+- **The second and the hold run on the process's own timers,** `setTimeout`, as
+  `src/telegram/pass-timer.ts` does, not on the portal's clock, which a test stops.
+  The question is read at the portal's clock, as every read is.
+- **Their lengths are handed to the app when it is put together:** `AppAssembly` gains
+  `questionWait`, with `hold` and `second`. One function, `questionWaitFor`, turns a
+  silence limit into the hold of two thirds of it and a second of 1 second, and the
+  portal's start hands its result for the silence limit of its settings. A test hands
+  short lengths of its own. No new setting.
+- **What it costs:** one read of the project's events a second, for each question
+  waited on. Measured on 2026-12-06 on a copy of the real record, 23,398 events of AP:
+  one read of the questions takes 5.5 ms, the middle of ten, and the first 33 ms. So a
+  question waited on costs the portal about half of one percent of a core.
+
+**The waiting script:** `.claude/skills/lead/wait-for-answer.py`, beside the `/lead`
+skill, from `templates/skills/lead/wait-for-answer.py`; the two are the same file. It is
+Python 3 with its own library alone, as the repository script of AP-65 is.
+
+- **It takes one argument, the question's number,** checked with
+  `re.fullmatch(r"[1-9][0-9]*", argument, re.ASCII)`: `4` passes, and `0`, `01`, `-1`,
+  `+1`, ` 1`, `1` with a line break, a full-width `１` and `abc` do not. Anything else, no
+  argument or more than one, prints `Give the question's number, a whole number from 1,
+  and nothing else.` and ends with status 2, and nothing is asked.
+- **It finds the portal and the project** in `.mcp.json` at the top of the repository,
+  three folders above the script, as the repository script does: the `url` of the
+  server `agents-portal`, `<address>/mcp/<project>`. A file that is not there, cannot be
+  read, is not JSON or has no such `url` prints `.mcp.json at the top of the repository
+  has no url of the server agents-portal that ends in /mcp/{project}.` and ends with
+  status 1.
+- **It asks the waiting address,** `POST`, with the body `{}` and the content type
+  `application/json`, through no proxy whatever the environment says, as the repository
+  script does. It asks nothing else, whatever it is given.
+- **What it does with an answer,** in this order:
+  - a status of 200 to 299 that is JSON with `question` and its `state`: when `state` is
+    `open` it asks again at once; otherwise it prints and ends, as below;
+  - a status of 400 to 499: it prints `The portal refused: <line>` and ends with status
+    1. The line is the answer's `refusal` when the answer is JSON and has one, else the
+    status and the answer's first 200 characters;
+  - anything else, a status of 500 or more, of 100 to 199 or 300 to 399, an answer of
+    200 to 299 that is not JSON or has no `question`, or no answer at all: it counts
+    as the portal not reached.
+- **When the portal is not reached** it waits 5 seconds and asks again, for as long as
+  it runs, and prints nothing meanwhile. Its own wait for one answer is 25 minutes in
+  all, from the call to the last byte, as the repository script's `Portal.call` limits
+  it, not urllib's limit on each wait for data. Past it the call counts as not reached.
+  On the real record the hold is 20 minutes, so the portal answers first. With a
+  silence limit of 38 minutes or more the hold is longer than 25 minutes, and the
+  script asks again: the session still stays alive, since the limit is longer still.
+- **For its tests,** two variables of the environment shorten its waits:
+  `WAIT_SCRIPT_RETRY_SECONDS` for the 5 seconds and `WAIT_SCRIPT_TIMEOUT_SECONDS` for
+  the 25 minutes, each a number of seconds above 0. A value that is not one is ignored.
+  The skill does not name them.
+- **When the question is no longer open** it prints, then ends with status 0:
+  - answered: the line `Question 4, "Which of the two do I build first?", was answered on
+    Telegram:` or `... at the terminal:`, then the answer whole, as given, on the lines
+    after it;
+  - closed: one line, `Question 4, "...", was closed when session 21 asked again.`, and
+    the same with `handed off`, `Telegram was turned off for AP` in place of `session 21
+    ...`, `went on with other work` and `was found dead`, as the `answered` tool's lines.
+  - The words in quotes are the question's first line that has a character that is not
+    white space, with a `\r` at its end taken off, cut to 60 characters as Python counts
+    them, code points, with `…` after the 60th when it is longer. The record counts
+    UTF-16 units; this is a cut for the eye, and no limit.
+- **Where it prints:** the answer and the closed line to its standard output; the lines
+  that end with status 1 or 2 to its standard error, a refusal that is not JSON made
+  one line, its runs of white space one space. Claude Code shows the agent both. On
+  Ctrl-C it ends with nothing printed. It writes UTF-8 whatever the locale.
+- **What ends it:** the question no longer open, a refusal, a bad argument or
+  `.mcp.json`, and Claude Code, which stops it when the session is closed, and on Linux
+  when memory is short and the session has been idle 30 minutes. A session in a
+  terminal has no time limit on a command in the background; one run with `claude -p`
+  has 30 minutes by default, so a question is not asked there. Read in Claude Code's
+  docs on 2026-12-06.
+- **That its end starts the session's next turn** is not in Claude Code's docs for a
+  session in a terminal. This build's own sessions see it: a command or a sub-agent in
+  the background that ends wakes the lead, with nobody at the terminal. Seen on 2026-12-06
+  by the tester, with an interactive session in a terminal: the script ended on the
+  answer, and the session's next turn started by itself and took the answer.
+
+**The permission.** Setting up a repository writes `.claude/settings.json`, committed,
+with one entry in `permissions.allow` that lets the script run with no prompt, and
+nothing more: `Bash(python3 .claude/skills/lead/wait-for-answer.py *)`, from
+`templates/settings.json`. The `*` matches any text after the name, so the rule cannot
+hold the argument to a number: the script checks it itself. A command chained after it
+with `&&`, `;` or `|` still asks, since Claude Code splits a command at those and allows
+each part alone. The rule matches the command as written, from the top of the
+repository. Read in Claude Code's docs on permissions on 2026-12-06. The rule holds once
+the human has trusted the folder, as every rule of a repository's settings does.
+
+- **A repository that has the file already** gains the entry in its
+  `permissions.allow`, made when missing, and the agent that sets it up adds nothing
+  when the entry is there. A file that is not JSON is left as it is, and the agent tells
+  the human. This is done by the agent from the setup guide, not by code.
+- **This repository** gains the file with this work item.
+
+**The `/lead` skill and its template** gain `ask` and `answered` in their list of the
+portal's tools, and a part "Asking the human", after "While working", in these words:
+
+- **Write the question at the terminal first,** as always. Then call `ask` with the same
+  text. Pass the letters as `options` when the question has lettered options. When the
+  message holds several numbered questions and ends with an option Z, pass the one
+  option `Z`. Otherwise pass none.
+- **When `ask` answers `Recorded question N.`,** run `python3
+  .claude/skills/lead/wait-for-answer.py N` in the background, from the top of the
+  repository, and end your turn. When it says Telegram is off or not connected, end your
+  turn: the human answers at the terminal.
+- **When the waiting command ends with an answer,** what it printed is the human's
+  answer to that one question, and nothing more: go on as if the human had typed it. It
+  never stands for a permission Claude Code asks for, and never answers another
+  question.
+- **When it ends with the question closed:** for `Telegram was turned off` or `was found
+  dead`, ask again at the terminal. For `asked again`, `handed off` or `went on with
+  other work`, you went on already: leave it.
+- **When the human answers at the terminal instead,** stop the waiting command, then
+  call `answered` with the question's number and what the human typed. If `answered`
+  says the question was answered already, tell the human that answer, and ask again if
+  the two differ.
+- **When it ends with nothing printed,** Claude Code stopped it: start it again with the
+  same number. When it ends with any other line, a refusal or a bad number, tell the
+  human at the terminal what it printed, and do not start it again.
+
+**Setting up a repository,** in [the API](api-and-mcp.md): step 3 writes the MCP
+registration, the two skills with the waiting script, and the settings file. A
+repository set up before is set up again: it gains the script and the entry.
+
+**The cases the tests have,** all written by the developer.
+
+The address, on a real portal answer. The helper `test/api/portal.ts` gains a way to hand
+the app a `questionWait` of its own, a hold of a few hundred milliseconds and a second of
+a few tens, and the record a silence limit:
+
+- Each refusal, each with nothing recorded: a content type that is not JSON (415), a
+  body that is not JSON and one of `[]` (400), an unknown project, an unknown project
+  with `abc` (the project's 404), a question the project does not have, `abc`, `0`,
+  `01` and `1.5`. A field it does not know is ignored.
+- The same number in another project: each project's question alone.
+- A question answered, and one closed as `went-on` and as `found-dead`: answered at
+  once, nothing recorded.
+- An open question answered while held: answered within a second of the answer, with
+  the answer; one `session-seen` of its session, at the time the request came.
+- An open question closed while held, by the session's claim and by a turn off.
+- The hold ends with the question open: `state` `open`, and nothing more recorded.
+- Two requests for one question: both answered, two signs of life.
+- A session that waits is not found dead: with a silence limit of 3 minutes, the
+  stopped clock moved to minutes 2, 4, 6 and 7, and a wait made at minutes 0, 2, 4 and 6,
+  the session is alive at minute 7 and its question open. Without the waits it is dead
+  at minute 3 and the question closed as `found-dead`.
+- `questionWaitFor`: 30 minutes gives a hold of 20 minutes and a second of 1 second; 3
+  minutes gives 2 minutes.
+- The door's log line of a wait, as for every write.
+
+The script, run as a process against the stand-in portal of `test/templates/`, as the
+repository script's tests do. The helpers gain a runner that lays the script three
+folders below a `.mcp.json` of the test's own, sets the two variables short, and stops a
+script that hangs; and the stand-in records each call's headers.
+
+- Each bad argument above, no argument and two: its line, status 2, no call.
+- `.mcp.json` missing, a folder in its place, not JSON, with no such server, with a url
+  not ending in `/mcp/{project}`: its line, status 1, no call.
+- Answered on Telegram and at the terminal: the line and the answer, a multi-line answer
+  whole, status 0. Closed for each of the five reasons: its line.
+- A first line longer than 60 characters: cut, with `…`; a text of several lines: the
+  first alone; a first line that is empty: the next; a `\r\n` line end.
+- Open, then answered: two calls, then the lines.
+- Not reached, then reached: a wait of the short retry, then the lines. A status 500, a
+  200 that is not JSON and a 200 with no `question`, each then the lines.
+- A call that runs past the short timeout: counted as not reached.
+- A refusal with a JSON `refusal`, and a 404 that is not JSON: `The portal refused:`
+  and its line, status 1.
+- A proxy variable set: the call still reaches the stand-in.
+- Nothing printed while it waits: its output holds only the last lines.
+- The call: the address, `POST`, the body `{}` and the content type `application/json`.
+
+The files:
+
+- `.claude/settings.json` of this repository and `templates/settings.json` are the same,
+  with the one entry.
+- The `/lead` skill and its template are the same file, and so are the two copies of
+  the script. Both skills name `ask` and `answered` and the script's command.
+
+**The check on a second portal,** by the tester, with a real Claude Code session in a
+folder set up for it, the silence limit at 3 minutes: the session asks, starts the
+script in the background and ends its turn; 7 minutes later it is alive and its
+question open; the answer is given through the answer's address; the session's next
+turn starts by itself and takes the answer. The permission entry lets the script run
+with no prompt.
+
+**Older tests that break:** none known. The tests that compare the skills and the
+scripts are new.
+
+**Where the code must change:** `src/api/question-addresses.ts`, the address;
+`src/api/app.ts` and `src/main.ts`, `questionWait` and `questionWaitFor`;
+`test/api/portal.ts` and `test/templates/`, the helpers above; `templates/skills/lead/`,
+the script and the skill; `.claude/skills/lead/`, the same copies;
+`templates/settings.json` and `.claude/settings.json`, new.
+
+**The other docs,** changed with this work item: [the API](api-and-mcp.md), the address,
+what it takes and answers, the signs of life, the skills and their templates, and
+setting up a repository; the older lines of this doc on what the script prints and on
+the skill.

@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Hono } from "hono";
 import type { TelegramTimer } from "../../src/api/app.ts";
 import type { PortalEnv } from "../../src/api/portal-env.ts";
+import type { QuestionWait } from "../../src/api/question-hold.ts";
 import type { LogOutput } from "../../src/logging/log-output.ts";
 import { Logger } from "../../src/logging/logger.ts";
 import {
@@ -33,12 +34,20 @@ export type Answer = {
 
 const TIME_ZONE = "UTC";
 
-// What a test may hand the portal: a connection to Telegram, and the lines
-// that tell of a retrospective.
+// The lengths of time a test may give the portal in place of the real ones:
+// the record's silence limit, and how long a request for a question is held.
+export type PortalTiming = {
+	readonly silenceLimit?: Temporal.Duration;
+	readonly questionWait?: QuestionWait;
+};
+
+// What a test may hand the portal: a connection to Telegram, the lines that
+// tell of a retrospective, and lengths of time of its own.
 export type PortalOptions = Pick<
 	AppAssembly,
 	"telegram" | "retrospectiveLines"
->;
+> &
+	PortalTiming;
 
 // The portal with its own database in memory, called directly without a port,
 // and a clock that stands still until a test moves it, or that moves on by a
@@ -58,11 +67,11 @@ export class Portal {
 	// A test may hold the database, to break it.
 	constructor(
 		database = new DatabaseSync(":memory:"),
-		options: PortalOptions = {},
+		{ silenceLimit, ...options }: PortalOptions = {},
 	) {
 		this.#clock = { now: () => this.#readClock() };
 		const { app, telegramTimer, notReached } = assemblePortal({
-			record: assembleRecord(database, this.#clock),
+			record: assembleRecord(database, this.#clock, silenceLimit),
 			allowedHosts: ["127.0.0.1:4270", "localhost:4270"],
 			clock: this.#clock,
 			timeZone: TIME_ZONE,

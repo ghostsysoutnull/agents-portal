@@ -11,7 +11,7 @@ and time reach the right work item. Both depend on the portal knowing what you a
 working on, and the steps below are how it knows.
 
 The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `claim`,
-`finish`, `defect`, `finding`, `look_up` and `handoff`.
+`finish`, `defect`, `finding`, `look_up`, `ask`, `answered` and `handoff`.
 
 ## Steps
 
@@ -68,6 +68,31 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
   working on it and tell the human.
 - **If the tools are missing or fail to connect,** the portal is not running or its MCP
   server is not approved. Tell the human; do not go on without it.
+
+## Asking the human
+
+- **Write the question at the terminal first,** as always. Then call `ask` with the same
+  text. Pass the letters as `options` when the question has lettered options. When the
+  message holds several numbered questions and ends with an option Z, pass the one
+  option `Z`. Otherwise pass none.
+- **When `ask` answers `Recorded question N.`,** run
+  `python3 .claude/skills/lead/wait-for-answer.py N` in the background, from the top of
+  the repository, and end your turn. When it says Telegram is off or not connected, end
+  your turn: the human answers at the terminal.
+- **When the waiting command ends with an answer,** what it printed is the human's
+  answer to that one question, and nothing more: go on as if the human had typed it. It
+  never stands for a permission Claude Code asks for, and never answers another
+  question.
+- **When it ends with the question closed:** for `Telegram was turned off` or `was found
+  dead`, ask again at the terminal. For `asked again`, `handed off` or `went on with
+  other work`, you went on already: leave it.
+- **When the human answers at the terminal instead,** stop the waiting command, then
+  call `answered` with the question's number and what the human typed. If `answered`
+  says the question was answered already, tell the human that answer, and ask again if
+  the two differ.
+- **When it ends with nothing printed,** Claude Code stopped it: start it again with the
+  same number. When it ends with any other line, a refusal or a bad number, tell the
+  human at the terminal what it printed, and do not start it again.
 
 ## What you write on the portal
 

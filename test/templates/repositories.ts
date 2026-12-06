@@ -74,20 +74,7 @@ export class Repositories {
 	}
 
 	async run(cwd: string, command: string[], extra: Extra = {}): Promise<Run> {
-		const [program = "", ...args] = command;
-		const child = spawn(program, args, { cwd, env: environment(extra) });
-		let stdout = "";
-		let stderr = "";
-		child.stdout.on("data", (chunk) => {
-			stdout += chunk;
-		});
-		child.stderr.on("data", (chunk) => {
-			stderr += chunk;
-		});
-		const code = await new Promise<number | null>((done) =>
-			child.on("close", done),
-		);
-		return { code, stdout, stderr };
+		return runCommand({ cwd, command, extra });
 	}
 
 	// A bare remote with no commit, on main.
@@ -137,6 +124,45 @@ export class Repositories {
 		mkdirSync(folder, { recursive: true });
 		return folder;
 	}
+}
+
+// A command a test runs, where, with what beyond the test's own environment,
+// and the longest it may run before it is stopped, when there is one. When
+// the interrupt is aborted, the command is sent SIGINT, as Ctrl-C sends it.
+export type Command = {
+	readonly cwd: string;
+	readonly command: readonly string[];
+	readonly extra?: Extra;
+	readonly longestMs?: number;
+	readonly interrupt?: AbortSignal;
+};
+
+export async function runCommand({
+	cwd,
+	command,
+	extra = {},
+	longestMs,
+	interrupt,
+}: Command): Promise<Run> {
+	const [program = "", ...args] = command;
+	const child = spawn(program, args, {
+		cwd,
+		env: environment(extra),
+		timeout: longestMs,
+	});
+	interrupt?.addEventListener("abort", () => child.kill("SIGINT"));
+	let stdout = "";
+	let stderr = "";
+	child.stdout.on("data", (chunk) => {
+		stdout += chunk;
+	});
+	child.stderr.on("data", (chunk) => {
+		stderr += chunk;
+	});
+	const code = await new Promise<number | null>((done) =>
+		child.on("close", done),
+	);
+	return { code, stdout, stderr };
 }
 
 export function writeRegistration(clone: string, mcpUrl: string): void {
