@@ -198,7 +198,18 @@ export type EventBody =
 	| {
 			readonly kind: "telegram-switched";
 			readonly details: { readonly on: boolean };
+	  }
+	| {
+			readonly kind: "retrospective-started";
+			readonly details: RetrospectiveStartedDetails;
 	  };
+
+// A retrospective is named by its number within its project, and has a work
+// item of its own.
+export type RetrospectiveStartedDetails = {
+	readonly retrospective: number;
+	readonly item: string;
+};
 
 // A branch is one by its name and its remote together. A branch of the clone
 // has no remote.

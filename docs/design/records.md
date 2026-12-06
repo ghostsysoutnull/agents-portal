@@ -371,6 +371,9 @@ A call that records several facts adds one event for each. They are added togeth
 of them, or none.
 
 - **A claim that creates the item** adds `item-created` and `item-claimed`.
+- **A start of a retrospective** adds `item-created`, `item-claimed` and
+  `retrospective-started`, and a takeover `item-claimed` alone. Since AP-123:
+  [the retrospective](retrospective.md), "Started, taken over and closed (AP-123)".
 - **A finish** adds `item-finished`, a `note-added` when there is a closing note, and a
   `cause-recorded` when the item is a defect.
 - **A handoff** adds `handoff-recorded`, an `item-finished` for each item it marks done,
@@ -384,7 +387,9 @@ of them, or none.
 An item's history is the events that name it. The one exception is `commit-recorded`:
 it names work items and is no part of their history. Added on 2026-12-05, with AP-63.
 Since AP-26, `order-set` is a second one: it names a list of work items and is in no
-work item's history.
+work item's history. Since AP-123, `retrospective-started` is a third. Unlike the two others it
+names its work item as `item`, so it is left out by its kind: the history of a
+retrospective's work item has its creation and its claim already.
 
 Cost and time capture adds kinds of its own. They were named on 2026-12-05, with the
 telemetry intake:
@@ -456,6 +461,14 @@ Since AP-94, a commit's id leads to the commit on GitHub, a fourth kind,
 events together, or none: each `commit-recorded` first, then each `branch-moved`, then
 the `push-recorded`, when the state pushes a commit. Added on 2026-12-05, with AP-64.
 
+The retrospective adds a kind, named on 2026-12-06, with AP-123.
+[The retrospective](retrospective.md), "The rules in full", has its rules. The four other
+kinds that design names come with AP-125 and AP-126.
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `retrospective-started` | a retrospective is started, not when one is taken over | retrospective, its number within the project; item, its work item |
+
 ## What the events describe
 
 | Thing | What it is | What is kept about it |
@@ -475,6 +488,7 @@ the `push-recorded`, when the state pushes a commit. Added on 2026-12-05, with A
 | Commit | One commit of a project's repository, as git made it. | Its id, its parents, the first line of its message, its author's name, its time, the branch it was first seen on, and the ids of work items its message names. Never removed. Its state, pushed, not pushed or no longer on a branch, is worked out from where the branches stand. Added on 2026-12-05, with AP-63. |
 | Branch | A branch of the clone, or of a remote that the clone knows. | Its name, its remote when it has one, and the commit at its tip. It is one by its name and its remote together. Added on 2026-12-05, with AP-63. |
 | Remote | A remote of the clone whose address is on GitHub. Added on 2026-12-06, with AP-94. | Its name and its web address. It is one by its name, within its project. |
+| Retrospective | One look back on a project's record, which changes how the agents work. Added on 2026-12-06, with AP-123. | Its number within the project, its work item, the session that started it and when. It is under way while its work item is started, and only the newest can be. |
 
 ### Id of a work item
 

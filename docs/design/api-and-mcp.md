@@ -31,8 +31,9 @@ Agents can use either door. A human, a script or the pages use REST.
 
 ## The MCP tools
 
-Eight tools: seven for everyday work and one for rare changes. `finding` was added on
-2026-12-05, with AP-36.
+Nine tools: seven for everyday work, one for rare changes and one for a retrospective.
+`finding` was added on 2026-12-05, with AP-36, and `retrospective` on 2026-12-06, with
+AP-123.
 
 | Tool | What it does | What it answers |
 | --- | --- | --- |
@@ -44,6 +45,7 @@ Eight tools: seven for everyday work and one for rare changes. `finding` was add
 | `look_up` | Returns one item's detail by id, or searches by text. The search was built on 2026-12-06, with AP-24: "Search" below. | The detail, or a short capped list of matches. |
 | `handoff` | Records done, left and learned, marks the finished items done, and ends the session. | A one-line confirmation. |
 | `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive and since AP-27 bring back, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
+| `retrospective` | Starts or takes over the project's retrospective, or reads them. Takes the name of the action and its fields. Only the skill `/retrospective` calls it. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". | For `start`, the retrospective the session holds and the list of retrospectives; for `read`, the list. An unknown action is answered with the list of actions. |
 
 Every tool other than `lead` takes the session's number.
 
@@ -364,6 +366,7 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/epics/{epic}` | One epic, with its history, since AP-79 its state and its work items, and since AP-80 the time of the answer and the slices its work items are in. Added on 2026-12-05, with AP-78. |
 | `GET /projects/{project}/repository` | Where the portal has each branch, and the commits that are not pushed. Added on 2026-12-05, with AP-63. |
 | `GET /projects/{project}/commits` | Every commit of the project, newest first, with its state. Added on 2026-12-05, with AP-63. |
+| `GET /projects/{project}/retrospectives` | The project's retrospectives, in the order of their numbers. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". |
 
 ### Writing
 
@@ -395,6 +398,7 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 | `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
 | `POST /projects/{project}/repository` | Takes a state of the repository from the script, and records what is new in it. Added on 2026-12-05, with AP-63. |
+| `POST /projects/{project}/retrospectives` | Starts a retrospective, or takes over the one under way, for a session. Added on 2026-12-06, with AP-123. |
 
 ### Settled while building
 
@@ -434,7 +438,8 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
   `claim: true` and the session. Both happen, or neither.
 - **A defect is filed without a cause.** Its cause comes at its finish.
 - **An item's history** is the events that name it, as the item or as the cause of a
-  defect.
+  defect. Since AP-123, `retrospective-started` is left out: [the records](records.md),
+  "The kinds of event".
 - **A title is one line.** A line break in a title is refused with 400, wherever a title
   is taken: creating a work item, filing a defect, and an edit. Added on 2026-12-05,
   with AP-46.

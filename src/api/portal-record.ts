@@ -13,6 +13,7 @@ import type { Notes } from "../record/notes.ts";
 import type { Projects } from "../record/projects.ts";
 import type { RecentSessions } from "../record/recent-sessions.ts";
 import type { Reports } from "../record/reports.ts";
+import type { Retrospectives } from "../record/retrospectives.ts";
 import type { Rework } from "../record/rework.ts";
 import type { Runs } from "../record/runs.ts";
 import type { Search } from "../record/search.ts";
@@ -55,4 +56,5 @@ export type PortalRecord = {
 	readonly commits: Commits;
 	readonly search: Search;
 	readonly telegramSwitch: TelegramSwitch;
+	readonly retrospectives: Retrospectives;
 };

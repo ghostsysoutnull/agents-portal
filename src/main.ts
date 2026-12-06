@@ -28,6 +28,7 @@ import { ProjectReadings } from "./record/project-readings.ts";
 import { Projects } from "./record/projects.ts";
 import { RecentSessions } from "./record/recent-sessions.ts";
 import { Reports } from "./record/reports.ts";
+import { Retrospectives } from "./record/retrospectives.ts";
 import { Rework } from "./record/rework.ts";
 import { Runs } from "./record/runs.ts";
 import { Search } from "./record/search.ts";
@@ -102,6 +103,7 @@ export function assembleRecord(
 		commits: new Commits(log, projects, readings),
 		search: new Search(log, readings),
 		telegramSwitch: new TelegramSwitch(log, readings),
+		retrospectives: new Retrospectives({ log, workItems, sessions, claims }),
 	};
 }
 

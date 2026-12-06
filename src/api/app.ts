@@ -19,6 +19,7 @@ import {
 } from "./refusals.ts";
 import type { ReportLines } from "./report-lines.ts";
 import { RepositoryAddresses } from "./repository-addresses.ts";
+import { RetrospectiveAddresses } from "./retrospective-addresses.ts";
 import { SearchAddress } from "./search-address.ts";
 import { SessionAddresses } from "./session-addresses.ts";
 import { recordSignOfLifeOnReads } from "./session-reads.ts";
@@ -154,6 +155,7 @@ function buildApi({
 	}).addTo(api);
 	new TotalsAddress(record).addTo(api);
 	new RepositoryAddresses(record).addTo(api);
+	new RetrospectiveAddresses(record).addTo(api);
 	new SearchAddress(record).addTo(api);
 	new TelegramAddress({ record, telegram, notReached, logger }).addTo(api);
 	api.notFound(answerNoAddress);

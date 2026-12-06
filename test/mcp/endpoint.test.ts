@@ -89,14 +89,23 @@ test("each field that takes a text names its shape in its description", async ()
 	);
 });
 
-test("the six tools of slice 1 and the finding tool are listed", async () => {
+test("the six tools of slice 1, the finding tool and the retrospective tool are listed, the retrospective tool last", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const answer = await new McpClient(portal).send({ method: "tools/list" });
 
 	assert.deepEqual(
 		answer.body.result.tools.map((tool: { name: string }) => tool.name),
-		["lead", "claim", "finish", "defect", "finding", "look_up", "handoff"],
+		[
+			"lead",
+			"claim",
+			"finish",
+			"defect",
+			"finding",
+			"look_up",
+			"handoff",
+			"retrospective",
+		],
 	);
 });
 

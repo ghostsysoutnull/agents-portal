@@ -331,11 +331,14 @@ function placedEvent(
 	return { project: projectKeyOf(item), actor, ...placed };
 }
 
+// A retrospective's start names its work item, whose history has its creation
+// and its claim already.
 function namesWorkItem(event: RecordedEvent, id: string): boolean {
 	const { details } = event;
 	return (
-		("item" in details && details.item === id) ||
-		("cause" in details && details.cause === id)
+		event.kind !== "retrospective-started" &&
+		(("item" in details && details.item === id) ||
+			("cause" in details && details.cause === id))
 	);
 }
 

@@ -9,6 +9,7 @@ import { HandoffTool } from "./handoff-tool.ts";
 import { LeadTool } from "./lead-tool.ts";
 import { LookUpTool } from "./look-up-tool.ts";
 import type { RestApi } from "./project-api.ts";
+import { RetrospectiveTool } from "./retrospective-tool.ts";
 import type { Tool } from "./tool.ts";
 import { ToolAnswers } from "./tool-answers.ts";
 
@@ -35,6 +36,7 @@ const TOOLS: readonly Tool[] = [
 	new FindingTool(),
 	new LookUpTool(),
 	new HandoffTool(),
+	new RetrospectiveTool(),
 ];
 
 // The MCP tools of a project. It keeps nothing between requests: each is

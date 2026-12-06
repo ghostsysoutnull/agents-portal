@@ -103,6 +103,25 @@ export type SearchAnswer = {
 	readonly notShown: number;
 };
 
+export type RetrospectiveAnswer = {
+	readonly number: number;
+	readonly item: string;
+	// The session that started it.
+	readonly session: number;
+	readonly startedAt: string;
+	readonly status: string;
+	readonly heldBy?: number;
+};
+
+export type RetrospectivesAnswer = {
+	readonly retrospectives: readonly RetrospectiveAnswer[];
+};
+
+export type RetrospectiveStartAnswer = RetrospectivesAnswer & {
+	readonly retrospective: RetrospectiveAnswer;
+	readonly begun: "new" | "taken-over" | "already-held";
+};
+
 export type Refusal = {
 	readonly refusal: string;
 	// Present when the project named does not exist.

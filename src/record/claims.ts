@@ -9,7 +9,7 @@ import type { ProjectReadings } from "./project-readings.ts";
 import type { Sessions } from "./sessions.ts";
 import { WorkItemHeldError } from "./work-item-held-error.ts";
 import { WorkItemNotHeldError } from "./work-item-not-held-error.ts";
-import type { NewWorkItem, WorkItems } from "./work-items.ts";
+import type { DraftedCreation, NewWorkItem, WorkItems } from "./work-items.ts";
 
 export type Claim = {
 	readonly item: string;
@@ -71,13 +71,25 @@ export class Claims {
 
 	// Answers with the id because the caller has no other way to learn it.
 	beginOnNewItem(newWorkItem: NewWorkItem, session: number): string {
+		const { id, events } = this.draftBeginOnNewItem(newWorkItem, session);
+		this.#log.addAll(events);
+		return id;
+	}
+
+	// For a caller that adds the events together with others of its own.
+	draftBeginOnNewItem(
+		newWorkItem: NewWorkItem,
+		session: number,
+	): DraftedCreation {
 		this.#sessions.requireNotEnded(newWorkItem.project, session);
 		const created = this.#workItems.draftCreation(newWorkItem, {
 			kind: "session",
 			session,
 		});
-		this.#log.addAll([...created.events, claimEvent(created.id, session)]);
-		return created.id;
+		return {
+			id: created.id,
+			events: [...created.events, claimEvent(created.id, session)],
+		};
 	}
 
 	finish(finish: Finish): void {

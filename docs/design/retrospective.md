@@ -174,7 +174,7 @@ human.
 
 ## The tool and the addresses
 
-**A ninth MCP tool, `retrospective`.** It takes `session`, the name of an `action`, and
+**A new MCP tool, `retrospective`.** It takes `session`, the name of an `action`, and
 the action's fields. An action that is not known is answered with the list of actions.
 An ordinary session never calls it.
 
@@ -256,7 +256,7 @@ The tables are ordered by number and by name, never by a figure: the page ranks 
 
 - [The records](records.md): the five kinds of event and the three things.
 - [The session exchange](session-exchange.md): the briefing's new section.
-- [The API](api-and-mcp.md): the ninth tool, the addresses, the line of `finish`, and
+- [The API](api-and-mcp.md): the tool `retrospective`, the addresses, the line of `finish`, and
   the third skill.
 - [Review findings](review-findings.md): a finding's kind.
 - [The pages](pages.md): the section of the Quality page and the feed's lines.
@@ -279,6 +279,203 @@ agent look back on the work and change how it works", and in epic 3, Quality.
 5. **The skill `/retrospective`,** and the lines in `/lead` that send an agent to it.
 6. **The section "Retrospectives" of the Quality page,** and the feed's lines.
 7. **A check:** the first retrospective is run on this build's own record.
+
+## The rules in full
+
+### Started, taken over and closed (AP-123)
+
+Settled on 2026-12-06. AP-123 gives a retrospective its number, its work item and the
+session that holds it, and the tool's two actions `start` and `read`. Whether one is
+due, the kinds of fault, the suggestions and their figures come with the work items
+after it, and add to the reading.
+
+**A retrospective**
+
+- **Its number** is counted within its project, from 1, in the order they were started.
+  It never changes, and no number is used twice. Each project counts its own: AP and XY
+  can each have a retrospective 1.
+- **Its work item** is a task, created by its start. Its title is "Retrospective 3", with
+  the number. It is in no slice and no epic. Its description is this text, word for
+  word, the same for each:
+
+  ```
+  An agent reads the project's record and changes how the agents work.
+
+  You get: the faults caught sorted into kinds, the changes made before judged, and at most three new changes to the agents' rules, each in a commit you can read and undo. Without it, the same kinds of fault come back from one work item to the next.
+  ```
+
+- **Under way** means: the newest retrospective of the project, whose work item is
+  started. Only the newest can be. One whose work item is done is closed, and one whose
+  work item is archived is not under way. A work item that is created and claimed at
+  once is started, so a retrospective's work item is never open.
+- **Brought back:** when the newest one's work item is archived and then brought back
+  before any new start, it is started again, so it is under way again, and the next
+  start takes it over. An older one brought back after a newer one was started stays an
+  ordinary started work item, never under way again.
+- **Everything else is the work item's own,** as for any work item, and the portal
+  refuses none of it:
+  - Its claims, notes, findings, cost, time and commits.
+  - `finish` closes the retrospective, and its closing note is the summary.
+  - A handoff that names it among the work items done closes it too, with no closing
+    note, so with no summary. AP-127, the skill, tells the agent to close with `finish`.
+  - A `claim` of its work item takes it over, as a start would, and answers as a claim.
+  - Its title, description and kind can be edited, and it can be placed in a slice or an
+    epic. It stays the same retrospective with the same number: what makes a work item
+    a retrospective is its `retrospective-started`, never its title or its kind. Edited
+    to a defect, its `finish` needs a cause, as any defect's does.
+- **It is listed and counted as any work item of its kind is:** on the Project page, in
+  the briefing's claims and started work items, on the Activity page and on the Quality
+  page. Leaving it out of the work items that make the next one due is AP-124's.
+
+**Starting: `start`, and `POST /projects/{project}/retrospectives`**
+
+- **It takes** `session`, needed, a whole number from 1. Nothing else is read: a field
+  beside it is not refused, as at the other addresses.
+- **When the newest retrospective is under way and held by the session that calls,** it
+  adds no `item-created`, no `item-claimed` and no `retrospective-started`. At the
+  address the call is still that session's sign of life, a `session-seen`, as for any
+  call that names a session. It is answered with `begun` set to `already-held`.
+- **When it is under way and held by no session,** it is taken over: one `item-claimed`
+  of its work item, by the session that calls. The session that held it before died,
+  handed off or claimed other work: any of the three. `begun` is `taken-over`.
+- **When it is under way and held by another session,** the start is refused with 409,
+  after the sign of life, with the line of a refused claim, word for word: "Work item
+  AP-130 is held by session 29: claim another work item, or ask that session to finish
+  or hand off." Nothing else is added.
+- **When none is under way,** for no retrospective yet, or the newest closed or
+  archived, a new one is started: `item-created` of the task, `item-claimed` of it and
+  `retrospective-started`, added together and in this order, all three by the session.
+  `begun` is `new`.
+- **A claim ends the session's claim before,** as any claim does: a session that holds
+  AP-118 and starts a retrospective holds only the retrospective's work item after it.
+- **A start is never refused for not being due.** A human can call the address with
+  any session that has not ended, a dead one included: it comes back with the call.
+- **It is answered** with 200 and three keys: `retrospective`, the one the session holds
+  now; `begun`; and `retrospectives`, as the reading below.
+
+**Reading: `read`, and `GET /projects/{project}/retrospectives`**
+
+- **It takes** `?session=`, optional, as every read of a project does: named, the read is
+  that session's sign of life.
+- **It is answered** with 200 and `retrospectives`: every retrospective of the project,
+  in the order of their numbers, an empty list when there is none.
+- **A retrospective in an answer** has: `number`; `item`, its work item's id; `session`,
+  the session that started it; `startedAt`, the time of its `retrospective-started`;
+  `status`, its work item's status now, `started`, `done` or `archived`; and `heldBy`,
+  the session that holds its work item now, absent when none does. A session that took
+  it over is in `heldBy`, never in `session`.
+- **AP-124 to AP-126 add keys beside `retrospectives`.** A test that compares a whole
+  answer of this address will change with them.
+
+**What is refused, and when,** at both addresses as at the others:
+
+- **A body or a query that does not fit** is refused with 400, before the sign of life:
+  a start without `session`, or with one that is not a whole number from 1.
+- **A project that does not exist** is refused with 404.
+- **A session the project does not have** is refused with 404, and one that has ended
+  with 409. At the address the sign of life is what refuses them, so nothing is added.
+  In the record, `start` checks the project, then the session, and only then reads the
+  retrospectives.
+- **A session that was taken for dead comes back with the call,** as with any call: it
+  gets its work item back first when it may, and the answer tells it. A dead session that
+  held the retrospective and calls `start` gets it back, and is answered `already-held`.
+  When another session has taken it over since, it is refused as above, and the answer
+  has `cameBack` with `regained` false.
+- **In the record alone,** with no sign of life before it, the same dead session's
+  `start` finds the claim lapsed and takes the retrospective over: one `item-claimed`,
+  and `taken-over`. The record's tests pin that; the address's tests pin
+  `already-held`.
+- **A refusal adds no event** but those of the sign of life that came before it.
+
+**The event `retrospective-started`**
+
+- **Its details** are `retrospective`, the number, and `item`, the work item's id. Its
+  actor is the session.
+- **It is in no work item's history,** though its details name one as `item`. A work
+  item's history takes every event whose `item` or `cause` is the work item, in
+  `namesWorkItem` of `src/record/work-items.ts`; that function leaves this kind out by
+  its kind. The work item's history already has its creation and its claim, and the Item
+  page shows nothing new.
+- **Other readers of an event's `item`:** the findings of a work item read each event
+  that names it and pass over every kind but their own, so this one changes nothing
+  there.
+- **It is no entry of the Activity feed,** and sends nothing on Telegram. The
+  `item-created` and the `item-claimed` before it are entries of the feed. Of the two,
+  only the claim reaches Telegram: a task's creation is never sent.
+- **Search, the briefing, totals and every figure** read it nowhere. No test can show
+  that something does not read it; the reviewer of the code checks it, by searching
+  `src/` for the kind. AP-124 is the first to read it, for when one is due.
+
+**The tool `retrospective`**
+
+- **It takes** `session`, needed, and `action`, text, needed. Fields of later actions are
+  added with them.
+- **`start` calls the start's address, and `read` the reading's,** with the session.
+- **An action that is not known** is answered by the tool itself, before any call of the
+  API, so it adds no sign of life. As for every call of a tool, its sizes are still
+  measured: one `tool-call-measured` is added, and nothing else. Its line, for the action
+  `stop`, is: `No action "stop": the actions are start and read.` A missing `action`, or
+  one that is not text, is refused by the tool's input schema, as for every tool.
+- **What `start` answers** is one line, then on the next line, with no blank line
+  between, the reading's text. The first line is one of:
+  - new: `Retrospective 2 started, as work item AP-131.`
+  - taken over: `Retrospective 2 taken over, as work item AP-131.`
+  - already held: `This session holds retrospective 2 already, as work item AP-131.`
+- **The reading's text,** for `read` and after the start's line, is a section with a line
+  for each retrospective. A whole answer of `start`, word for word:
+
+  ```
+  Retrospective 2 taken over, as work item AP-131.
+  Retrospectives:
+  - Retrospective 1, AP-130, by session 24: done.
+  - Retrospective 2, AP-131, by session 24: started, held by session 31.
+  ```
+
+  The session after "by" is the one that started it. The status part is the one of
+  `look_up`: `started, held by session 31`, `started, not held`, `done` or `archived`.
+  With none it is `Retrospectives: none`. A session that came back has its usual line
+  before all of it, as for every tool.
+- **The tool's description** is "Start, take over or read a retrospective.", and
+  `action`'s is "start or read".
+- **Its place among the tools** is last, after `handoff`.
+- **The lead skill's list of tools stays as it is:** an ordinary session never calls the
+  tool. AP-127, the skill `/retrospective`, names it.
+
+**Tests to have**
+
+- Record: the first start creates retrospective 1 and AP-n, with the three events in
+  order, the title and the description word for word, and the session as actor.
+- Record: a second start by the same session adds nothing, and is `already-held`.
+- Record: a takeover after the holder claimed other work, after it handed off, and after
+  it fell silent for 30 minutes: one `item-claimed` each, same number, same work item.
+- Record: a start while another live session holds it is refused with the line above,
+  and the events are as before.
+- Record: after the work item is finished, the next start is retrospective 2 with a new
+  work item; after it is archived instead, the same. The holder lets go of it by
+  claiming other work first, since a held work item cannot be archived.
+- Record: the newest archived and brought back before a new start is taken over; an
+  older one brought back after a newer one was started gives a new start.
+- Record: a dead session that held it and starts it, with no sign of life before, takes
+  it over.
+- Record: after its title is edited, it keeps its number.
+- Record: a project's numbers are its own: XY's first start is retrospective 1 while AP
+  has two.
+- Record: an unknown project, an unknown session and an ended session are each refused,
+  and add nothing. The order is tested where two apply at once: an ended session while
+  another session holds the retrospective is refused as ended.
+- Record: the start ends the session's claim on another work item.
+- Record: the reading in order of number, with `status` and `heldBy` for a held one, a
+  not held one, a done one and an archived one, and `heldBy` absent when none holds it.
+- Record: `retrospective-started` is not in the work item's history, and no feed entry.
+- API: both addresses, each status above, a refusal before the sign of life (400) and
+  one after it (409). A dead session that held it and comes back with `start`: 200,
+  `already-held`, and `cameBack` with `regained` true. One that another session took it
+  over from since: 409, with `cameBack` and `regained` false.
+- MCP: `start` new, taken over and already held, a whole answer word for word, `read`
+  with none and with two, a dead session's line before `This session holds
+  retrospective 2 already…`, an unknown action that adds one `tool-call-measured` and
+  no sign of life, and the list of tools in `test/mcp/endpoint.test.ts` with
+  `retrospective` last, its title saying the tools it lists.
 
 ## Left out
 

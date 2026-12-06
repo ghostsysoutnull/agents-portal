@@ -30,11 +30,18 @@ function writeStatus({ item, claims }: WorkItemDetail): string {
 	if (claims === undefined) {
 		return item.status;
 	}
-	const openClaim = claims.find(isOpen);
-	if (openClaim !== undefined) {
-		return `${item.status}, held by session ${openClaim.session}`;
+	return writeHeldStatus(item.status, claims.find(isOpen)?.session);
+}
+
+// Such as: started, held by session 31; started, not held; done.
+export function writeHeldStatus(
+	status: string,
+	heldBy: number | undefined,
+): string {
+	if (heldBy !== undefined) {
+		return `${status}, held by session ${heldBy}`;
 	}
-	return item.status === "started" ? `${item.status}, not held` : item.status;
+	return status === "started" ? `${status}, not held` : status;
 }
 
 function isOpen(claim: ClaimAnswer): boolean {
