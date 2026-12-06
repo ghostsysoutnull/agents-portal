@@ -3,8 +3,9 @@
 Status: agreed on 2026-12-04. Who reviews and who checks was changed on 2026-12-05, and
 the check of the lead's own rules and the shape of a closing note were added. How a work
 item is written was added on 2026-12-05, with AP-41, and the shape of every text with
-AP-46. Two sessions at once was added on 2026-12-05, with AP-72. The lighter way for a
-change of look was added on 2026-12-05, with AP-75, after AP-73.
+AP-46. Two sessions at once was added on 2026-12-05, with AP-72, and became several
+sessions at once on 2026-12-06, with AP-100. The lighter way for a change of look was
+added on 2026-12-05, with AP-75, after AP-73.
 
 What the lead does to get a work item built, checked and reviewed. It follows the
 [build plan](plan.md). The work items are on the portal, in the project `AP`:
@@ -38,8 +39,8 @@ dead after 30 minutes of silence.
 | Tester | A sub-agent on Sonnet | `.claude/agents/tester.md` | Tries a work item on a second portal with real Claude Code sessions, and reports what it saw. Changes nothing. |
 
 In one folder, developers run one at a time, because the work items of a slice build on
-each other. Sub-agents save cost here, not time. Two sessions that build at the same
-time, each in a folder of its own, follow "Two sessions at once" below.
+each other. Sub-agents save cost here, not time. Sessions that build at the same time,
+each in a folder of its own, follow "Several sessions at once" below.
 
 Rules that a tool can enforce live in the tool's configuration, `tsconfig.json` and
 Biome's, and nowhere else.
@@ -72,7 +73,7 @@ held a session, the lead says so in one line of its first reply, and goes on. Ad
 
 1. **Run the tests** after the briefing: `npm test`, with nvm loaded. The machine table in
    the [build plan](plan.md) says why. When the briefing shows another live session,
-   "Two sessions at once" below holds from here on.
+   "Several sessions at once" below holds from here on.
 2. **Compare.** Failing tests that the last handoff calls passing, or changes that were
    not committed, mean the session before ended badly. Say so before anything else.
 3. **Wait for the human's go-ahead** before changing anything.
@@ -92,17 +93,21 @@ Before `/handoff`, which records the handoff on the portal and ends the session:
    `bash tools/portal-service.sh restart`. It does not pick up new code by itself. When it
    runs in the human's terminal, say in "left" that it still runs the older code.
    [Running the portal](../running/running.md) has the commands. Added on 2026-12-05.
-   A session in a second folder does not restart it: "Two sessions at once" below says
-   what it does in place of this step.
+   A session in a folder other than the main one does not restart it: "Several sessions
+   at once" below says what it does in place of this step.
 
 After `/handoff`, the lead's last reply ends with one line: type `/clear` before the next
 `/lead`. Added on 2026-12-06, with AP-88.
 
-## Two sessions at once
+## Several sessions at once
 
-Added on 2026-12-05, with AP-72, at the human's word. Two sessions can build at the same
-time when each has a folder of its own. In one folder they cannot: in session 10 two
-developers worked in one, and the half-built work of one broke the tests of the other.
+Added on 2026-12-05, with AP-72, at the human's word, for two sessions. Widened on
+2026-12-06, with AP-100, at the human's word, to any number of them: nothing in the script
+or in the portal held the count at two, only the words of this section did.
+
+Any number of sessions can build at the same time when each has a folder of its own. In
+one folder they cannot: in session 10 two developers worked in one, and the half-built
+work of one broke the tests of the other.
 
 The portal allows it already. Several sessions can be live on a project, each sees what
 the others hold, and a claim on a work item that another session holds is refused. These
@@ -113,39 +118,46 @@ hold.
 
 - **The main folder** is the clone. The portal's service runs its code, and the record
   is in its `data/`.
-- **The second folder** is a git worktree beside it, `agents-portal-second`, on the
-  branch `second`, which follows `main` of `origin`.
-- **The human runs `bash tools/worktree.sh ready` before each session in the second
+- **Every other folder** is a git worktree beside it, named after it and after a name the
+  human chooses: `agents-portal-<name>`, on the branch `<name>`, which follows `main` of
+  `origin`. With no name given, the name is `second`.
+- **The human runs `bash tools/worktree.sh ready <name>` before each session in such a
   folder,** then starts Claude Code there. It makes the folder, or brings it up to date,
   and installs its dependencies. A folder with changes that are not committed is left
   as it is, and the script says so.
-- **One session in each folder.** A third session has a third folder:
-  `bash tools/worktree.sh ready third`.
-- **A session changes no file in the other's folder,** and runs no command there.
-- **Neither session uses `git stash`.** The two folders share one stash, so one session
-  could take out what the other put in.
+- **One session in each folder, and as many folders as the human wants.** Each further
+  session has a folder under a name of its own.
+- **The human removes a folder that is no longer needed,** once no session is at work
+  in it, with `bash tools/worktree.sh remove <name>`. The script refuses a folder that
+  holds work that is not committed or not pushed. It does not see a session at work
+  there.
+- **A session changes no file in another session's folder,** and runs no command there.
+- **No session uses `git stash`.** All the folders share one stash, so one session could
+  take out what another put in.
 
 **Choosing work**
 
 - **The human says which session builds what.** With no word on it, a session takes
-  work from another slice than the one the other session builds in.
-- **Before a claim, the session reads what the other holds,** in its briefing or on the
-  Activity page. When both work items would change the same file under `src/` or
-  `test/`, it takes other work, or asks the human.
-- **A file both must change,** such as the table in `CLAUDE.md` or this doc, is not a
-  reason to wait. It is settled when the commits meet, as below.
+  work from a slice that no other session builds in. A session builds in the slice of
+  the work item it holds, and while it holds none, in the slice of the one it held last.
+  When every slice with open work has a session in it, it asks the human.
+- **Before a claim, the session reads what the others hold,** in its briefing or on the
+  Activity page. When its work item and one of theirs would change the same file under
+  `src/` or `test/`, it takes other work, or asks the human.
+- **A file that several sessions must change,** such as the table in `CLAUDE.md` or this
+  doc, is not a reason to wait. It is settled when the commits meet, as below.
 
-**Taking in the other session's commits**
+**Taking in the other sessions' commits**
 
 - **Before each claim, when nothing in the folder is uncommitted:** `git fetch origin`,
   then `git rebase origin/main`. It is after the human's go-ahead, so the start of a
-  session stays as it is, and the work begins on what the other session pushed.
+  session stays as it is, and the work begins on what the other sessions pushed.
 - **At the start of a session, with changes that are not committed, nothing is taken
   in.** They are settled first: they are what a session that ended badly left.
 - **In the main folder, the portal is restarted** when the commits that came in changed
   `src/`. `git log --oneline HEAD..origin/main -- src/`, run before the rebase, lists
   them.
-- **When the other session asks the main folder for a restart, it is done at once,** in
+- **When another session asks the main folder for a restart, it is done at once,** in
   the middle of a work item too, as long as nothing under `src/` is uncommitted there
   and the folder has no commit of its own that is not pushed:
   `git fetch origin`, then `git merge --ff-only origin/main`, then the restart. The
@@ -158,25 +170,25 @@ hold.
 
 **Committing and pushing**
 
-In either folder, once the work item's checks pass:
+In every folder, once the work item's checks pass:
 
 1. **Commit,** as "Commits" below says. The work is then safe in a commit, whatever the
    next steps meet.
-2. **See whether the other session pushed since:** `git fetch origin`, then
+2. **See whether another session pushed since:** `git fetch origin`, then
    `git log --oneline HEAD..origin/main`. When it lists a commit: `git rebase origin/main`,
-   then `npm test` again, on the two together.
-3. **Push:** `git push origin HEAD:main`. It is the same command in both folders.
-4. **A push that is refused** means the other session pushed in between. Go back to
-   step 2.
+   then `npm test` again, on this session's commit and theirs together.
+3. **Push:** `git push origin HEAD:main`. It is the same command in every folder.
+4. **A push that is refused** means another session pushed in between. Go back to
+   step 2. With many sessions that can happen more than once for one work item.
 
 - **A conflict in the rebase is settled by the session that meets it,** so that what
-  both changed is kept, then `git rebase --continue`. When it cannot tell what the other
-  meant, it undoes the rebase with `git rebase --abort`, which leaves its commit as it
-  was, and asks the human.
+  each side changed is kept, then `git rebase --continue`. When it cannot tell what the
+  other change meant, it undoes the rebase with `git rebase --abort`, which leaves its
+  commit as it was, and asks the human.
 - **Tests that fail after the rebase** are fixed in the same commit, with
   `git commit --amend`, before the push. A work item still has one commit.
 - **A rebase writes the commit anew.** The portal keeps the one from before, as "no
-  longer on a branch". That is expected. Taking in the other's commits before each claim
+  longer on a branch". That is expected. Taking in the others' commits before each claim
   keeps it rare.
 
 **Restarting the portal**
@@ -185,46 +197,61 @@ The service runs the code that is in the main folder at the moment of the restar
 
 - **Only a session in the main folder restarts it,** and only when nothing under `src/`
   is uncommitted in its folder: at its end as before, when it took in commits that
-  changed `src/`, and at once when the other session asks for it.
-- **A session in the second folder asks for it,** with one message to the session in the
+  changed `src/`, and at once when another session asks for it.
+- **A session in any other folder asks for it,** with one message to the session in the
   main folder that names its commits, as soon as it pushed a change to `src/`.
-- **A session in the second folder never restarts it.** A restart from there would run
-  whatever the other session has half built.
+- **A session in any other folder never restarts it.** A restart from there would run
+  whatever the session in the main folder has half built.
 - **When its own commits changed `src/`, it asks the session in the main folder itself**
   to take them in and restart, right after the push: it finds that session with
   `ListAgents` and writes to it with `SendMessage`, naming the commits. It does not ask
   the human to carry the message. Only when no session is live in the main folder does
   it say in "left" that the portal still runs the older code. Added on 2026-12-05, with
   AP-77: in session 12 the human was told to pass the word on, and was angry.
-- **A call to the portal that fails while the other session restarts it** is made again
-  after 10 seconds. A restart takes a few seconds, and each call stands alone. Only when
-  it fails again is the portal down, and the human is told.
-- **Never `install` the real service or start the real portal in the second folder.**
-  The scripts refuse it: the portal would run on an empty record.
+- **With no session in the main folder, the portal runs the older code** until one
+  starts there. That session takes the commits in before its first claim, as above, and
+  restarts.
+- **A call to the portal that fails while the session in the main folder restarts it**
+  is made again after 10 seconds. A restart takes a few seconds, and each call stands
+  alone. Only when it fails again is the portal down, and the human is told.
+- **Never `install` the real service or start the real portal in a folder other than the
+  main one.** The scripts refuse it: the portal would run on an empty record.
 
 **The tester**
 
 A tester starts its second portal on a free port that it chooses itself, from the code
-of its own session's folder. So two testers can run at the same time.
+of its own session's folder. So the testers of several sessions can run at the same
+time.
 
 **Handing off**
 
 A session that starts is shown only the last handoff. Until AP-70, handoffs of sessions
 that worked at the same time are all shown, is built:
 
-- **Before `/handoff`, the session reads the newest handoff, and no other,** with the
-  command below. It prints the session and the time of that handoff, then its "left" and
-  its "learned".
-- **When it is not the handoff the session was shown at its start,** another session
-  handed off in between. This session's "left" and "learned" then take over each entry
-  of it that still holds, and name the session it comes from.
+- **Before `/handoff`, the session reads every handoff newer than the one it was shown
+  at its start,** with the command below. `SHOWN` is the number of the session whose
+  handoff the briefing showed. For each newer handoff the command prints the session and
+  the time, then its "left" and its "learned". It prints nothing when no session handed
+  off in between.
+- **This session's "left" and "learned" take over each entry of them that still holds,**
+  and name the session it comes from.
+- **The newest alone is not enough.** Two sessions that hand off minutes apart do not
+  see each other's handoff, so the newer of the two lacks what the older one says.
+  Changed on 2026-12-06, with AP-100: until then only the newest was read, which held
+  for two sessions and not for more.
+- **What is still lost:** a session that starts is shown only the newest handoff. When
+  two sessions handed off without seeing each other, and no session was live to take
+  both over, the older of the two reaches no session until AP-70 is built.
 
 ```bash
+SHOWN=17
 curl -s http://127.0.0.1:4270/api/projects/AP/handoffs | python3 -c "
 import json, sys
-newest = json.load(sys.stdin)['handoffs'][0]
-print('session', newest['session'], 'at', newest['at'])
-print('Left:', newest['left'], 'Learned:', newest['learned'], sep='\n')"
+for handoff in json.load(sys.stdin)['handoffs']:
+    if handoff['session'] == int(sys.argv[1]):
+        break
+    print('session', handoff['session'], 'at', handoff['at'])
+    print('Left:', handoff['left'], 'Learned:', handoff['learned'], sep='\n')" "$SHOWN"
 ```
 
 ## Talking to the human
@@ -560,7 +587,7 @@ item to the next:
   `Developer: sonnet`.
 - Only the lead commits.
 - **The lead pushes after each work item's commit,** to `origin`, on `main`, with
-  `git push origin HEAD:main`: "Two sessions at once" above has the steps. Changed on
+  `git push origin HEAD:main`: "Several sessions at once" above has the steps. Changed on
   2026-12-05, with AP-57, at the human's word: until then nothing was pushed unless the
   human asked, and 13 commits had piled up on the machine. Only committed work is pushed,
   and a work item is committed only once its checks pass.

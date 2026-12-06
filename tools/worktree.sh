@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Makes a second folder of this repository, a git worktree, so that a second
-# session can build in it while another builds in the main folder.
+# Makes one more folder of this repository, a git worktree, so that one more
+# session can build in it while others build in theirs. Any number of them.
 #
 # Usage: bash tools/worktree.sh <command> [name]
 #

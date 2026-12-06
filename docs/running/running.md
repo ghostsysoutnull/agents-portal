@@ -23,18 +23,19 @@ The usual way. The portal runs as a service of your user, with no terminal to ke
 `install` refuses when port 4270 is taken. Stop a portal that runs in a terminal first,
 with Ctrl+C.
 
-**The service runs the code of the main folder,** the one `install` was run in. A second
-folder made with `bash tools/worktree.sh ready`, for a second session, has no record of
-its own, so the real portal is never started there:
+**The service runs the code of the main folder,** the one `install` was run in. Any other
+folder made with `bash tools/worktree.sh ready <name>`, for one more session, has no
+record of its own, so the real portal is never started there:
 
 - **`install` is refused there for the real service,** whatever else is set. A second
   portal, under a name of its own in `PORTAL_SERVICE`, is installed there as below.
 - **`tools/start-portal.sh` is refused there** unless `DATABASE_FILE` names a data file.
-- **`restart` restarts the same service from either folder,** on the code that is in
-  the main folder at that moment. "Two sessions at once" in the
+- **`restart` restarts the same service from every folder,** on the code that is in
+  the main folder at that moment. "Several sessions at once" in the
   [build guidelines](../build/guidelines.md) says which session may do it.
 
-Added on 2026-12-05, with AP-72.
+Added on 2026-12-05, with AP-72, for one such folder. Since 2026-12-06, with AP-100, it
+reads for any number of them.
 
 ### What keeps it running
 
