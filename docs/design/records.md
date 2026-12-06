@@ -467,11 +467,15 @@ the `push-recorded`, when the state pushes a commit. Added on 2026-12-05, with A
 
 The retrospective adds a kind, named on 2026-12-06, with AP-123.
 [The retrospective](retrospective.md), "The rules in full", has its rules. The four other
-kinds that design names come with AP-125 and AP-126.
+kinds that design names come with AP-125 and AP-126. AP-125 adds two of them, on
+2026-12-06: [the retrospective](retrospective.md), "Kinds of fault, and findings sorted
+into them (AP-125)". Neither is in a work item's history.
 
 | Kind | Added when | Details |
 | --- | --- | --- |
 | `retrospective-started` | a retrospective is started, not when one is taken over | retrospective, its number within the project; item, its work item |
+| `kind-created` | a kind of fault is made; added with AP-125 | kind, its number within the project; name; belongs, what belongs under it |
+| `findings-sorted` | findings change kind; added with AP-125 | findings: a list, each with item, number and kind, only those whose kind changes |
 
 ## What the events describe
 
@@ -493,6 +497,7 @@ kinds that design names come with AP-125 and AP-126.
 | Branch | A branch of the clone, or of a remote that the clone knows. | Its name, its remote when it has one, and the commit at its tip. It is one by its name and its remote together. Added on 2026-12-05, with AP-63. |
 | Remote | A remote of the clone whose address is on GitHub. Added on 2026-12-06, with AP-94. | Its name and its web address. It is one by its name, within its project. |
 | Retrospective | One look back on a project's record, which changes how the agents work. Added on 2026-12-06, with AP-123. | Its number within the project, its work item, the session that started it and when. It is under way while its work item is started, and only the newest can be. |
+| Kind of fault | A name for faults that are alike, made by a retrospective. Added on 2026-12-06, with AP-125. | Its number within the project, its name, and one line that says what belongs under it. A fault or a rejected finding is under one kind, the one its newest sorting gave it, or under none. |
 
 ### Id of a work item
 

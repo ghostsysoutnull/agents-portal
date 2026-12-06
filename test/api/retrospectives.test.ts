@@ -44,6 +44,8 @@ test("a first start is answered with the new retrospective, held by the session,
 		retrospective: started,
 		begun: "new",
 		retrospectives: [started],
+		kinds: [],
+		unsorted: { findings: [], rest: 0 },
 	});
 	assert.deepEqual(await kindsAfter(portal, before), [
 		"session-seen",
@@ -183,13 +185,17 @@ test("a dead session whose retrospective another session took over since is refu
 	assert.deepEqual(answer.body.cameBack, { item: "AP-3", regained: false });
 });
 
-test("the reading of a project with no retrospective is an empty list", async () => {
+test("the reading of a project with no retrospective has empty lists", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const answer = await portal.get(ADDRESS);
 
 	assert.equal(answer.status, 200);
-	assert.deepEqual(answer.body, { retrospectives: [] });
+	assert.deepEqual(answer.body, {
+		retrospectives: [],
+		kinds: [],
+		unsorted: { findings: [], rest: 0 },
+	});
 });
 
 test("the reading lists the retrospectives by number, with the status and the holder of each", async () => {

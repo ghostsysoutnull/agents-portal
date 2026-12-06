@@ -1,42 +1,22 @@
 import { FindingDoesNotFitError } from "./finding-does-not-fit-error.ts";
 import type { NewFinding } from "./findings.ts";
+import {
+	findEmpty,
+	findFirstProblem,
+	findTooLong,
+	LINE_TEXT_PROBLEMS,
+	NAME_PROBLEMS,
+	type ProblemFinder,
+} from "./text-problems.ts";
 
 // The rules of what fits a finding on its own: the limits of its fields, its
 // one outcome, and a run only beside a sub-agent. What fits the work item a
 // finding for later concerns is in finding-for-later-fit.
 
-const NAME_LIMIT = 100;
 const RUN_LIMIT = 100;
-const TEXT_LIMIT = 500;
 
 // The sides that are not a sub-agent, and so have no run.
 const SIDES_WITHOUT_RUN: readonly string[] = ["human", "main"];
-
-// Answers what is wrong with a field's value, or undefined when nothing is.
-type ProblemFinder = (value: string) => string | undefined;
-
-const findEmpty: ProblemFinder = (value) =>
-	value.length === 0 ? "it is empty" : undefined;
-
-function findTooLong(limit: number): ProblemFinder {
-	return (value) =>
-		value.length > limit
-			? `it is ${value.length} characters long and the limit is ${limit}`
-			: undefined;
-}
-
-const findLineBreak: ProblemFinder = (value) =>
-	/[\r\n]/.test(value) ? "it has a line break" : undefined;
-
-const findSpaceAtEdge: ProblemFinder = (value) =>
-	/^\s|\s$/.test(value) ? "it starts or ends with a space" : undefined;
-
-const NAME_PROBLEMS = [
-	findEmpty,
-	findTooLong(NAME_LIMIT),
-	findLineBreak,
-	findSpaceAtEdge,
-];
 
 // The fields that hold text.
 type TextField = Exclude<keyof NewFinding, "item" | "rejected">;
@@ -48,7 +28,7 @@ const PROBLEMS_OF_FIELD: ReadonlyArray<
 	["countsAgainst", NAME_PROBLEMS],
 	["foundByRun", [findEmpty, findTooLong(RUN_LIMIT)]],
 	["countsAgainstRun", [findEmpty, findTooLong(RUN_LIMIT)]],
-	["text", [findEmpty, findTooLong(TEXT_LIMIT), findLineBreak]],
+	["text", LINE_TEXT_PROBLEMS],
 	["forLater", [findEmpty]],
 ];
 
@@ -69,11 +49,9 @@ function requireFieldFits(
 	if (value === undefined) {
 		return;
 	}
-	for (const findProblem of problemFinders) {
-		const problem = findProblem(value);
-		if (problem !== undefined) {
-			throw new FindingDoesNotFitError(field, problem);
-		}
+	const problem = findFirstProblem(value, problemFinders);
+	if (problem !== undefined) {
+		throw new FindingDoesNotFitError(field, problem);
 	}
 }
 

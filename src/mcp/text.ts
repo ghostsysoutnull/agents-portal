@@ -66,8 +66,14 @@ function indent(line: string): string {
 // is not refused. Or: 3 for later, found by reviewer, for AP-33: The Slice page
 // will need the epic's title.
 export function writeFinding(finding: FindingAnswer): string {
-	const { number, foundBy, countsAgainst, forLater, text } = finding;
-	return `${number} ${writeOutcome(finding)}, found by ${foundBy}${writeConcern(countsAgainst, forLater)}: ${text}`;
+	const { number, text } = finding;
+	return `${number} ${writeOutcomeAndSides(finding)}: ${text}`;
+}
+
+// Such as: fault, found by reviewer, counts against developer.
+export function writeOutcomeAndSides(finding: FindingAnswer): string {
+	const { foundBy, countsAgainst, forLater } = finding;
+	return `${writeOutcome(finding)}, found by ${foundBy}${writeConcern(countsAgainst, forLater)}`;
 }
 
 function writeConcern(

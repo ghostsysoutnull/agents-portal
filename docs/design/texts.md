@@ -189,6 +189,18 @@ later work must mind, and the portal writes the note that carries it: one line, 
 remark for later, found by reviewer on AP-50, Slices in the record:", then the finding's
 text.
 
+## A kind of fault
+
+Added on 2026-12-06, with AP-125. A retrospective writes a kind's two texts, each one
+line:
+
+- **Its name** names what went wrong, not where, in a few words with no full stop, such as
+  "a rule with a gap". Not "the tests of AP-40".
+- **What belongs under it** says which faults go there, in one sentence, such as "a rule
+  that leaves a case unsaid, found when the code meets it".
+
+[The retrospective](retrospective.md) has the limits of each.
+
 ## A handoff
 
 Each of the three sections is a list from its first line. A section has no first line of
@@ -246,6 +258,8 @@ written where it reads them when it writes:
 | `finish` | `closingNote` | One line that says what is so now, then the parts `Done:`, `Checked:`, `Design:`, `Left out:`, `More:`. |
 | `handoff` | `done`, `left`, `learned` | A list, one entry on each line, each starting with `- `; `- Nothing.` when there is nothing. |
 | `handoff` | `itemsLeft` | A note on each unfinished work item: where it stands, then `Done so far:`, `Next:`, `Watch out:`, `More:`. |
+| `retrospective` | `name` | For kind: what went wrong, not where, in a few words on one line, with no full stop. Added with AP-125. |
+| `retrospective` | `belongs` | For kind: which faults belong under it, in one sentence on one line. Added with AP-125. |
 
 The server's instructions are these lines, word for word:
 

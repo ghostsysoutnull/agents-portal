@@ -206,7 +206,7 @@ An ordinary session never calls it.
 | --- | --- | --- |
 | `retrospective-started` | a retrospective is started | retrospective, item |
 | `kind-created` | a kind of fault is made | kind, name, belongs |
-| `findings-sorted` | findings are sorted into kinds | the findings: for each its work item, its number and its kind |
+| `findings-sorted` | findings are sorted into kinds; since AP-125, only when a finding changes kind | the findings: for each its work item, its number and its kind |
 | `suggestion-made` | a suggestion is made | suggestion, retrospective, kind, text |
 | `suggestion-state-set` | a suggestion's state changes | suggestion, state, and the commit or the line that says why |
 
@@ -353,7 +353,7 @@ after it, and add to the reading.
   AP-118 and starts a retrospective holds only the retrospective's work item after it.
 - **A start is never refused for not being due.** A human can call the address with
   any session that has not ended, a dead one included: it comes back with the call.
-- **It is answered** with 200 and three keys: `retrospective`, the one the session holds
+- **It is answered** with 200 and three keys, five since AP-125 with `kinds` and `unsorted`: `retrospective`, the one the session holds
   now; `begun`; and `retrospectives`, as the reading below.
 
 **Reading: `read`, and `GET /projects/{project}/retrospectives`**
@@ -418,7 +418,8 @@ after it, and add to the reading.
 - **An action that is not known** is answered by the tool itself, before any call of the
   API, so it adds no sign of life. As for every call of a tool, its sizes are still
   measured: one `tool-call-measured` is added, and nothing else. Its line, for the action
-  `stop`, is: `No action "stop": the actions are start and read.` A missing `action`, or
+  `stop`, is: `No action "stop": the actions are start and read.` Since AP-125 the list
+  is "start, read, kind and sort", in that block below. A missing `action`, or
   one that is not text, is refused by the tool's input schema, as for every tool.
 - **What `start` answers** is one line, then on the next line, with no blank line
   between, the reading's text. The first line is one of:
@@ -426,7 +427,9 @@ after it, and add to the reading.
   - taken over: `Retrospective 2 taken over, as work item AP-131.`
   - already held: `This session holds retrospective 2 already, as work item AP-131.`
 - **The reading's text,** for `read` and after the start's line, is a section with a line
-  for each retrospective. A whole answer of `start`, word for word:
+  for each retrospective. Since AP-125 two sections follow it, the kinds and the findings
+  under no kind, so the answer below is whole only with those two sections after it. A
+  whole answer of `start`, word for word, before AP-125:
 
   ```
   Retrospective 2 taken over, as work item AP-131.
@@ -440,7 +443,8 @@ after it, and add to the reading.
   With none it is `Retrospectives: none`. A session that came back has its usual line
   before all of it, as for every tool.
 - **The tool's description** is "Start, take over or read a retrospective.", and
-  `action`'s is "start or read".
+  `action`'s is "start or read". Since AP-125 both name the actions `kind` and `sort`
+  too: "Kinds of fault, and findings sorted into them (AP-125)" below.
 - **Its place among the tools** is last, after `handoff`.
 - **The lead skill's list of tools stays as it is:** an ordinary session never calls the
   tool. AP-127, the skill `/retrospective`, names it.
@@ -630,6 +634,297 @@ AP-127, the skill, reads the due from the briefing and from `finish`.
   names the cause", compares the whole text of a finish whose cause makes one due. Its
   portal leaves `retrospectiveLines` out, so it stays as it is until AP-127 removes the
   option; then it gains the second line.
+
+### Kinds of fault, and findings sorted into them (AP-125)
+
+Settled on 2026-12-06. AP-125 lets the session that holds the retrospective make kinds of
+fault and sort findings into them, and adds the kinds and the findings under no kind to
+the reading. Suggestions come with AP-126, and the Quality page's table of kinds with
+AP-128.
+
+**Words**
+
+- **A finding to sort** is a fault or a rejected finding that is not withdrawn. A finding
+  for later and a withdrawn one are never sorted. "A fault" is as in
+  [review findings](review-findings.md): neither rejected, nor withdrawn, nor for later.
+- **A finding for later that was rejected afterwards** is rejected now, with no
+  `forLater`, as [review findings](review-findings.md) says, so it is sorted as any
+  rejected finding is. What decides is the finding's outcome now, never the details of
+  its `finding-recorded`.
+- **A finding's kind** is the kind of the newest `findings-sorted` entry that names it,
+  by the log's order. With no such entry it is under no kind.
+- **Any work item of the project** is read, whatever its status: open, started, done or
+  archived, and the retrospectives' own work items too. Archiving a work item does not
+  undo a fault found in it.
+
+**A kind of fault**
+
+- **Its number** is counted within its project, from 1, in the order they were made. It
+  never changes, and no number is used twice. AP and XY can each have a kind 1.
+- **It belongs to the project,** not to the retrospective that made it: a later
+  retrospective sorts into the kinds of an earlier one.
+- **Its `name`:** text, not empty, at most 100 characters, with no line break and no space
+  at either edge. The same rules as a finding's `foundBy`, judged in that order: empty,
+  too long, a line break, a space at an edge. The first that applies is named.
+- **Its `belongs`,** what belongs under it: text, not empty, at most 500 characters, with
+  no line break. The same rules as a finding's `text`, in that order. It may start or end
+  with a space.
+- **Two kinds of a project do not have the same name.** The same means equal once both
+  are put in lower case with `toLowerCase()`, and nothing else: "A rule with a gap" and
+  "a rule with a gap" are the same, "a rule with a gap." is another.
+- **Nothing about a kind changes once made:** changing and joining kinds are left out.
+
+**Who may write**
+
+- **`kind` and `sort` need a retrospective under way, held by the session that calls.**
+  Under way is as AP-123 says: the newest, while its work item is started.
+- **No retrospective under way,** none yet or the newest closed or archived: refused with
+  409, `No retrospective is under way in project AP: start one first.`
+- **One under way that no session holds:** refused with 409,
+  `Session 31 does not hold retrospective 2, work item AP-131: start the retrospective to take it over.`
+- **One under way that another session holds:** refused with 409,
+  `Session 31 does not hold retrospective 2, work item AP-131: session 29 holds it, so ask that session to finish or hand off.`
+- **Order of the refusals,** in the record: the project, then the session (unknown,
+  then ended), then the retrospective, then the fields. At the address, the body's shape
+  comes first, with 400 before the sign of life; then the project, then the sign of life,
+  which refuses an unknown or ended session; then the rest, after it.
+- **A session taken for dead comes back with the call,** as with any call that names a
+  session: when it held the retrospective and may get it back, it does, and the write
+  goes through. When another session took it over since, the write is refused with the
+  line of one that another session holds, and the answer has `cameBack` with `regained`
+  false. In the record alone, with no sign of life before, the dead session's claim has
+  lapsed, no session holds it, and the write is refused with that line.
+- **A refusal adds no event** but those of the sign of life that came before it.
+
+**Making a kind: `kind`, and `POST /projects/{project}/retrospectives/kinds`**
+
+- **It takes** `session`, a whole number from 1, `name` and `belongs`, all three needed
+  and text. A missing one, or one of another type, is refused with 400 before the sign
+  of life. Nothing else is read: a field beside them is not refused.
+- **A `name` or `belongs` that breaks the rules above** is refused with 400, after the
+  sign of life, with the line `The kind's "name" does not fit: it is empty. Fix it and make the kind again.`
+  The problem is worded as for a finding: `it is empty`,
+  `it is 101 characters long and the limit is 100`, `it has a line break`,
+  `it starts or ends with a space`. `name` is judged before `belongs`.
+- **A name the project has already** is refused with 409, after the sign of life, after
+  the fields: `Kind 3 is named "a rule with a gap" already: sort the findings under it, or choose another name.`
+  The name in the line is the older kind's, as it was written.
+- **It records** one `kind-created`, by the session: `kind`, the number, `name` and
+  `belongs`, as given.
+- **It is answered** with 200, `kind`, the new kind as in the reading below, with 0 and
+  0, and `kinds`, every kind of the project. Not the retrospectives, nor the findings
+  under no kind: a kind is made many times in one retrospective, and the findings would
+  come back each time.
+
+**Sorting: `sort`, and `POST /projects/{project}/retrospectives/sort`**
+
+- **It takes** `session` and `findings`, both needed: a list of 1 to 200 entries, each
+  with `item`, a work item's id, `number`, the finding's number on that work item, and
+  `kind`, the kind's number, the last two whole numbers from 1. An empty list, one of 201,
+  an entry with a field missing or of another type, and a `number` or a `kind` of 0,
+  below 0 or with a fraction, are refused with 400 before the sign of life, as a
+  `session` that is not a whole number from 1 is. Nothing else is read: a field beside
+  them, in the body or in an entry, is not refused.
+- **All of them are recorded, or none.** The first entry that is refused, in the order of
+  the list, is the one the refusal names, and nothing is recorded.
+- **The same finding twice in one list** is refused with 400, after the sign of life,
+  before any entry is judged: `Finding 3 of work item AP-40 is in the list twice: list each finding once.`
+- **Each entry is judged in this order,** and refused with:
+  - a work item that is not the project's, or that does not exist: 404, the line of an
+    unknown work item, `There is no work item XY-3: list the project's work items.`;
+  - a finding the work item does not have: 404, the line of an unknown finding;
+  - a withdrawn finding: 409, the line of a withdrawn finding;
+  - a finding for later: 409, `Finding 2 of work item AP-40 is for later: only a fault or a rejected finding is sorted.`;
+  - a kind the project does not have: 404, `There is no kind 9 in project AP: make the kind first, or read the retrospective for the kinds.`
+- **A finding can be sorted again,** into another kind: the later sorting holds.
+- **An entry that changes nothing,** a finding already under that kind, is left out of
+  the event. When every entry changes nothing, no `findings-sorted` is added; at the
+  address the call is still the session's sign of life.
+- **It records** one `findings-sorted`, by the session, with `findings`: the entries that
+  change a finding's kind, each `item`, `number` and `kind`, in the order of the list.
+- **It is answered** with 200, `sorted`, how many findings changed their kind,
+  `unchanged`, how many were under that kind already, `kinds` and `unsorted`, as in the
+  reading: the next findings to sort, so that no read is needed between two sortings.
+  Not the retrospectives.
+- **What it may cost:** the sorting reads the project's events once, for every entry
+  together: the work items, the findings with their outcome now, their kinds now, and
+  the project's kinds. Never once for each entry: the reads of `Findings`, which go
+  through the log for each work item, are not called for each entry. Its answer reads
+  them once more, for `kinds` and `unsorted`.
+
+**What a sorting does to the counts**
+
+- **A fault rejected after it was sorted** stays under its kind, and counts as rejected
+  there.
+- **A finding withdrawn after it was sorted** leaves every count and every list: it is
+  taken as never recorded.
+- **A finding recorded after a sorting** is under no kind, until it is sorted.
+
+**The reading** gains two keys beside `retrospectives`, at `GET` and in the answer of the
+start. The answers of `kind` and `sort` have some of them, as above.
+
+- **`kinds`:** every kind of the project, in the order of their numbers, an empty list
+  when there is none. Each has `number`, `name`, `belongs`, `faultsCaught`, the faults
+  under it now, and `findingsRejected`, the rejected findings under it now: the names the
+  week rows and the rows of faults by work item give the same counts.
+- **`unsorted`:** `findings`, the findings to sort that are under no kind, oldest first,
+  at most 200; and `rest`, how many more there are, 0 when none. Oldest is by the log's
+  order of their `finding-recorded`, so two of one moment come in the order recorded.
+- **A finding in `unsorted`** has `item`, `number`, `at`, `foundBy`, `text`, and
+  `countsAgainst` for a fault or `rejected` set to true for a rejected one. Not its runs,
+  nor its models.
+- **What it may cost:** one read of the project's events for the kinds, the sortings and
+  the findings together, never one for each work item or each finding. Only the
+  retrospective's addresses read it; AP-128 will have the Quality page read it.
+- **AP-124 adds `due` to `GET`,** and gives the start none, since one is under way after
+  it. For the same reason `kind` and `sort` answer no `due`.
+
+**The two kinds of event**
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `kind-created` | a kind of fault is made | kind, its number within the project; name; belongs |
+| `findings-sorted` | findings change kind | findings: a list, each with item, number and kind |
+
+- **Neither is in a work item's history:** neither has `item` or `cause` among its
+  details, the two keys a history reads.
+- **Neither is an entry of the Activity feed, nor sends anything on Telegram,** until
+  AP-128, which gives the feed its line for a sorting.
+- **Search, the briefing, the totals, the Quality page and the counts of findings** read
+  neither. A finding's own answer, on the Item page and in `look_up`, gains no kind. The
+  reviewer of the code checks it, by searching `src/` for the two kinds.
+
+**The tool `retrospective`**
+
+- **It gains three fields,** all optional, with these descriptions word for word:
+  `name`, "For kind: what went wrong, not where, in a few words on one line, with no full
+  stop."; `belongs`, "For kind: which faults belong under it, in one sentence on one
+  line."; and `findings`, "For sort: up to 200 findings, each with its work item, its
+  number and its kind.". `findings` is a list of any length of objects with `item`, text,
+  and `number` and `kind`, whole numbers from 1.
+- **Each action sends its own fields alone:** `kind` sends `session`, `name` and
+  `belongs`; `sort` sends `session` and `findings`. A field an action needs and the call
+  lacks is left out of the body, and the address refuses it with 400, which the tool
+  answers as any refusal.
+- **A field of the wrong type,** such as a `number` that is text or of 0, or a `findings`
+  that is not a list, is refused by the tool's input schema, as for every tool, before
+  any call of the API. The MCP library refuses it before the portal's handler runs, so
+  nothing is recorded: no `tool-call-measured` and no sign of life, as for every tool. An empty list and
+  one of more than 200 entries are not refused by the schema: the address refuses them
+  with 400.
+- **`action`'s description** becomes "start, read, kind or sort", and the tool's
+  "Start, take over or read a retrospective, make kinds of fault and sort findings into
+  them."
+- **An action that is not known** is answered as before, with the new list:
+  `No action "stop": the actions are start, read, kind and sort.`
+- **What `kind` answers** is one line, `Kind 4 made: a rule with a gap.`, then the
+  section "Kinds of fault" alone. The line is `Kind `, the number, ` made: `, the name,
+  and a full stop unless the name ends with one.
+- **What `sort` answers** is one line, then the sections "Kinds of fault" and "Findings
+  under no kind", with no "Retrospectives". The line is
+  `3 findings sorted.`, `1 finding sorted.` or `0 findings sorted.`, followed, when some
+  were under that kind already, by ` 2 were under that kind already.` or
+  ` 1 was under that kind already.`
+- **The reading's text** gains two sections after "Retrospectives", for `read` and
+  `start`; `kind` and `sort` write some of them, as above:
+
+  ```
+  Retrospectives:
+  - Retrospective 1, AP-130, by session 24: started, held by session 31.
+  Kinds of fault:
+  - Kind 1, a rule with a gap (12 faults caught, 1 finding rejected): a rule that leaves a case unsaid
+  - Kind 2, a test that cannot fail (1 fault caught, 0 findings rejected): a test that passes with the rule taken out
+  Findings under no kind, 730 in all, the oldest 200 here:
+  - AP-40 finding 3, fault, found by reviewer, counts against main: The refusal's status is not named.
+  - AP-40 finding 4, rejected, found by tester: The page has no title.
+  ```
+
+  - **`belongs` is written as given,** with nothing added after it, so a full stop is
+    there only when it has one.
+  - **The counts' words:** `0 faults caught`, `1 fault caught`, `2 faults caught`;
+    `0 findings rejected`, `1 finding rejected`, `2 findings rejected`.
+  - **The header of the findings:** `Findings under no kind: none` when there are none;
+    `Findings under no kind, 12 in all:` when all are listed; and
+    `Findings under no kind, 730 in all, the oldest 200 here:` when `rest` is more than 0.
+    The count in all is the listed ones and `rest` together.
+  - **With no kind,** the section reads `Kinds of fault: none`.
+  - **A finding's line** is `- `, its work item, ` finding `, its number, `, `, then the
+    outcome and the sides as `look_up` writes them after the number,
+    `fault, found by reviewer, counts against main` or `rejected, found by tester`, then
+    `: ` and its text as recorded.
+
+**The other docs**
+
+- [The records](records.md): the two kinds of event, and the kind of fault among the
+  things recorded.
+- [The API](api-and-mcp.md): the tool's two actions, and the two addresses.
+- [Review findings](review-findings.md): a finding to sort has a kind, read only by the
+  retrospective.
+- [The texts](texts.md): a kind's name and what belongs under it, as one line each, and
+  the two fields in its table of where the guidance is carried.
+
+**Tests to have**
+
+- Record: a kind is made with number 1, then 2, with its `kind-created` word for word,
+  by the session; XY's first kind is 1 while AP has two.
+- Record: each rule of `name` and of `belongs` refused, each with its line, and nothing
+  added; `name` judged first when both break a rule; 100 and 500 characters pass.
+- Record: a name the project has already, in another case, is refused with the older
+  kind's name in the line; the same name in XY is not; a name that differs by a full
+  stop is made.
+- Record: `kind` and `sort` each refused with no retrospective, with the newest closed,
+  with it archived, while another session holds it, and while none holds it; nothing
+  added after each.
+- Record: the order of refusals: an unknown project, an unknown session, an ended
+  session, each before the retrospective is read; a retrospective not held before a
+  name that does not fit, and before a list with a finding twice; a `belongs` that does
+  not fit before a name that is taken; nothing added after each.
+- Record: the line for a retrospective another session holds, and the one for none.
+- Record: a finding for later rejected afterwards is sorted, and counts as rejected.
+- Record: the session that took it over makes a kind and sorts.
+- Record: a dead session that held it, with no sign of life before, is refused.
+- Record: sorting three findings of two work items adds one `findings-sorted` with the
+  three, in the order of the list, and the reading's counts follow.
+- Record: each refusal of an entry, with its line: a work item of XY, an unknown work
+  item, an unknown finding, a withdrawn finding, a finding for later, a kind of XY's
+  only, an unknown kind; refused when it is the third entry, and nothing added.
+- Record: the same finding twice is refused when the first entry of the list is refused
+  too, for an unknown finding; an entry judged before its kind; of two entries refused,
+  the first named.
+- Record: a finding sorted again holds its later kind, and the counts move with it.
+- Record: an entry already under its kind is left out of the event; a call with only
+  such entries adds nothing, and answers `sorted` 0 and `unchanged` with their count.
+- Record: a fault rejected after it was sorted counts as rejected under its kind; a
+  finding withdrawn after it was sorted leaves the counts; a finding recorded after a
+  sorting is under no kind.
+- Record: `sort` answers `sorted` and `unchanged`; `kind` the new kind with 0 and 0.
+- Record: `unsorted` oldest first, findings of open, done and archived work items and of
+  the retrospective's own work item, no finding for later and no withdrawn one; 201
+  findings give 200 and `rest` 1; after the oldest 200 are sorted, the 201st is listed
+  and `rest` is 0; two findings of one moment in the order recorded.
+- Record: a finding in `unsorted` key by key, a fault and a rejected one.
+- Record: neither event is in a work item's history, nor an entry of the feed.
+- API: both addresses, each status above: 400 before the sign of life for a body that
+  does not fit, 400 after it for a name that does not fit and for a finding listed
+  twice, 404 and 409 for an entry; the answer's keys, key by key; the start's and
+  `GET`'s answers with `kinds` and `unsorted`; `kind` with no `unsorted` and no
+  `retrospectives`, `sort` with no `retrospectives`; a number of 0 in an entry, an
+  empty list and 201 entries, each 400 and no sign of life; a field beside the others
+  not refused; a dead session that held it and comes back with `sort`: 200, and
+  `cameBack` with `regained` true; one that another session took it over from since:
+  409 with the line of one that another session holds, and `cameBack` with `regained`
+  false.
+- MCP: `kind` and `sort` with their whole answers word for word; each wording of the
+  sort's line; the kind's line with a name that ends with a full stop; the reading's
+  text with no kind and no finding, with all listed, and with `rest` more than 0; an
+  action that lacks its field answered with the 400's line; a `number` given as text,
+  refused by the schema with nothing recorded; 201 entries
+  passed on to the address and answered with its 400; a dead session's line before the
+  answer of `kind` and of `sort`; the tool's description, `action`'s and the three new
+  fields' word for word; the unknown action's new line.
+- Older tests that break: `test/api/retrospectives.test.ts` and
+  `test/mcp/retrospective.test.ts`, which compare whole answers of the reading and the
+  line of an unknown action and the tool's description.
 
 ## Left out
 

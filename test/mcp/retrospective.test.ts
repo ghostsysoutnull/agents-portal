@@ -36,6 +36,8 @@ test("a first start answers that the retrospective started, then the reading", a
 			"Retrospective 1 started, as work item AP-3.",
 			"Retrospectives:",
 			"- Retrospective 1, AP-3, by session 1: started, held by session 1.",
+			"Kinds of fault: none",
+			"Findings under no kind: none",
 		].join("\n"),
 	);
 });
@@ -52,6 +54,8 @@ test("a start of one no session holds answers that it is taken over, then the re
 			"Retrospectives:",
 			"- Retrospective 1, AP-3, by session 1: done.",
 			"- Retrospective 2, AP-4, by session 1: started, held by session 2.",
+			"Kinds of fault: none",
+			"Findings under no kind: none",
 		].join("\n"),
 	);
 });
@@ -99,12 +103,19 @@ test("a start of one another session holds is refused with the line of a refused
 	);
 });
 
-test("a read with no retrospective says none", async () => {
+test("a read with no retrospective, no kind and no finding says none of each", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const answer = await call(portal, "read", 1);
 
-	assert.equal(answer.text, "Retrospectives: none");
+	assert.equal(
+		answer.text,
+		[
+			"Retrospectives: none",
+			"Kinds of fault: none",
+			"Findings under no kind: none",
+		].join("\n"),
+	);
 });
 
 test("a read lists the retrospectives by number, each with its status", async () => {
@@ -118,6 +129,8 @@ test("a read lists the retrospectives by number, each with its status", async ()
 			"Retrospectives:",
 			"- Retrospective 1, AP-3, by session 1: done.",
 			"- Retrospective 2, AP-4, by session 1: started, not held.",
+			"Kinds of fault: none",
+			"Findings under no kind: none",
 		].join("\n"),
 	);
 });
@@ -131,7 +144,7 @@ test("an action that is not known is refused with the list of actions, and only 
 	assert.equal(answer.isError, true);
 	assert.equal(
 		answer.text,
-		'No action "stop": the actions are start and read.',
+		'No action "stop": the actions are start, read, kind and sort.',
 	);
 	assert.deepEqual((await eventKinds(portal, "AP")).slice(before), [
 		"tool-call-measured",
@@ -146,6 +159,12 @@ test("the tool and its action field are described word for word", async () => {
 	const tool = body.result.tools.find(
 		(listed: { name: string }) => listed.name === "retrospective",
 	);
-	assert.equal(tool.description, "Start, take over or read a retrospective.");
-	assert.equal(tool.inputSchema.properties.action.description, "start or read");
+	assert.equal(
+		tool.description,
+		"Start, take over or read a retrospective, make kinds of fault and sort findings into them.",
+	);
+	assert.equal(
+		tool.inputSchema.properties.action.description,
+		"start, read, kind or sort",
+	);
 });

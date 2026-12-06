@@ -20,6 +20,7 @@ import { Commits } from "./record/commits.ts";
 import { EpicStandings } from "./record/epic-standings.ts";
 import { Epics } from "./record/epics.ts";
 import { EventLog } from "./record/event-log.ts";
+import { FaultKinds } from "./record/fault-kinds.ts";
 import { FindingModels } from "./record/finding-models.ts";
 import { Findings } from "./record/findings.ts";
 import { Handoffs } from "./record/handoffs.ts";
@@ -105,7 +106,13 @@ export function assembleRecord(
 		commits: new Commits(log, projects, readings),
 		search: new Search(log, readings),
 		telegramSwitch,
-		retrospectives: new Retrospectives({ log, workItems, sessions, claims }),
+		retrospectives: new Retrospectives({
+			log,
+			workItems,
+			sessions,
+			claims,
+			faultKinds: new FaultKinds(log, projects),
+		}),
 		questions: new Questions({
 			log,
 			sessions,

@@ -72,7 +72,12 @@ test("the reading answers the due beside the retrospectives", async () => {
 
 	const { body } = await portal.get(RETROSPECTIVES);
 
-	assert.deepEqual(body, { retrospectives: [], due: { finished: 10 } });
+	assert.deepEqual(body, {
+		retrospectives: [],
+		kinds: [],
+		unsorted: { findings: [], rest: 0 },
+		due: { finished: 10 },
+	});
 });
 
 test("the reading answers no due when none is due", async () => {
@@ -81,7 +86,11 @@ test("the reading answers no due when none is due", async () => {
 
 	const { body } = await portal.get(RETROSPECTIVES);
 
-	assert.deepEqual(body, { retrospectives: [] });
+	assert.deepEqual(body, {
+		retrospectives: [],
+		kinds: [],
+		unsorted: { findings: [], rest: 0 },
+	});
 });
 
 test("the answer of a start has no due", async () => {

@@ -31,6 +31,7 @@ and shown, for "Review findings" in the [scope](../scope/scope.md). It builds on
 | For later | The work item the remark concerns, for a finding that is true and belongs to later work. Since AP-56. |
 | Text | One line that says what was wrong. |
 | When | When it was recorded. |
+| Kind of fault | The kind a retrospective sorted it under, or none. A fault and a rejected finding have one; a finding for later and a withdrawn one never do. Only the retrospective reads it: a finding's answer and the Item page do not show it. Since AP-125: [the retrospective](retrospective.md), "Kinds of fault, and findings sorted into them (AP-125)". |
 
 **"Found by" and "counts against" each name one of:**
 

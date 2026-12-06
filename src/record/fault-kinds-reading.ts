@@ -1,0 +1,208 @@
+import type { FindingNamed, FindingUnderKind, RecordedEvent } from "./event.ts";
+import { FindingForLaterNotSortedError } from "./finding-for-later-not-sorted-error.ts";
+import { FindingWithdrawnError } from "./finding-withdrawn-error.ts";
+import { type FindingOfItem, findingsOfAllIn, isFault } from "./findings.ts";
+import { KindNameTakenError } from "./kind-name-taken-error.ts";
+import { UnknownFindingError } from "./unknown-finding-error.ts";
+import { UnknownKindError } from "./unknown-kind-error.ts";
+import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
+
+// The most findings under no kind that are listed at a time, and that one
+// sorting takes.
+export const MOST_FINDINGS_AT_A_TIME = 200;
+
+// A kind of fault, with the findings under it now.
+export type FaultKind = {
+	readonly number: number;
+	readonly name: string;
+	readonly belongs: string;
+	readonly faultsCaught: number;
+	readonly findingsRejected: number;
+};
+
+// A fault, with whom it counts against, or a rejected finding.
+export type UnsortedFinding = {
+	readonly item: string;
+	readonly number: number;
+	readonly at: Temporal.Instant;
+	readonly foundBy: string;
+	readonly text: string;
+	readonly countsAgainst?: string;
+	readonly rejected?: true;
+};
+
+// The oldest findings under no kind, and how many more there are.
+export type Unsorted = {
+	readonly findings: readonly UnsortedFinding[];
+	readonly rest: number;
+};
+
+type KindMade = Pick<FaultKind, "number" | "name" | "belongs">;
+
+// A finding with the kind it is under now, absent when it is under none.
+type FindingWithKind = FindingOfItem & { readonly kind?: number };
+
+// What one read of a project's events tells of its kinds of fault and of the
+// findings sorted into them. A finding to sort is a fault or a rejected
+// finding that is not withdrawn.
+export class FaultKindsReading {
+	readonly #project: string;
+	readonly #kinds: readonly KindMade[];
+	// By work item and number, in the order recorded.
+	readonly #findings: ReadonlyMap<string, FindingWithKind>;
+	readonly #workItemIds: ReadonlySet<string>;
+
+	constructor(project: string, events: readonly RecordedEvent[]) {
+		this.#project = project;
+		this.#kinds = events.flatMap(kindMadeIn);
+		this.#findings = findingsWithKindsIn(events);
+		this.#workItemIds = new Set(events.flatMap(createdWorkItemIn));
+	}
+
+	// In the order of their numbers.
+	getKinds(): FaultKind[] {
+		const toSort = this.#findingsToSort();
+		return this.#kinds.map((kind) =>
+			withCounts(
+				kind,
+				toSort.filter((found) => found.kind === kind.number),
+			),
+		);
+	}
+
+	// Oldest first.
+	getUnsorted(): Unsorted {
+		const unsorted = this.#findingsToSort().filter(
+			(found) => found.kind === undefined,
+		);
+		return {
+			findings: unsorted
+				.slice(0, MOST_FINDINGS_AT_A_TIME)
+				.map(unsortedFindingOf),
+			rest: Math.max(0, unsorted.length - MOST_FINDINGS_AT_A_TIME),
+		};
+	}
+
+	nextKindNumber(): number {
+		return this.#kinds.length + 1;
+	}
+
+	// Two names are the same when they are equal in lower case.
+	requireNameFree(name: string): void {
+		const taken = this.#kinds.find(
+			(kind) => kind.name.toLowerCase() === name.toLowerCase(),
+		);
+		if (taken !== undefined) {
+			throw new KindNameTakenError(taken.number, taken.name);
+		}
+	}
+
+	// The finding is judged before its kind.
+	requireSortable(entry: FindingUnderKind): void {
+		this.#getToSort(entry);
+		if (!this.#kinds.some((kind) => kind.number === entry.kind)) {
+			throw new UnknownKindError(this.#project, entry.kind);
+		}
+	}
+
+	isUnderItsKind(entry: FindingUnderKind): boolean {
+		return this.#findings.get(keyOf(entry))?.kind === entry.kind;
+	}
+
+	#getToSort(named: FindingNamed): FindingWithKind {
+		if (!this.#workItemIds.has(named.item)) {
+			throw new UnknownWorkItemError(named.item);
+		}
+		const found = this.#findings.get(keyOf(named));
+		if (found === undefined) {
+			throw new UnknownFindingError(named.item, named.number);
+		}
+		if (found.isWithdrawn) {
+			throw new FindingWithdrawnError(named.item, named.number);
+		}
+		if (found.finding.forLater !== undefined) {
+			throw new FindingForLaterNotSortedError(named);
+		}
+		return found;
+	}
+
+	#findingsToSort(): FindingWithKind[] {
+		return [...this.#findings.values()].filter(
+			({ finding, isWithdrawn }) =>
+				!isWithdrawn && finding.forLater === undefined,
+		);
+	}
+}
+
+function kindMadeIn(event: RecordedEvent): KindMade[] {
+	if (event.kind !== "kind-created") {
+		return [];
+	}
+	const { kind, name, belongs } = event.details;
+	return [{ number: kind, name, belongs }];
+}
+
+function createdWorkItemIn(event: RecordedEvent): string[] {
+	return event.kind === "item-created" ? [event.details.item] : [];
+}
+
+function findingsWithKindsIn(
+	events: readonly RecordedEvent[],
+): Map<string, FindingWithKind> {
+	const kindOf = kindsOfFindingsIn(events);
+	return new Map(
+		findingsOfAllIn(events).map((found) => {
+			const key = keyOf({ item: found.item, number: found.finding.number });
+			const kind = kindOf.get(key);
+			return [key, kind === undefined ? found : { ...found, kind }];
+		}),
+	);
+}
+
+// The later sorting of a finding holds.
+function kindsOfFindingsIn(
+	events: readonly RecordedEvent[],
+): Map<string, number> {
+	const kindOf = new Map<string, number>();
+	for (const event of events) {
+		if (event.kind === "findings-sorted") {
+			for (const entry of event.details.findings) {
+				kindOf.set(keyOf(entry), entry.kind);
+			}
+		}
+	}
+	return kindOf;
+}
+
+// A finding's work item and number, as one text.
+export function keyOf({ item, number }: FindingNamed): string {
+	return `${item}/${number}`;
+}
+
+function withCounts(
+	kind: KindMade,
+	under: readonly FindingWithKind[],
+): FaultKind {
+	return {
+		...kind,
+		faultsCaught: under.filter(({ finding }) => isFault(finding)).length,
+		findingsRejected: under.filter(({ finding }) => finding.rejected === true)
+			.length,
+	};
+}
+
+function unsortedFindingOf({
+	item,
+	finding,
+}: FindingWithKind): UnsortedFinding {
+	const { number, at, foundBy, text, countsAgainst, rejected } = finding;
+	return {
+		item,
+		number,
+		at,
+		foundBy,
+		text,
+		...(countsAgainst === undefined ? {} : { countsAgainst }),
+		...(rejected === true ? { rejected } : {}),
+	};
+}

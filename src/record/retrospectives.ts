@@ -1,8 +1,18 @@
 import type { Claim, Claims } from "./claims.ts";
 import type { NewEvent, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import type {
+	FaultKinds,
+	KindsAndUnsorted,
+	NewFaultKind,
+	NewSorting,
+	Sorting,
+} from "./fault-kinds.ts";
+import type { FaultKind, Unsorted } from "./fault-kinds-reading.ts";
+import { NoRetrospectiveUnderWayError } from "./no-retrospective-under-way-error.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import { findDueIn, type RetrospectiveDue } from "./retrospective-due.ts";
+import { RetrospectiveNotHeldError } from "./retrospective-not-held-error.ts";
 import {
 	isRetrospectiveStarted,
 	type RetrospectiveStartedEvent,
@@ -52,27 +62,35 @@ export type RetrospectiveCollaborators = {
 	readonly workItems: WorkItems;
 	readonly sessions: Sessions;
 	readonly claims: Claims;
+	readonly faultKinds: FaultKinds;
 };
+
+// The session that writes, and its project.
+type Writer = Pick<NewFaultKind, "project" | "session">;
 
 // A project's retrospectives. A start begins a new one, or hands the one under
 // way to the session that starts. Under way is the newest, while its work item
-// is started.
+// is started. Only the session that holds the one under way makes kinds of
+// fault and sorts findings into them.
 export class Retrospectives {
 	readonly #log: EventLog;
 	readonly #workItems: WorkItems;
 	readonly #sessions: Sessions;
 	readonly #claims: Claims;
+	readonly #faultKinds: FaultKinds;
 
 	constructor({
 		log,
 		workItems,
 		sessions,
 		claims,
+		faultKinds,
 	}: RetrospectiveCollaborators) {
 		this.#log = log;
 		this.#workItems = workItems;
 		this.#sessions = sessions;
 		this.#claims = claims;
+		this.#faultKinds = faultKinds;
 	}
 
 	start(call: NewRetrospectiveStart): RetrospectiveStart {
@@ -83,9 +101,9 @@ export class Retrospectives {
 	#begin({ project, session }: NewRetrospectiveStart): RetrospectiveBegun {
 		this.#sessions.requireNotEnded(project, session);
 		const retrospectives = this.getAll(project);
-		const newest = retrospectives.at(-1);
-		if (newest?.status === "started") {
-			return this.#takeOver(newest, session);
+		const underWay = findUnderWay(retrospectives);
+		if (underWay !== undefined) {
+			return this.#takeOver(underWay, session);
 		}
 		this.#startNew({ project, session }, retrospectives.length + 1);
 		return "new";
@@ -121,6 +139,40 @@ export class Retrospectives {
 			throw new Error(`Project ${project} has no retrospective after a start.`);
 		}
 		return newest;
+	}
+
+	makeKind(newKind: NewFaultKind): FaultKind {
+		this.#requireHeld(newKind);
+		return this.#faultKinds.make(newKind);
+	}
+
+	sort(sorting: NewSorting): Sorting {
+		this.#requireHeld(sorting);
+		return this.#faultKinds.sort(sorting);
+	}
+
+	// The project, then the session, then the retrospective.
+	#requireHeld({ project, session }: Writer): void {
+		this.#sessions.requireNotEnded(project, session);
+		const underWay = findUnderWay(this.getAll(project));
+		if (underWay === undefined) {
+			throw new NoRetrospectiveUnderWayError(project);
+		}
+		if (underWay.heldBy !== session) {
+			throw new RetrospectiveNotHeldError(session, underWay);
+		}
+	}
+
+	getKinds(projectKey: string): readonly FaultKind[] {
+		return this.#faultKinds.getKinds(projectKey);
+	}
+
+	getUnsorted(projectKey: string): Unsorted {
+		return this.#faultKinds.getUnsorted(projectKey);
+	}
+
+	getKindsAndUnsorted(projectKey: string): KindsAndUnsorted {
+		return this.#faultKinds.getKindsAndUnsorted(projectKey);
 	}
 
 	// In the order of their numbers.
@@ -182,6 +234,14 @@ export class Retrospectives {
 		const { number, heldBy } = newest;
 		return heldBy === undefined ? { number } : { number, heldBy };
 	}
+}
+
+// Only the newest can be under way.
+function findUnderWay(
+	retrospectives: readonly Retrospective[],
+): Retrospective | undefined {
+	const newest = retrospectives.at(-1);
+	return newest?.status === "started" ? newest : undefined;
 }
 
 function startedEvent({

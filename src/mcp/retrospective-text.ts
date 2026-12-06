@@ -1,12 +1,18 @@
 import type {
 	BriefingRetrospectiveAnswer,
+	FaultKindAnswer,
+	KindMadeAnswer,
+	KindsAnswer,
 	RetrospectiveAnswer,
 	RetrospectiveDueAnswer,
 	RetrospectiveStartAnswer,
 	RetrospectivesAnswer,
 	RetrospectiveUnderWayAnswer,
+	SortAnswer,
+	UnsortedAnswer,
+	UnsortedFindingAnswer,
 } from "./answers.ts";
-import { writeSection } from "./text.ts";
+import { writeOutcomeAndSides, writeSection } from "./text.ts";
 import { writeHeldStatus } from "./work-item-text.ts";
 
 const BEGUN_LINES: Record<
@@ -27,13 +33,32 @@ export function writeStart(start: RetrospectiveStartAnswer): string {
 	return [begunLine, writeRetrospectives(start)].join("\n");
 }
 
-export function writeRetrospectives({
-	retrospectives,
-}: RetrospectivesAnswer): string {
-	return writeSection(
-		"Retrospectives",
-		retrospectives.map(writeRetrospective),
-	).join("\n");
+// The retrospectives, the kinds of fault and the findings under no kind.
+export function writeRetrospectives(reading: RetrospectivesAnswer): string {
+	return [
+		...writeSection(
+			"Retrospectives",
+			reading.retrospectives.map(writeRetrospective),
+		),
+		...writeKindLines(reading),
+		...writeUnsortedLines(reading),
+	].join("\n");
+}
+
+// Such as: Kind 4 made: a rule with a gap. Then the kinds of fault.
+export function writeKindMade({ kind, kinds }: KindMadeAnswer): string {
+	const madeLine = `Kind ${kind.number} made: ${withFullStop(kind.name)}`;
+	return [madeLine, ...writeKindLines({ kinds })].join("\n");
+}
+
+// Such as: 3 findings sorted. 2 were under that kind already. Then the kinds
+// of fault and the next findings to sort.
+export function writeSorting(sorting: SortAnswer): string {
+	return [
+		writeSortedLine(sorting),
+		...writeKindLines(sorting),
+		...writeUnsortedLines(sorting),
+	].join("\n");
 }
 
 // Such as: Retrospective 1, AP-130, by session 24: done.
@@ -102,4 +127,69 @@ function writeCauses(causes: number): string {
 	return causes === 1
 		? "1 defect got its cause"
 		: `${causes} defects got their cause`;
+}
+
+function writeSortedLine({ sorted, unchanged }: SortAnswer): string {
+	const sortedLine = `${writeCount(sorted, "finding", "findings")} sorted.`;
+	if (unchanged === 0) {
+		return sortedLine;
+	}
+	const verb = unchanged === 1 ? "was" : "were";
+	return `${sortedLine} ${unchanged} ${verb} under that kind already.`;
+}
+
+function writeKindLines({ kinds }: KindsAnswer): string[] {
+	return writeSection("Kinds of fault", kinds.map(writeKind));
+}
+
+// Such as: Kind 1, a rule with a gap (12 faults caught, 1 finding rejected): a
+// rule that leaves a case unsaid
+function writeKind({
+	number,
+	name,
+	belongs,
+	faultsCaught,
+	findingsRejected,
+}: FaultKindAnswer): string {
+	const faults = writeCount(faultsCaught, "fault caught", "faults caught");
+	const rejected = writeCount(
+		findingsRejected,
+		"finding rejected",
+		"findings rejected",
+	);
+	return `Kind ${number}, ${name} (${faults}, ${rejected}): ${belongs}`;
+}
+
+function writeUnsortedLines({ unsorted }: UnsortedAnswer): string[] {
+	const { findings, rest } = unsorted;
+	return writeSection(
+		writeUnsortedHeading(findings.length, rest),
+		findings.map(writeUnsortedFinding),
+	);
+}
+
+// Such as: Findings under no kind, 730 in all, the oldest 200 here. The count
+// in all is the listed ones and the rest together.
+function writeUnsortedHeading(listed: number, rest: number): string {
+	const heading = "Findings under no kind";
+	if (listed === 0) {
+		return heading;
+	}
+	const inAll = `${heading}, ${listed + rest} in all`;
+	return rest === 0 ? inAll : `${inAll}, the oldest ${listed} here`;
+}
+
+// Such as: AP-40 finding 3, fault, found by reviewer, counts against main: The
+// refusal's status is not named.
+function writeUnsortedFinding(finding: UnsortedFindingAnswer): string {
+	const { item, number, text } = finding;
+	return `${item} finding ${number}, ${writeOutcomeAndSides(finding)}: ${text}`;
+}
+
+function writeCount(count: number, one: string, many: string): string {
+	return `${count} ${count === 1 ? one : many}`;
+}
+
+function withFullStop(text: string): string {
+	return text.endsWith(".") ? text : `${text}.`;
 }

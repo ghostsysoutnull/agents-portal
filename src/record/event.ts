@@ -204,6 +204,14 @@ export type EventBody =
 			readonly details: RetrospectiveStartedDetails;
 	  }
 	| {
+			readonly kind: "kind-created";
+			readonly details: KindCreatedDetails;
+	  }
+	| {
+			readonly kind: "findings-sorted";
+			readonly details: { readonly findings: readonly FindingUnderKind[] };
+	  }
+	| {
 			readonly kind: "question-asked";
 			readonly details: QuestionAskedDetails;
 	  }
@@ -217,6 +225,13 @@ export type EventBody =
 export type RetrospectiveStartedDetails = {
 	readonly retrospective: number;
 	readonly item: string;
+};
+
+// A kind of fault is named by its number within its project.
+export type KindCreatedDetails = {
+	readonly kind: number;
+	readonly name: string;
+	readonly belongs: string;
 };
 
 // A question is named by its number within its project. The work item is the
@@ -293,6 +308,9 @@ export type FindingNamed = {
 	readonly item: string;
 	readonly number: number;
 };
+
+// A finding sorted into a kind of fault, named by the kind's number.
+export type FindingUnderKind = FindingNamed & { readonly kind: number };
 
 // Each report's details hold when Claude Code made it, as ISO 8601 text in UTC.
 type Reported = { readonly madeAt: string };

@@ -134,9 +134,46 @@ export type RetrospectiveAnswer = {
 	readonly heldBy?: number;
 };
 
-export type RetrospectivesAnswer = {
-	readonly retrospectives: readonly RetrospectiveAnswer[];
+export type FaultKindAnswer = {
+	readonly number: number;
+	readonly name: string;
+	readonly belongs: string;
+	readonly faultsCaught: number;
+	readonly findingsRejected: number;
 };
+
+// A fault or a rejected finding under no kind.
+export type UnsortedFindingAnswer = FindingAnswer & {
+	readonly item: string;
+	readonly at: string;
+};
+
+export type KindsAnswer = {
+	readonly kinds: readonly FaultKindAnswer[];
+};
+
+// The oldest findings under no kind, and how many more there are.
+export type UnsortedAnswer = {
+	readonly unsorted: {
+		readonly findings: readonly UnsortedFindingAnswer[];
+		readonly rest: number;
+	};
+};
+
+export type RetrospectivesAnswer = KindsAnswer &
+	UnsortedAnswer & {
+		readonly retrospectives: readonly RetrospectiveAnswer[];
+	};
+
+export type KindMadeAnswer = KindsAnswer & {
+	readonly kind: FaultKindAnswer;
+};
+
+export type SortAnswer = KindsAnswer &
+	UnsortedAnswer & {
+		readonly sorted: number;
+		readonly unchanged: number;
+	};
 
 export type RetrospectiveStartAnswer = RetrospectivesAnswer & {
 	readonly retrospective: RetrospectiveAnswer;

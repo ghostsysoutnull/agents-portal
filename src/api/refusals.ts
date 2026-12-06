@@ -5,19 +5,26 @@ import { CommitMissingError } from "../record/commit-missing-error.ts";
 import { DoneWorkItemNotArchivedError } from "../record/done-work-item-not-archived-error.ts";
 import { FindingAlreadyRejectedError } from "../record/finding-already-rejected-error.ts";
 import { FindingDoesNotFitError } from "../record/finding-does-not-fit-error.ts";
+import { FindingForLaterNotSortedError } from "../record/finding-for-later-not-sorted-error.ts";
+import { FindingListedTwiceError } from "../record/finding-listed-twice-error.ts";
 import { FindingWithdrawnError } from "../record/finding-withdrawn-error.ts";
 import { HeldWorkItemNotArchivedError } from "../record/held-work-item-not-archived-error.ts";
 import { InvalidCauseError } from "../record/invalid-cause-error.ts";
+import { KindDoesNotFitError } from "../record/kind-does-not-fit-error.ts";
+import { KindNameTakenError } from "../record/kind-name-taken-error.ts";
+import { NoRetrospectiveUnderWayError } from "../record/no-retrospective-under-way-error.ts";
 import { NotADefectError } from "../record/not-a-defect-error.ts";
 import { OpenWorkOrderDoesNotFitError } from "../record/open-work-order-does-not-fit-error.ts";
 import { ProjectKeyTakenError } from "../record/project-key-taken-error.ts";
 import type { Projects } from "../record/projects.ts";
 import { QuestionDoesNotFitError } from "../record/question-does-not-fit-error.ts";
 import { QuestionOfAnotherSessionError } from "../record/question-of-another-session-error.ts";
+import { RetrospectiveNotHeldError } from "../record/retrospective-not-held-error.ts";
 import { SectionTooLongError } from "../record/section-too-long-error.ts";
 import { SessionEndedError } from "../record/session-ended-error.ts";
 import { SliceOrderDoesNotFitError } from "../record/slice-order-does-not-fit-error.ts";
 import { UnknownFindingError } from "../record/unknown-finding-error.ts";
+import { UnknownKindError } from "../record/unknown-kind-error.ts";
 import { UnknownProjectError } from "../record/unknown-project-error.ts";
 import { UnknownQuestionError } from "../record/unknown-question-error.ts";
 import { UnknownSessionError } from "../record/unknown-session-error.ts";
@@ -56,6 +63,8 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[SliceOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[OpenWorkOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[QuestionDoesNotFitError, INPUT_DOES_NOT_FIT],
+	[KindDoesNotFitError, INPUT_DOES_NOT_FIT],
+	[FindingListedTwiceError, INPUT_DOES_NOT_FIT],
 	[HostNotAllowedError, HOST_NOT_ALLOWED],
 	[UnknownProjectError, DOES_NOT_EXIST],
 	[UnknownWorkItemError, DOES_NOT_EXIST],
@@ -63,6 +72,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[UnknownFindingError, DOES_NOT_EXIST],
 	[UnknownTitledThingError, DOES_NOT_EXIST],
 	[UnknownQuestionError, DOES_NOT_EXIST],
+	[UnknownKindError, DOES_NOT_EXIST],
 	[WorkItemHeldError, RULE_REFUSES],
 	[WorkItemDoneError, RULE_REFUSES],
 	[WorkItemNotHeldError, RULE_REFUSES],
@@ -77,6 +87,10 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[CommitMissingError, RULE_REFUSES],
 	[TelegramNotConnectedError, RULE_REFUSES],
 	[QuestionOfAnotherSessionError, RULE_REFUSES],
+	[NoRetrospectiveUnderWayError, RULE_REFUSES],
+	[RetrospectiveNotHeldError, RULE_REFUSES],
+	[KindNameTakenError, RULE_REFUSES],
+	[FindingForLaterNotSortedError, RULE_REFUSES],
 	[NotJsonError, NOT_JSON],
 ];
 

@@ -50,6 +50,9 @@ type FindingState = {
 	readonly isWithdrawn: boolean;
 };
 
+// A finding as the log tells it now, with its work item.
+export type FindingOfItem = FindingState & { readonly item: string };
+
 export class Findings {
 	readonly #log: EventLog;
 	readonly #workItems: WorkItems;
@@ -128,6 +131,40 @@ export function findingsIn(
 	return findingStatesIn(events, itemId)
 		.filter((state) => !state.isWithdrawn)
 		.map((state) => state.finding);
+}
+
+// The findings of every work item in a project's events, in the order
+// recorded, the withdrawn ones included. One pass over the events.
+export function findingsOfAllIn(
+	events: readonly RecordedEvent[],
+): FindingOfItem[] {
+	const statesOfItem = new Map<string, FindingState[]>();
+	const inOrderRecorded: FindingNamed[] = [];
+	for (const event of events.filter(isFindingEvent)) {
+		const { item } = event.details;
+		const states = statesOfItem.get(item) ?? [];
+		statesOfItem.set(item, states);
+		applyEvent(states, event);
+		if (event.kind === "finding-recorded") {
+			inOrderRecorded.push({ item, number: states.length });
+		}
+	}
+	return inOrderRecorded.flatMap(({ item, number }) => {
+		const state = statesOfItem.get(item)?.[number - 1];
+		return state === undefined ? [] : [{ item, ...state }];
+	});
+}
+
+type FindingEvent = RecordedEvent & {
+	readonly kind: "finding-recorded" | "finding-rejected" | "finding-withdrawn";
+};
+
+function isFindingEvent(event: RecordedEvent): event is FindingEvent {
+	return (
+		event.kind === "finding-recorded" ||
+		event.kind === "finding-rejected" ||
+		event.kind === "finding-withdrawn"
+	);
 }
 
 // A finding recorded as rejected adds its rejection with it.
