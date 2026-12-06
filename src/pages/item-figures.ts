@@ -42,7 +42,7 @@ function faultsFigure(findings: readonly FindingAnswer[]): Html {
 		: figure(html`<span class="red">${faults}</span>`, words);
 }
 
-function figure(number: Html | string, words: string): Html {
+export function figure(number: Html | string, words: string): Html {
 	return html`<div class="item-figure"><span class="figure-number">${number}</span> <span class="muted">${words}</span></div>
 `;
 }

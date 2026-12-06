@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 // The Claude Code session id on every report of the two fixture batches.
 export const FIXTURE_SESSION_ID = "fa2241a6-4752-4361-b807-b7b51373d098";
 
+// The id of a second Claude Code session, for a second session of the portal.
+export const SECOND_SESSION_ID = "0b6f3c1e-91d4-4c8a-8f2e-5a7d6c4b3e21";
+
 export type FixtureName = "first-batch" | "second-batch";
 
 // A body a real Claude Code session sent, as it arrived.
@@ -70,4 +73,26 @@ export function apiRequest(
 		cost_usd: { doubleValue: 0.25 },
 		duration_ms: { intValue: 1000 },
 	};
+}
+
+// The same, made by a sub-agent of the given run, with its type when it has
+// one.
+export function subAgentRequest(
+	madeAt: Temporal.Instant,
+	agentId: string,
+	type?: string,
+): Record<string, AttributeValue> {
+	return {
+		...apiRequest(madeAt),
+		agent_id: { stringValue: agentId },
+		...(type === undefined ? {} : { "agent.name": { stringValue: type } }),
+	};
+}
+
+// The same attributes, as reported by another Claude Code session.
+export function inSession(
+	attributes: Readonly<Record<string, AttributeValue>>,
+	sessionId: string,
+): Record<string, AttributeValue> {
+	return { ...attributes, "session.id": { stringValue: sessionId } };
 }

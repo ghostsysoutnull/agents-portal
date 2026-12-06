@@ -379,6 +379,16 @@ For a change of look only, these steps stand in place of "How one work item is b
 **Left out, against the whole way:** the check of the lead's rules before any code, the
 tester, and a test for each rule of style.
 
+**The lead looks at a page before it calls it done.** Added on 2026-12-06, with AP-20,
+the Quality page, at the human's word: the machine had no browser an agent could drive,
+so the human was the first to see how a page looked. `bash tools/page-picture.sh
+<address> <file.png> [width]` takes a picture of a whole page with a browser that has no
+window, and the lead reads the picture: words that overlap, a table wider than the page,
+a chart of the wrong size. It does so for each page that shows something new and for
+each change of look, on the page of the running portal after the restart, or of a
+second portal before it. The first run fetches the browser, about 130 MB, into
+`~/.cache`, outside the repository.
+
 ## The lead's own check
 
 Added on 2026-12-05, with AP-54, at the human's word: the findings are recorded so that

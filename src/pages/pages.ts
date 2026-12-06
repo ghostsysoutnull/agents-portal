@@ -7,11 +7,20 @@ import { projectLinkLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
 import { ItemView } from "./item-view.ts";
+import { noSuchPeriodPage } from "./no-such-period-page.ts";
 import { framedPage } from "./page-frame.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
-import { activityPath, itemPath, projectPath } from "./project-paths.ts";
+import {
+	activityPath,
+	itemPath,
+	projectPath,
+	totalsPath,
+} from "./project-paths.ts";
 import { ProjectView } from "./project-view.ts";
+import { findPeriod } from "./quality-period.ts";
+import { QualityView } from "./quality-view.ts";
 import type { SliceAnswer } from "./slice-answer.ts";
+import type { TotalsAnswer } from "./totals-answer.ts";
 
 // The REST API, called inside the process.
 export type RestApi = {
@@ -60,6 +69,7 @@ const EPIC_PAGE: GroupPageReading = {
 
 const FOUND = 200;
 const NOT_FOUND = 404;
+const BAD_REQUEST = 400;
 
 // The portal's pages, each made from what its REST address answers.
 export class Pages {
@@ -91,6 +101,23 @@ export class Pages {
 		}
 		const answer = read.body as ActivityAnswer;
 		const view = new ActivityView(project, answer, this.#timeZone);
+		return pageResponse(view.render(), FOUND);
+	}
+
+	// The period is the address's `days`, as text. A `days` that is no period is
+	// refused here, before anything is read: the REST address refuses it with
+	// 400, which #read takes for a fault of the portal.
+	async serveQuality(project: string, days?: string): Promise<Response> {
+		const period = findPeriod(days);
+		if (period === undefined) {
+			return pageResponse(noSuchPeriodPage(project), BAD_REQUEST);
+		}
+		const read = await this.#read(totalsPath(project, period.days));
+		if (!read.found) {
+			return pageResponse(unknownProjectPage(read.body.refusal), NOT_FOUND);
+		}
+		const answer = read.body as TotalsAnswer;
+		const view = new QualityView({ project, period, answer }, this.#timeZone);
 		return pageResponse(view.render(), FOUND);
 	}
 

@@ -1,0 +1,231 @@
+import assert from "node:assert/strict";
+import { PERIODS } from "../../src/pages/quality-period.ts";
+import { QualityView } from "../../src/pages/quality-view.ts";
+import type { TotalsAnswer } from "../../src/pages/totals-answer.ts";
+import { noon, Portal, task } from "../api/portal.ts";
+import {
+	apiRequest,
+	batchOf,
+	FIXTURE_SESSION_ID,
+	subAgentRequest,
+} from "../telemetry/batches.ts";
+
+const MINUTE = 60_000;
+
+export async function qualityPage(portal: Portal, query = ""): Promise<string> {
+	const { text } = await portal.getPage(`/projects/AP/totals${query}`);
+	return text;
+}
+
+// The part of the page from one heading to the next heading of its level.
+export function sectionOf(page: string, heading: string): string {
+	const start = page.indexOf(`<h2>${heading}</h2>`);
+	assert.notEqual(start, -1, `The page has no section ${heading}.`);
+	const next = page.indexOf("<h2>", start + 1);
+	return page.slice(start, next === -1 ? undefined : next);
+}
+
+export function textOf(markup: string): string {
+	return markup
+		.replace(/<[^>]*>/g, "")
+		.replace(/&#39;/g, "'")
+		.trim();
+}
+
+// The rows of the table of a section, each as the text of its cells, with a
+// cell's lines joined by " | ".
+export function rowsOf(section: string): string[][] {
+	const body = /<tbody>([\s\S]*)<\/tbody>/.exec(section)?.[1];
+	assert.notEqual(body, undefined, "The section has no table.");
+	return (body ?? "")
+		.split("</tr>")
+		.filter((row) => row.trim() !== "")
+		.map((row) =>
+			row
+				.split(/<\/td>/)
+				.filter((cell) => cell.includes("<td"))
+				.map((cell) => linesOfCell(cell).join(" | ")),
+		);
+}
+
+function linesOfCell(cell: string): string[] {
+	return cell
+		.replace(/^[\s\S]*?<td[^>]*>/, "")
+		.replace(/<div[^>]*>/g, "\n")
+		.split("\n")
+		.map(textOf)
+		.filter((line) => line !== "");
+}
+
+// The figures under the head, each as its number and its words.
+export function figuresOf(page: string): string[][] {
+	const row =
+		/<div class="item-figures quality-figures">([\s\S]*?)<\/div>\n?<ul/.exec(
+			page,
+		);
+	assert.notEqual(row, null, "The page has no row of figures.");
+	return [
+		...(row?.[1] ?? "").matchAll(/<div class="item-figure">([\s\S]*?)<\/div>/g),
+	].map(([, figure]) => [
+		textOf(
+			captured(/<span class="figure-number">([\s\S]*?)<\/span> <span/, figure),
+		),
+		textOf(captured(/<span class="muted">([\s\S]*?)<\/span>/, figure)),
+	]);
+}
+
+// The five lines under the figures, as text.
+export function linesOf(page: string): string[] {
+	const list = captured(/<ul class="lines">([\s\S]*?)<\/ul>/, page);
+	return [...list.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(([, line]) =>
+		textOf(line ?? ""),
+	);
+}
+
+// What the first group of the pattern holds in the text. A test fails when
+// the text has none, so that nothing passes because a thing was not found.
+export function captured(pattern: RegExp, text = ""): string {
+	const found = pattern.exec(text)?.[1];
+	assert.notEqual(found, undefined, `${pattern} found nothing.`);
+	return found ?? "";
+}
+
+// What follows a marker on the page, such as a heading.
+export function afterMarker(page: string, marker: string): string {
+	const start = page.indexOf(marker);
+	assert.notEqual(start, -1, `The page has no ${marker}.`);
+	return page.slice(start + marker.length);
+}
+
+// A request of the main agent that ends so many minutes after noon and took
+// so many.
+export function mainRequest(endsAt: number, took = 1) {
+	return {
+		...apiRequest(noon.add({ minutes: endsAt })),
+		duration_ms: { intValue: took * MINUTE },
+	};
+}
+
+// The project AP with its tasks AP-1 and AP-2 and its defect AP-3, and its
+// session 1, opened at noon by the Claude Code session of the fixtures, that
+// holds AP-1 from minute 1.
+export async function portalWithSessionHoldingAP1(): Promise<Portal> {
+	const portal = new Portal();
+	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
+	await portal.post("/projects/AP/items", task("The first task"));
+	await portal.post("/projects/AP/items", task("The second task"));
+	await portal.post("/projects/AP/items", {
+		kind: "defect",
+		title: "The first defect",
+		description: "",
+	});
+	await portal.post("/projects/AP/lead", {
+		agent: "Claude Code",
+		claudeCodeSessionId: FIXTURE_SESSION_ID,
+	});
+	portal.atMinute(1);
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	return portal;
+}
+
+// What the session 1 did by minute 20: the main agent worked from minute 2 to
+// 4, a developer sub-agent and a sub-agent with no type worked, a reviewer
+// found a fault in the developer's work and the tester's finding was
+// rejected, AP-1 was done at minute 10, and the defect AP-3 was found, worked
+// on, and done as caused by AP-1.
+export async function portalWithWork(): Promise<Portal> {
+	const portal = await portalWithSessionHoldingAP1();
+	portal.atMinute(10);
+	await portal.postLogs(
+		batchOf(
+			mainRequest(4, 2),
+			{
+				...subAgentRequest(noon.add({ minutes: 6 }), "dev-1", "developer"),
+				duration_ms: { intValue: MINUTE },
+			},
+			{
+				...subAgentRequest(noon.add({ minutes: 7 }), "other-1"),
+				duration_ms: { intValue: MINUTE },
+			},
+		),
+	);
+	await portal.post("/projects/AP/items/AP-1/finding", {
+		foundBy: "reviewer",
+		countsAgainst: "developer",
+		text: "A held claim is not refused.",
+	});
+	await portal.post("/projects/AP/items/AP-1/finding", {
+		foundBy: "tester",
+		rejected: true,
+		text: "Not real.",
+	});
+	await portal.post("/projects/AP/items/AP-1/finish", { session: 1 });
+	portal.atMinute(12);
+	await portal.post("/projects/AP/items/AP-3/claim", { session: 1 });
+	portal.atMinute(14);
+	await portal.postLogs(batchOf(mainRequest(14, 2)));
+	await portal.post("/projects/AP/items/AP-3/finish", {
+		session: 1,
+		cause: "AP-1",
+	});
+	await portal.measureToolCall(1, 100, 400);
+	return portal;
+}
+
+// An answer with nothing in it, in the form of the real address, for a test
+// to change by hand where the portal cannot make the case.
+export function emptyAnswer(
+	overrides: Partial<TotalsAnswer> = {},
+): TotalsAnswer {
+	return {
+		to: "2026-12-04T12:00:00Z",
+		usage: [],
+		unassigned: [],
+		time: {
+			workingMs: 0,
+			waitingMs: 0,
+			unassignedWorkingMs: 0,
+			defectWorkingMs: 0,
+		},
+		itemsDone: 0,
+		defectsFound: 0,
+		defectsWorkedOn: 0,
+		overhead: { calls: 0 },
+		faultsCaught: 0,
+		rework: { usage: [], workingMs: 0 },
+		rows: [],
+		agents: [],
+		defects: [],
+		faultsBy: [],
+		finders: [],
+		weeks: [WEEK_OF_NOTHING],
+		...overrides,
+	};
+}
+
+export const WEEK_OF_NOTHING = {
+	startsAt: "2026-11-30T00:00:00Z",
+	inputTokens: 0,
+	outputTokens: 0,
+	cacheReadTokens: 0,
+	cacheCreationTokens: 0,
+	costUsd: 0,
+	workingMs: 0,
+	waitingMs: 0,
+	defectsFound: 0,
+	faultsCaught: 0,
+};
+
+// The page made by hand from an answer, for everything.
+export function pageOf(answer: TotalsAnswer, timeZone = "UTC"): string {
+	const everything = PERIODS[2];
+	if (everything === undefined) {
+		throw new Error("The periods lost everything.");
+	}
+	return new QualityView(
+		{ project: "AP", period: everything, answer },
+		timeZone,
+	)
+		.render()
+		.toString();
+}

@@ -1,0 +1,88 @@
+import { type Html, html } from "./html.ts";
+import { lengthText } from "./length-text.ts";
+import { statusMark } from "./marks.ts";
+import {
+	cell,
+	modelAndEffortCell,
+	mutedLine,
+	numberCell,
+} from "./quality-cells.ts";
+import { row, type SectionPlan, tableSection } from "./quality-table.ts";
+import { NO_DATA } from "./quality-text.ts";
+import type { TimeText } from "./time-text.ts";
+import type { DefectRowAnswer } from "./totals-answer.ts";
+import { workItemLink } from "./work-item-link.ts";
+
+const PLAN: SectionPlan = {
+	heading: "Defects",
+	emptyLine: "No defect was found in this period.",
+	columns: [
+		{ name: "Id" },
+		{ name: "Title" },
+		{ name: "Status" },
+		{ name: "Found" },
+		{ name: "Cause" },
+		{ name: "Cause's model and effort" },
+		{ name: "Lived", isNumber: true },
+		{ name: "Working time", isNumber: true },
+		{ name: "Found to done", isNumber: true },
+	],
+};
+
+// The defects found in the period, in the order of the answer, with how long
+// each took to fix: the working time inside its claims, and the time from
+// when it was found to when it was marked done.
+export class DefectsSection {
+	readonly #project: string;
+	readonly #times: TimeText;
+
+	constructor(project: string, times: TimeText) {
+		this.#project = project;
+		this.#times = times;
+	}
+
+	render(defects: readonly DefectRowAnswer[]): Html {
+		return tableSection(
+			PLAN,
+			defects.map((defect) => this.#row(defect)),
+		);
+	}
+
+	#row(defect: DefectRowAnswer): Html {
+		const { time } = defect;
+		return row([
+			cell(workItemLink(this.#project, defect.id)),
+			html`<td class="wide">${defect.title}</td>`,
+			cell(statusMark(defect.status)),
+			html`<td class="time">${this.#times.clockTime(defect.foundAt)}</td>`,
+			html`<td class="wide">${this.#causeText(defect)}</td>`,
+			causeModelCell(defect),
+			numberCell(optionalLength(time.livedMs)),
+			numberCell(time.workingMs === 0 ? NO_DATA : lengthText(time.workingMs)),
+			numberCell(optionalLength(time.elapsedMs)),
+		]);
+	}
+
+	// The cause's id, linked, and its title, or "unknown" for none.
+	#causeText({ cause, causeTitle }: DefectRowAnswer): Html | string {
+		if (cause === undefined) {
+			return "unknown";
+		}
+		const link = workItemLink(this.#project, cause);
+		return causeTitle === undefined ? link : html`${link} ${causeTitle}`;
+	}
+}
+
+// "mixed" is on a line of its own. A defect with no cause has an empty cell.
+function causeModelCell(defect: DefectRowAnswer): Html {
+	if (defect.cause === undefined) {
+		return cell("");
+	}
+	const mixedLine = defect.causeMixed === true ? mutedLine("mixed") : html``;
+	const side = { model: defect.causeModel, effort: defect.causeEffort };
+	return modelAndEffortCell(side, mixedLine);
+}
+
+function optionalLength(lengthMs?: number): string {
+	return lengthMs === undefined ? "" : lengthText(lengthMs);
+}

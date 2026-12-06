@@ -68,6 +68,10 @@ pages and through the API.
 Cost, time and defects for one project, over one of three fixed periods: the last 7 days,
 the last 30 days, or everything.
 
+Built on 2026-12-06, with AP-20. "The Quality page, exactly" below has its address, its
+form, and the wording of each figure. The section "Sub-agents" is headed "Agents" there,
+and "Faults caught" and "Finders" stand between it and "Defects".
+
 **Headline numbers**
 
 - tokens, and estimated money;
@@ -122,7 +126,9 @@ found.
 
 Since AP-38, on 2026-12-06: a week starts on Monday at 00:00, by the clock of the
 machine the portal runs on, as the human chose. [The API](api-and-mcp.md), "The `totals`
-address: weeks (AP-38)", has the rules of the figures of a week.
+address: weeks (AP-38)", has the rules of the figures of a week. Since AP-20 the chart
+of defects has the faults caught beside them, and a table of the weeks follows the
+charts.
 
 ### 4. Item
 
@@ -319,6 +325,8 @@ time and the line that says when the page was loaded hold here too.
   [the API and MCP surface](api-and-mcp.md), "A project in answers".
 - **The head** is the project's name and key, the line that says when the page was
   loaded, a link to the Activity page, and the counts: "12 open, 1 started, 31 done".
+  Since AP-20 a link to the Quality page follows the link to the Activity page: "The
+  Quality page, exactly" below.
   Since AP-27, archived work items are counted after the three when there is one, and
   are in none of the page's lists.
   Since AP-58 one line on the commits that are not pushed follows the counts:
@@ -417,6 +425,345 @@ Each section shows what it showed before. Only the form changes.
 - **A link to a slice in a row has the slice's title** as the text shown under the
   pointer. So has a link to an epic in a row, since AP-80.
 - **A section with nothing in it** says so in one line, as before.
+
+**The Quality page, exactly**
+
+Settled on 2026-12-06, with AP-20. It is the page of "3. Quality" above, built to "The
+look". The rules of the Item page for money, for a length of time and for the line that
+says when the page was loaded hold here too. Where this part says more than "3.
+Quality", or differs from it, this part holds.
+
+*Its address and its period*
+
+- **Its address** is `/projects/{project}/totals`: the REST address without `/api`, as
+  every page's is. The page is named Quality, and its address is not. It is made from
+  `GET /projects/{project}/totals` alone: [the API](api-and-mcp.md), "The `totals`
+  address".
+- **The period** is everything with no `days`, the last 7 days with `?days=7` and the
+  last 30 days with `?days=30`. The page hands `days` to the REST address as it came.
+- **Any other `days`,** an empty one too, is refused by the page before it reads
+  anything, as the REST address refuses it before it looks for the project. The page
+  has the status 400, the tab's title and the heading "No such period", the line "The
+  Quality page shows the last 7 days, the last 30 days or everything.", and the three
+  links of the period, as below, none of them plain. It has no first line with the
+  project's key, and it is the same for a project that does not exist: each of its
+  links then leads to the page of the next rule.
+- **A project that does not exist,** with a `days` that is not refused, gets the page
+  that the Project page gives for one, with 404.
+- **The tab's title** is the project's key and "Quality", such as "AP Quality".
+- **The portal of the tests** shows its times in `UTC`, and its record's clock has no
+  time zone, which is `UTC` too.
+
+*The head*
+
+- **The first line** is muted and small: the project's key, linked to the Project page.
+- **The heading** is "Quality".
+- **Under it, muted,** the sentence that says when the page was loaded, from `to`,
+  worded as on the Item page.
+- **Then the period, on one line:** "Last 7 days", "Last 30 days" and "Everything", in
+  that order. The one the page shows is plain text in semi-bold, and the other two are
+  links to the page of that period. With a period that has a start, the line goes on,
+  muted: "Since " and the time of `from`, written as the pages write a time, such as
+  "Since 2026-11-29 12:10:00". The date is always there: the answer cannot give a
+  `from` on the day of the answer.
+- **The Project page links here.** In its head, after the paragraph of the link "AP
+  Activity", stands a paragraph of its own with the link "AP Quality", with the
+  project's key, to the page of everything. No other page links to this page.
+
+*The figures*
+
+A row of figures follows the head, in the form of the Item page's: a large number over
+its words, the number in the colour of text and the words muted. All seven are always
+there, in this order:
+
+| Words | Number |
+| --- | --- |
+| "tokens" | The tokens of `usage`, all four kinds added up, written as every page writes a count of tokens, with the kinds shown under the pointer. It is the one count of tokens on the page with its kinds under the pointer: every other is a plain count. |
+| "cost (estimate)" | The money of `usage`. |
+| "working time" | `time.workingMs`, as a length. |
+| "waiting" | `time.waitingMs`, as a length. |
+| "work items done", or "work item done" for one | `itemsDone`. |
+| "defects found", or "defect found" for one | `defectsFound`. |
+| "faults caught", or "fault caught" for one | `faultsCaught`. |
+
+- **A figure of nothing is written as it is:** "0", "$0.00" and "0 s". The page does not
+  tell time with no reports from no time: that comes with AP-9, time without reports
+  reads "no data".
+- **No number here has a colour of its own.**
+
+*The lines under the figures*
+
+Five lines follow, as a list, in this order. Each starts with its name and a colon, and
+each ends with a full stop, in every one of its forms, as the Item page's line of rework
+does: "Rework, at least: none recorded." The forms below are written without it.
+
+- **"Caught in review:"** the share caught, then its counts: "96%, 492 faults caught and
+  18 defects found", with "1 fault caught" and "1 defect found" for one. The share is
+  `faultsCaught` over `faultsCaught` plus `defectsFound`, in whole percent. When both are 0 the line reads "Caught in review:
+  nothing found yet"
+- **"Fixing defects:"** "8% of the working time on work items, 1 h 2 min on 12
+  defects". The share is `time.defectWorkingMs` over `time.workingMs` minus
+  `time.unassignedWorkingMs`, in whole percent. The length is `time.defectWorkingMs`,
+  and the count is `defectsWorkedOn`, with "1 defect" for one. When what the share
+  divides by is 0 the line reads "Fixing defects: no working time on work items"
+- **"Rework, at least:"** the tokens, the money and the working time of `rework`, worded
+  as the Item page's line of rework: "12,345 tokens, $14.15 (estimate), 35 min of
+  working time", or "none recorded" with no usage and no working time.
+- **"Not assigned to a work item:"** the tokens and the money of `unassigned` and the
+  length `time.unassignedWorkingMs`, worded as the line of rework, and "none recorded"
+  in the same case.
+- **"The portal's own share:"** "0.02% of the tokens (estimate), 523 calls", from
+  `overhead`: its `estimatedShare`, in percent with two decimals, both always written,
+  such as "1.50%", and its `calls`, with "1 call" for one. The share can be above
+  100%, and is written as it is. With no calls the line reads "The portal's own share: no calls"
+  When `overhead` has no `estimatedShare`, which is when the period has no usage, the
+  line has the calls alone: "The portal's own share: 523 calls". A share above 0 that
+  rounds to 0.00 reads "under 0.01%", as money under a cent does.
+- **A percentage is rounded** as the Item page rounds a share: to the nearest, a half
+  upward, and a half is a half as a human reads it.
+- **A whole percentage above 0 that rounds to 0 reads "under 1%",** here and in every
+  table of the page.
+- **Counts are written with their thousands separated,** as tokens are.
+- **"tokens" has no form for one:** "1 tokens", as on the Item page. It is so in the
+  lines, under the pointer of a bar and in the line of a chart's scale.
+
+*The sections*
+
+Six sections follow, in this order: By kind of work, model and effort; Agents; Faults
+caught; Finders; Defects; Trends. Each is always there, and each of the first five is a
+table. One with no row has its heading and one line in place of the table, as said
+below. Figures stand right. A cell with nothing to say is empty, unless it is said
+otherwise.
+
+- **Model and effort** is one cell wherever a table has it: "claude-opus-5-5, medium",
+  or "claude-opus-5-5" with no effort. With no model it reads "no data", muted, in
+  every table: nothing was reported that a model could be chosen from. The one case
+  with an empty cell is a row of Faults caught or of Finders whose name is `human`.
+- **Who** is a mark wherever a table names an agent: "main", a sub-agent's type or name
+  as it is recorded, or "sub-agent" for the sub-agents with no type, in the colours of
+  "The look".
+- **Muted and semi-bold are style,** and no test pins them. A mark is pinned as the
+  tests of the marks pin one, and a link by its text and its target.
+
+*By kind of work, model and effort*
+
+One row for each entry of `rows`, in its order. With none: "No work item was marked done
+in this period."
+
+| Column | What it holds |
+| --- | --- |
+| Kind | The kind, as a mark. |
+| Model and effort | As above. When `mixedItems` is above 0, "2 mixed" follows on a line of its own, muted. |
+| Items done | `itemsDone`. |
+| Tokens | The four kinds added up, and under it, muted, the average: "246,913 per item". A sum of 0 reads "no data", muted, with no average. |
+| Money (estimate) | `costUsd`, and under it, muted, the average: "$6.86 per item". When the row's tokens are 0 it reads "no data", muted, with no average. |
+| Working time | `workingMs`, and under it, muted, the average: "4 min per item". A length of 0 reads "no data", muted, with no average. |
+| Elapsed, per item | `elapsedMs` over `itemsDone`, as a length. |
+| Defects caused | `defectsCaused`, with its thousands separated as every count, and under it, muted, "0.20 per item". |
+
+- **An average** is the figure over `itemsDone`. Tokens are rounded to the nearest
+  whole. Money is written as money and a length as a length, from the average not
+  rounded. Defects per item have two decimals, both always written, rounded as a
+  percentage is.
+- **`itemsDone` of 0 is a case the answer cannot give:** a row is there for a work item
+  marked done. For it the page writes no average: the cells have their first line
+  alone.
+- **A row of work items with no report** has no tokens, no money and no working time,
+  and they read "no data", since missing data is not zero. Its elapsed time and its
+  defects caused are known, and are written.
+
+*Agents*
+
+The section of "Sub-agents" above. It is headed "Agents", since the main agent has rows
+in it. One row for each entry of `agents`, in its order. With none: "No agent reported
+in this period."
+
+| Column | What it holds |
+| --- | --- |
+| Agent | Who, as a mark: "main" for a row with `main`, the text of `subAgentType`, or "sub-agent" for a row with neither. |
+| Model and effort | As above. |
+| Runs | `runs`. |
+| Tokens | The four kinds added up. |
+| Money (estimate) | `costUsd`. |
+| Share of money | `costShare` in whole percent, such as "37%". Empty when the row has none. |
+| Working time | `workingMs`. |
+| Share of working time | `workingShare` in whole percent. Empty when the row has none. |
+
+- **A share has no bar here,** unlike the Item page's.
+- **A type of sub-agent that is the text `main` or `sub-agent`** has the mark of that
+  word, and after it, muted, "a sub-agent's type", so that its row is not taken for the
+  main agent's or for the row of the sub-agents with no type.
+
+*Faults caught*
+
+One row for each entry of `faultsBy`, in its order: whose work the faults were in. With
+none: "No fault was caught in this period."
+
+| Column | What it holds |
+| --- | --- |
+| Counts against | Who, as a mark. |
+| Model and effort | As above: "no data" with no model, and empty for `human`. When `mixedFindings` is above 0, "2 mixed" follows on a line of its own, muted. |
+| Faults caught | `faultsCaught`. |
+| Found by | Each entry of `foundBy`, in its order, on a line of its own: who, as a mark, a space and its `count`, such as "reviewer 84". |
+
+*Finders*
+
+One row for each entry of `finders`, in its order. With none: "Nothing was found in this
+period."
+
+| Column | What it holds |
+| --- | --- |
+| Found by | Who, as a mark. |
+| Model and effort | As in Faults caught, with `mixedFindings`. |
+| Faults caught | `faultsFound`: the faults this finder caught. |
+| Findings rejected | `findingsRejected`. |
+| Share rejected | `findingsRejected` over `faultsFound` plus `findingsRejected`, in whole percent. |
+
+- **The column is "Faults caught", as in the section before it,** so that one count has
+  one name on the page. [Review findings](review-findings.md) and the answer call it
+  the faults found.
+- **A sum of 0 under the share rejected is a case the answer cannot give:** a row is
+  there for a finding. For it the cell is empty.
+
+*Defects*
+
+One row for each entry of `defects`, in its order. With none: "No defect was found in
+this period."
+
+| Column | What it holds |
+| --- | --- |
+| Id | The id, linked to its Item page. |
+| Title | The title. |
+| Status | A mark. |
+| Found | `foundAt`, as the pages write a time. |
+| Cause | The cause's id, linked to its Item page, a space and its title. "unknown" for a defect with no `cause`, done or not, as on the Item page. |
+| Cause's model and effort | As above, with "mixed" on a line of its own, muted, when `causeMixed` is there: "no data" for a cause with no `causeModel`. Empty for a defect with no `cause`. |
+| Lived | `time.livedMs`, as a length. Empty when the row has none. |
+| Working time | `time.workingMs`, as a length. A length of 0 reads "no data", muted. |
+| Found to done | `time.elapsedMs`, as a length. Empty for a defect that is not done. |
+
+- **How long a defect took to fix** is shown both ways, which the API left to this page:
+  the working time inside its claims, and the time from when it was found to when it
+  was marked done.
+- **A working time of 0 reads "no data" also for a defect that was never claimed,**
+  where the Item page reads "never claimed": the row does not say whether the defect
+  was claimed.
+
+*Trends*
+
+Three charts, then a table. Each chart has one place for each entry of `weeks`, the
+oldest at the left, and the charts and the table follow the period, as every figure of
+the page does.
+
+| Chart | Its bars, for each week |
+| --- | --- |
+| Tokens | One: the four kinds of tokens added up. |
+| Time | Two: "working", `workingMs`, and "waiting", `waitingMs`. |
+| Defects and faults | Two: "defects found" and "faults caught". |
+
+- **A bar's height** is its figure over the largest figure of its chart, of both kinds
+  of bar, in percent, rounded to one decimal as a percentage is, and written without a
+  decimal of 0: "50%" and "37.5%". A figure of 0 has a bar of the height "0%", and its
+  place stays. A figure above 0 has a height of "1%" at least, so that a small week
+  beside a large one still shows. The height is written in the bar's `style`, as
+  `height: 37.5%`, and a test pins it there.
+- **Under each week's bars** stands the date of the week's Monday in the portal's time
+  zone, such as "2026-11-30", muted.
+- **A bar says what it is under the pointer:** "Week of 2026-11-30: 578,727,487
+  tokens", "Week of 2026-11-30: 13 h 6 min working", "Week of 2026-11-30: 2 h 26 min
+  waiting", "Week of 2026-11-30: 18 defects found" and "Week of 2026-11-30: 492 faults
+  caught", with "1 defect found" and "1 fault caught" for one.
+- **Under each chart's heading, one line, muted, says its scale:** "The tallest bar is
+  578,727,487 tokens.", "The tallest bar is 13 h 6 min." and "The tallest bar is 492."
+- **A chart with every figure at 0** has its heading and the line "Nothing in this
+  period." in place of its bars, of the line of its scale and of its legend.
+- **A chart of two kinds of bar has a legend** under its heading: a small square in the
+  colour of each kind, and its word. The first kind is blue, `#338ced`, and the second
+  orange, `#e76624`. The one kind of the chart of tokens is blue. The two were checked
+  against the page's colour, also for a reader who does not tell red from green. They
+  are the colours of bars only: every word and figure of a chart is in the colour of
+  text or muted.
+- **The charts are drawn by the page itself,** with no script and nothing loaded from
+  elsewhere.
+- **The table "Each week"** follows the charts, one row for each entry of `weeks`, the
+  oldest first: Week of, Tokens, Money (estimate), Working time, Waiting, Defects found,
+  Faults caught. Week of is the date of the Monday, as under the bars. It is always
+  there, since `weeks` has at least one entry.
+
+*What is not on the page*
+
+- **`findingsRejected` of the whole period** has no line of its own: Finders has it for
+  each finder.
+- **`from` and `to`** are in the head only.
+- **Nothing updates itself,** and nothing is sorted or filtered on the page.
+- **The rows are not a ranking,** as [review findings](review-findings.md) says: they
+  stand in the order of the answer.
+
+*What the tests pin*
+
+The words and the figures of the page are pinned: the head, each figure and its words,
+each of the five lines, the columns of each table and the cells of a row, the line of
+each empty section, each bar's text under the pointer and its height, the line of the
+scale, the legend's words, and the links. The colours, the sizes, what is muted or
+semi-bold, and the form of a chart but for a bar's height, are style, and are not
+pinned.
+
+Tests of the page, in a new file `test/pages/quality-page.test.ts`, on answers of the
+real address, from a portal of the tests:
+
+- the address answers 200 with the tab's title, the heading, the first line with its
+  link and the sentence that says when it was loaded;
+- the three periods: each shows its own name plain and the other two as links, and a
+  period with a start says "Since" and its time, with the date when that is another
+  day;
+- `?days=14` and `?days=`: 400, the heading and the line, and the three links;
+- a project that does not exist: 404 with no `days` and with `?days=7`, and 400 with
+  `?days=14`;
+- the Project page has the link "AP Quality" in a paragraph after that of "AP
+  Activity";
+- a project with nothing: each of the seven figures with its words, each of the five
+  lines in its form for nothing, the line of each of the five empty tables, each chart
+  with "Nothing in this period.", and the table "Each week" with its one row;
+- each figure for one and for many: "work item done" and "work items done", and so for
+  defects and faults;
+- each of the five lines with figures: the two shares with their counts, "1 fault
+  caught and 1 defect found", "1 defect" and "2 defects", rework and what is not
+  assigned, "1 call" and "523 calls", and the portal's share with two decimals;
+- the edges of the lines: "Fixing defects: no working time on work items" on a page
+  whose other figures are not 0, the portal's share with calls and no usage, "under
+  0.01%", a share that is exactly a half, "under 1%", and a count of a thousand or
+  more that is not of tokens;
+- By kind of work, model and effort: a row with each column, the averages, "2 mixed",
+  and a row with no model, with "no data" in four cells and its elapsed time and its
+  defects caused written;
+- Agents: a row of the main agent, of a type of sub-agent and of the sub-agents with no
+  type, each column, a row with no model, a row with no share, a share of "under 1%",
+  a type that is the text `main`, and one that is the text `sub-agent`;
+- Faults caught and Finders: a row with each column, a row with no model, a row of
+  `human`, a row with "mixed", two finders in one cell, and the share rejected;
+- Defects: a defect with a cause and one with none, one done and one not, the mark of
+  its status, "Found" with its date, the cause's model with "mixed", a cause with no
+  model, "Lived" with a length and empty, a working time of 0, and the links of the id
+  and of the cause;
+- Trends: one week and three weeks, a week with nothing between two, the height of a
+  bar that is half of the tallest, a bar of "1%", a chart whose tallest bar is of its
+  second kind, the text under the pointer of each of the five kinds of bar, the three
+  lines of the scale, the two legends, a chart of two kinds with nothing and no
+  legend, and the rows of "Each week";
+- with `?days=7`: a figure, a row of a table and a week from before the seven days are
+  not on the page.
+
+What the helpers of the tests lack, and the developer adds: a sub-agent's request with
+a type and with none, since `test/telemetry/batches.ts` makes the main agent's requests
+only; a second Claude Code session id beside `FIXTURE_SESSION_ID`; and a recorded call
+of a tool of the portal, for the portal's own share. Where a case cannot be made
+through the portal of the tests, such as a row with no `itemsDone`, the test hands the
+page's own code an answer written by hand.
+
+One older test breaks: in `test/pages/project-page.test.ts`, "the head has the name and
+the key, when the page was loaded, the Activity page and the counts", which reads the
+paragraph of "AP Activity" followed at once by the figures. It gains the paragraph
+of "AP Quality" between them.
 
 **Titles in the feed**
 
@@ -1003,7 +1350,8 @@ The description, the closing note and each note are written in the shape that
 *The marks for who*
 
 - **They are used on the Item page only,** in Findings and in Cost. The other pages name
-  a session's runs and a finding's sides as before.
+  a session's runs and a finding's sides as before. Since AP-20 the Quality page uses
+  them too, in Agents, Faults caught and Finders: "The Quality page, exactly" above.
 
 *Widths*
 

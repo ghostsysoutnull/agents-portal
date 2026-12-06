@@ -86,6 +86,19 @@ export class Portal {
 		};
 	}
 
+	// A call of one of the portal's own MCP tools, as a session measured it.
+	async measureToolCall(
+		session: number,
+		inputBytes: number,
+		resultBytes: number,
+	): Promise<void> {
+		await this.post(`/projects/AP/sessions/${session}/tool-call`, {
+			tool: "claim",
+			inputBytes,
+			resultBytes,
+		});
+	}
+
 	async request(url: string, init?: RequestInit): Promise<Answer> {
 		const response = await this.#app.request(url, init);
 		return { status: response.status, body: await response.json() };

@@ -34,6 +34,7 @@ export type McpEndpoint = {
 export type ProjectPages = {
 	serveProject(project: string): Promise<Response>;
 	serveActivity(project: string): Promise<Response>;
+	serveQuality(project: string, days?: string): Promise<Response>;
 	serveItem(project: string, item: string): Promise<Response>;
 	serveSlice(project: string, slice: string): Promise<Response>;
 	serveEpic(project: string, epic: string): Promise<Response>;
@@ -81,6 +82,9 @@ export function buildApp({
 	);
 	app.get("/projects/:project/activity", (context) =>
 		pages.serveActivity(context.req.param("project")),
+	);
+	app.get("/projects/:project/totals", (context) =>
+		pages.serveQuality(context.req.param("project"), context.req.query("days")),
 	);
 	app.get("/projects/:project/items/:item", (context) =>
 		pages.serveItem(context.req.param("project"), context.req.param("item")),

@@ -47,7 +47,7 @@ test("the Project page of a project that does not exist says so, as a page", asy
 	assert.match(page.text, /There is no project with the key NOPE/);
 });
 
-test("the head has the name and the key, when the page was loaded, the Activity page and the counts", async () => {
+test("the head has the name and the key, when the page was loaded, the Activity page, the Quality page and the counts", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
 	portal.atMinute(3);
@@ -56,7 +56,7 @@ test("the head has the name and the key, when the page was loaded, the Activity 
 
 	assert.match(
 		page,
-		/<h1>Agents Portal <span class="muted">AP<\/span><\/h1>\n<p class="muted">As of <span class="time">12:03:00<\/span>\. Reload to see it as it is now\.<\/p>\n<p><a href="\/projects\/AP\/activity">AP Activity<\/a><\/p>\n<div class="figures">/,
+		/<h1>Agents Portal <span class="muted">AP<\/span><\/h1>\n<p class="muted">As of <span class="time">12:03:00<\/span>\. Reload to see it as it is now\.<\/p>\n<p><a href="\/projects\/AP\/activity">AP Activity<\/a><\/p>\n<p><a href="\/projects\/AP\/totals">AP Quality<\/a><\/p>\n<div class="figures">/,
 	);
 });
 

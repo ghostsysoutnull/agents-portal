@@ -1,0 +1,65 @@
+import { type Html, html } from "./html.ts";
+import { whoMark } from "./marks.ts";
+import { NO_DATA } from "./quality-text.ts";
+import type { ModelAndEffort } from "./totals-answer.ts";
+
+const HUMAN = "human";
+
+// The cells of the Quality page's tables. Figures stand right.
+export function cell(content: Html | string): Html {
+	return html`<td>${content}</td>`;
+}
+
+export function numberCell(content: Html | string): Html {
+	return html`<td class="number">${content}</td>`;
+}
+
+// Such as "claude-opus-5-5, medium", or "no data" with no model, and under it
+// the line that says what is mixed, if there is one.
+export function modelAndEffortCell(
+	{ model, effort }: ModelAndEffort,
+	mixedLine: Html = html``,
+): Html {
+	const text = model === undefined ? NO_DATA : modelText(model, effort);
+	return cell(html`${text}${mixedLine}`);
+}
+
+// The model's name stays whole: it may break after the comma only.
+function modelText(model: string, effort?: string): Html {
+	const effortText = effort === undefined ? "" : `, ${effort}`;
+	return html`<span class="model">${model}</span>${effortText}`;
+}
+
+// Such as "2 mixed", or nothing for none.
+export function mixedCountLine(count: number): Html {
+	return count === 0 ? html`` : mutedLine(`${count} mixed`);
+}
+
+export function mutedLine(text: string): Html {
+	return html`<div class="muted">${text}</div>`;
+}
+
+// Who, as a mark.
+export function whoCell(name: string): Html {
+	return cell(whoMark(name));
+}
+
+// The average for one item, under a figure, muted. With no work item done
+// there is none, and its text is not worked out.
+export function perItemLine(
+	itemsDone: number,
+	averageText: () => string,
+): Html {
+	return itemsDone === 0 ? html`` : mutedLine(`${averageText()} per item`);
+}
+
+// The model and effort of whoever found a fault or has one counted against
+// them. A human has no model, so the cell is empty.
+export function findingSideCell(
+	name: string,
+	side: ModelAndEffort & { readonly mixedFindings: number },
+): Html {
+	return name === HUMAN
+		? cell("")
+		: modelAndEffortCell(side, mixedCountLine(side.mixedFindings));
+}

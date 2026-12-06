@@ -97,9 +97,9 @@ Rework is the fixing that a fault causes. The record can tell one part of it.
 | Place | What it shows |
 | --- | --- |
 | Item page | The work item's findings, oldest first: when, found by, the text, and counts against or "rejected". Its rework, at least. |
-| Quality page, headline numbers | Faults caught. The share caught: faults caught, over faults caught plus defects found. Rework, at least. |
+| Quality page, headline numbers | Faults caught. The share caught: faults caught, over faults caught plus defects found. Rework, at least. Since AP-20, faults caught is one of the page's figures, and the share caught and the rework are two of the lines under them. |
 | Quality page, a new section "Faults caught" | One row for each "counts against", with its model and effort: faults caught, and how many each finder found. |
-| Quality page, a new section "Finders" | One row for each "found by", with its model and effort: faults found, findings rejected, and the share rejected. |
+| Quality page, a new section "Finders" | One row for each "found by", with its model and effort: faults found, findings rejected, and the share rejected. Since AP-20, the page's column for the faults found is headed "Faults caught". |
 | Quality page, trends | The chart of defects found shows the faults caught beside them. Since AP-38, each week of `totals` has `faultsCaught` beside `defectsFound`. |
 | Activity page | The feed lists a finding that was recorded, rejected or withdrawn: its work item and its session. Since AP-93, the feed's lines name their work item, also who found it, whose work it was in, and its first words. |
 | `look_up` | The findings, after the notes. `claim` leaves them out, as it does the defects caused. |
@@ -267,8 +267,10 @@ fault" is a finding that is neither rejected nor withdrawn.
 Added on 2026-12-06, with AP-44. "In answers" above says what `totals` gains:
 `faultsCaught`, `findingsRejected`, `rework`, `faultsBy` and `finders`. This block
 settles what that leaves open. `GET .../totals` takes what it took and refuses what it
-refused, and still answers 200. All five keys are in every answer. No page shows them
-until the Quality page, AP-20.
+refused, and still answers 200. All five keys are in every answer. No page showed them
+until the Quality page, AP-20, which shows them since 2026-12-06, but for
+`findingsRejected` of the whole period: [the pages](pages.md), "The Quality page,
+exactly".
 
 *Where the keys are*
 

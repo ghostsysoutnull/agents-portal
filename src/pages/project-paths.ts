@@ -19,3 +19,9 @@ export function slicePath(project: string, slice: number | string): string {
 export function epicPath(project: string, epic: number | string): string {
 	return `${projectPath(project)}/epics/${encodeURIComponent(epic)}`;
 }
+
+// The Quality page, and the totals it is made from. With no days, everything.
+export function totalsPath(project: string, days?: string): string {
+	const path = `${projectPath(project)}/totals`;
+	return days === undefined ? path : `${path}?days=${days}`;
+}

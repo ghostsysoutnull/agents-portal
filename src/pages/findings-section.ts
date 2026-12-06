@@ -2,10 +2,9 @@ import { countedHeading } from "./counted-heading.ts";
 import { type Html, html } from "./html.ts";
 import type { FindingAnswer, ReworkAnswer } from "./item-answer.ts";
 import { joinedHtml } from "./joined-html.ts";
-import { lengthText } from "./length-text.ts";
 import { whoMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
-import { moneyOf } from "./money-text.ts";
+import { spentText } from "./spent-text.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
 
@@ -30,7 +29,7 @@ export class FindingsSection {
 	}
 
 	render(findings: readonly FindingAnswer[], rework: ReworkAnswer): Html {
-		const reworkLine = html`<p>Rework, at least: ${reworkText(rework)}.</p>`;
+		const reworkLine = html`<p>Rework, at least: ${spentText(rework, tokensFigure)}.</p>`;
 		if (findings.length === 0) {
 			return html`<h2>Findings</h2>
 <p class="muted">No findings.</p>
@@ -110,11 +109,4 @@ function sideMark({ name, model, effort, mixed }: Side): Html {
 	}
 	const mixedText = mixed === true ? ", mixed" : "";
 	return whoMark(name, `${modelAndEffortText(model, effort)}${mixedText}`);
-}
-
-function reworkText({ usage, workingMs }: ReworkAnswer): Html | string {
-	if (usage.length === 0 && workingMs === 0) {
-		return "none recorded";
-	}
-	return html`${tokensFigure(usage)} tokens, ${moneyOf(usage)} (estimate), ${lengthText(workingMs)} of working time`;
 }

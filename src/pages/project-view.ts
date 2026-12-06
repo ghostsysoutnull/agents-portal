@@ -7,7 +7,7 @@ import { statusFigure } from "./marks.ts";
 import { NowSection } from "./now-section.ts";
 import { framedPage } from "./page-frame.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
-import { activityPath } from "./project-paths.ts";
+import { activityPath, totalsPath } from "./project-paths.ts";
 import { RecentSessionsSection } from "./recent-sessions-section.ts";
 import { TimeText } from "./time-text.ts";
 import { WorkItemLists } from "./work-item-lists.ts";
@@ -50,6 +50,7 @@ ${new RecentSessionsSection(this.#times).render(answer.recentSessions)}`;
 		return html`<h1>${project.name} <span class="muted">${project.key}</span></h1>
 ${asOfLine(this.#times, asOf)}
 <p><a href="${activityPath(project.key)}">${project.key} Activity</a></p>
+<p><a href="${totalsPath(project.key)}">${project.key} Quality</a></p>
 <div class="figures">${statusFigure("open", counts.open)}${statusFigure("started", counts.started)}${statusFigure("done", counts.done)}${archivedFigure(counts.archived)}</div>
 ${commitsNotPushedLine(commitsNotPushed)}`;
 	}

@@ -1,5 +1,6 @@
 import type { UsageTotal } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
+import { tokenCountOf } from "./token-count.ts";
 
 const COUNT_FORMAT = new Intl.NumberFormat("en-US");
 
@@ -21,7 +22,12 @@ export function tokensFigure(usage: readonly UsageTotal[]): Html {
 		`cache read ${countText(cacheRead)}`,
 		`cache creation ${countText(cacheCreation)}`,
 	].join(", ");
-	const sum = input + output + cacheRead + cacheCreation;
+	const sum = tokenCountOf({
+		inputTokens: input,
+		outputTokens: output,
+		cacheReadTokens: cacheRead,
+		cacheCreationTokens: cacheCreation,
+	});
 	return html`<span title="${kinds}">${countText(sum)}</span>`;
 }
 

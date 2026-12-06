@@ -746,8 +746,9 @@ the weekly trends with AP-38, in the block "The `totals` address: weeks (AP-38)"
 Added on 2026-12-06, with AP-37. `GET .../totals` takes what it took and refuses what it
 refused, and still answers 200. Its answer gains two lists after `rows`: `agents`, the rows of "Sub-agents" on
 the Quality page of [the pages](pages.md), and `defects`, the rows of "Defects". Both
-are in every answer, and a list with no row is empty. No page shows them until the
-Quality page, AP-20.
+are in every answer, and a list with no row is empty. No page showed them until the
+Quality page, AP-20, which shows both since 2026-12-06: [the pages](pages.md), "The
+Quality page, exactly".
 
 *`agents`: what the main agent and each type of sub-agent spent*
 
@@ -845,7 +846,7 @@ Quality page, AP-20.
 - **How long a defect lived** is `time.livedMs`. **How long its fix took** is read from
   `time`: `workingMs` is the working time inside the claims on the defect, and
   `elapsedMs` the time from when it was found to when it was marked done. The page of
-  AP-20 chooses which it shows.
+  AP-20 chooses which it shows: it shows both.
 - **The rows are ordered** as the defects were created, oldest first. Two created at one
   moment are in the order the log recorded them.
 
@@ -948,7 +949,8 @@ Added on 2026-12-06, with AP-38. `GET .../totals` takes what it took and refuses
 refused, and still answers 200. Its answer gains `weeks`, the bars of "Trends" on the
 Quality page of [the pages](pages.md): a list with one entry for each week, oldest
 first. It is in every answer, has at least one entry, and is the last key, after
-`finders`. No page shows it until the Quality page, AP-20.
+`finders`. No page showed it until the Quality page, AP-20, which shows it since
+2026-12-06 as its section "Trends".
 
 *What a week is*
 

@@ -81,6 +81,31 @@ table.narrow { width:auto; }
   border:1px solid var(--line); border-radius:.35rem; margin:.6em 0 .1em; }
 .timeline .held { position:absolute; top:0; bottom:0; background:${GREEN}; border-radius:.3rem; }
 .scale { display:flex; justify-content:space-between; font-size:.8rem; }
+.quality a { white-space:nowrap; }
+.quality-figures { display:grid; grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));
+  gap:.8rem 1rem; }
+.quality-figures .figure-number { font-size:1.3rem; white-space:nowrap; }
+.model { white-space:nowrap; }
+td.wide { min-width:9rem; }
+.table-scroll { overflow-x:auto; margin:.5em 0 1em; }
+.table-scroll table { margin:0; }
+.lines { max-width:none; padding-left:1.2em; }
+.lines li { margin:.2em 0; }
+.periods .current { font-weight:600; }
+.periods > * { margin-right:1rem; }
+.chart { margin:1em 0 1.5em; }
+.chart h3 { margin:0; }
+.chart p { margin:.2em 0; }
+.legend-entry { margin-right:1rem; }
+.swatch { display:inline-block; width:.7rem; height:.7rem; border-radius:2px; }
+.chart-first { background:#338ced; } .chart-second { background:#e76624; }
+.chart-scroll { overflow-x:auto; margin-top:.5em; }
+.chart-weeks { display:flex; width:max-content; min-width:100%; }
+.chart-week { flex:none; min-width:5.5rem; }
+.chart-bars { display:flex; align-items:flex-end; justify-content:center; gap:3px;
+  height:9rem; border-bottom:1px solid var(--line); }
+.chart-bar { width:.8rem; border-radius:3px 3px 0 0; }
+.chart-date { text-align:center; font-size:.75rem; }
 .share { white-space:nowrap; font-variant-numeric:tabular-nums; }
 .share .bar { width:7rem; margin:0 .4em 0 0; }
 .share .bar-filled { background:currentColor; }
