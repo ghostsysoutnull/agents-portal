@@ -104,6 +104,12 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 - **The briefing** starts with the session's number. Its sections follow in the order of
   the [session exchange](session-exchange.md), and an empty section says "none". A work
   item is one line: id, kind and title.
+- **A part of the last handoff that is empty says "none" too,** on its label's line:
+  "Left: none". Empty is a text with no character, or with nothing but white space:
+  spaces, tabs, line breaks and the like. Any other text is written under its label, as
+  [the texts](texts.md), "What agents read back", says. So it is for each of Done, Left
+  and Learned. Settled on 2026-12-06, with AP-47: until then such a part read "Left: "
+  with nothing after it.
 - **An item's detail** is its id, kind, status, title and description, then its notes,
   its cause and the defects it caused. It leaves the history out. `claim` answers it
   without the defects it caused; `look_up` has them. Since AP-89, the detail's
@@ -121,7 +127,8 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
   `claim` leaves them out.
 - **A text of several lines is written under its label,** each line indented by two
   spaces more: a description and a note. A section of the last handoff is always written
-  so, whatever its length. Changed on 2026-12-05, with AP-46: [the texts](texts.md),
+  so, whatever its length, unless it is empty: since AP-47 an empty one reads "none" on
+  its label's line. Changed on 2026-12-05, with AP-46: [the texts](texts.md),
   "What agents read back", has the rule, and what each field that takes a text says in
   its description. The server also gives its instructions when an agent connects: the
   rules for every text.

@@ -41,10 +41,11 @@ export function writeLabelled(label: string, text: string): string {
 }
 
 // A list, such as a section of a handoff: always indented under its label,
-// since a list reads badly behind it. An empty one stays on the label's line.
+// since a list reads badly behind it. An empty one, or one of nothing but
+// blanks, says "none" on the label's line.
 export function writeListUnder(label: string, text: string): string {
-	if (text === "") {
-		return `${label}: `;
+	if (text.trim() === "") {
+		return `${label}: none`;
 	}
 	return writeIndented(label, splitLines(text));
 }

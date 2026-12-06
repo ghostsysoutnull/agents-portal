@@ -130,10 +130,69 @@ test("each handoff section of several lines is indented under its label", async 
 	]);
 });
 
-test("an empty handoff section stays on its label's line", async () => {
+test("an empty handoff section says none on its label's line", async () => {
 	const lines = await lastHandoffAfter({ left: "" });
 
-	assert.deepEqual(lines.slice(3, 5), ["Left: ", "Learned:"]);
+	assert.deepEqual(lines.slice(3, 5), ["Left: none", "Learned:"]);
+});
+
+test("an empty Done section says none on its label's line", async () => {
+	const lines = await lastHandoffAfter({ done: "" });
+
+	assert.deepEqual(lines.slice(1, 3), ["Done: none", "Left:"]);
+});
+
+test("an empty Learned section says none on its label's line", async () => {
+	const lines = await lastHandoffAfter({ learned: "" });
+
+	assert.deepEqual(lines.slice(-1), ["Learned: none"]);
+});
+
+test("three empty handoff sections each say none", async () => {
+	const lines = await lastHandoffAfter({ done: "", left: "", learned: "" });
+
+	assert.deepEqual(lines.slice(1), [
+		"Done: none",
+		"Left: none",
+		"Learned: none",
+	]);
+});
+
+test("a handoff section of only spaces says none", async () => {
+	const lines = await lastHandoffAfter({ left: "   " });
+
+	assert.deepEqual(lines.slice(3, 5), ["Left: none", "Learned:"]);
+});
+
+test("a handoff section of only line breaks says none", async () => {
+	const lines = await lastHandoffAfter({ left: "\n\r\n\n" });
+
+	assert.deepEqual(lines.slice(3, 5), ["Left: none", "Learned:"]);
+});
+
+test("a handoff section of spaces, tabs and line breaks says none", async () => {
+	const lines = await lastHandoffAfter({ left: " \t\n  \r\n\t " });
+
+	assert.deepEqual(lines.slice(3, 5), ["Left: none", "Learned:"]);
+});
+
+test("a handoff section of other white space, such as a no-break space, says none", async () => {
+	const lines = await lastHandoffAfter({ left: "\u00a0\n\u2003" });
+
+	assert.deepEqual(lines.slice(3, 5), ["Left: none", "Learned:"]);
+});
+
+test("a handoff section with one line among blank ones is still written under its label", async () => {
+	const lines = await lastHandoffAfter({ left: "\n  \n- Next: three.\n\t\n" });
+
+	assert.deepEqual(lines.slice(3, 9), [
+		"Left:",
+		"",
+		"",
+		"  - Next: three.",
+		"",
+		"Learned:",
+	]);
 });
 
 test("a work item's detail is read back as the design's example shows it", async () => {

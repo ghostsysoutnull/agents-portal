@@ -274,7 +274,10 @@ lines. Agreed with AP-46, and it changes "What each tool answers" in
 - **A section of the last handoff always starts on the line after its label,** in the
   briefing, with its lines indented by two spaces, whether it has one line or several:
   it is a list, and a list reads badly behind a label. An empty section is the one
-  exception, and stays on its label's line.
+  exception: it stays on its label's line and reads "none", as "Left: none". Empty is a
+  text with no character, or with nothing but white space: spaces, tabs, line breaks and
+  the like. Until AP-47, on 2026-12-06, it read "Left: " with nothing after it, and only
+  a text with no character counted as empty.
 
 So an agent sees where one text ends: the next line that is not indented, and not empty,
 is the answer's own.
