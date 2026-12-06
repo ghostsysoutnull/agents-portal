@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slice 15 You see on Telegram what happens in a project</title>
+<style>
+:root { color-scheme: dark; --bg:#0b0d10; --fg:#f2f5f8; --muted:#b4bfcc;
+  --line:#5a6678; --tint:#161a20; --link:#6cb6ff; }
+.grey { color:#b4bfcc; } .blue { color:#6cb6ff; } .red { color:#ff8a80; }
+.violet { color:#c9a5ff; } .amber { color:#ffc857; } .green { color:#7ee787; }
+body { background:var(--bg); color:var(--fg); margin:0; padding:1.5rem 1rem;
+  font:.95rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+main, .notice { max-width:72rem; margin:0 auto; }
+main.wide { max-width:86rem; }
+p { max-width:46rem; margin:.4em 0; }
+h1,h2,h3 { line-height:1.25; margin:1.6em 0 .5em; }
+h1 { margin-top:0; border-bottom:1px solid var(--line); padding-bottom:.3em; font-size:1.5rem; }
+h2 { font-size:1.2rem; }
+h3 { font-size:1rem; margin-top:1.2em; }
+a { color:var(--link); }
+table { border-collapse:collapse; margin:.5em 0 1em; width:100%; font-size:.9rem; }
+th,td { border:1px solid var(--line); padding:.25em .6em; text-align:left; vertical-align:top; }
+th { background:var(--tint); font-weight:600; }
+tbody tr:hover { background:var(--tint); }
+.mark { display:inline-block; border:1px solid currentColor; border-radius:.6em;
+  padding:0 .45em; font-size:.8rem; line-height:1.4; white-space:nowrap; }
+.figures { display:flex; gap:2.5rem; margin:.8em 0; }
+.figure { text-align:center; }
+.figure-number { display:block; font-size:2rem; font-weight:600; line-height:1.1;
+  font-variant-numeric:tabular-nums; }
+.bar { display:inline-block; vertical-align:middle; width:5rem; height:.5rem;
+  margin-left:.5em; border:1px solid var(--line); border-radius:.25rem; }
+.bar-filled { display:block; height:100%; background:#7ee787; }
+summary { cursor:pointer; font-weight:600; margin:1.2em 0 .5em; }
+code { background:var(--tint); padding:.1em .3em; border-radius:4px;
+  font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+form.search { display:flex; gap:.5rem; margin:.5em 0; }
+form.search input, form.search button { background:var(--tint); color:var(--fg);
+  border:1px solid var(--line); border-radius:4px; padding:.3em .6em; font:inherit; }
+form.search input { width:24rem; max-width:100%; }
+table.matches th:first-child { width:40%; }
+.muted { color:var(--muted); }
+.text { white-space:pre-wrap; }
+.said { font-size:.85rem; margin-top:.15em; }
+.number { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.who { white-space:nowrap; }
+.notice { background:var(--tint); border:1px solid var(--line); border-radius:6px;
+  padding:.5em 1em; margin-bottom:1rem; }
+.crumbs { color:var(--muted); font-size:.85rem; max-width:none; margin:0 0 .6em; }
+.crumbs .sep { margin:0 .3em; }
+h1.item-title { border-bottom:0; padding-bottom:0; margin-bottom:.3em; }
+.item-title .id { color:var(--muted); font-weight:400; }
+.under-title { max-width:none; margin-bottom:1em; }
+.under-title .muted { margin-left:.6em; font-size:.85rem; }
+.item-figures { display:flex; flex-wrap:wrap; gap:3rem; margin:.8em 0; padding:.9em 0;
+  border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.item-figure { font-size:.85rem; }
+.item-figure .figure-number { font-size:1.7rem; }
+.count { color:var(--muted); font-weight:400; font-size:.9rem; margin-left:.3em; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(24rem,1fr)); gap:1rem;
+  margin:1.2rem 0; align-items:start; }
+.cards.alone { grid-template-columns:minmax(0,46rem); }
+.card { background:var(--tint); border:1px solid var(--line); border-radius:8px; padding:.9em 1.1em; }
+.card.closing { border-left:3px solid #7ee787; }
+.card.note { max-width:46rem; margin:.6em 0; }
+.card h2 { margin:0 0 .5em; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em;
+  color:var(--muted); }
+.card p { max-width:none; }
+.card code { background:var(--bg); }
+.first-block { font-size:1.05rem; font-weight:600; margin-bottom:.8em; }
+.byline { font-size:.85rem; margin-top:-.2em; }
+.part { margin:.8em 0 0; }
+.part-label { font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em;
+  color:var(--link); }
+.part p { margin:.15em 0 0; }
+.part ul { margin:.2em 0 0; padding-left:1.2em; }
+.part li { margin:.2em 0; }
+.part.quiet { border-top:1px solid var(--line); padding-top:.6em; font-size:.85rem; color:var(--muted); }
+.part.quiet .part-label { color:var(--muted); }
+.tally { max-width:none; }
+table.narrow { width:auto; }
+.timeline { position:relative; height:.7rem; max-width:46rem; background:var(--tint);
+  border:1px solid var(--line); border-radius:.35rem; margin:.6em 0 .1em; }
+.timeline .held { position:absolute; top:0; bottom:0; background:#7ee787; border-radius:.3rem; }
+.scale { display:flex; justify-content:space-between; font-size:.8rem; }
+.quality a { white-space:nowrap; }
+.quality-figures { display:grid; grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));
+  gap:.8rem 1rem; }
+.quality-figures .figure-number { font-size:1.3rem; white-space:nowrap; }
+.model { white-space:nowrap; }
+td.wide { min-width:9rem; }
+.table-scroll { overflow-x:auto; margin:.5em 0 1em; }
+.table-scroll table { margin:0; }
+.lines { max-width:none; padding-left:1.2em; }
+.lines li { margin:.2em 0; }
+.periods .current { font-weight:600; }
+.periods > * { margin-right:1rem; }
+.chart { margin:1em 0 1.5em; }
+.chart h3 { margin:0; }
+.chart p { margin:.2em 0; }
+.legend-entry { margin-right:1rem; }
+.swatch { display:inline-block; width:.7rem; height:.7rem; border-radius:2px; }
+.chart-first { background:#338ced; } .chart-second { background:#e76624; }
+.chart-scroll { overflow-x:auto; margin-top:.5em; }
+.chart-weeks { display:flex; width:max-content; min-width:100%; }
+.chart-week { flex:none; min-width:5.5rem; }
+.chart-bars { display:flex; align-items:flex-end; justify-content:center; gap:3px;
+  height:9rem; border-bottom:1px solid var(--line); }
+.chart-bar { width:.8rem; border-radius:3px 3px 0 0; }
+.chart-date { text-align:center; font-size:.75rem; }
+.share { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.share .bar { width:7rem; margin:0 .4em 0 0; }
+.share .bar-filled { background:currentColor; }
+
+.panel { border:1px solid var(--line); border-radius:8px; margin:1.4rem 0; background:#0f1216; }
+.panel > h2 { margin:0; padding:.55em 1em; background:var(--tint); border-bottom:1px solid var(--line);
+  border-radius:8px 8px 0 0; font-size:.85rem; text-transform:uppercase; letter-spacing:.06em;
+  text-align:right; }
+.panel > h2 .count { text-transform:none; letter-spacing:0; }
+.panel-body { padding:.6em 1em 1em; }
+.panel-body > table:first-child, .panel-body > .session:first-child { margin-top:.4em; }
+.session { background:var(--tint); border:1px solid var(--line); border-left:4px solid #7ee787;
+  border-radius:6px; margin:.9em 0; overflow-x:auto; }
+.session-head { display:flex; align-items:baseline; gap:.7em; flex-wrap:wrap; padding:.55em .9em;
+  border-bottom:1px solid var(--line); background:#14281b; border-radius:6px 6px 0 0; }
+.session-head .name { font-weight:700; font-size:1.05rem; }
+.session-holds { padding:.5em .9em 0; }
+.session-figures { display:flex; gap:2rem; flex-wrap:wrap; padding:.35em .9em .6em; font-size:.85rem; }
+.session-figures b { font-size:1rem; font-variant-numeric:tabular-nums; }
+.session table { margin:0; border-top:1px solid var(--line); }
+.session th, .session td { border-left:0; border-right:0; padding:.25em .45em; }
+.session td { white-space:nowrap; }
+.session th { background:#1d222a; white-space:normal; }
+.session tr:last-child td { border-bottom:0; }
+.session details { padding:0 .9em; }
+table.feed { border-collapse:separate; border-spacing:0 3px; }
+table.feed td, table.feed th { border:0; border-bottom:1px solid #2a313b; }
+table.feed tbody td:first-child { border-left:4px solid var(--strip); padding-left:.6em; }
+table.feed tbody tr { --strip:#b4bfcc; }
+table.feed tbody tr:nth-child(odd) { background:#11151a; }
+table.feed tbody tr.strip-green { --strip:#7ee787; } table.feed tbody tr.strip-red { --strip:#ff8a80; }
+table.feed tbody tr.strip-violet { --strip:#c9a5ff; } table.feed tbody tr.strip-amber { --strip:#ffc857; }
+table.feed tbody tr.strip-blue { --strip:#6cb6ff; }
+.where { font-size:.78rem; }
+.where a { color:#8fb8e0; }
+.page-head { position:sticky; top:0; z-index:10; background:var(--bg); display:flex;
+  justify-content:space-between; align-items:center; gap:1rem 2rem; flex-wrap:wrap;
+  padding:.6em 0 .7em; margin-top:-.6em; border-bottom:1px solid var(--line); }
+.page-head h1 { margin:0; border:0; padding:0; font-size:1.5rem; }
+.page-head h1 a { color:var(--fg); text-decoration:none; }
+.page-head h1 a:hover { text-decoration:underline; }
+.page-head .key { font-size:.8rem; font-weight:600; color:var(--muted); border:1px solid var(--line);
+  border-radius:.4em; padding:0 .4em; vertical-align:middle; }
+.page-head .sep { color:var(--muted); font-weight:400; margin:0 .2em; }
+.page-head .status { text-align:right; font-size:.85rem; line-height:1.7; }
+.page-head + .panel { margin-top:1rem; }
+.freshness { white-space:nowrap; }
+.freshness .dot { display:inline-block; width:.6rem; height:.6rem; border-radius:50%; background:currentColor; }
+.freshness.live { color:#7ee787; }
+.freshness.live .word { font-weight:600; }
+.freshness.down { color:#ff8a80; font-weight:600; }
+.freshness .clock { display:inline-block; font:700 1rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.08em; font-variant-numeric:tabular-nums; padding:.25em .5em; margin-left:.3em;
+  background:#050607; border:1px solid var(--line); border-radius:4px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.8); vertical-align:middle; }
+.freshness.live .clock { color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.freshness.down .clock, .clock.unreached { color:#ff8a80; text-shadow:0 0 6px rgba(255,138,128,.55); }
+.clock .colon { opacity:.6; }
+@keyframes pulse { from { box-shadow:0 0 0 0 rgba(126,231,135,.8); } to { box-shadow:0 0 0 .55rem rgba(126,231,135,0); } }
+.freshness.live .dot.pulse { animation:pulse 1s ease-out; }
+@keyframes fill-word { from { background-position:100% 0; } to { background-position:0 0; } }
+.freshness.live .word { color:transparent; -webkit-background-clip:text; background-clip:text;
+  background-image:linear-gradient(90deg, #7ee787 50%, #3f7a45 50%); background-size:200% 100%;
+  background-position:100% 0; }
+.freshness.live .word.filling { animation:fill-word 5s linear forwards; }
+@media (prefers-reduced-motion: reduce) { .freshness.live .word { color:#7ee787; background:none; } }
+.project-head { align-items:flex-start; }
+.project-head .title { display:flex; align-items:center; gap:1.4rem; flex-wrap:wrap; }
+.project-head .links { font-weight:600; }
+.project-head p { margin:0; max-width:none; }
+.figures.mini { margin:0; gap:1.2rem; }
+.figures.mini .figure { display:flex; align-items:baseline; gap:.3em; font-size:.85rem; }
+.figures.mini .figure-number { font-size:1.4rem; display:inline; }
+.small { font-size:.8rem; }
+.page-head .status form.search { margin:.4em 0 0; justify-content:flex-end; }
+.page-head .status form.search input { width:20rem; }
+.freshness.asof .clock { color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.page-head + .two .panel { margin-top:1rem; }
+.two { display:grid; grid-template-columns:repeat(auto-fit,minmax(36rem,1fr)); gap:0 1.2rem; align-items:start; }
+.two .panel { min-width:0; overflow-x:auto; }
+.two td:first-child { white-space:nowrap; }
+.two table.live td:nth-child(2) { white-space:nowrap; }
+.session.handoff { border-left-color:#b4bfcc; margin:.4em 0; }
+.session.handoff .session-head { background:#1f2530; }
+.session-head .clock { display:inline-block; font:700 .95rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.08em; padding:.2em .45em; background:#050607; border:1px solid var(--line); border-radius:4px;
+  color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.session-head .clock .colon { opacity:.6; }
+.handoff-body { padding:.2em .9em .6em; }
+.handoff-body h3, .handoff-body summary { margin:.6em 0 .2em; font-size:.75rem; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--link); }
+.handoff-body ul { margin:.2em 0; padding-left:1.2em; }
+table.open tr.group td { background:#1d222a; font-weight:600; border-top:2px solid var(--line); padding-top:.45em; }
+td.progress { white-space:nowrap; text-align:left; }
+.meter { position:relative; display:inline-block; vertical-align:middle; overflow:hidden; width:7rem; height:1.15rem;
+  border-radius:999px; margin-right:.5em; background:rgba(255,255,255,.06); border:1px solid rgba(126,231,135,.35);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.6); }
+.meter-fill { position:absolute; inset:0 auto 0 0; border-radius:999px; box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+.meter .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:.75rem; font-weight:700; color:#f2f5f8; text-shadow:0 1px 2px rgba(0,0,0,.9); letter-spacing:.02em;
+  font-variant-numeric:tabular-nums; }
+.meter.l1 { border-color:rgba(126,231,135,.18); } .meter.l1 .meter-fill { background:linear-gradient(180deg,#26352b,#1d2a21); }
+.meter.l2 { border-color:rgba(126,231,135,.3); } .meter.l2 .meter-fill { background:linear-gradient(180deg,#244a2e,#1b3a24); }
+.meter.l3 { border-color:rgba(126,231,135,.5); } .meter.l3 .meter-fill { background:linear-gradient(180deg,#1f6031,#174d26); }
+.meter.l4 { border-color:#7ee787; } .meter.l4 .meter-fill { background:linear-gradient(180deg,#176230,#124f25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 0 10px rgba(126,231,135,.55); }
+.count-of { font-size:.78rem; color:var(--muted); margin-left:.35em; vertical-align:middle; font-variant-numeric:tabular-nums; }
+.tg { display:flex; align-items:center; justify-content:flex-end; gap:.5em; margin-top:.35em; white-space:nowrap; }
+.tg code { font-size:.85em; }
+.tg-mark { display:inline-flex; align-items:center; gap:.3em; position:relative; overflow:hidden; }
+.plane { width:1.05em; height:1.05em; fill:currentColor; }
+.switch { position:relative; width:2.3rem; height:1.25rem; border-radius:1rem; padding:0; cursor:pointer;
+  background:#1d222a; border:1px solid var(--line); transition:background .2s, border-color .2s; }
+.switch .knob { position:absolute; top:.12rem; left:.15rem; width:.9rem; height:.9rem; border-radius:50%;
+  background:var(--muted); transition:left .2s, background .2s; }
+.switch.on { background:#173554; border-color:var(--link); }
+.switch.on .knob { left:1.2rem; background:var(--link); }
+.switch:hover { filter:brightness(1.25); }
+@keyframes drift { from { background-position:0% 0; } to { background-position:-200% 0; } }
+.tg-mark.blue { background:linear-gradient(90deg, #0f2236 0%, #1b3f63 25%, #0f2236 50%, #1b3f63 75%, #0f2236 100%);
+  background-size:200% 100%; animation:drift 8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .tg-mark.blue { animation:none; background:#13293f; } }
+</style>
+<style>
+main { max-width:86rem; }
+.page-head { position:sticky; top:0; z-index:10; background:var(--bg); padding-top:.6em; margin-top:-.6em; }
+.page-head h1 a { color:var(--fg); text-decoration:none; }
+.small { font-size:.8rem; }
+.freshness.asof .clock { color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.subject { display:flex; align-items:center; justify-content:space-between; gap:1rem 2rem; flex-wrap:wrap; margin:.9rem 0 .2rem; }
+.subject-title { margin:0; font-size:1.35rem; }
+.subject-state { display:flex; align-items:center; gap:.7rem; }
+.subject-state .meter { width:10rem; height:1.35rem; }
+.subject-state .pct { font-size:.85rem; }
+.two { display:grid; grid-template-columns:repeat(auto-fit,minmax(36rem,1fr)); gap:0 1.2rem; align-items:start; }
+.two .panel { min-width:0; overflow-x:auto; }
+.two td:first-child, .two td:last-child, .two th, td .mark { white-space:nowrap; }
+.meter { display:inline-block; vertical-align:middle; position:relative; width:7rem; height:1.15rem; border-radius:999px;
+  background:rgba(255,255,255,.06); border:1px solid rgba(126,231,135,.35); box-shadow:inset 0 1px 2px rgba(0,0,0,.6); overflow:hidden; }
+.meter-fill { position:absolute; inset:0 auto 0 0; border-radius:999px; box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+.meter .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:.75rem; font-weight:700; color:#f2f5f8; text-shadow:0 1px 2px rgba(0,0,0,.9); }
+.count-of { font-size:.85rem; color:var(--muted); }
+.meter.l1 { border-color:rgba(126,231,135,.18); } .meter.l1 .meter-fill { background:linear-gradient(180deg,#26352b,#1d2a21); }
+.meter.l2 { border-color:rgba(126,231,135,.3); }  .meter.l2 .meter-fill { background:linear-gradient(180deg,#244a2e,#1b3a24); }
+.meter.l3 { border-color:rgba(126,231,135,.5); }  .meter.l3 .meter-fill { background:linear-gradient(180deg,#1f6031,#174d26); }
+.meter.l4 { border-color:#7ee787; } .meter.l4 .meter-fill { background:linear-gradient(180deg,#176230,#124f25); box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 0 10px rgba(126,231,135,.55); }
+</style>
+</head>
+<body>
+
+<main><header class="page-head">
+  <div class="title"><h1><a href="/projects/AP">Agents Portal</a> <span class="key">AP</span> <span class="sep">/</span> Slice 15</h1></div>
+  <div class="status"><div class="freshness asof" title="This page does not update itself. Reload to see it as it is now."><span class="muted">As of</span> <span class="clock time">16<span class="colon">:</span>49<span class="colon">:</span>28</span> <span class="muted small">· reload to see it now</span></div></div>
+</header>
+<div class="subject"><h2 class="subject-title">You see on Telegram what happens in a project</h2><div class="subject-state"><span class="mark blue">under way</span> <span class="meter l2"><span class="meter-fill" style="width:66%"></span><span class="pct">66%</span></span><span class="count-of">6 of 9 work items done</span></div></div>
+<div class="two">
+<section class="panel"><h2>What it is</h2><div class="panel-body"><div class="first-block">A switch on a project&#39;s Activity page sends what happens in that project to your Telegram chat.</div><div class="part"><span class="part-label">You get</span><p>you see from your phone that a session took the lead, what it claimed and finished, and when it handed off. Today you see this only on the Activity page, at the machine.</p></div><div class="part"><span class="part-label">Done when</span><ul><li>`bash tools/telegram.sh connect` connects the portal to your Telegram account, and your chat gets &quot;The Agents Portal is connected.&quot;</li><li>The Activity page of the project AP reads &quot;Telegram: off&quot; with a button, and turning it on sends &quot;Telegram is on for AP, Agents Portal.&quot; to your chat.</li><li>With the switch on, a work item that is claimed and then finished gives three lines in your chat, in the words of the Activity page&#39;s feed: one for the claim, one for the finish, and the first line of the closing note.</li><li>With the switch off, a work item that is claimed gives no message.</li></ul></div><div class="part quiet"><span class="part-label">More</span><p>docs/design/telegram.md.</p></div></div></section>
+<section class="panel"><h2>Work items <span class="count">6 of 9 done</span></h2><div class="panel-body">
+<table>
+<thead><tr><th>Work item</th><th>Kind</th><th>Title</th><th>Status</th><th>Epic</th></tr></thead>
+<tbody><tr><td><a href="/projects/AP/items/AP-105">AP-105</a></td><td><span class="mark blue">feature</span></td><td>The portal is connected to your Telegram account with one command</td><td><span class="mark green">done</span></td><td><a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></td></tr>
+<tr><td><a href="/projects/AP/items/AP-106">AP-106</a></td><td><span class="mark blue">feature</span></td><td>A switch on the Activity page turns Telegram on and off for a project</td><td><span class="mark green">done</span></td><td><a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></td></tr>
+<tr><td><a href="/projects/AP/items/AP-107">AP-107</a></td><td><span class="mark blue">feature</span></td><td>What happens in a project reaches your Telegram chat</td><td><span class="mark green">done</span></td><td><a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></td></tr>
+<tr><td><a href="/projects/AP/items/AP-108">AP-108</a></td><td><span class="mark blue">feature</span></td><td>Telegram is turned on and off for a project, and each turn is recorded</td><td><span class="mark green">done</span></td><td><a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></td></tr>
+<tr><td><a href="/projects/AP/items/AP-110">AP-110</a></td><td><span class="mark blue">feature</span></td><td>The Activity page says when Telegram was last not reached</td><td><span class="mark green">done</span></td><td><a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></td></tr>
+<tr><td><a href="/projects/AP/items/AP-111">AP-111</a></td><td><span class="mark red">defect</span></td><td>The log does not say why Telegram was not reached</td><td><span class="mark green">done</span></td><td><a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></td></tr>
+<tr><td><a href="/projects/AP/items/AP-112">AP-112</a></td><td><span class="mark red">defect</span></td><td>A message for what happened can arrive after &quot;Telegram is off&quot;</td><td><span class="mark grey">open</span></td><td><a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></td></tr>
+<tr><td><a href="/projects/AP/items/AP-113">AP-113</a></td><td><span class="mark red">defect</span></td><td>Connecting Telegram again after an hour rings with &quot;some things were not sent&quot;</td><td><span class="mark grey">open</span></td><td><a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></td></tr>
+<tr><td><a href="/projects/AP/items/AP-121">AP-121</a></td><td><span class="mark red">defect</span></td><td>The first message after a quiet spell reaches Telegram about 10 seconds late</td><td><span class="mark grey">open</span></td><td><a href="/projects/AP/epics/11" title="Telegram: the work goes on while you are away">epic 11</a></td></tr>
+</tbody>
+</table>
+</div></section>
+</div>
+<section class="panel"><h2>History</h2><div class="panel-body">
+<table>
+<thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead>
+<tbody><tr><td class="time">12:39:47</td><td>session 21</td><td>created the slice</td></tr>
+<tr><td class="time">12:39:47</td><td>session 21</td><td>placed <a href="/projects/AP/items/AP-105">AP-105</a> in it</td></tr>
+<tr><td class="time">12:39:48</td><td>session 21</td><td>placed <a href="/projects/AP/items/AP-106">AP-106</a> in it</td></tr>
+<tr><td class="time">12:39:48</td><td>session 21</td><td>placed <a href="/projects/AP/items/AP-107">AP-107</a> in it</td></tr>
+<tr><td class="time">13:10:28</td><td>session 21</td><td>placed <a href="/projects/AP/items/AP-108">AP-108</a> in it</td></tr>
+<tr><td class="time">14:04:59</td><td>session 21</td><td>placed <a href="/projects/AP/items/AP-110">AP-110</a> in it</td></tr>
+<tr><td class="time">15:01:08</td><td>session 21</td><td>placed <a href="/projects/AP/items/AP-111">AP-111</a> in it</td></tr>
+<tr><td class="time">15:01:09</td><td>session 21</td><td>placed <a href="/projects/AP/items/AP-112">AP-112</a> in it</td></tr>
+<tr><td class="time">15:01:09</td><td>session 21</td><td>placed <a href="/projects/AP/items/AP-113">AP-113</a> in it</td></tr>
+<tr><td class="time">15:30:50</td><td>session 21</td><td>placed <a href="/projects/AP/items/AP-121">AP-121</a> in it</td></tr>
+</tbody>
+</table>
+</div></section>
+</main>
+</body>
+</html>

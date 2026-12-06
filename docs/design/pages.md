@@ -713,6 +713,37 @@ from another part of this doc, this part holds.
   Only 100% has the full green rim and the glow. Added at the human's word, while it
   was built.
 
+*On the Slice page, since AP-136*
+
+Settled on 2026-12-06, with AP-136, at the human's word, on a sample the human agreed.
+The sample is [samples/slice-look.html](samples/slice-look.html), made from the real
+page of slice 15. Its spacing, sizes and colours are the rules; this part has only what
+the sample cannot show. The page shows what it showed before, from the same answer of
+the API. Where this part differs from "The Slice page" in
+[epics and slices](epics-and-slices.md), this part holds. The Epic page stays as it is
+until AP-137.
+
+- **The head,** as the Project page's: on the left the project's name, linked to the
+  Project page, its key as a small grey tag, then "/ Slice 15". On the right "As of",
+  the time as an amber clock, and "· reload to see it now", with the same text under the
+  pointer as on the Project page. The link "AP" above the title goes. The head stays at
+  the top of the window while the page scrolls.
+- **Under the head, one line:** the slice's title on the left; on the right its state as
+  a mark, the completion bar of the Project page with its share inside and its four
+  steps, then "6 of 9 work items done". A slice with no work items has no bar and reads
+  "no work items".
+- **Then two columns on a wide screen,** one column below about 72rem, as on the Project
+  page, and the page as wide:
+  - **"What it is",** a panel with the description shown in parts, as the Item page
+    shows a work item's: its first line in bold, then each label, such as "You get",
+    "Done when" and "More", as a small label in capitals, a list as a list, and "More"
+    last and muted. An empty description reads "No description.", as before.
+  - **"Work items",** a panel with "6 of 9 done" after its title, and the table as
+    before. In it the id, the marks, the epic and the headings do not wrap.
+- **History** is a panel across the page, with its table as before.
+- **The tab's title,** the page of a slice the project does not have, and every word of
+  the tables stay as they are.
+
 **The Quality page, exactly**
 
 Settled on 2026-12-06, with AP-20. It is the page of "3. Quality" above, built to "The
