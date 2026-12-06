@@ -414,6 +414,20 @@ For the docs:
 - **The older blocks of the same doc too.** A line that an earlier work item wrote, and
   that the new block changes, is changed there or gets a "Since AP-n" beside it. The
   lead searches the doc for each address, key and section the new block names.
+- **A count in an older line is searched for too:** "three kinds", "all three", "the
+  three events". A new kind makes each of them wrong.
+
+For each rule that leans on something outside the rules:
+
+- **What the portal already takes in is read in its code,** not assumed. "Only a note
+  can be of whitespace alone" was wrong: a finding and a handoff can be too.
+- **What a command of git prints is tried before it is written as a rule,** in a scratch
+  clone, with the case the rule is about.
+- **A pattern for a text from outside says which characters each part may hold,** and
+  the lead tries it on what must not pass: another host, a part of "." or "..", a
+  letter that only looks like the plain one, a mark that ends the part early.
+- **The older tests that the new rule breaks are named,** with their files: a test that
+  compares a whole answer breaks with each new key.
 
 The line on the older blocks and the one on the sign of life were added on 2026-12-05,
 after session 13. They were 6 of the 22 faults against the lead on AP-78, AP-79 and
@@ -428,6 +442,13 @@ The lines on a tool or a script were added on 2026-12-06, after session 16. They
 of the 18 faults against the lead on AP-89, `look_up` names the session that holds a
 work item, and AP-90, the repository's script tries again when the portal is not
 reached.
+
+The lines on what is outside the rules, and the one on a count, were added on
+2026-12-06, after session 18. They were 12 of the 33 faults against the lead on AP-93,
+each line of the Activity feed names its work item, AP-94, a commit's id leads to the
+commit on GitHub, and AP-97, the Activity page says how long each run took. Of the other
+21, 13 were kinds the lists had already: older lines of a doc left as they were, and a
+rule with no case in its list of tests.
 
 **Texts, before a reviewer reads them with no file open:**
 
