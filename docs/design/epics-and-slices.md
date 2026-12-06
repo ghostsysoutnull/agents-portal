@@ -894,6 +894,13 @@ The lead sorted this build's 49 work items on 2026-12-05, to see whether the rul
 on real work. It is a test of the design, not the grouping itself: that is made on the
 portal once this is built.
 
+The grouping itself is on the portal since 2026-12-05: slices with AP-53, and epics with
+AP-81. The epics there are the eight below and two more, "Commits and pushes" and "How
+this build works", for work that came after this trial. AP-3, moving the build's
+tracking to the portal, went to the second of them, and "Running the portal" got the
+longer title "Running the portal and keeping its code simple". The Project page has the
+grouping as it is now.
+
 **As epics, by what the work is for.** Every work item finds one.
 
 | Epic | Work items |
