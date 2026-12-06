@@ -1,6 +1,7 @@
 import type { RecordedEvent } from "./event.ts";
+import { groupBy } from "./group-by.ts";
 import type { RunAsRead } from "./run-reading.ts";
-import type { UsageEntry } from "./runs.ts";
+import { usageByItem } from "./usage-on-items.ts";
 import type { WorkReading } from "./work-reading.ts";
 
 // The reading of each work item that has a finding, made in one pass over the
@@ -24,18 +25,15 @@ export function readingsOfItemsWithFindings(
 function findingEventsByItem(
 	events: readonly RecordedEvent[],
 ): Map<string, RecordedEvent[]> {
-	const byItem = new Map<string, RecordedEvent[]>();
-	for (const event of events) {
-		if (
+	const findings = events.filter(
+		(event) =>
 			event.kind === "finding-recorded" ||
 			event.kind === "finding-rejected" ||
-			event.kind === "finding-withdrawn"
-		) {
-			const { item } = event.details;
-			growing(byItem, item).push(event);
-		}
-	}
-	return byItem;
+			event.kind === "finding-withdrawn",
+	);
+	return groupBy(findings, (event) =>
+		"item" in event.details ? event.details.item : "",
+	);
 }
 
 // Each run keeps only its usage on the item.
@@ -43,25 +41,10 @@ function runsByItem(runs: readonly RunAsRead[]): Map<string, RunAsRead[]> {
 	const byItem = new Map<string, RunAsRead[]>();
 	for (const run of runs) {
 		for (const [item, usage] of usageByItem(run.usage)) {
-			growing(byItem, item).push({ ...run, usage });
+			const ofItem = byItem.get(item) ?? [];
+			ofItem.push({ ...run, usage });
+			byItem.set(item, ofItem);
 		}
 	}
 	return byItem;
-}
-
-function usageByItem(usage: readonly UsageEntry[]): Map<string, UsageEntry[]> {
-	const byItem = new Map<string, UsageEntry[]>();
-	for (const entry of usage) {
-		if (entry.item !== undefined) {
-			growing(byItem, entry.item).push(entry);
-		}
-	}
-	return byItem;
-}
-
-// The list of the key, put in the map when it is not there yet.
-function growing<Item>(lists: Map<string, Item[]>, key: string): Item[] {
-	const list = lists.get(key) ?? [];
-	lists.set(key, list);
-	return list;
 }

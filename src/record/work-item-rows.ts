@@ -4,16 +4,9 @@ import {
 	isMixed,
 	type ModelAndEffort,
 } from "./model-choice.ts";
-import { workItemTimeOf } from "./times.ts";
-import {
-	addedSpend,
-	mainUsageOn,
-	type Spend,
-	spendOf,
-	usageOn,
-} from "./usage-totals.ts";
+import { addedSpend, type Spend, spendOf } from "./usage-totals.ts";
+import type { WorkItemsReading } from "./work-item-times.ts";
 import type { WorkItem } from "./work-items.ts";
-import type { WorkReading } from "./work-reading.ts";
 
 // The work items done of one kind, model and effort, with all that was spent
 // on them, sub-agents included, and their time added up.
@@ -32,17 +25,17 @@ export type WorkItemRow = ModelAndEffort &
 // kind as their first work item was created. All the work items are needed
 // for the defects they caused.
 export function rowsOf(
-	work: WorkReading,
-	workItems: readonly WorkItem[],
+	reading: WorkItemsReading,
 	done: ReadonlySet<string>,
 ): readonly WorkItemRow[] {
+	const { workItems } = reading;
 	const causes = workItems.flatMap(({ cause }) =>
 		cause === undefined ? [] : [cause],
 	);
 	const rows = new Map<string, WorkItemRow>();
 	for (const workItem of workItems) {
 		if (done.has(workItem.id)) {
-			const row = rowOfWorkItem(work, workItem, causes);
+			const row = rowOfWorkItem(reading, workItem, causes);
 			const key = JSON.stringify([row.kind, row.model, row.effort]);
 			const sameRow = rows.get(key);
 			rows.set(key, sameRow === undefined ? row : addedUp(sameRow, row));
@@ -55,13 +48,13 @@ export function rowsOf(
 }
 
 function rowOfWorkItem(
-	work: WorkReading,
+	items: WorkItemsReading,
 	{ id: item, kind }: WorkItem,
 	causes: readonly string[],
 ): WorkItemRow {
-	const usage = usageOn(work.runs, item);
-	const mainUsage = mainUsageOn(work.runs, item);
-	const { workingMs, waitingMs, elapsedMs = 0 } = workItemTimeOf(work, item);
+	const usage = items.usage.of(item);
+	const mainUsage = items.usage.ofMainRuns(item);
+	const { workingMs, waitingMs, elapsedMs = 0 } = items.times.getOf(item);
 	return {
 		kind,
 		...chooseModelAndEffort(mainUsage),

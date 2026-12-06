@@ -477,7 +477,8 @@ text as it was given, between two straight double quotes.
   search address answered in 0.06 to 0.07 seconds, for a text with 7 matches, for one
   with 132 and for one with none. The project's own answer took 3.2 seconds, which
   AP-33, the portal stays fast as its record grows, has. Since AP-33 it takes about 0.08
-  seconds.
+  seconds. Since AP-120, what it takes on a record of 100,000 entries is in
+  [the records](records.md), "What the answers keep".
 - **The page does not ask again by itself.** It searches when the human sends the form.
 
 *The older tests that change*

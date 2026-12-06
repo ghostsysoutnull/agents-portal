@@ -7,6 +7,7 @@ import { Projects } from "../../src/record/projects.ts";
 import { UnknownProjectError } from "../../src/record/unknown-project-error.ts";
 import { UnknownWorkItemError } from "../../src/record/unknown-work-item-error.ts";
 import { WorkItems } from "../../src/record/work-items.ts";
+import { readingsOf } from "./readings-of.ts";
 
 const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 const api: Actor = { kind: "api" };
@@ -30,10 +31,10 @@ type Setup = { readonly log: EventLog; readonly workItems: WorkItems };
 
 function recordWithTwoProjects(): Setup {
 	const log = new EventLog(new DatabaseSync(":memory:"), { now: () => noon });
-	const projects = new Projects(log);
+	const projects = new Projects(log, readingsOf(log));
 	projects.create({ key: "AP", name: "Agents Portal" }, api);
 	projects.create({ key: "XY", name: "Another project" }, api);
-	return { log, workItems: new WorkItems(log, projects) };
+	return { log, workItems: new WorkItems(log, projects, readingsOf(log)) };
 }
 
 function claim(log: EventLog, item: string): void {
@@ -216,7 +217,11 @@ test("a second WorkItems on the same log reads what the first one created", () =
 	const { log, workItems } = recordWithTwoProjects();
 	workItems.create(notes, api);
 
-	const second = new WorkItems(log, new Projects(log));
+	const second = new WorkItems(
+		log,
+		new Projects(log, readingsOf(log)),
+		readingsOf(log),
+	);
 
 	assert.equal(second.get("AP-1").title, "Notes on items");
 });

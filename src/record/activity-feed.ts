@@ -1,4 +1,5 @@
 import { CommitFeedEntries } from "./commit-feed-entries.ts";
+import { CommitReading } from "./commit-reading.ts";
 import type { EpicEvent } from "./epics.ts";
 import {
 	type BranchNamed,
@@ -11,10 +12,10 @@ import {
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { compareTimes } from "./is-before.ts";
-import type { Projects } from "./projects.ts";
-import { RunReading, subAgentKey } from "./run-reading.ts";
+import type { ProjectReadings } from "./project-readings.ts";
+import { subAgentKey } from "./run-reading.ts";
 import type { Run } from "./runs.ts";
-import { type DeathRule, SilenceReading } from "./silence-reading.ts";
+import { SilenceReading } from "./silence-reading.ts";
 import type { SliceEvent } from "./slices.ts";
 import {
 	type NumberAndTitle,
@@ -137,13 +138,11 @@ type WholeFeed = {
 // for each thing, without model requests, tool runs and signs of life.
 export class ActivityFeed {
 	readonly #log: EventLog;
-	readonly #projects: Projects;
-	readonly #silence: DeathRule;
+	readonly #readings: ProjectReadings;
 
-	constructor(log: EventLog, projects: Projects, silence: DeathRule) {
+	constructor(log: EventLog, readings: ProjectReadings) {
 		this.#log = log;
-		this.#projects = projects;
-		this.#silence = silence;
+		this.#readings = readings;
 	}
 
 	// The last entries, newest first, counted after a finished sub-agent's start
@@ -181,14 +180,18 @@ export class ActivityFeed {
 	// stable, so that of two entries of the same time the one recorded later
 	// comes first.
 	#readWhole(project: string): WholeFeed {
-		this.#projects.get(project);
+		this.#readings.getProject(project);
 		const events = this.#log.getEvents(project);
-		const workItems = workItemsNowIn(events);
+		const kept = this.#readings.getWorkItems(project);
+		const workItems = workItemsNowIn(events, kept);
 		const now = this.#log.now();
-		const commitEntries = new CommitFeedEntries(events, this.#silence, now);
+		const commitEntries = new CommitFeedEntries(
+			events,
+			new CommitReading(kept, this.#readings.readClaims(project, now)),
+		);
 		const findings = foundTextsIn(events);
 		return {
-			newestFirst: this.#read(events, { commitEntries, findings, now })
+			newestFirst: this.#read(project, events, { commitEntries, findings, now })
 				.toReversed()
 				.sort(newestFirst),
 			asNow: (entry) =>
@@ -199,20 +202,21 @@ export class ActivityFeed {
 	// In the order they were recorded. A sub-agent's start is known only from
 	// its first report, which comes after anything else of that time.
 	#read(
+		project: string,
 		events: readonly RecordedEvent[],
 		reading: FeedReading,
 	): readonly FeedEntry[] {
 		const entries: FeedEntry[] = [];
-		const silenceReading = new SilenceReading(this.#silence, entries);
-		// Without the claims, since the feed needs no usage's work item.
-		const runReading = new RunReading([]);
+		const silenceReading = new SilenceReading(this.#readings, entries);
 		for (const event of events) {
 			silenceReading.apply(event);
-			runReading.apply(event);
 			entries.push(...entriesOf(event, reading));
 		}
 		silenceReading.findDeadAt(reading.now);
-		return withSubAgentRuns(entries, runReading.getRuns());
+		return withSubAgentRuns(
+			entries,
+			this.#readings.readWorkUpTo(project, reading.now).runs,
+		);
 	}
 }
 

@@ -2,7 +2,7 @@ import { EPIC_KIND } from "./epics.ts";
 import type { RecordedEvent } from "./event.ts";
 import { SLICE_KIND } from "./slices.ts";
 import { type TitledKind, titledThingsIn } from "./titled-things.ts";
-import { workItemsIn } from "./work-items.ts";
+import type { WorkItem } from "./work-items.ts";
 
 // A slice or an epic as an entry names it: by its number and its title alone.
 export type NumberAndTitle = {
@@ -23,11 +23,12 @@ type PlaceKey = "itemSlice" | "itemEpic";
 // Each work item of the events as it is now, by its id.
 export function workItemsNowIn(
 	events: readonly RecordedEvent[],
+	workItems: readonly WorkItem[],
 ): ReadonlyMap<string, WorkItemNow> {
 	const slices = namedIn(events, SLICE_KIND);
 	const epics = namedIn(events, EPIC_KIND);
 	return new Map(
-		workItemsIn(events).map(({ id, title, slice, epic }) => [
+		workItems.map(({ id, title, slice, epic }) => [
 			id,
 			{
 				itemTitle: title,

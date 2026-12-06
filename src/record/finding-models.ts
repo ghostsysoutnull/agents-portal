@@ -1,6 +1,4 @@
-import type { SilenceRule } from "./claim-reading.ts";
 import type { RecordedEvent } from "./event.ts";
-import type { EventLog } from "./event-log.ts";
 import { type Finding, findingsIn } from "./findings.ts";
 import { isBefore } from "./is-before.ts";
 import {
@@ -9,8 +7,9 @@ import {
 	type ModelAndEffort,
 } from "./model-choice.ts";
 import { projectKeyOf } from "./project-key-of.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 import type { Run, UsageEntry } from "./runs.ts";
-import { readWork, type WorkReading } from "./work-reading.ts";
+import type { WorkReading } from "./work-reading.ts";
 
 // The name the main agent of a session goes by on a finding's side.
 const MAIN_AGENT = "main";
@@ -41,12 +40,10 @@ type SideModel = ModelAndEffort & { readonly mixed?: true };
 // Works out the model and effort of who found each finding of a work item and
 // of whose work it counts against, from the log, read once.
 export class FindingModels {
-	readonly #log: EventLog;
-	readonly #silence: SilenceRule;
+	readonly #readings: ProjectReadings;
 
-	constructor(log: EventLog, silence: SilenceRule) {
-		this.#log = log;
-		this.#silence = silence;
+	constructor(readings: ProjectReadings) {
+		this.#readings = readings;
 	}
 
 	// Oldest first, without the withdrawn findings.
@@ -66,7 +63,7 @@ export class FindingModels {
 	}
 
 	#read(item: string): FindingAndModels[] {
-		const work = readWork(this.#log, this.#silence, projectKeyOf(item));
+		const work = this.#readings.readWork(projectKeyOf(item));
 		return findingsAndModelsOf(work, item);
 	}
 }

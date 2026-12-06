@@ -67,6 +67,27 @@ export class ClaimReading {
 		}
 	}
 
+	// A reading of its own, as this one is cut at the time: this one stays as
+	// the events alone made it, to take in more events. It takes in no more.
+	copyCutAt(time: Temporal.Instant): ClaimReading {
+		const copy = new ClaimReading(this.#silence);
+		for (const [session, claim] of this.#held) {
+			copy.#held.set(session, claim);
+		}
+		copy.#ended.push(...this.#ended);
+		for (const [session, item] of this.#lapsed) {
+			copy.#lapsed.set(session, item);
+		}
+		for (const session of this.#forfeited) {
+			copy.#forfeited.add(session);
+		}
+		for (const [session, at] of this.#lastSignsOfLife) {
+			copy.#lastSignsOfLife.set(session, at);
+		}
+		copy.expireSilentClaimsAt(time);
+		return copy;
+	}
+
 	// A claim ended at its session's last sign of life when the session had been
 	// silent too long, so it is only seen to end by a later time.
 	expireSilentClaimsAt(time: Temporal.Instant): void {

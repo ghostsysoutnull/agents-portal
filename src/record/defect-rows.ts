@@ -1,8 +1,6 @@
 import { chooseModelAndEffort, isMixed } from "./model-choice.ts";
-import { getCreatedAt, type WorkItemTime, workItemTimeFrom } from "./times.ts";
-import { mainUsageOn } from "./usage-totals.ts";
+import type { WorkItemsReading, WorkItemTime } from "./work-item-times.ts";
 import type { WorkItem, WorkItemStatus } from "./work-items.ts";
-import type { WorkReading } from "./work-reading.ts";
 
 // One defect found, with how long its fix took and, when it has a cause, what
 // the cause is and the model and effort that built it.
@@ -22,19 +20,19 @@ export type DefectRow = {
 // One row for each defect, in the order given. All the work items are needed
 // to name the causes, which may be archived or created before the period.
 export function defectRowsOf(
-	work: WorkReading,
+	items: WorkItemsReading,
 	defects: readonly WorkItem[],
-	workItems: readonly WorkItem[],
 ): readonly DefectRow[] {
+	const { times } = items;
 	return defects.map((defect) => {
-		const foundAt = getCreatedAt(work.events, defect.id);
+		const foundAt = times.getCreatedAt(defect.id);
 		return {
 			id: defect.id,
 			title: defect.title,
 			status: defect.status,
 			foundAt,
-			time: workItemTimeFrom(work, defect.id, foundAt),
-			...causeOf(work, defect, workItems),
+			time: times.getOf(defect.id),
+			...causeOf(items, defect),
 		};
 	});
 }
@@ -45,14 +43,13 @@ type CauseColumns = Pick<
 >;
 
 function causeOf(
-	work: WorkReading,
+	{ usage, workItems }: WorkItemsReading,
 	{ cause }: WorkItem,
-	workItems: readonly WorkItem[],
 ): CauseColumns {
 	if (cause === undefined) {
 		return {};
 	}
-	const causeUsage = mainUsageOn(work.runs, cause);
+	const causeUsage = usage.ofMainRuns(cause);
 	const { model, effort } = chooseModelAndEffort(causeUsage);
 	const causeItem = workItems.find((workItem) => workItem.id === cause);
 	return {

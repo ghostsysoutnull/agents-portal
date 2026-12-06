@@ -1,10 +1,9 @@
-import type { SilenceRule } from "./claim-reading.ts";
-import type { EventLog } from "./event-log.ts";
 import { compareTimes } from "./is-before.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 import type { Session, Sessions } from "./sessions.ts";
-import { type SessionTime, sessionTimeOf } from "./times.ts";
 import { totalsByModelAndEffort, type UsageTotal } from "./usage-totals.ts";
-import { readWork, type WorkReading } from "./work-reading.ts";
+import type { WorkReading } from "./work-reading.ts";
+import { type SessionTime, WorkTimes } from "./work-times.ts";
 
 // A session with what all its runs spent, its time, and when the last of them
 // reported, which is absent when none of them did.
@@ -18,27 +17,30 @@ export type RecentSession = {
 // The last sessions of a project with their cost and time, from its work read
 // once for all of them.
 export class RecentSessions {
-	readonly #log: EventLog;
 	readonly #sessions: Sessions;
-	readonly #silence: SilenceRule;
+	readonly #readings: ProjectReadings;
 
-	constructor(log: EventLog, sessions: Sessions, silence: SilenceRule) {
-		this.#log = log;
+	constructor(sessions: Sessions, readings: ProjectReadings) {
 		this.#sessions = sessions;
-		this.#silence = silence;
+		this.#readings = readings;
 	}
 
 	// Newest first by number.
 	getOf(project: string, limit: number): readonly RecentSession[] {
 		const sessions = this.#sessions.getAll(project).toReversed();
-		const work = readWork(this.#log, this.#silence, project);
+		const work = this.#readings.readWork(project);
+		const times = new WorkTimes(work);
 		return sessions
 			.slice(0, limit)
-			.map((session) => recentSessionOf(work, session));
+			.map((session) => recentSessionOf(work, times, session));
 	}
 }
 
-function recentSessionOf(work: WorkReading, session: Session): RecentSession {
+function recentSessionOf(
+	work: WorkReading,
+	times: WorkTimes,
+	session: Session,
+): RecentSession {
 	const runs = work.runs.filter((run) => run.session === session.number);
 	const lastReportAt = runs
 		.flatMap((run) =>
@@ -49,7 +51,7 @@ function recentSessionOf(work: WorkReading, session: Session): RecentSession {
 	return {
 		session,
 		usage: totalsByModelAndEffort(runs.flatMap((run) => run.usage)),
-		time: sessionTimeOf(work, session.number),
+		time: times.getOfSession(session.number),
 		...(lastReportAt === undefined ? {} : { lastReportAt }),
 	};
 }

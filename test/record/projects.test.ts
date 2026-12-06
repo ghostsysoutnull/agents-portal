@@ -6,6 +6,11 @@ import { EventLog } from "../../src/record/event-log.ts";
 import { ProjectKeyTakenError } from "../../src/record/project-key-taken-error.ts";
 import { Projects } from "../../src/record/projects.ts";
 import { UnknownProjectError } from "../../src/record/unknown-project-error.ts";
+import { readingsOf } from "./readings-of.ts";
+
+function projectsOver(log: EventLog): Projects {
+	return new Projects(log, readingsOf(log));
+}
 
 const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 const api: Actor = { kind: "api" };
@@ -17,7 +22,7 @@ function emptyLog(): EventLog {
 }
 
 test("a created project is read back with its key and its name", () => {
-	const projects = new Projects(emptyLog());
+	const projects = projectsOver(emptyLog());
 
 	projects.create(agentsPortal, api);
 
@@ -25,7 +30,7 @@ test("a created project is read back with its key and its name", () => {
 });
 
 test("projects are listed in the order they were created", () => {
-	const projects = new Projects(emptyLog());
+	const projects = projectsOver(emptyLog());
 
 	projects.create(another, api);
 	projects.create(agentsPortal, api);
@@ -34,7 +39,7 @@ test("projects are listed in the order they were created", () => {
 });
 
 test("with no project created the list of projects is empty", () => {
-	const projects = new Projects(emptyLog());
+	const projects = projectsOver(emptyLog());
 
 	assert.deepEqual(projects.getAll(), []);
 });
@@ -42,7 +47,7 @@ test("with no project created the list of projects is empty", () => {
 test("creating a project adds one project-created event, by who created it", () => {
 	const log = emptyLog();
 
-	new Projects(log).create(agentsPortal, api);
+	projectsOver(log).create(agentsPortal, api);
 
 	const added = log
 		.getEvents("AP")
@@ -57,7 +62,7 @@ test("creating a project adds one project-created event, by who created it", () 
 });
 
 test("a project whose key is taken is refused", () => {
-	const projects = new Projects(emptyLog());
+	const projects = projectsOver(emptyLog());
 	projects.create(agentsPortal, api);
 
 	const createAgain = () =>
@@ -67,7 +72,7 @@ test("a project whose key is taken is refused", () => {
 });
 
 test("a refused project leaves the first one as it was", () => {
-	const projects = new Projects(emptyLog());
+	const projects = projectsOver(emptyLog());
 	projects.create(agentsPortal, api);
 
 	assert.throws(() =>
@@ -78,16 +83,16 @@ test("a refused project leaves the first one as it was", () => {
 });
 
 test("getting a project that does not exist is refused", () => {
-	const projects = new Projects(emptyLog());
+	const projects = projectsOver(emptyLog());
 
 	assert.throws(() => projects.get("AP"), UnknownProjectError);
 });
 
 test("a second Projects on the same log reads what the first one created", () => {
 	const log = emptyLog();
-	new Projects(log).create(agentsPortal, api);
+	projectsOver(log).create(agentsPortal, api);
 
-	const second = new Projects(log);
+	const second = projectsOver(log);
 
 	assert.deepEqual(second.getAll(), [agentsPortal]);
 });

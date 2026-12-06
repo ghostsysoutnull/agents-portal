@@ -12,6 +12,7 @@ import { UnknownWorkItemError } from "../../src/record/unknown-work-item-error.t
 import { WorkItemDoneError } from "../../src/record/work-item-done-error.ts";
 import { WorkItemHeldError } from "../../src/record/work-item-held-error.ts";
 import { WorkItems } from "../../src/record/work-items.ts";
+import { readingsOf } from "./readings-of.ts";
 
 const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 const api: Actor = { kind: "api" };
@@ -37,8 +38,8 @@ function recordWithTwoSessions(): Setup {
 	let now = noon;
 	const database = new DatabaseSync(":memory:");
 	const log = new EventLog(database, { now: () => now });
-	const projects = new Projects(log);
-	const workItems = new WorkItems(log, projects);
+	const projects = new Projects(log, readingsOf(log));
+	const workItems = new WorkItems(log, projects, readingsOf(log));
 	const sessions = new Sessions(log, projects);
 	for (const [project, items, leads] of [
 		["AP", 3, 2],
@@ -57,7 +58,7 @@ function recordWithTwoSessions(): Setup {
 		database,
 		log,
 		workItems,
-		claims: new Claims(log, workItems, sessions),
+		claims: new Claims({ log, workItems, sessions, readings: readingsOf(log) }),
 		setTime: (instant) => {
 			now = instant;
 		},
@@ -360,13 +361,14 @@ test("a claim on a new work item by a session that does not exist is refused", (
 test("a second Claims on the same log reads what the first one began", () => {
 	const { claims, log } = recordWithTwoSessions();
 	claims.begin({ item: "AP-1", session: 1 });
-	const projects = new Projects(log);
+	const projects = new Projects(log, readingsOf(log));
 
-	const second = new Claims(
+	const second = new Claims({
 		log,
-		new WorkItems(log, projects),
-		new Sessions(log, projects),
-	);
+		workItems: new WorkItems(log, projects, readingsOf(log)),
+		sessions: new Sessions(log, projects),
+		readings: readingsOf(log),
+	});
 
 	assert.deepEqual(heldIn(second, "AP"), [{ item: "AP-1", session: 1 }]);
 });

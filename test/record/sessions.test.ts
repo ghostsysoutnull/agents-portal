@@ -7,6 +7,7 @@ import { Projects } from "../../src/record/projects.ts";
 import { type Session, Sessions } from "../../src/record/sessions.ts";
 import { UnknownProjectError } from "../../src/record/unknown-project-error.ts";
 import { UnknownSessionError } from "../../src/record/unknown-session-error.ts";
+import { readingsOf } from "./readings-of.ts";
 
 const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 const api: Actor = { kind: "api" };
@@ -26,7 +27,7 @@ type Setup = {
 function recordWithTwoProjects(): Setup {
 	let now = noon;
 	const log = new EventLog(new DatabaseSync(":memory:"), { now: () => now });
-	const projects = new Projects(log);
+	const projects = new Projects(log, readingsOf(log));
 	projects.create({ key: "AP", name: "Agents Portal" }, api);
 	projects.create({ key: "XY", name: "Another project" }, api);
 	return {
@@ -170,7 +171,7 @@ test("a second Sessions on the same log reads what the first one opened", () => 
 	const { log, sessions } = recordWithTwoProjects();
 	sessions.open(lead);
 
-	const second = new Sessions(log, new Projects(log));
+	const second = new Sessions(log, new Projects(log, readingsOf(log)));
 
 	assert.equal(second.get("AP", 1).agent, "Claude Code");
 });

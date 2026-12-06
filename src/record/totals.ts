@@ -1,5 +1,4 @@
 import { type AgentRow, agentRowsOf } from "./agent-rows.ts";
-import type { SilenceRule } from "./claim-reading.ts";
 import { type DefectRow, defectRowsOf } from "./defect-rows.ts";
 import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
@@ -16,22 +15,24 @@ import {
 } from "./finding-totals.ts";
 import { isBefore } from "./is-before.ts";
 import { readingsOfItemsWithFindings } from "./item-readings.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 import { projectReworkOf } from "./project-rework.ts";
 import type { Projects } from "./projects.ts";
 import { reworkRunsOf, type WorkItemRework } from "./rework.ts";
 import { sum } from "./sum.ts";
-import { type SessionTime, sessionTimesOf, timeOnWorkItem } from "./times.ts";
 import { measuredIn, type Overhead, overheadOf } from "./tool-calls.ts";
+import { UsageOnItems } from "./usage-on-items.ts";
 import { totalsByModelAndEffort, type UsageTotal } from "./usage-totals.ts";
 import { type Week, weeksOf } from "./weeks.ts";
 import { rowsOf, type WorkItemRow } from "./work-item-rows.ts";
+import { WorkItemTimes } from "./work-item-times.ts";
 import { type WorkItem, workItemsIn } from "./work-items.ts";
 import {
 	type PeriodReading,
 	periodOf,
-	readWorkUpTo,
 	type WorkReading,
 } from "./work-reading.ts";
+import { type SessionTime, WorkTimes } from "./work-times.ts";
 
 const HOURS_PER_DAY = 24;
 
@@ -89,12 +90,12 @@ type Headline = Omit<
 export class Totals {
 	readonly #log: EventLog;
 	readonly #projects: Projects;
-	readonly #silence: SilenceRule;
+	readonly #readings: ProjectReadings;
 
-	constructor(log: EventLog, projects: Projects, silence: SilenceRule) {
+	constructor(log: EventLog, projects: Projects, readings: ProjectReadings) {
 		this.#log = log;
 		this.#projects = projects;
-		this.#silence = silence;
+		this.#readings = readings;
 	}
 
 	// For everything, or for the period that starts at the moment from.
@@ -116,25 +117,38 @@ export class Totals {
 	#getOfPeriod(project: string, period: Period): ProjectTotals {
 		this.#projects.get(project);
 		const events = this.#log.getEvents(project);
-		const work = readWorkUpTo(events, this.#silence, period.to);
-		const workItems = workItemsIn(events);
+		const work = this.#readings.readWorkUpTo(project, period.to);
+		const workItems = this.#readings.getWorkItems(project);
 		const inPeriod = periodOf(work, period.from);
 		const done = new Set(finishedIn(inPeriod.events));
-		const defectsFound = defectsFoundIn(inPeriod.events);
+		const defectsFound = defectsFoundIn(
+			period.from === undefined ? workItems : workItemsIn(inPeriod.events),
+		);
+		const workTimes = new WorkTimes(work);
+		const periodTimes =
+			period.from === undefined ? workTimes : new WorkTimes(inPeriod);
+		const items = {
+			workItems,
+			times: new WorkItemTimes(work, workItems, workTimes),
+			usage: new UsageOnItems(work.runs),
+		};
 		const readings = readingsOfItemsWithFindings(work);
 		const findingsByItem = findingsOfItems(readings);
 		const findingsRecorded = findingsRecordedIn(findingsByItem, period.from);
 		const findingTotals = findingTotalsOf(findingsRecorded);
 		return {
 			...period,
-			...headlineOf(inPeriod, workItems, defectsFound.length),
+			...headlineOf(inPeriod, periodTimes, {
+				workItems,
+				foundCount: defectsFound.length,
+			}),
 			overhead: overheadOf(measuredIn(inPeriod.events), inPeriod.usage),
 			faultsCaught: findingTotals.faultsCaught,
 			findingsRejected: findingTotals.findingsRejected,
 			rework: reworkIn(readings, period.from),
-			rows: rowsOf(work, workItems, done),
+			rows: rowsOf(items, done),
 			agents: agentRowsOf(work, period.from),
-			defects: defectRowsOf(work, defectsFound, workItems),
+			defects: defectRowsOf(items, defectsFound),
 			faultsBy: findingTotals.faultsBy,
 			finders: findingTotals.finders,
 			faultsByItem: faultsByItemOf({
@@ -156,15 +170,21 @@ export class Totals {
 	}
 }
 
-// The work items are all of the project's, whenever they were created.
+// The defects of the answer: all the project's work items, whenever they were
+// created, and how many defects were found in the period.
+type DefectsReading = {
+	readonly workItems: readonly WorkItem[];
+	readonly foundCount: number;
+};
+
 function headlineOf(
 	period: PeriodReading,
-	workItems: readonly WorkItem[],
-	defectsFound: number,
+	times: WorkTimes,
+	{ workItems, foundCount }: DefectsReading,
 ): Headline {
 	const { usage } = period;
 	const defectWorkingTimes = defectsIn(workItems).map(
-		(defect) => timeOnWorkItem(period, defect.id).workingMs,
+		(defect) => times.getOnWorkItem(defect.id).workingMs,
 	);
 	return {
 		usage: totalsByModelAndEffort(usage),
@@ -172,11 +192,11 @@ function headlineOf(
 			usage.filter((entry) => entry.item === undefined),
 		),
 		time: {
-			...sessionTimesOf(period),
+			...times.getOfAllSessions(),
 			defectWorkingMs: sum(defectWorkingTimes),
 		},
 		itemsDone: finishedIn(period.events).length,
-		defectsFound,
+		defectsFound: foundCount,
 		defectsWorkedOn: defectWorkingTimes.filter((ms) => ms > 0).length,
 	};
 }
@@ -216,12 +236,11 @@ function defectsIn(workItems: readonly WorkItem[]): WorkItem[] {
 	return workItems.filter((workItem) => workItem.kind === "defect");
 }
 
-// The defects filed in the period that are not archived. Whatever happened to
-// one after it was filed is in the period too, which ends now.
-function defectsFoundIn(events: readonly RecordedEvent[]): WorkItem[] {
-	return defectsIn(workItemsIn(events)).filter(
-		(defect) => defect.status !== "archived",
-	);
+// The defects filed in the period that are not archived, given the work items
+// as the period's events tell them. Whatever happened to one after it was
+// filed is in the period too, which ends now.
+function defectsFoundIn(workItems: readonly WorkItem[]): WorkItem[] {
+	return defectsIn(workItems).filter((defect) => defect.status !== "archived");
 }
 
 // The work items marked done when the events were recorded. A work item does

@@ -1,6 +1,5 @@
 import type { FeedEntry } from "./activity-feed.ts";
-import type { SilenceRule } from "./claim-reading.ts";
-import { CommitReading, type NamingCommit } from "./commit-reading.ts";
+import type { CommitReading, NamingCommit } from "./commit-reading.ts";
 import type { RecordedEvent } from "./event.ts";
 import { Repository } from "./repository.ts";
 
@@ -18,12 +17,8 @@ export class CommitFeedEntries {
 	readonly #namingCommits: ReadonlyMap<string, NamingCommit>;
 	readonly #repository: Repository;
 
-	constructor(
-		events: readonly RecordedEvent[],
-		silence: SilenceRule,
-		time: Temporal.Instant,
-	) {
-		this.#reading = new CommitReading(events, silence, time);
+	constructor(events: readonly RecordedEvent[], reading: CommitReading) {
+		this.#reading = reading;
 		this.#arrivedPushedCounts = arrivedPushedCountsIn(events);
 		this.#namingCommits = namingCommitsIn(events);
 		this.#repository = new Repository(events);

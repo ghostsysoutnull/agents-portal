@@ -1,4 +1,4 @@
-import { compareTimes, isBefore } from "./is-before.ts";
+import { isBefore } from "./is-before.ts";
 // A stretch of time, from its beginning up to its end.
 export type Stretch = {
 	readonly from: Temporal.Instant;
@@ -50,9 +50,7 @@ export class Stretches {
 }
 
 function joined(stretches: readonly Stretch[]): Stretch[] {
-	const byBeginning = [...stretches].sort((one, other) =>
-		compareTimes(one.from, other.from),
-	);
+	const byBeginning = sortedByBeginning(stretches);
 	const result: Stretch[] = [];
 	for (const stretch of byBeginning) {
 		const last = result.at(-1);
@@ -66,6 +64,19 @@ function joined(stretches: readonly Stretch[]): Stretch[] {
 		}
 	}
 	return result;
+}
+
+// Each beginning is read to nanoseconds once, since a sort asks for it again
+// at every comparison. Stretches that begin together keep their order.
+function sortedByBeginning(stretches: readonly Stretch[]): Stretch[] {
+	return stretches
+		.map((stretch) => ({ stretch, beginsAt: stretch.from.epochNanoseconds }))
+		.sort((one, other) =>
+			one.beginsAt < other.beginsAt
+				? -1
+				: Number(one.beginsAt > other.beginsAt),
+		)
+		.map(({ stretch }) => stretch);
 }
 
 // Empty when the two do not overlap.

@@ -4,6 +4,7 @@ import type { Projects } from "./projects.ts";
 import { SessionEndedError } from "./session-ended-error.ts";
 import { SignOfLifeShowing } from "./sign-of-life-showing.ts";
 import { Silence } from "./silence.ts";
+import type { DeathRule } from "./silence-reading.ts";
 import { UnknownSessionError } from "./unknown-session-error.ts";
 
 export type Session = {
@@ -31,9 +32,13 @@ export type NewSession = {
 export class Sessions {
 	readonly #log: EventLog;
 	readonly #projects: Projects;
-	readonly #silence: Silence;
+	readonly #silence: DeathRule;
 
-	constructor(log: EventLog, projects: Projects, silence = new Silence()) {
+	constructor(
+		log: EventLog,
+		projects: Projects,
+		silence: DeathRule = new Silence(),
+	) {
 		this.#log = log;
 		this.#projects = projects;
 		this.#silence = silence;
@@ -110,7 +115,7 @@ export class Sessions {
 function sessionsIn(
 	events: readonly RecordedEvent[],
 	now: Temporal.Instant,
-	silence: Silence,
+	silence: DeathRule,
 ): Session[] {
 	const endings = endingsIn(events);
 	const signsOfLife = lastSignsOfLifeIn(events);
@@ -150,7 +155,7 @@ type Reading = {
 	readonly endings: ReadonlyMap<number, Temporal.Instant>;
 	readonly signsOfLife: ReadonlyMap<number, Temporal.Instant>;
 	readonly now: Temporal.Instant;
-	readonly silence: Silence;
+	readonly silence: DeathRule;
 };
 
 // The number is the one the event was recorded under, so that a session and

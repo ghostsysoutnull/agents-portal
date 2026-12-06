@@ -30,8 +30,11 @@ export function agentRowsOf(
 ): readonly AgentRow[] {
 	const rows = new Map<string, AgentRow>();
 	for (const run of work.runs) {
-		const underWay = stretchesSince(run.underWay, from);
-		const row = rowOfRun(run, usageSince(run.usage, from), underWay);
+		const row = rowOfRun(
+			run,
+			usageSince(run.usage, from),
+			workingMsSince(run, from),
+		);
 		if (row !== undefined) {
 			const key = JSON.stringify([
 				row.main,
@@ -50,9 +53,8 @@ export function agentRowsOf(
 function rowOfRun(
 	run: RunAsRead,
 	usage: readonly UsageEntry[],
-	underWay: RunAsRead["underWay"],
+	workingMs: number,
 ): AgentRow | undefined {
-	const workingMs = new Stretches(underWay).lengthMs();
 	if (usage.length === 0 && workingMs === 0) {
 		return undefined;
 	}
@@ -63,6 +65,13 @@ function rowOfRun(
 		...spendOf(usage),
 		workingMs,
 	};
+}
+
+// The run has its own working time, worked out once, for the whole of it.
+function workingMsSince(run: RunAsRead, from?: Temporal.Instant): number {
+	return from === undefined
+		? run.workingMs
+		: new Stretches(stretchesSince(run.underWay, from)).lengthMs();
 }
 
 function agentOf(run: RunAsRead): Pick<AgentRow, "main" | "subAgentType"> {

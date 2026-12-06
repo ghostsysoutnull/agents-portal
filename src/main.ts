@@ -24,6 +24,7 @@ import { FindingModels } from "./record/finding-models.ts";
 import { Findings } from "./record/findings.ts";
 import { Handoffs } from "./record/handoffs.ts";
 import { Notes } from "./record/notes.ts";
+import { ProjectReadings } from "./record/project-readings.ts";
 import { Projects } from "./record/projects.ts";
 import { RecentSessions } from "./record/recent-sessions.ts";
 import { Reports } from "./record/reports.ts";
@@ -63,15 +64,16 @@ export function assembleRecord(
 ): PortalRecord {
 	const silence = new Silence(silenceLimit);
 	const log = new EventLog(database, clock);
-	const projects = new Projects(log);
+	const readings = new ProjectReadings(log, silence);
+	const projects = new Projects(log, readings);
 	const slices = new Slices(log, projects);
 	const epics = new Epics(log, projects);
-	const workItems = new WorkItems(log, projects);
-	const sessions = new Sessions(log, projects, silence);
-	const claims = new Claims(log, workItems, sessions);
+	const workItems = new WorkItems(log, projects, readings);
+	const sessions = new Sessions(log, projects, readings);
+	const claims = new Claims({ log, workItems, sessions, readings });
 	const handoffs = new Handoffs({ log, workItems, sessions, claims });
 	const signsOfLife = new SignsOfLife(log, sessions, claims);
-	const runs = new Runs(log, silence);
+	const runs = new Runs(readings);
 	return {
 		log,
 		projects,
@@ -86,20 +88,20 @@ export function assembleRecord(
 		handoffs,
 		notes: new Notes(log, workItems),
 		findings: new Findings(log, workItems),
-		findingModels: new FindingModels(log, silence),
+		findingModels: new FindingModels(readings),
 		briefings: new Briefings({ workItems, claims, handoffs, sessions }),
 		signsOfLife,
 		reports: new Reports(log, sessions, signsOfLife),
 		runs,
-		recentSessions: new RecentSessions(log, sessions, silence),
-		times: new Times(log, silence),
-		rework: new Rework(log, silence),
+		recentSessions: new RecentSessions(sessions, readings),
+		times: new Times(readings),
+		rework: new Rework(readings),
 		toolCalls: new ToolCalls(log, sessions, runs),
-		totals: new Totals(log, projects, silence),
-		activityFeed: new ActivityFeed(log, projects, silence),
-		commits: new Commits(log, projects, silence),
-		search: new Search(log),
-		telegramSwitch: new TelegramSwitch(log),
+		totals: new Totals(log, projects, readings),
+		activityFeed: new ActivityFeed(log, readings),
+		commits: new Commits(log, projects, readings),
+		search: new Search(log, readings),
+		telegramSwitch: new TelegramSwitch(log, readings),
 	};
 }
 

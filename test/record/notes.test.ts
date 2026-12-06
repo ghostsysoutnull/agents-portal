@@ -7,6 +7,7 @@ import { Notes } from "../../src/record/notes.ts";
 import { Projects } from "../../src/record/projects.ts";
 import { UnknownWorkItemError } from "../../src/record/unknown-work-item-error.ts";
 import { WorkItems } from "../../src/record/work-items.ts";
+import { readingsOf } from "./readings-of.ts";
 
 const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 const api: Actor = { kind: "api" };
@@ -23,8 +24,8 @@ type Setup = {
 function recordWithThreeWorkItems(): Setup {
 	let now = noon;
 	const log = new EventLog(new DatabaseSync(":memory:"), { now: () => now });
-	const projects = new Projects(log);
-	const workItems = new WorkItems(log, projects);
+	const projects = new Projects(log, readingsOf(log));
+	const workItems = new WorkItems(log, projects, readingsOf(log));
 	for (const project of ["AP", "XY"]) {
 		projects.create({ key: project, name: `The project ${project}` }, api);
 		workItems.create(task(project, "The first work item"), api);

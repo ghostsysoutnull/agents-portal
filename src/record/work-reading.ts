@@ -4,8 +4,8 @@ import {
 	type SilenceRule,
 } from "./claim-reading.ts";
 import type { RecordedEvent } from "./event.ts";
-import type { EventLog } from "./event-log.ts";
 import { isBefore } from "./is-before.ts";
+import { ReportStretches } from "./report-stretches.ts";
 import { type RunAsRead, RunReading } from "./run-reading.ts";
 import type { UsageEntry } from "./runs.ts";
 import { type Stretch, Stretches } from "./stretches.ts";
@@ -34,14 +34,6 @@ export type PeriodReading = WorkAndClaims & {
 	readonly usage: readonly UsageEntry[];
 };
 
-export function readWork(
-	log: EventLog,
-	silence: SilenceRule,
-	project: string,
-): WorkReading {
-	return readWorkUpTo(log.getEvents(project), silence, log.now());
-}
-
 // A report may arrive after the claim it was made in has ended, so the claims
 // are read to the end before any usage is given its work item. A claim still
 // held is counted up to the time.
@@ -51,10 +43,10 @@ export function readWorkUpTo(
 	time: Temporal.Instant,
 ): WorkReading {
 	const claims = readClaims(events, silence, time);
-	const runReading = new RunReading([
-		...claims.getEnded(),
-		...claims.getHeld(),
-	]);
+	const runReading = new RunReading(
+		[...claims.getEnded(), ...claims.getHeld()],
+		new ReportStretches(),
+	);
 	for (const event of events) {
 		runReading.apply(event);
 	}

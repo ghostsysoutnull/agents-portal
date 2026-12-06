@@ -1,14 +1,11 @@
-import {
-	type ClaimReading,
-	type LapsedClaim,
-	readClaims,
-} from "./claim-reading.ts";
+import type { ClaimReading, LapsedClaim } from "./claim-reading.ts";
 import type { Actor, NewEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { FinishRules, finishingEvents } from "./finish-rules.ts";
 import { noteEvent } from "./notes.ts";
 import { isOpenOrStarted, requireOpenOrStarted } from "./open-or-started.ts";
 import { projectKeyOf } from "./project-key-of.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 import type { Sessions } from "./sessions.ts";
 import { WorkItemHeldError } from "./work-item-held-error.ts";
 import { WorkItemNotHeldError } from "./work-item-not-held-error.ts";
@@ -36,16 +33,26 @@ export type Finish = {
 	readonly cause?: string;
 };
 
+// What Claims is put together from.
+export type ClaimsParts = {
+	readonly log: EventLog;
+	readonly workItems: WorkItems;
+	readonly sessions: Sessions;
+	readonly readings: ProjectReadings;
+};
+
 export class Claims {
 	readonly #log: EventLog;
 	readonly #workItems: WorkItems;
 	readonly #sessions: Sessions;
+	readonly #readings: ProjectReadings;
 	readonly #finishRules: FinishRules;
 
-	constructor(log: EventLog, workItems: WorkItems, sessions: Sessions) {
+	constructor({ log, workItems, sessions, readings }: ClaimsParts) {
 		this.#log = log;
 		this.#workItems = workItems;
 		this.#sessions = sessions;
+		this.#readings = readings;
 		this.#finishRules = new FinishRules(workItems);
 	}
 
@@ -139,11 +146,7 @@ export class Claims {
 	}
 
 	#read(projectKey: string): ClaimReading {
-		return readClaims(
-			this.#log.getEvents(projectKey),
-			this.#sessions,
-			this.#log.now(),
-		);
+		return this.#readings.readClaims(projectKey, this.#log.now());
 	}
 
 	#requireHeldBy(session: number, item: string): void {

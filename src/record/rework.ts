@@ -1,12 +1,11 @@
-import type { SilenceRule } from "./claim-reading.ts";
-import type { EventLog } from "./event-log.ts";
 import { findingsIn, isFault } from "./findings.ts";
 import { compareTimes, isBefore } from "./is-before.ts";
 import { projectKeyOf } from "./project-key-of.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 import type { UsageEntry } from "./runs.ts";
 import { Stretches } from "./stretches.ts";
 import { totalsByModelAndEffort, type UsageTotal } from "./usage-totals.ts";
-import { heldStretches, readWork, type WorkReading } from "./work-reading.ts";
+import { heldStretches, type WorkReading } from "./work-reading.ts";
 
 // What the sub-agents that were sent back spent on a work item after a fault
 // was recorded: a floor of the fixing its faults caused.
@@ -25,16 +24,14 @@ export type WorkOnItem = {
 // Works a work item's rework out from the reports, claims and findings in the
 // log, read once.
 export class Rework {
-	readonly #log: EventLog;
-	readonly #silence: SilenceRule;
+	readonly #readings: ProjectReadings;
 
-	constructor(log: EventLog, silence: SilenceRule) {
-		this.#log = log;
-		this.#silence = silence;
+	constructor(readings: ProjectReadings) {
+		this.#readings = readings;
 	}
 
 	getOfWorkItem(item: string): WorkItemRework {
-		const work = readWork(this.#log, this.#silence, projectKeyOf(item));
+		const work = this.#readings.readWork(projectKeyOf(item));
 		return workItemReworkOf(work, item);
 	}
 }

@@ -1,9 +1,9 @@
-import { readClaims, type SilenceRule } from "./claim-reading.ts";
+import type { ClaimReading } from "./claim-reading.ts";
 import type { ClaimOfWorkItem } from "./claims.ts";
-import type { RecordedEvent, WorkItemKind } from "./event.ts";
+import type { WorkItemKind } from "./event.ts";
 import { inWholeSeconds } from "./in-whole-seconds.ts";
 import { compareTimes } from "./is-before.ts";
-import { type WorkItem, workItemsIn } from "./work-items.ts";
+import type { WorkItem } from "./work-items.ts";
 
 // A work item a commit names, as it is now.
 export type CommitWorkItem = {
@@ -26,21 +26,17 @@ export type NamingCommit = {
 	readonly at: Temporal.Instant;
 };
 
-// Works out from a project's events, up to a time, the work items a commit
-// names and the session that made it.
+// Works out from a project's work items and claims, the claims up to a time,
+// the work items a commit names and the session that made it.
 export class CommitReading {
 	readonly #workItems: ReadonlyMap<string, WorkItem>;
 	readonly #claimsByWorkItem: ReadonlyMap<string, readonly ClaimOfWorkItem[]>;
 
-	constructor(
-		events: readonly RecordedEvent[],
-		silence: SilenceRule,
-		time: Temporal.Instant,
-	) {
+	constructor(workItems: readonly WorkItem[], claims: ClaimReading) {
 		this.#workItems = new Map(
-			workItemsIn(events).map((workItem) => [workItem.id, workItem]),
+			workItems.map((workItem) => [workItem.id, workItem]),
 		);
-		this.#claimsByWorkItem = readClaims(events, silence, time).getByWorkItem();
+		this.#claimsByWorkItem = claims.getByWorkItem();
 	}
 
 	getWorkOf(commit: NamingCommit): CommitWork {

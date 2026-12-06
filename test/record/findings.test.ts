@@ -14,6 +14,7 @@ import { UnknownFindingError } from "../../src/record/unknown-finding-error.ts";
 import { UnknownWorkItemError } from "../../src/record/unknown-work-item-error.ts";
 import { WorkItemDoneError } from "../../src/record/work-item-done-error.ts";
 import { WorkItems } from "../../src/record/work-items.ts";
+import { readingsOf } from "./readings-of.ts";
 
 const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 const api: Actor = { kind: "api" };
@@ -35,10 +36,15 @@ function recordWithTaskHeld(): Setup {
 	let now = noon;
 	const database = new DatabaseSync(":memory:");
 	const log = new EventLog(database, { now: () => now });
-	const projects = new Projects(log);
-	const workItems = new WorkItems(log, projects);
+	const projects = new Projects(log, readingsOf(log));
+	const workItems = new WorkItems(log, projects, readingsOf(log));
 	const sessions = new Sessions(log, projects);
-	const claims = new Claims(log, workItems, sessions);
+	const claims = new Claims({
+		log,
+		workItems,
+		sessions,
+		readings: readingsOf(log),
+	});
 	projects.create({ key: "AP", name: "Agents Portal" }, api);
 	projects.create({ key: "XY", name: "Another project" }, api);
 	for (const project of ["AP", "AP", "XY"]) {

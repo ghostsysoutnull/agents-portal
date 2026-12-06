@@ -1,8 +1,8 @@
-import type { SilenceRule } from "./claim-reading.ts";
 import { CommitReading, type CommitWork } from "./commit-reading.ts";
 import type { Actor, Branch, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 import type { Projects } from "./projects.ts";
 import type { Remote } from "./remotes.ts";
 import {
@@ -27,12 +27,12 @@ export type CommitDetail = Commit & CommitWork;
 export class Commits {
 	readonly #log: EventLog;
 	readonly #projects: Projects;
-	readonly #silence: SilenceRule;
+	readonly #readings: ProjectReadings;
 
-	constructor(log: EventLog, projects: Projects, silence: SilenceRule) {
+	constructor(log: EventLog, projects: Projects, readings: ProjectReadings) {
 		this.#log = log;
 		this.#projects = projects;
-		this.#silence = silence;
+		this.#readings = readings;
 	}
 
 	// All the events of the state, or none: a state with a commit missing
@@ -78,7 +78,10 @@ export class Commits {
 		isWanted: (commit: Commit) => boolean,
 	): CommitDetail[] {
 		const events = this.#getEvents(project);
-		const reading = new CommitReading(events, this.#silence, this.#log.now());
+		const reading = new CommitReading(
+			this.#readings.getWorkItems(project),
+			this.#readings.readClaims(project, this.#log.now()),
+		);
 		return new Repository(events)
 			.getCommitsOldestFirst()
 			.filter(isWanted)

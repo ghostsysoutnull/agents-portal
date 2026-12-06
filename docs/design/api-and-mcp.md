@@ -1332,7 +1332,9 @@ or of the answer. A project with no work item answers
   the whole. Since AP-33 the log is read from its file once and kept, and the
   whole answer takes about 0.2 seconds on a record of 19,132 events. Each read of the
   record still goes through every event of the project, in memory:
-  [the records](records.md), "How the log is read".
+  [the records](records.md), "How the log is read". Since AP-120 the claims, the runs
+  and the work items worked out of the events are kept, and brought up to date with the
+  new ones: [the records](records.md), "What the answers keep".
 - **In the record, two reads are new:** the last entry of each of some work items of a
   project, and the work items of a project done today. Each refuses a project that does
   not exist, as the feed does, and the first leaves out an id that is no work item of

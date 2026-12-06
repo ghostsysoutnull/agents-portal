@@ -1,6 +1,6 @@
 import type { Actor, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
-import { getProjectIn } from "./projects.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 
 // A project's switch turned on or off.
 export type SwitchTurn = {
@@ -14,9 +14,11 @@ type TurnEvent = Extract<RecordedEvent, { kind: "telegram-switched" }>;
 // of its switch. A project that was never turned is off.
 export class TelegramSwitch {
 	readonly #log: EventLog;
+	readonly #readings: ProjectReadings;
 
-	constructor(log: EventLog) {
+	constructor(log: EventLog, readings: ProjectReadings) {
 		this.#log = log;
+		this.#readings = readings;
 	}
 
 	// Answers whether it added a turn: a turn to what the switch is already
@@ -46,9 +48,8 @@ export class TelegramSwitch {
 	}
 
 	#findLastTurn(project: string): TurnEvent | undefined {
-		const events = this.#log.getEvents(project);
-		getProjectIn(events, project);
-		return events.findLast(isTurn);
+		this.#readings.getProject(project);
+		return this.#log.getEvents(project).findLast(isTurn);
 	}
 }
 

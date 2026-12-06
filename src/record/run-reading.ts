@@ -6,6 +6,7 @@ import type {
 	ToolRunDetails,
 } from "./event.ts";
 import { compareTimes } from "./is-before.ts";
+import type { ReportStretches } from "./report-stretches.ts";
 import type { Run, ToolRun, UsageEntry } from "./runs.ts";
 import { type Stretch, Stretches } from "./stretches.ts";
 
@@ -13,7 +14,7 @@ import { type Stretch, Stretches } from "./stretches.ts";
 export type RunAsRead = Run & { readonly underWay: readonly Stretch[] };
 
 // A claim with no end is held still.
-type ClaimHeld = Claim & { readonly endedAt?: Temporal.Instant };
+export type ClaimHeld = Claim & { readonly endedAt?: Temporal.Instant };
 
 type SubAgentNamed = {
 	readonly subAgentId?: string;
@@ -33,13 +34,21 @@ type DraftRun = {
 };
 
 // Works the runs of a project's sessions out from its events, read oldest
-// first, given every claim its sessions held.
+// first, given every claim its sessions held. What it hands out is not changed
+// by an event it takes in later.
 export class RunReading {
+	readonly #claims: readonly ClaimHeld[];
+	readonly #stretches: ReportStretches;
 	readonly #claimsBySession = new Map<number, ClaimHeld[]>();
 	readonly #mainRuns = new Map<number, DraftRun>();
 	readonly #subAgentRuns = new Map<string, DraftRun>();
+	// Each run as handed out, kept until an event changes the run.
+	readonly #views = new Map<DraftRun, RunAsRead>();
+	#handedOut: readonly RunAsRead[] | undefined;
 
-	constructor(claims: readonly ClaimHeld[]) {
+	constructor(claims: readonly ClaimHeld[], stretches: ReportStretches) {
+		this.#claims = claims;
+		this.#stretches = stretches;
 		for (const claim of claims) {
 			const ofSession = this.#claimsBySession.get(claim.session) ?? [];
 			ofSession.push(claim);
@@ -47,12 +56,23 @@ export class RunReading {
 		}
 	}
 
+	// Whether these are the claims it was given: the same count, and each with
+	// the same session, work item, start and end.
+	isGiven(claims: readonly ClaimHeld[]): boolean {
+		return (
+			claims.length === this.#claims.length &&
+			claims.every((claim, at) => isSameClaim(claim, this.#claims[at]))
+		);
+	}
+
 	apply(event: RecordedEvent): void {
 		if (event.actor.kind !== "session") {
 			return;
 		}
+		this.#handedOut = undefined;
 		const { session } = event.actor;
 		if (event.kind === "session-started") {
+			this.#forget(this.#mainRuns.get(session));
 			this.#mainRuns.set(session, {
 				session,
 				startedAt: event.at,
@@ -62,9 +82,9 @@ export class RunReading {
 		} else if (event.kind === "handoff-recorded") {
 			this.#finishMainRun(session, event.at);
 		} else if (event.kind === "model-request-reported") {
-			this.#takeModelRequest(session, event.details);
+			this.#takeModelRequest(session, event.sequence, event.details);
 		} else if (event.kind === "tool-run-reported") {
-			this.#takeToolRun(session, event.details);
+			this.#takeToolRun(session, event.sequence, event.details);
 		} else if (event.kind === "sub-agent-finished") {
 			this.#takeSubAgentFinished(session, event.details);
 		}
@@ -72,23 +92,48 @@ export class RunReading {
 
 	// Each session's main run, then its sub-agents' runs in the order they began.
 	getRuns(): readonly RunAsRead[] {
-		return [...this.#mainRuns.values()]
-			.flatMap((main) => [main, ...this.#subAgentRunsOf(main.session)])
-			.map((run) => ({
+		this.#handedOut ??= Object.freeze(
+			[...this.#mainRuns.values()]
+				.flatMap((main) => [main, ...this.#subAgentRunsOf(main.session)])
+				.map((run) => this.#viewOf(run)),
+		);
+		return this.#handedOut;
+	}
+
+	#viewOf(run: DraftRun): RunAsRead {
+		let view = this.#views.get(run);
+		if (view === undefined) {
+			view = {
 				...run,
+				usage: Object.freeze([...run.usage]),
+				underWay: Object.freeze([...run.underWay]),
 				workingMs: new Stretches(run.underWay).lengthMs(),
-			}));
+			};
+			this.#views.set(run, view);
+		}
+		return view;
+	}
+
+	#forget(run: DraftRun | undefined): void {
+		if (run !== undefined) {
+			this.#views.delete(run);
+		}
 	}
 
 	#finishMainRun(session: number, at: Temporal.Instant): void {
 		const main = this.#mainRuns.get(session);
 		if (main !== undefined) {
+			this.#forget(main);
 			main.finishedAt = at;
 		}
 	}
 
-	#takeModelRequest(session: number, details: ModelRequestDetails): void {
-		const underWay = underWayOf(details);
+	#takeModelRequest(
+		session: number,
+		sequence: number,
+		details: ModelRequestDetails,
+	): void {
+		const underWay = this.#stretches.of(sequence, details);
 		const run = this.#runOf(session, details, underWay.from);
 		if (run !== undefined) {
 			const item = this.#findItemHeld(session, underWay.to);
@@ -97,8 +142,12 @@ export class RunReading {
 		}
 	}
 
-	#takeToolRun(session: number, details: ToolRunDetails): void {
-		const underWay = underWayOf(details);
+	#takeToolRun(
+		session: number,
+		sequence: number,
+		details: ToolRunDetails,
+	): void {
+		const underWay = this.#stretches.of(sequence, details);
 		const run = this.#runOf(session, details, underWay.from);
 		if (run !== undefined) {
 			noteWork(run, underWay);
@@ -126,7 +175,9 @@ export class RunReading {
 		startedAt: Temporal.Instant,
 	): DraftRun | undefined {
 		if (subAgentId === undefined || !this.#mainRuns.has(session)) {
-			return this.#mainRuns.get(session);
+			const main = this.#mainRuns.get(session);
+			this.#forget(main);
+			return main;
 		}
 		const key = subAgentKey({ session, subAgentId });
 		const run = this.#subAgentRuns.get(key) ?? {
@@ -140,6 +191,7 @@ export class RunReading {
 			run.subAgentType = subAgentType;
 		}
 		this.#subAgentRuns.set(key, run);
+		this.#forget(run);
 		return run;
 	}
 
@@ -156,14 +208,16 @@ export class RunReading {
 	}
 }
 
-// What a report describes was under way for its duration, up to the moment
-// the report was made.
-function underWayOf(details: ModelRequestDetails | ToolRunDetails): Stretch {
-	const madeAt = Temporal.Instant.from(details.madeAt);
-	return {
-		from: madeAt.subtract({ milliseconds: details.durationMs }),
-		to: madeAt,
-	};
+function isSameClaim(claim: ClaimHeld, other: ClaimHeld | undefined): boolean {
+	return (
+		other !== undefined &&
+		claim.session === other.session &&
+		claim.item === other.item &&
+		claim.beganAt.equals(other.beganAt) &&
+		(claim.endedAt === undefined
+			? other.endedAt === undefined
+			: other.endedAt !== undefined && claim.endedAt.equals(other.endedAt))
+	);
 }
 
 // From the moment the claim was recorded, up to the moment it ended.

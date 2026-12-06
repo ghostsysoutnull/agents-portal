@@ -2,14 +2,13 @@ import type { RecordedEvent, WorkItemKind } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { handoffsIn } from "./handoffs.ts";
 import { notesByWorkItemIn } from "./notes.ts";
-import { getProjectIn } from "./projects.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 import { linesOf, type SearchedText, SearchWords } from "./search-words.ts";
 import {
 	isNarrowedTo,
 	type WorkItem,
 	type WorkItemNarrowing,
 	type WorkItemStatus,
-	workItemsIn,
 } from "./work-items.ts";
 
 // The most matches one search answers.
@@ -64,9 +63,11 @@ type SearchedWorkItem = {
 // every word of a text. Each answer reads the project's log once.
 export class Search {
 	readonly #log: EventLog;
+	readonly #readings: ProjectReadings;
 
-	constructor(log: EventLog) {
+	constructor(log: EventLog, readings: ProjectReadings) {
 		this.#log = log;
+		this.#readings = readings;
 	}
 
 	// The work items' matches in the order created, then the handoffs', newest
@@ -75,7 +76,11 @@ export class Search {
 		const events = this.#getEventsOf(query.project);
 		const words = new SearchWords(query.text);
 		const matches = [
-			...workItemMatchesIn(events, query, words),
+			...workItemMatchesIn(
+				this.#searchedWorkItemsIn(events, query.project),
+				query,
+				words,
+			),
 			...handoffMatchesIn(events, query, words),
 		];
 		return {
@@ -87,25 +92,44 @@ export class Search {
 	// Whole work items, in the order created, and not capped.
 	findWorkItems(query: SearchQuery): readonly WorkItem[] {
 		const words = new SearchWords(query.text);
-		return searchedWorkItemsIn(this.#getEventsOf(query.project))
+		const events = this.#getEventsOf(query.project);
+		return this.#searchedWorkItemsIn(events, query.project)
 			.filter(({ workItem }) => isNarrowedTo(workItem, query))
 			.filter(({ texts }) => words.findLine(texts) !== undefined)
 			.map(({ workItem }) => workItem);
 	}
 
 	#getEventsOf(project: string): readonly RecordedEvent[] {
-		const events = this.#log.getEvents(project);
-		getProjectIn(events, project);
-		return events;
+		this.#readings.getProject(project);
+		return this.#log.getEvents(project);
+	}
+
+	// A title is one line. The notes are oldest first.
+	#searchedWorkItemsIn(
+		events: readonly RecordedEvent[],
+		project: string,
+	): SearchedWorkItem[] {
+		const notes = notesByWorkItemIn(events);
+		return this.#readings.getWorkItems(project).map((workItem) => ({
+			workItem,
+			texts: [
+				{ where: "title", lines: [workItem.title] },
+				{ where: "description", lines: linesOf(workItem.description) },
+				...(notes.get(workItem.id) ?? []).map((note) => ({
+					where: "note" as const,
+					lines: linesOf(note.text),
+				})),
+			],
+		}));
 	}
 }
 
 function workItemMatchesIn(
-	events: readonly RecordedEvent[],
+	searched: readonly SearchedWorkItem[],
 	query: SearchQuery,
 	words: SearchWords,
 ): WorkItemMatch[] {
-	return searchedWorkItemsIn(events)
+	return searched
 		.filter(({ workItem }) => isNarrowedTo(workItem, query))
 		.flatMap(({ workItem, texts }) => {
 			const found = words.findLine(texts);
@@ -135,22 +159,4 @@ function handoffMatchesIn(
 			]);
 			return found === undefined ? [] : [{ session, at, ...found }];
 		});
-}
-
-// A title is one line. The notes are oldest first.
-function searchedWorkItemsIn(
-	events: readonly RecordedEvent[],
-): SearchedWorkItem[] {
-	const notes = notesByWorkItemIn(events);
-	return workItemsIn(events).map((workItem) => ({
-		workItem,
-		texts: [
-			{ where: "title", lines: [workItem.title] },
-			{ where: "description", lines: linesOf(workItem.description) },
-			...(notes.get(workItem.id) ?? []).map((note) => ({
-				where: "note" as const,
-				lines: linesOf(note.text),
-			})),
-		],
-	}));
 }

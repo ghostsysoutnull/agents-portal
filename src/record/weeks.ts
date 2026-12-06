@@ -4,13 +4,13 @@ import type { FindingAndModels } from "./finding-models.ts";
 import { isBefore } from "./is-before.ts";
 import type { UsageEntry } from "./runs.ts";
 import type { Stretch } from "./stretches.ts";
-import { sessionTimesOf } from "./times.ts";
 import { UnknownProjectError } from "./unknown-project-error.ts";
 import { type Spend, spendOf } from "./usage-totals.ts";
 import { WeekStarts } from "./week-starts.ts";
 import { WeekTable } from "./week-table.ts";
 import type { WorkItem } from "./work-items.ts";
 import type { PeriodReading, RunWork, WorkReading } from "./work-reading.ts";
+import { WorkTimes } from "./work-times.ts";
 
 // The figures of one week, from the first moment of its Monday.
 export type Week = Spend & {
@@ -176,10 +176,10 @@ function claimedStretch({ beganAt, endedAt }: EndedClaim): Stretch {
 }
 
 function weekOf(contents: WeekContents, startsAt: Temporal.Instant): Week {
-	const { workingMs, waitingMs } = sessionTimesOf({
+	const { workingMs, waitingMs } = new WorkTimes({
 		runs: [...contents.runs].map(([run, underWay]) => ({ ...run, underWay })),
 		claims: contents.claims,
-	});
+	}).getOfAllSessions();
 	return {
 		startsAt,
 		...spendOf(contents.usage),

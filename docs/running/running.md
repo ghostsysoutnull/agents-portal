@@ -75,6 +75,15 @@ Pass the same `PORTAL_SERVICE` to the other commands, and remove it with `uninst
 when you are done. "Where the portal listens" in
 [the API design](../design/api-and-mcp.md) has the portal's settings.
 
+## Timing the answers
+
+`bash tools/time-answers.sh <record> <size>` times each answer of the portal on a copy
+of a record, grown to about `<size>` entries. It never touches the record it is given,
+nor the running portal: it starts a second portal of its own on a free port, and stops
+it when it ends. `--save <folder>` keeps each answer, to compare two runs byte for byte,
+and `--new-report` records one report before each answer. The rules and the figures are
+in [the records](../design/records.md), "What the answers keep".
+
 ## The repository script
 
 Written on 2026-12-05, with AP-65.

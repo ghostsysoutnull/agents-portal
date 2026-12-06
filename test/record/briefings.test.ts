@@ -10,6 +10,7 @@ import { Projects } from "../../src/record/projects.ts";
 import { Sessions } from "../../src/record/sessions.ts";
 import { UnknownProjectError } from "../../src/record/unknown-project-error.ts";
 import { WorkItems } from "../../src/record/work-items.ts";
+import { readingsOf } from "./readings-of.ts";
 
 const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 const api: Actor = { kind: "api" };
@@ -24,12 +25,17 @@ type Setup = {
 
 function recordWithTwoProjects(): Setup {
 	const log = new EventLog(new DatabaseSync(":memory:"), { now: () => noon });
-	const projects = new Projects(log);
+	const projects = new Projects(log, readingsOf(log));
 	projects.create({ key: "AP", name: "Agents Portal" }, api);
 	projects.create({ key: "XY", name: "Another project" }, api);
-	const workItems = new WorkItems(log, projects);
+	const workItems = new WorkItems(log, projects, readingsOf(log));
 	const sessions = new Sessions(log, projects);
-	const claims = new Claims(log, workItems, sessions);
+	const claims = new Claims({
+		log,
+		workItems,
+		sessions,
+		readings: readingsOf(log),
+	});
 	const handoffs = new Handoffs({ log, workItems, sessions, claims });
 	return {
 		log,

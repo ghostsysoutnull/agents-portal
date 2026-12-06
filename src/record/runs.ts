@@ -1,9 +1,8 @@
-import type { SilenceRule } from "./claim-reading.ts";
-import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 import { Stretches } from "./stretches.ts";
 import { UnknownSessionError } from "./unknown-session-error.ts";
-import { heldStretches, readWork } from "./work-reading.ts";
+import { heldStretches } from "./work-reading.ts";
 
 // One model request. Its work item is the one its session held when the
 // request was made; usage outside any claim has none.
@@ -41,17 +40,16 @@ export type Run = {
 
 // Works the runs and their usage out from the reports in the log.
 export class Runs {
-	readonly #log: EventLog;
-	readonly #silence: SilenceRule;
+	readonly #readings: ProjectReadings;
 
-	constructor(log: EventLog, silence: SilenceRule) {
-		this.#log = log;
-		this.#silence = silence;
+	constructor(readings: ProjectReadings) {
+		this.#readings = readings;
 	}
 
 	// The main run, then each sub-agent's run in the order they began.
 	getOf(project: string, session: number): readonly Run[] {
-		const runs = readWork(this.#log, this.#silence, project)
+		const runs = this.#readings
+			.readWork(project)
 			.runs.filter((run) => run.session === session)
 			.map(({ underWay: _underWay, ...run }) => run);
 		if (runs.length === 0) {
@@ -64,11 +62,7 @@ export class Runs {
 	// only its working time inside its session's claims on it. A run with no
 	// usage on it is left out.
 	getOfWorkItem(item: string): readonly Run[] {
-		const { runs, claims } = readWork(
-			this.#log,
-			this.#silence,
-			projectKeyOf(item),
-		);
+		const { runs, claims } = this.#readings.readWork(projectKeyOf(item));
 		return runs
 			.map(({ underWay, ...run }) => ({
 				...run,

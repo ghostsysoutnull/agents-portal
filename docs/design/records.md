@@ -4,7 +4,8 @@ Status: agreed on 2026-12-04.
 
 Part 1 of the design. It says what the portal keeps and how the pieces relate, for the
 first version set in the [scope](../scope/scope.md). It does not say how anything is
-stored or built, but for "How the log is read" below, added with AP-33.
+stored or built, but for "How the log is read" below, added with AP-33, and "What the
+answers keep", added with AP-120.
 
 ## The event log
 
@@ -74,7 +75,9 @@ before, in the same order: oldest first, by the event's number. What changes is 
   on 2026-12-06 above, stays in the answers until the portal is restarted. An event put
   into the file by hand under a number that is free and not above the highest number
   kept, such as 7816, is not read before the portal is restarted.
-- **Nothing that reads the log changes.** `getEvents` and `getAllEvents` are called in
+- **Nothing that reads the log changes.** Since AP-120 the classes that read the claims,
+  the runs and the work items read them through what is kept, and some tests build them
+  differently: "What the answers keep" below. As AP-33 left it: `getEvents` and `getAllEvents` are called in
   34 places under `src/`. None of them sorts a list it was answered, adds to it or
   writes into an event: each works on a list of its own. No older test breaks.
 
@@ -105,7 +108,7 @@ of 104,392 events.
 - **An answer still goes through every event of the project,** in memory, each time it
   is worked out, and most answers do so several times. So the time still grows with the
   record: the last column. AP-120, answers stay fast on a record of 100,000 entries,
-  has that.
+  has that: "What the answers keep" below.
 
 **Two times are compared by their nanoseconds.** This changes no answer: it is the same
 comparison, made in less time.
@@ -134,7 +137,7 @@ of every session.
 each time the runs are. Kept once for each report, it took the Activity page's answer
 from 0.19 seconds to 0.11 on the copy of the record. It needs a place that keeps it,
 and the code has no state outside its objects. AP-120, answers stay fast on a record of
-100,000 entries, has it.
+100,000 entries, keeps it: "What the answers keep" below.
 
 **The tests the kept log has,** in `test/record/event-log-kept.test.ts`:
 
@@ -170,6 +173,174 @@ later; `compareTimes` against `Temporal.Instant.compare` for times centuries apa
 three times sorted oldest first; and the rule of silence at its limit less one
 nanosecond, at its limit, one nanosecond over it, with a limit of its own, and for a
 sign of life after the time asked about.
+
+### What the answers keep
+
+Added on 2026-12-06, with AP-120, answers stay fast on a record of 100,000 entries. Since
+AP-33 the log is in memory, but each answer still works out the claims, the runs and
+the work items from every event of the project, and most answers do so several times.
+
+**Where the time went,** measured on 2026-12-06 with `tools/time-answers.sh`, on a copy
+of this build's record of 20,272 entries grown to 100,000 by repeating its reports. Each
+figure is the middle one of five answers.
+
+| Answer | 20,272 entries | 100,000 entries |
+| --- | --- | --- |
+| The Activity page's, `activity` | 0.11 s | 0.84 s |
+| The Project page's, the project | 0.13 s | 0.90 s |
+| A work item's, AP-33 | 0.27 s | 2.18 s |
+| The Quality page's, `totals` | 0.44 s | 3.36 s |
+| A session's, the one with the most reports | 0.19 s | 1.30 s |
+| The briefing | 0.04 s | 0.17 s |
+| One slice | 0.01 s | 0.06 s |
+
+On 100,000 entries, for one answer: the work items were worked out from every event 14
+times for the Activity page, 8 for a work item and 113 for the Quality page, 111 of them
+to find the cause of each defect. The runs were worked out 3 or 4 times for a work item
+and for a session. Each time, the stretch of time of every report was read again from
+its text: 95,010 reports, up to 380,040 times for one answer.
+
+**The rules**
+
+- **The portal keeps what it works out of a project's events,** in one object,
+  `ProjectReadings`, made once in `assembleRecord` and handed to the classes that read
+  the claims, the runs or the work items. Nothing is kept outside an object, and no
+  object is shared through a static field. A read brings what is kept up to date and
+  then answers, as the log does since AP-33: that is accepted.
+- **It keeps nothing under a project's name before an answer has asked for it.** A name
+  that is only asked for and has no events costs no memory. No test can see what is
+  kept, so the reviewer of the code checks this one.
+- **What is kept is brought up to date from the log's list of the project's events.**
+  The same list as the time before: nothing is worked out. A new list that holds the
+  last event taken in at the same place: only the events after it are taken in. Any
+  other list: everything is worked out anew from it. The log only adds at the end, so
+  no list from the log reaches the last case: it is a guard, no test can make it, and
+  the reviewer of the code checks it.
+- **These are kept, and each takes in only the new events:**
+  - The stretch of time each report was under way, read from its text once for each
+    report. Before, it was read again in each working out of the runs.
+  - The claims, as the events make them, before any cut at a time. A claim still held
+    and a session silent too long are settled at the time asked, on a copy. What is kept
+    never depends on the time an answer was worked out for.
+  - The runs, with the claims they were given after the cut. The claims are the same
+    when they have the same count, and each has the same session, work item, start and
+    end, compared as text; a claim still held has no end. While they are the same, the
+    new events are taken into the runs kept. When they differ, because a claim began or
+    ended, or a cut at a time ended one, the runs are worked out anew, once, and kept
+    with those claims.
+  - The work items, with the cause of each defect, and the project as the events tell
+    it.
+- **Within one answer of the Quality page,** these are worked out once for the answer
+  and not once for each work item: each session's stretches of work, the claims of each
+  session on each work item, when each work item was made and finished, and the cause of
+  each defect, taken from the work items the answer has read already. A period's
+  figures still come from the period's events, as today.
+- **The Activity page's feed is not kept.** Its entries are worked out for each answer,
+  as today, from the claims, runs and work items that are kept. A commit's line takes its
+  session, its titles and its places at the time asked, and the count of commits that
+  arrived pushed together from the whole list, as today. Should its answer stay above
+  0.3 seconds on 100,000 entries, the lead files a work item that keeps the feed.
+- **Nothing an answer was given changes afterwards.** A list of work items, of claims or
+  of runs, and a run's usage, handed out, is not added to when a later event is taken
+  in. Each is frozen, or a copy.
+- **The ways of working out from a list of events stay,** with what they answer today:
+  the claims up to a time, the work up to a time, the work items of a list, the cause
+  of a defect. They are used for lists that are not the log's, such as a period's
+  events and a search, and they are what the tests compare the kept readings with.
+- **No answer changes.** An answer worked out from what is kept is, byte for byte, the
+  one a portal that starts on the same record works out at the same moment.
+- **What it may cost:** on 100,000 entries, each answer in the table above takes 0.3
+  seconds or less, as the middle of five. That holds when nothing was recorded between
+  two answers, and when one report was recorded before each. The memory the portal
+  takes after the first answer is measured too, and may grow by at most half of what
+  the log takes. `tools/time-answers.sh` measures them. No test can see a time, so the
+  developer and the lead measure it before the commit, and the lead writes the figures
+  here.
+
+**What it gives,** measured on 2026-12-06 with `tools/time-answers.sh`, on the same copy
+grown to 100,000 entries, as the middle of five. The last column has one report
+recorded before each answer.
+
+| Answer | Before | After | After, a report before each |
+| --- | --- | --- | --- |
+| The Activity page's, `activity` | 0.84 s | 0.13 s | 0.16 s |
+| The Project page's, the project | 0.90 s | 0.16 s | 0.19 s |
+| A work item's, AP-33 | 2.26 s | 0.17 s | 0.20 s |
+| The Quality page's, `totals` | 3.50 s | 0.56 s | 0.64 s |
+| A session's | 1.61 s | 0.06 s | 0.08 s |
+| The briefing | 0.18 s | 0.03 s | 0.04 s |
+| One slice | 0.07 s | 0.03 s | 0.04 s |
+
+- **The Quality page's answer misses 0.3 seconds.** Of its 0.56 seconds, sorting each
+  session's stretches of work takes about 0.2, the figures of each week about 0.18, and
+  the choice of model and effort with the findings' models about 0.16. AP-132, the
+  Quality page answers in 0.3 seconds on a record of 100,000 entries, has it.
+- **Memory:** what the answers keep takes 21.2 MB after a collection of garbage, against
+  43.5 MB for the log, and 22.2 MB after 35 more reports.
+- **No answer changed.** The 7 answers of the table were saved before and after, at one
+  fixed moment, on the copy of 20,272 entries and on that of 100,000. Each was the same,
+  byte for byte.
+
+**Every reader, in or out.** These read through `ProjectReadings`: what reads
+`readWork` today, which is the runs, the rework, the times, the models of a finding, the
+tool calls and the recent sessions; the Quality page's figures, which read
+`readWorkUpTo` up to the end of the period; the claims, the sessions and the signs of
+life, which read `readClaims`; the commits, which read the claims and the work items;
+the work items, the search and the projects, which read the work items or the project.
+The Activity feed reads the kept claims, runs and work items, and works its entries out
+anew. The handoffs, the notes, the findings, the slices and the epics read the events as
+today.
+
+**The command that times the answers:** `bash tools/time-answers.sh <record> <size>`.
+Its first line says how it is used. It copies the record, grows the copy to about
+`<size>` entries by repeating its reports, starts a second portal on it on a free port,
+with the clock stood still one hour after the copy's last entry, and prints the time of
+the first answer after the start, then the middle time of five for each answer of the
+table, and the memory the portal takes. With `--save <folder>` it saves each answer, so
+that two runs can be compared byte for byte. With `--new-report` it records one report
+into the copy before each answer, with a time one second after the one before. It stops
+the portal and removes the copy when it ends, on an error and on Ctrl-C too.
+`--new-report` and the memory are added with AP-120.
+
+**The tests,** in `test/record/kept-answers.test.ts`, written by the lead: a portal that
+keeps answers each address that reads a project's record, as text, exactly as a portal
+that starts on the same record. For both projects: the project, its activity, briefing,
+commits, events, handoffs, work items, sessions, slices, epics and repository, its
+totals for every day, 7 days and 30 days, and a search. For the project AP each work
+item and each session, its slice 1 and its epic 1; for the project XY its work item and
+its session. The record grows one step at a time:
+
+- a slice and an epic with a work item in them, and a session in the other project that
+  claims and reports;
+- claims, reports, a sub-agent that ends and one that runs on;
+- a report that comes after its claim ended;
+- findings, a finish, and a defect with its cause, then turned into a task;
+- a commit made while a claim is held, and one after;
+- a session silent past the limit, the work item of its lapsed claim archived, and the
+  session coming back;
+- an archive and a restore, and a handoff;
+- eight days on, a session that does a work item, so that 7 days cut the record.
+
+After some steps the answers are compared at the step's time, 45 minutes later, and at
+the step's time again. A second test has another portal on the same file record a
+report and a finish.
+
+**The tests the developer adds,** on the kept readings themselves, each against the way
+of working out from the whole list:
+
+- the claims cut at a time past the limit of silence, then at an earlier time, then
+  after one more event;
+- the work items, claims and runs handed out before an event, unchanged after it;
+- the runs after a report made during a claim and recorded after the claim ended;
+- the runs kept, not worked out anew, when the claims after the cut are the same;
+- the work items after each event of one record that has a work item made, edited in
+  each value, its cause recorded, each status, placed in a slice and an epic and taken
+  out, archived and restored.
+
+**What else changes:** a constructor that a test calls directly is changed only where
+it must be. The tests that call `new WorkItems`, `new Claims` or `new Sessions` are in
+`test/record/`: `work-items`, `claims`, `claims-finish`, `findings`, `notes`,
+`handoffs`, `briefings`, `dead-sessions` and `sessions`.
 
 ## The kinds of event
 

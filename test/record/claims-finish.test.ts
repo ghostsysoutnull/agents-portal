@@ -14,6 +14,7 @@ import { UnknownSessionError } from "../../src/record/unknown-session-error.ts";
 import { UnknownWorkItemError } from "../../src/record/unknown-work-item-error.ts";
 import { WorkItemNotHeldError } from "../../src/record/work-item-not-held-error.ts";
 import { WorkItems } from "../../src/record/work-items.ts";
+import { readingsOf } from "./readings-of.ts";
 
 const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 const api: Actor = { kind: "api" };
@@ -32,8 +33,8 @@ type Setup = {
 function recordWithTasksAndDefects(): Setup {
 	const database = new DatabaseSync(":memory:");
 	const log = new EventLog(database, { now: () => noon });
-	const projects = new Projects(log);
-	const workItems = new WorkItems(log, projects);
+	const projects = new Projects(log, readingsOf(log));
+	const workItems = new WorkItems(log, projects, readingsOf(log));
 	const sessions = new Sessions(log, projects);
 	projects.create({ key: "AP", name: "Agents Portal" }, api);
 	projects.create({ key: "XY", name: "Another project" }, api);
@@ -52,7 +53,7 @@ function recordWithTasksAndDefects(): Setup {
 		log,
 		workItems,
 		notes: new Notes(log, workItems),
-		claims: new Claims(log, workItems, sessions),
+		claims: new Claims({ log, workItems, sessions, readings: readingsOf(log) }),
 	};
 }
 

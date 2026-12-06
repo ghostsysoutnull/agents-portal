@@ -1,14 +1,13 @@
-import { EPIC_KIND } from "./epics.ts";
 import {
 	type Actor,
 	EDITABLE_FIELDS,
 	type EditableValues,
-	type ItemEditedDetails,
 	type NewEvent,
 	type RecordedEvent,
 	type WorkItemKind,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { BY_EPIC, BY_SLICE, type GroupPlacing } from "./groupings.ts";
 import { isBefore } from "./is-before.ts";
 import {
 	isFirstOf,
@@ -16,11 +15,12 @@ import {
 	workItemOrderIn,
 } from "./open-work-order.ts";
 import { projectKeyOf } from "./project-key-of.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 import type { Projects } from "./projects.ts";
-import { SLICE_KIND } from "./slices.ts";
-import { getTitledThingIn, type TitledKind } from "./titled-things.ts";
+import { getTitledThingIn } from "./titled-things.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
 import { valuesThatDiffer } from "./values-that-differ.ts";
+import { WorkItemReading } from "./work-item-reading.ts";
 
 // The statuses a work item moves through, in order. An archived work item
 // keeps the one it had, and has it again when it is brought back.
@@ -98,49 +98,21 @@ export type OpenWorkOrder = {
 	readonly items: readonly string[];
 };
 
-// One way a work item is grouped, by its slice or by its epic: the field of
-// the work item that holds it, and the kind of thing it is in.
-type Grouping = {
-	readonly field: "slice" | "epic";
-	readonly kind: TitledKind;
-};
-
-const BY_SLICE: Grouping = { field: "slice", kind: SLICE_KIND };
-const BY_EPIC: Grouping = { field: "epic", kind: EPIC_KIND };
-const GROUPINGS: readonly Grouping[] = [BY_SLICE, BY_EPIC];
-
-// A work item placed by one grouping in the thing of that number, or taken out
-// of the one it is in when the number is absent.
-type GroupPlacing = {
-	readonly grouping: Grouping;
-	readonly item: string;
-	readonly into?: number;
-	readonly from?: number;
-};
-
 // The events that create one work item, in the order they are added.
 export type DraftedCreation = {
 	readonly id: string;
 	readonly events: readonly NewEvent[];
 };
 
-const STATUS_AFTER = {
-	"item-claimed": "started",
-	"item-finished": "done",
-} as const;
-
-type StatusEvent = RecordedEvent & { kind: keyof typeof STATUS_AFTER };
-
-// A work item only moves forward, so a claim after it is done leaves it done.
-const STATUS_ORDER: readonly WorkItemStatus[] = ["open", "started", "done"];
-
 export class WorkItems {
 	readonly #log: EventLog;
 	readonly #projects: Projects;
+	readonly #readings: ProjectReadings;
 
-	constructor(log: EventLog, projects: Projects) {
+	constructor(log: EventLog, projects: Projects, readings: ProjectReadings) {
 		this.#log = log;
 		this.#projects = projects;
+		this.#readings = readings;
 	}
 
 	// Answers with the id because the caller has no other way to learn it.
@@ -156,7 +128,7 @@ export class WorkItems {
 	// The archived are counted, so that no number is used twice.
 	draftCreation(workItem: NewWorkItem, actor: Actor): DraftedCreation {
 		const { project, slice, epic, ...described } = workItem;
-		const everCreated = workItemsIn(this.#getEventsOf(project)).length;
+		const everCreated = this.getAllWithArchived(project).length;
 		const item = `${project}-${everCreated + 1}`;
 		const created: NewEvent = {
 			project,
@@ -237,9 +209,8 @@ export class WorkItems {
 	// Records nothing when the work items named are already the first of the
 	// open work, in the order given.
 	setOrder({ project, items }: OpenWorkOrder, actor: Actor): void {
-		const events = this.#getEventsOf(project);
-		const all = idsOf(workItemsIn(events));
-		const open = idsOf(openWorkIn(events));
+		const all = idsOf(this.getAllWithArchived(project));
+		const open = idsOf(this.getOpen(project));
 		requireOpenWorkItemsOnce({ all: new Set(all), open: new Set(open) }, items);
 		if (!isFirstOf(open, items)) {
 			this.#log.add({ project, actor, kind: "order-set", details: { items } });
@@ -253,7 +224,8 @@ export class WorkItems {
 
 	// In the order created, the archived included.
 	getAllWithArchived(projectKey: string): readonly WorkItem[] {
-		return workItemsIn(this.#getEventsOf(projectKey));
+		this.#projects.get(projectKey);
+		return this.#readings.getWorkItems(projectKey);
 	}
 
 	// In the order created.
@@ -266,14 +238,15 @@ export class WorkItems {
 		project,
 		...narrowing
 	}: ProjectNarrowing): readonly WorkItem[] {
-		return workItemsIn(this.#getEventsOf(project)).filter((workItem) =>
+		return this.getAllWithArchived(project).filter((workItem) =>
 			isNarrowedTo(workItem, narrowing),
 		);
 	}
 
 	// In the order of the open work.
 	getOpen(projectKey: string): readonly WorkItem[] {
-		return openWorkIn(this.#getEventsOf(projectKey));
+		const workItems = this.getAllWithArchived(projectKey);
+		return openWorkIn(this.#log.getEvents(projectKey), workItems);
 	}
 
 	// Refuses a project that does not exist.
@@ -283,9 +256,7 @@ export class WorkItems {
 	}
 
 	get(id: string): WorkItem {
-		const workItem = workItemsIn(this.#log.getEvents(projectKeyOf(id))).find(
-			(candidate) => candidate.id === id,
-		);
+		const workItem = this.#readings.findWorkItem(projectKeyOf(id), id);
 		if (!workItem) {
 			throw new UnknownWorkItemError(id);
 		}
@@ -315,7 +286,10 @@ export class WorkItems {
 	#getDone(projectKey: string): DoneWorkItem[] {
 		const events = this.#getEventsOf(projectKey);
 		const workItems = new Map(
-			workItemsIn(events).map((workItem) => [workItem.id, workItem]),
+			this.getAllWithArchived(projectKey).map((workItem) => [
+				workItem.id,
+				workItem,
+			]),
 		);
 		return events.flatMap((event) => doneBy(event, workItems)).reverse();
 	}
@@ -365,33 +339,12 @@ function namesWorkItem(event: RecordedEvent, id: string): boolean {
 	);
 }
 
-// In the order they were created, the archived included.
-export function workItemsIn(events: readonly RecordedEvent[]): WorkItem[] {
-	const workItems = new Map<string, WorkItem>();
-	const archived = new Set<string>();
-	for (const event of events) {
-		applyEvent(workItems, event);
-		applyArchiving(archived, event);
-	}
-	return [...workItems.values()].map((workItem) =>
-		archived.has(workItem.id) ? { ...workItem, status: "archived" } : workItem,
-	);
-}
-
-// Keeps the ids of the archived work items as the event leaves them.
-function applyArchiving(archived: Set<string>, event: RecordedEvent): void {
-	if (event.kind === "item-archived") {
-		archived.add(event.details.item);
-	} else if (event.kind === "item-restored") {
-		archived.delete(event.details.item);
-	}
-}
-
 // The open work items of the events, in the order of the open work.
-function openWorkIn(events: readonly RecordedEvent[]): WorkItem[] {
-	const byId = new Map(
-		workItemsIn(events).map((workItem) => [workItem.id, workItem]),
-	);
+function openWorkIn(
+	events: readonly RecordedEvent[],
+	workItems: readonly WorkItem[],
+): WorkItem[] {
+	const byId = new Map(workItems.map((workItem) => [workItem.id, workItem]));
 	return workItemOrderIn(events)
 		.flatMap((id) => byId.get(id) ?? [])
 		.filter((workItem) => workItem.status === "open");
@@ -401,103 +354,19 @@ function idsOf(workItems: readonly WorkItem[]): string[] {
 	return workItems.map((workItem) => workItem.id);
 }
 
+// In the order they were created, the archived included.
+export function workItemsIn(events: readonly RecordedEvent[]): WorkItem[] {
+	const reading = new WorkItemReading();
+	for (const event of events) {
+		reading.apply(event);
+	}
+	return [...reading.getAll()];
+}
+
 // The cause a defect has now, as the events tell it.
 export function findCauseIn(
 	events: readonly RecordedEvent[],
 	defect: string,
 ): string | undefined {
 	return workItemsIn(events).find((workItem) => workItem.id === defect)?.cause;
-}
-
-function applyEvent(
-	workItems: Map<string, WorkItem>,
-	event: RecordedEvent,
-): void {
-	if (event.kind === "item-created") {
-		const { item, ...described } = event.details;
-		workItems.set(item, { id: item, ...described, status: "open" });
-	} else if (event.kind === "item-edited") {
-		applyEdit(workItems, event.details);
-	} else if (event.kind === "cause-recorded") {
-		recordCause(workItems, event.details);
-	} else if (changesStatus(event)) {
-		advanceStatus(workItems, event);
-	} else {
-		applyPlacings(workItems, event);
-	}
-}
-
-// Nothing for an event that is no placing.
-function applyPlacings(
-	workItems: Map<string, WorkItem>,
-	event: RecordedEvent,
-): void {
-	for (const grouping of GROUPINGS) {
-		const placing = grouping.kind.readPlacing(event);
-		if (placing) {
-			applyPlacing(workItems, { grouping, ...placing });
-		}
-	}
-}
-
-// Only a defect has a cause, so an edit that changes the kind clears it, for
-// good. The event holds the kind only when it changed.
-function applyEdit(
-	workItems: Map<string, WorkItem>,
-	{ item, ...values }: ItemEditedDetails,
-): void {
-	const workItem = workItems.get(item);
-	if (workItem) {
-		const { cause: _cause, ...withoutCause } = workItem;
-		const kept = values.kind === undefined ? workItem : withoutCause;
-		workItems.set(item, { ...kept, ...values });
-	}
-}
-
-function applyPlacing(
-	workItems: Map<string, WorkItem>,
-	{ grouping: { field }, item, into }: GroupPlacing,
-): void {
-	const workItem = workItems.get(item);
-	if (workItem) {
-		const { [field]: _left, ...takenOut } = workItem;
-		workItems.set(
-			item,
-			into === undefined ? takenOut : { ...workItem, [field]: into },
-		);
-	}
-}
-
-function recordCause(
-	workItems: Map<string, WorkItem>,
-	{ item, cause }: { readonly item: string; readonly cause: string },
-): void {
-	const workItem = workItems.get(item);
-	if (workItem) {
-		workItems.set(item, { ...workItem, cause });
-	}
-}
-
-function changesStatus(event: RecordedEvent): event is StatusEvent {
-	return event.kind in STATUS_AFTER;
-}
-
-function advanceStatus(
-	workItems: Map<string, WorkItem>,
-	event: StatusEvent,
-): void {
-	const workItem = workItems.get(event.details.item);
-	if (workItem) {
-		const status = laterOf(workItem.status, STATUS_AFTER[event.kind]);
-		workItems.set(workItem.id, { ...workItem, status });
-	}
-}
-
-function laterOf(
-	first: WorkItemStatus,
-	second: WorkItemStatus,
-): WorkItemStatus {
-	const isSecondLater =
-		STATUS_ORDER.indexOf(second) > STATUS_ORDER.indexOf(first);
-	return isSecondLater ? second : first;
 }
