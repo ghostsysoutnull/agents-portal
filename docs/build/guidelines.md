@@ -585,6 +585,13 @@ For an answer that a page asks for again and again:
 - **The lead measures it on a copy of the real record before the commit,** each part of
   the answer by itself, and writes the figures into the design. The copy is made by
   reading the record's file, and is removed after.
+- **An aim of time is checked against the profile before it is a rule:** the parts the
+  rules keep must add up to it. On AP-120 the rules asked 0.3 seconds of the Quality
+  page and kept too little to reach it.
+- **A figure not measured yet is written in no doc as so.** "It stays under 0.3
+  seconds" waits for the measure; until then the doc says where the figure will be.
+- **A tool the rules describe is listed as work,** each option it gains included. The
+  rules of AP-120 described an option the command did not have.
 
 The lines on a test that writes an answer by hand and on what an answer may cost were
 added on 2026-12-06, after session 23. AP-40, the section "Work" on the Activity page,
@@ -592,6 +599,11 @@ had 12 faults against the lead, up from 8 on AP-102. Two were older tests not na
 was the cost: as first built, the new part of the answer read the record about 60 times
 and added 4.5 seconds to each update of the page, which no test and no check on a second
 portal showed, since their records are small.
+
+The three lines on an aim of time, a figure not measured and a tool the rules describe
+were added on 2026-12-06, after session 29. AP-120, answers stay fast on a record of
+100,000 entries, had 22 faults against the lead, up from 19 on AP-33. Most of the others
+were kinds the lists had already: cases the test did not have, and older lines of a doc.
 
 The two lines on a test on times and on a rule no test can see, and the line on what the
 brief asks for, were added on 2026-12-06, after session 26. AP-33, every answer is
