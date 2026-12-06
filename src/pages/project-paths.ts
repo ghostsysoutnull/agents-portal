@@ -12,6 +12,10 @@ export function itemPath(project: string, item: string): string {
 	return `${projectPath(project)}/items/${encodeURIComponent(item)}`;
 }
 
+export function slicesPath(project: string): string {
+	return `${projectPath(project)}/slices`;
+}
+
 export function slicePath(project: string, slice: number | string): string {
 	return `${projectPath(project)}/slices/${encodeURIComponent(slice)}`;
 }

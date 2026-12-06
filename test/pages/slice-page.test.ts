@@ -94,15 +94,98 @@ test("the tab's title is the slice's number and its title", async () => {
 	assert.match(page, /<title>Slice 2 You see the second thing<\/title>/);
 });
 
-test("the head has the project's name linked to its page, its key and the slice's number", async () => {
+test("the head has the project's name linked to its page and its key, with the control after them", async () => {
 	const portal = await portalWithThreeSlices();
 
 	const page = await slicePage(portal);
 
 	assert.match(
 		page,
-		/<header class="page-head">\n<div class="title"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span> Slice 2<\/h1><\/div>/,
+		/<header class="page-head">\n<div class="title controlled"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span><\/h1><nav class="pager">/,
 	);
+});
+
+// The slices 1 to 3 in the order 2, 3, 1, which differs from their numbers.
+async function portalWithSlicesOutOfOrder(): Promise<Portal> {
+	const portal = await portalWithThreeSlices();
+	await portal.post("/projects/AP/slice-order", { slices: [2, 3, 1] });
+	return portal;
+}
+
+test("the control's arrows follow the slices' order, with where each leads under the pointer", async () => {
+	const portal = await portalWithSlicesOutOfOrder();
+
+	const page = await slicePage(portal, 3);
+
+	assert.match(
+		page,
+		/<nav class="pager"><a class="step prev" href="\/projects\/AP\/slices\/2" title="Slice 2: You see the second thing">‹<\/a><details[\s\S]*<\/details><a class="step next" href="\/projects\/AP\/slices\/1" title="Slice 1: You see the first thing">›<\/a><\/nav>/,
+	);
+});
+
+test("the first slice in the order has its arrow to the one before greyed, the last its arrow to the one after", async () => {
+	const portal = await portalWithSlicesOutOfOrder();
+
+	const first = await slicePage(portal, 2);
+	const last = await slicePage(portal, 1);
+
+	assert.match(
+		first,
+		/<nav class="pager"><span class="step prev off">‹<\/span><details/,
+	);
+	assert.match(last, /<\/details><span class="step next off">›<\/span><\/nav>/);
+});
+
+test("the control shows the slice's number, and opens a list without a script", async () => {
+	const portal = await portalWithThreeSlices();
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		page,
+		/<details class="picker"><summary>Slice 2 <span class="caret">▾<\/span><\/summary><div class="pick-list">/,
+	);
+	assert.doesNotMatch(page, /<script/);
+});
+
+test("the list has every slice in the slices' order, linked, with its title, state and share, and marks the slice of the page", async () => {
+	const portal = await portalWithSlicesOutOfOrder();
+	await portal.post("/projects/AP/items/AP-1/place", { slice: 3 });
+
+	const page = await slicePage(portal, 2);
+
+	assert.deepEqual(
+		[...page.matchAll(/<a class="(pick[^"]*)" href="([^"]*)">(.*?)<\/a>/g)].map(
+			([, lineClass, href, line]) => [lineClass, href, line],
+		),
+		[
+			[
+				"pick current",
+				"/projects/AP/slices/2",
+				'<span class="pick-num">Slice 2</span><span class="pick-title">You see the second thing</span><span class="mark grey">open</span><span class="muted small">no work items</span>',
+			],
+			[
+				"pick",
+				"/projects/AP/slices/3",
+				'<span class="pick-num">Slice 3</span><span class="pick-title">You see the third thing</span><span class="mark grey">open</span><span class="meter l1 mini"><span class="meter-fill" style="width:0%"></span><span class="pct">0%</span></span>',
+			],
+			[
+				"pick",
+				"/projects/AP/slices/1",
+				'<span class="pick-num">Slice 1</span><span class="pick-title">You see the first thing</span><span class="mark grey">open</span><span class="muted small">no work items</span>',
+			],
+		],
+	);
+});
+
+test("a slice's title arrives escaped in the list and under the pointer of the arrows", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post(`${SLICES}/1/edit`, { title: MARKUP });
+
+	const page = await slicePage(portal);
+
+	assert.ok(page.includes(`<span class="pick-title">${ESCAPED}</span>`));
+	assert.ok(page.includes(`title="Slice 1: ${ESCAPED}"`));
 });
 
 test("the head says when the page was loaded, with the pointer's text", async () => {
@@ -329,13 +412,16 @@ test("in the history a work item links to its Item page and another slice to its
 	);
 });
 
-test("the slice the page is about is not linked on its own page", async () => {
+test("the slice the page is about is not linked in its own history", async () => {
 	const portal = await portalWithThreeSlices();
 	await portal.post("/projects/AP/items", { ...task("Placed"), slice: 2 });
 
 	const page = await slicePage(portal);
 
-	assert.doesNotMatch(page, /href="\/projects\/AP\/slices\/2"/);
+	assert.doesNotMatch(
+		sectionOf(page, "History"),
+		/href="\/projects\/AP\/slices\/2"/,
+	);
 });
 
 const MARKUP = `<script>"x"</script> & co`;

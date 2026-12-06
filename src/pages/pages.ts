@@ -18,13 +18,14 @@ import {
 	projectPath,
 	searchPath,
 	slicePath,
+	slicesPath,
 	totalsPath,
 } from "./project-paths.ts";
 import { ProjectView } from "./project-view.ts";
 import { findPeriod } from "./quality-period.ts";
 import { QualityView } from "./quality-view.ts";
 import type { SearchAnswer } from "./search-answer.ts";
-import type { SliceAnswer } from "./slice-answer.ts";
+import type { SliceAnswer, SlicesAnswer } from "./slice-answer.ts";
 import { sliceView } from "./slice-view.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";
 
@@ -149,14 +150,18 @@ export class Pages {
 		return this.#serveOneThing(slicePath(project, slice), {
 			render: async (body) => {
 				const identity = await this.#getIdentity(project);
-				return sliceView(
-					identity,
-					body as SliceAnswer,
-					this.#timeZone,
-				).render();
+				const all = await this.#readSlices(project);
+				const answer = body as SliceAnswer;
+				return sliceView(identity, { answer, all }, this.#timeZone).render();
 			},
 			renderUnknown: () => unknownGroupPage(project, SLICE, slice),
 		});
+	}
+
+	// The project is known by now, so its slices are found.
+	async #readSlices(project: string): Promise<SlicesAnswer> {
+		const read = await this.#read(slicesPath(project));
+		return read.body as SlicesAnswer;
 	}
 
 	// The number is the address's, as text.

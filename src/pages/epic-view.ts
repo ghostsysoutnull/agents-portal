@@ -1,7 +1,7 @@
 import type { ProjectIdentity } from "./activity-head.ts";
 import type { EpicAnswer, EpicsAnswer } from "./epic-answer.ts";
-import { EpicPager } from "./epic-pager.ts";
 import { EPIC, SLICE } from "./group-kind.ts";
+import { GroupPager } from "./group-pager.ts";
 import { GroupView } from "./group-view.ts";
 import { GroupWorkItemsTable } from "./group-work-items-table.ts";
 import { controlledHead } from "./location-head.ts";
@@ -20,7 +20,10 @@ export function epicView(
 	const { asOf, epic, items, slices } = answer;
 	const times = new TimeText(timeZone, asOf);
 	const page = { project: project.key, times, kind: EPIC, group: epic, items };
-	const pager = new EpicPager(project.key, all.epics, epic.number);
+	const pager = new GroupPager(EPIC, project.key, {
+		groups: all.epics,
+		current: epic.number,
+	});
 	return new GroupView(page, {
 		head: controlledHead(times, { project, asOf, control: pager.render() }),
 		descriptionHeading: "What it is for",

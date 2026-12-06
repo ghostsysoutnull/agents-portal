@@ -1,5 +1,6 @@
 import type {
 	GroupedWorkItem,
+	GroupSummary,
 	NumberAndTitle,
 	WholeGroup,
 } from "./group-answer.ts";
@@ -13,4 +14,10 @@ export type SliceAnswer = {
 	readonly items: readonly GroupedWorkItem[];
 	// The epics its work items are in, in the order of their numbers.
 	readonly epics: readonly NumberAndTitle[];
+};
+
+// What GET /projects/{project}/slices answers, as the Slice page reads it:
+// every slice of the project, in the slices' own order.
+export type SlicesAnswer = {
+	readonly slices: readonly GroupSummary[];
 };
