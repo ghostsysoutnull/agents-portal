@@ -457,6 +457,12 @@ For each page that shows something new:
   that shows it already.
 - **What the address does first is read in its code,** when the page hands a thing on to
   it: which of two refusals comes first.
+- **A row that the period cuts says so.** A row of a thing that began before the period
+  holds only what fell in it, and reads as the whole unless the page marks it.
+- **What the human chose is not added to in silence.** A column or a row that the choice
+  did not name is said in the block, with the reason.
+- **A state the rules name is one the portal can reach.** The lead tries it on a record
+  before it writes the rule: a done work item is not archived.
 
 For the docs:
 
@@ -538,6 +544,15 @@ AP-20, the Quality page. On the three work items of figures they were a rule wit
 case in its list of tests, older lines of a doc left as they were, a tie or an edge not
 settled, and an older test that breaks and was not named: kinds the lists had already.
 On the page, 9 of the 15 were of the five kinds above.
+
+The three lines on a row that the period cuts, on what the human chose and on a state
+the portal can reach were added later on the same day, in session 19. The faults against
+the lead still did not fall: 12 on AP-56, a reviewer's remark about later work has an
+outcome of its own, and 15 on AP-55, the faults caught for each work item. On both, about
+half were kinds the lists had already: older lines of a doc left as they were, a rule
+with no case in its list of tests, and words not given word for word. The lists are long
+enough that the lead reads past a line; the next thing to try is a reviewer of the rules
+that is handed the lists themselves and asked to tick each line off.
 
 **Texts, before a reviewer reads them with no file open:**
 
