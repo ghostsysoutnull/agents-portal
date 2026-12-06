@@ -61,8 +61,16 @@ export class Times {
 }
 
 export function workItemTimeOf(work: WorkReading, item: string): WorkItemTime {
+	return workItemTimeFrom(work, item, getCreatedAt(work.events, item));
+}
+
+// For a caller that has when the work item was created already.
+export function workItemTimeFrom(
+	work: WorkReading,
+	item: string,
+	createdAt: Temporal.Instant,
+): WorkItemTime {
 	const { events } = work;
-	const createdAt = getCreatedAt(events, item);
 	const finishedAt = findFinishedAt(events, item);
 	const livedMs = findLivedMs(events, item, createdAt);
 	return {
@@ -146,7 +154,7 @@ function addedUp(one: ClaimedTime, other: ClaimedTime): ClaimedTime {
 	};
 }
 
-function getCreatedAt(
+export function getCreatedAt(
 	events: readonly RecordedEvent[],
 	item: string,
 ): Temporal.Instant {

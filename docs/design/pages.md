@@ -103,6 +103,13 @@ One row for each sub-agent type, model and effort: number of runs, tokens, estim
 and working time. Defects are not counted against sub-agents here. An item's own page
 shows the full mix.
 
+Since AP-37, on 2026-12-06: the main agent has rows of its own, by model and effort, so
+that the rows hold all the tokens and money of the period, and the sub-agents whose type
+is not known have rows of their own too. Each row has its share of the working time and
+of the money, in percent. [The API](api-and-mcp.md), "The `totals`
+address: agents and defects (AP-37)", has the rules of these rows and of the rows of
+"Defects" below.
+
 **Defects**
 
 One row for each defect: title, status, when it was found, its cause item or "unknown",

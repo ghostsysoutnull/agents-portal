@@ -4,9 +4,14 @@ import {
 	isMixed,
 	type ModelAndEffort,
 } from "./model-choice.ts";
-import type { Run, UsageEntry } from "./runs.ts";
 import { workItemTimeOf } from "./times.ts";
-import { addedSpend, type Spend, spendOf } from "./usage-totals.ts";
+import {
+	addedSpend,
+	mainUsageOn,
+	type Spend,
+	spendOf,
+	usageOn,
+} from "./usage-totals.ts";
 import type { WorkItem } from "./work-items.ts";
 import type { WorkReading } from "./work-reading.ts";
 
@@ -49,17 +54,13 @@ export function rowsOf(
 	);
 }
 
-// Only the main runs' usage chooses the model and effort.
 function rowOfWorkItem(
 	work: WorkReading,
 	{ id: item, kind }: WorkItem,
 	causes: readonly string[],
 ): WorkItemRow {
 	const usage = usageOn(work.runs, item);
-	const mainUsage = usageOn(
-		work.runs.filter((run) => run.subAgentId === undefined),
-		item,
-	);
+	const mainUsage = mainUsageOn(work.runs, item);
 	const { workingMs, waitingMs, elapsedMs = 0 } = workItemTimeOf(work, item);
 	return {
 		kind,
@@ -72,12 +73,6 @@ function rowOfWorkItem(
 		elapsedMs,
 		defectsCaused: causes.filter((cause) => cause === item).length,
 	};
-}
-
-function usageOn(runs: readonly Run[], item: string): UsageEntry[] {
-	return runs.flatMap((run) =>
-		run.usage.filter((entry) => entry.item === item),
-	);
 }
 
 function addedUp(row: WorkItemRow, other: WorkItemRow): WorkItemRow {

@@ -1,4 +1,6 @@
+import { type AgentRow, agentRowsOf } from "./agent-rows.ts";
 import type { SilenceRule } from "./claim-reading.ts";
+import { type DefectRow, defectRowsOf } from "./defect-rows.ts";
 import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
@@ -33,9 +35,14 @@ export type ProjectTotals = Period & {
 	readonly defectsWorkedOn: number;
 	readonly overhead: Overhead;
 	readonly rows: readonly WorkItemRow[];
+	readonly agents: readonly AgentRow[];
+	readonly defects: readonly DefectRow[];
 };
 
-type Headline = Omit<ProjectTotals, "from" | "to" | "rows">;
+type Headline = Omit<
+	ProjectTotals,
+	"from" | "to" | "rows" | "agents" | "defects" | "defectsFound"
+>;
 
 // Works a project's cost, time and defects out from its log, read once and up
 // to one time.
@@ -73,10 +80,14 @@ export class Totals {
 		const workItems = workItemsIn(events);
 		const inPeriod = periodOf(work, period.from);
 		const done = new Set(finishedIn(inPeriod.events));
+		const defectsFound = defectsFoundIn(inPeriod.events);
 		return {
 			...period,
 			...headlineOf(inPeriod, workItems),
+			defectsFound: defectsFound.length,
 			rows: rowsOf(work, workItems, done),
+			agents: agentRowsOf(work, period.from),
+			defects: defectRowsOf(work, defectsFoundIn(inPeriod.events), workItems),
 		};
 	}
 }
@@ -100,7 +111,6 @@ function headlineOf(
 			defectWorkingMs: sum(defectWorkingTimes),
 		},
 		itemsDone: finishedIn(period.events).length,
-		defectsFound: defectsFoundIn(period.events).length,
 		defectsWorkedOn: defectWorkingTimes.filter((ms) => ms > 0).length,
 		overhead: overheadOf(measuredIn(period.events), usage),
 	};

@@ -682,7 +682,8 @@ Added on 2026-12-05, with AP-7. [Capture](capture.md) says how it is worked out.
 Added on 2026-12-05, with AP-8. It answers what the Quality page of
 [the pages](pages.md) shows. AP-8 builds the period, the headline numbers and the rows by
 kind of work, model and effort. The rows for sub-agents and for defects come with AP-37,
-and the weekly trends with AP-38.
+in the block "The `totals` address: agents and defects (AP-37)" below, and the weekly
+trends with AP-38.
 
 - **The period:** `GET .../totals` answers for everything. `?days=7` and `?days=30`
   answer for the last 7 or 30 days, counted as that many times 24 hours back from the
@@ -690,6 +691,8 @@ and the weekly trends with AP-38.
 - **The answer** is `to`, the time of the answer, and `from` when the period has a start,
   then `usage`, `unassigned`, `time`, `itemsDone`, `defectsFound`, `defectsWorkedOn`,
   `overhead` and `rows`. What happened at the very time of `from` is in the period.
+  Since AP-37, `agents` and `defects` come after `rows`: "The `totals` address: agents
+  and defects (AP-37)" below.
 - **Each headline figure falls in the period by its own time:**
   - `usage` is the totals by model and effort of the model requests made in the period,
     by every session of the project. `unassigned` is the part of it that belongs to no
@@ -731,6 +734,207 @@ and the weekly trends with AP-38.
   spent on an archived work item stays in every figure of usage and of time.
   "Archiving a work item" below.
 - **The log is read once for an answer,** not once for each work item or session.
+
+**The `totals` address: agents and defects (AP-37)**
+
+Added on 2026-12-06, with AP-37. `GET .../totals` takes what it took and refuses what it
+refused, and still answers 200. Its answer gains two lists after `rows`: `agents`, the rows of "Sub-agents" on
+the Quality page of [the pages](pages.md), and `defects`, the rows of "Defects". Both
+are in every answer, and a list with no row is empty. No page shows them until the
+Quality page, AP-20.
+
+*`agents`: what the main agent and each type of sub-agent spent*
+
+- **A run** is a session's main run, or one sub-agent's run in one session, as "Runs and
+  usage in answers" above has them. A sub-agent's id is its own within its session, so
+  the same id in two sessions is two runs.
+- **Each run is in one row.** A row holds the runs of one agent, one model and one
+  effort. The agent is one of three: the main agent, for the main run of any session; a
+  type of sub-agent, for the runs whose `subAgentType` is that text, compared exactly; or
+  no type, for the sub-agents' runs whose type is not known.
+- **A run's model and effort** are chosen from all the run's usage up to the time of the
+  answer, not cut to the period, and on whichever work item or none: the model that
+  spent the most tokens, of all four kinds, and the effort that model spent the most
+  tokens at. On a tie, the one whose first request in the run was made earlier, and
+  when those were made at the same moment, the one whose first request the log recorded
+  first. It is the choice of a work item's row above, made on one run's usage, and a tie
+  between two efforts is settled the same way. Requests with no effort count together as one more
+  effort in that choice: when they spent the most tokens of the chosen model, the run
+  has no effort. A run with no usage has no model and no effort.
+- **A run is in the period** when a model request of its was made in the period, or when
+  its working time in the period is more than 0. A run that is not in the period is in
+  no row and is counted nowhere in `agents`. So the main run of a session that sent no
+  report is in no row, of everything too.
+- **A run's working time in the period** is the time its own model requests and tool
+  runs were under way, as the `workingMs` of a run on a session's address, cut to the
+  period: what was under way at `from` counts from `from` on.
+- **A row** is:
+  - `main: true` for the main agent, or `subAgentType` for a type of sub-agent. The row
+    of the sub-agents with no type has neither. No row has both;
+  - `model`, and `effort`, when its runs have them;
+  - `runs`, how many of its runs are in the period;
+  - `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheCreationTokens` and
+    `costUsd`: all the usage that its runs made in the period, the requests of another
+    model than the row's included;
+  - `workingMs`, the working time in the period of each of its runs, added up;
+  - `workingShare` and `costShare`, as below.
+- **The tokens and the money of the rows add up to the headline.** Each kind of tokens,
+  added over the rows, is exactly that kind added over the totals of `usage`. `costUsd`
+  is the same up to the rounding of a floating-point sum: the rows add the requests up
+  by run, and `usage` by model and effort. Every model request of the period belongs to
+  one run, and so to one row.
+- **The working time of the rows does not add up to the headline.** Two runs at work at
+  the same moment each count that moment, and `time.workingMs` counts it once for their
+  session. A request or a tool run that was under way when its session took the lead,
+  of the main run or of a sub-agent's, counts whole in the row, and only from the lead
+  on in the session's working time.
+- **`workingShare`** is the row's `workingMs` over the `workingMs` of all the rows added
+  up. **`costShare`** is the row's `costUsd` over the `costUsd` of all the rows added up.
+  Each is a number from 0 to 1, not rounded, where 1 is the whole. When the sum a share
+  divides by is 0, no row has that share: with working time and no money, every row has
+  `workingShare` and none has `costShare`, and the other way round.
+- **The rows are ordered** by agent: the main agent first, then the types of sub-agent
+  in the order of their text, then the sub-agents with no type. Rows of one agent are
+  ordered by model, and rows of one agent and model by effort. A row with no model comes
+  before the rows with one, and a row with no effort before those with one. Text is
+  ordered by the codes of its characters, as JavaScript's `<` orders two strings, so
+  `Explore` comes before `developer`.
+- **A sub-agent whose type is the text `main`** is a type of sub-agent as any other: its
+  row has `subAgentType` and no `main`.
+- **What was spent on an archived work item stays in the rows,** as it stays in `usage`.
+  "Archiving a work item" below has the rule, from AP-27.
+- **Known limit:** when the main agent waits inside an Agent tool run for a sub-agent
+  that does not run in the background, that time is working time of the main run and of
+  the sub-agent's run. In this build's record up to 2026-12-06 it did not happen: each
+  of the 130 Agent tool runs ended within 10 seconds.
+
+*`defects`: one row for each defect found*
+
+- **The rows are the defects that `defectsFound` counts,** one row for each: the work
+  items that are defects at the time of the answer and were created in the period, done
+  or not. So `defects` has as many rows as `defectsFound` says. An archived defect has no
+  row, since AP-27 takes it out of `defectsFound`, and has its row again once it is
+  brought back.
+- **A cause item that is archived is still named:** the row keeps `cause`, `causeTitle`
+  and the cause's model, as "Archiving a work item" below lets a defect's cause name an
+  archived work item.
+- **A row** is:
+  - `id`, `title` and `status`, as the work item has them at the time of the answer;
+  - `foundAt`, the time the work item was created, also for one that was created as
+    another kind and changed into a defect;
+  - `time`, as on the work item's own address and not cut to the period: `workingMs`,
+    `waitingMs`, `elapsedMs` once it is done, and `livedMs` when it has one;
+  - `cause`, the id of the work item that caused it, and `causeTitle`, that work item's
+    title as it is now, when it has a cause. A defect has none while its cause is not
+    recorded, and when it was finished with the cause "unknown", which records nothing;
+  - `causeModel` and `causeEffort`, when the cause has them, and `causeMixed: true` when
+    the cause is mixed.
+- **The cause's model and effort** are chosen as for a work item's row above, whether
+  the cause item is done or not: from the main runs' usage on the cause item, up to the
+  time of the answer and not cut to the period. Nothing is looked up in the `rows` of
+  the answer, which hold only the work items done in the period. The cause is mixed when
+  main runs of more than one model have usage on it. A cause item with no usage of a
+  main run has no model and no effort, and is not mixed. A defect with no cause has none
+  of `cause`, `causeTitle`, `causeModel`, `causeEffort` and `causeMixed`.
+- **How long a defect lived** is `time.livedMs`. **How long its fix took** is read from
+  `time`: `workingMs` is the working time inside the claims on the defect, and
+  `elapsedMs` the time from when it was found to when it was marked done. The page of
+  AP-20 chooses which it shows.
+- **The rows are ordered** as the defects were created, oldest first. Two created at one
+  moment are in the order the log recorded them.
+
+*Tests of the record (AP-37)*
+
+They are in two new files, `test/record/agent-rows.test.ts` and
+`test/record/defect-rows.test.ts`. Each has the helpers of `test/record/totals.test.ts`
+copied in: `recordWithSessions`, `create`, `modelRequest`, `claimWork` and `finishWork`.
+A sub-agent's request is `modelRequest` with `subAgentId` and `subAgentType` passed in
+its last argument. Those helpers lack three things, which the new files write
+themselves: a tool run, which is a report of kind `tool-run`; the report of a
+sub-agent's end, of kind `sub-agent-finished`; a second project, made with
+`record.projects.create`, with a work item of its own and a session opened under a third
+Claude Code session id, since a report goes to the session opened last under its id, in
+whichever project; and an edit of a work item, made with `record.workItems.edit`. A work item is archived with
+`record.archive.archiveWorkItem` and brought back with `record.archive.restoreWorkItem`,
+since AP-27.
+
+For `agents`:
+
+- no report at all: no row, though each session has its main run;
+- one request of a main run: one row, with `main`, its model, its effort, `runs` of 1,
+  its tokens, its money and its working time;
+- one request of a sub-agent: a row with `subAgentType` and no `main`;
+- two runs of one type, model and effort, in one session: one row with `runs` of 2 and
+  their sums; and two requests of one run: `runs` of 1;
+- the same sub-agent id in two sessions: `runs` of 2;
+- the main runs of two sessions on one model and effort: one row with `runs` of 2;
+- one type on two models: two rows; and one type and model at two efforts: two rows;
+- a run with requests of two models: one row, of the model with more tokens, with the
+  spend of both; and on a tie, of the model whose first request was made earlier;
+- a run's effort: the one its model spent the most tokens at; on a tie, the one whose
+  first request was made earlier; and none when the requests with no effort spent the
+  most;
+- a tie between two models, and one between two efforts, whose first requests were made
+  at the same moment: the one the log recorded first;
+- a sub-agent whose id is the text `undefined`: its working time is in its own row, and
+  not in the main agent's;
+- a sub-agent with no type: a row with neither `main` nor `subAgentType`;
+- a sub-agent whose type comes on a later report than its first: the row of that type;
+- a sub-agent with only the report of its end: no row;
+- the types `Explore` and `explore`: two rows;
+- a sub-agent of the type `main`: a row with `subAgentType`, apart from the main agent's;
+- a run with a tool run and no request: a row with no model, with tokens and money of
+  0, with its working time, and with no `costShare`;
+- the period: a request made before it is not in the spend; a run with nothing in it is
+  in no row; a request made at the very time of `from` is in; work under way at `from`
+  counts from `from`; a run with a tool run in the period and its requests before it
+  has a row with money of 0; and a run's model is chosen from its usage before the
+  period too;
+- the tokens of each kind and the money of the rows add up to those of `usage`;
+- two sub-agents at work at the same moment: each row has its own time, and their sum
+  is more than `time.workingMs`;
+- a request under way when its session took the lead, of the main run and of a
+  sub-agent's: whole in the row, and from the lead on in `time.workingMs`;
+- the shares: 0.25 and 0.75 of the working time and of the money; no `costShare` in any
+  row when no row has money, and `workingShare` still there; and the mirror;
+- the order: main first, `Explore` before `developer`, no type last; no model before a
+  model, no effort before an effort;
+- another project's runs are in no row of this one;
+- what was spent on an archived work item is in its run's row.
+
+For `defects`:
+
+- no defect: no row;
+- an open defect: `id`, `title`, `status`, `foundAt` and `time`, and none of the five
+  keys of the cause; and a started defect: its status, and its time so far;
+- a defect done with a cause: `cause`, `causeTitle`, `causeModel` and `causeEffort`, and
+  `time.elapsedMs` and `time.livedMs`;
+- a defect done with the cause "unknown": none of the five keys of the cause;
+- a cause with no usage of a main run, though a sub-agent worked on it: `cause` and
+  `causeTitle` only;
+- a cause that main runs of two models worked on: `causeMixed`, and the model with more
+  tokens; and a cause that a main run and a sub-agent on another model worked on: not
+  mixed, under the main run's model;
+- the title of a defect and of its cause after an edit: the newest;
+- a task changed into a defect: a row, found when it was created; a defect changed into
+  a task: no row;
+- the period: a defect created before it has no row, though it was fixed in it; one
+  created at the very time of `from` has one; and a defect found in it, whose cause
+  was created and done before it, keeps `cause`, `causeTitle`, the cause's model and
+  how long it lived;
+- two defects: oldest first; and two created at one moment in the order of the log;
+- as many rows as `defectsFound`, for everything and for a period;
+- another project's defect is in no row of this one;
+- an archived defect has no row, and has one again once it is brought back;
+- a defect whose cause item is archived keeps `cause`, `causeTitle` and the cause's
+  model.
+
+For the address, in `test/api/totals.test.ts`: the answer has `agents` and `defects`,
+empty for a project with no work, and with one row each for a project with a request
+and a defect. No test there compares the whole answer, so none breaks with the two keys.
+
+One older test breaks with them: in `test/record/totals.test.ts`, the test that compares
+the whole answer of a project with no work gains `agents: []` and `defects: []`.
 
 **The `activity` address**
 
@@ -1077,7 +1281,9 @@ slice is a work item of its own. Archiving a project is a work item of its own t
   `startedItems` and `openItems`, of `GET /projects/{project}`; the briefing's started and open items; the open work and
   its order; `GET /projects/{project}/items` and a search, unless they ask for it as
   below; the work items, the `counts` and the state of its slice and of its epic; and
-  in the totals `defectsFound`, the one figure there that counts work items.
+  in the totals `defectsFound`, the one figure there that counts work items. Since
+  AP-37, the rows of `defects` in the totals too, which are the defects that figure
+  counts.
 - **No archived defect has a cause today.** A cause is recorded when a defect is marked
   done, and done work is not archived. So the `defectsCaused` of a work item's answer
   and of a row of the totals hold no archived defect. When a cause can be recorded
@@ -1091,7 +1297,9 @@ slice is a work item of its own. Archiving a project is a work item of its own t
   worked. Its usage is not "unassigned".
 - **Figures that are not built yet are settled when they are built:** the sums of a
   slice and of an epic, the Projects page, and the Quality page. The findings of an
-  archived work item stay findings, and are counted as such.
+  archived work item stay findings, and are counted as such. Since AP-37, two of the
+  Quality page's lists are settled: "The `totals` address: agents and defects (AP-37)"
+  above.
 
 *Archiving: `POST /projects/{project}/items/{item}/archive`*
 

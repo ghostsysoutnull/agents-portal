@@ -90,7 +90,7 @@ function runWorkSince(run: RunWork, moment: Temporal.Instant): RunWork {
 	return {
 		session: run.session,
 		startedAt: run.startedAt,
-		underWay: run.underWay.flatMap((stretch) => stretchSince(stretch, moment)),
+		underWay: stretchesSince(run.underWay, moment),
 	};
 }
 
@@ -98,6 +98,16 @@ function claimSince(claim: EndedClaim, moment: Temporal.Instant): EndedClaim[] {
 	return stretchSince({ from: claim.beganAt, to: claim.endedAt }, moment).map(
 		({ from }) => ({ ...claim, beganAt: from }),
 	);
+}
+
+// From the moment on, or all of them when there is no moment.
+export function stretchesSince(
+	stretches: readonly Stretch[],
+	moment?: Temporal.Instant,
+): Stretch[] {
+	return moment === undefined
+		? [...stretches]
+		: stretches.flatMap((stretch) => stretchSince(stretch, moment));
 }
 
 // None when the stretch ended before the moment.

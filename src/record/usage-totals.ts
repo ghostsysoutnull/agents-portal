@@ -1,4 +1,4 @@
-import type { UsageEntry } from "./runs.ts";
+import type { Run, UsageEntry } from "./runs.ts";
 
 // The tokens by kind and the estimated cost of some usage.
 export type Spend = {
@@ -75,4 +75,18 @@ function added(total: UsageTotal, entry: UsageEntry): UsageTotal {
 		...addedSpend(total, entry),
 		requests: total.requests + 1,
 	};
+}
+
+// Only the main runs' usage chooses a model and effort.
+export function mainUsageOn(runs: readonly Run[], item: string): UsageEntry[] {
+	return usageOn(
+		runs.filter((run) => run.subAgentId === undefined),
+		item,
+	);
+}
+
+export function usageOn(runs: readonly Run[], item: string): UsageEntry[] {
+	return runs.flatMap((run) =>
+		run.usage.filter((entry) => entry.item === item),
+	);
 }

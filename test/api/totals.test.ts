@@ -110,3 +110,69 @@ test("the totals of a project that does not exist are not found", async () => {
 		[404, [{ key: "AP", name: "Agents Portal" }]],
 	);
 });
+
+async function portalWithRequestAndDefect(): Promise<Portal> {
+	const portal = await portalWithWorkDone();
+	await portal.post("/projects/AP/items", {
+		kind: "defect",
+		title: "The first defect",
+		description: "",
+	});
+	return portal;
+}
+
+test("a project with no work has no rows of agents and of defects", async () => {
+	const portal = new Portal();
+	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
+
+	const { body } = await portal.get("/projects/AP/totals");
+
+	assert.deepEqual([body.agents, body.defects], [[], []]);
+});
+
+test("the totals answer with a row for the main agent and a row for the defect, after the rows", async () => {
+	const portal = await portalWithRequestAndDefect();
+
+	const { body } = await portal.get("/projects/AP/totals");
+
+	assert.deepEqual(
+		[Object.keys(body).slice(-3), body.agents, body.defects],
+		[
+			["rows", "agents", "defects"],
+			[
+				{
+					main: true,
+					model: "claude-haiku-5-5",
+					effort: "medium",
+					runs: 1,
+					inputTokens: 10,
+					outputTokens: 20,
+					cacheReadTokens: 30,
+					cacheCreationTokens: 40,
+					costUsd: 0.25,
+					workingMs: 2 * MINUTE,
+					workingShare: 1,
+					costShare: 1,
+				},
+			],
+			[
+				{
+					id: "AP-2",
+					title: "The first defect",
+					status: "open",
+					foundAt: "2026-12-04T12:10:00Z",
+					time: { workingMs: 0, waitingMs: 0 },
+				},
+			],
+		],
+	);
+});
+
+test("the rows of agents and of defects of a period leave out what happened before it", async () => {
+	const portal = await portalWithRequestAndDefect();
+	portal.atMinute(8 * 24 * 60);
+
+	const { body } = await portal.get("/projects/AP/totals?days=7");
+
+	assert.deepEqual([body.agents, body.defects], [[], []]);
+});
