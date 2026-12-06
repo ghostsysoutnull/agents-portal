@@ -191,6 +191,7 @@ test("a project where nothing happened has totals of nothing", () => {
 		defects: [],
 		faultsBy: [],
 		finders: [],
+		faultsByItem: [],
 		weeks: [
 			{
 				startsAt: "2026-11-30T00:00:00Z",

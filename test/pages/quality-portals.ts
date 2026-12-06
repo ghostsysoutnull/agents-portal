@@ -48,6 +48,29 @@ export function rowsOf(section: string): string[][] {
 		);
 }
 
+// A head of a table: its text, the colour of its mark when it is one, and
+// whether it stands right.
+export type Head = {
+	readonly text: string;
+	readonly markColour?: string;
+	readonly standsRight: boolean;
+};
+
+// The heads of the table of a section.
+export function headsOf(section: string): Head[] {
+	const head = captured(/<thead>([\s\S]*?)<\/thead>/, section);
+	return [...head.matchAll(/<th([^>]*)>([\s\S]*?)<\/th>/g)].map(
+		([, attributes, content]) => {
+			const markColour = /<span class="mark (\w+)"/.exec(content ?? "")?.[1];
+			return {
+				text: textOf(content ?? ""),
+				standsRight: /class="number"/.test(attributes ?? ""),
+				...(markColour === undefined ? {} : { markColour }),
+			};
+		},
+	);
+}
+
 function linesOfCell(cell: string): string[] {
 	return cell
 		.replace(/^[\s\S]*?<td[^>]*>/, "")
@@ -198,6 +221,7 @@ export function emptyAnswer(
 		defects: [],
 		faultsBy: [],
 		finders: [],
+		faultsByItem: [],
 		weeks: [WEEK_OF_NOTHING],
 		...overrides,
 	};

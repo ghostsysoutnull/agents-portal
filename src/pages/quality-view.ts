@@ -1,5 +1,6 @@
 import { agentsSection } from "./agents-section.ts";
 import { DefectsSection } from "./defects-section.ts";
+import { FaultsByItemSection } from "./faults-by-item-section.ts";
 import { faultsCaughtSection } from "./faults-caught-section.ts";
 import { findersSection } from "./finders-section.ts";
 import { asOfLine, projectLink } from "./head-lines.ts";
@@ -47,6 +48,7 @@ export class QualityView {
 
 	#main(): Html {
 		const answer = this.#answer;
+		const faultsByItem = new FaultsByItemSection(this.#project, this.#times);
 		const defects = new DefectsSection(this.#project, this.#times);
 		return html`<div class="quality">
 ${this.#head()}
@@ -56,6 +58,7 @@ ${workKindSection(answer.rows)}
 ${agentsSection(answer.agents)}
 ${faultsCaughtSection(answer.faultsBy)}
 ${findersSection(answer.finders)}
+${faultsByItem.render(answer.faultsByItem)}
 ${defects.render(answer.defects)}
 ${new TrendsSection(this.#timeZone).render(answer.weeks)}
 </div>`;

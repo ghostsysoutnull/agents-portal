@@ -3,6 +3,7 @@ import type { SilenceRule } from "./claim-reading.ts";
 import { type DefectRow, defectRowsOf } from "./defect-rows.ts";
 import type { RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { type FaultsByItemRow, faultsByItemOf } from "./faults-by-item.ts";
 import {
 	type FindingAndModels,
 	findingsAndModelsOnItem,
@@ -62,6 +63,7 @@ export type ProjectTotals = Period & {
 	readonly defects: readonly DefectRow[];
 	readonly faultsBy: readonly FaultsByRow[];
 	readonly finders: readonly FinderRow[];
+	readonly faultsByItem: readonly FaultsByItemRow[];
 	readonly weeks: readonly Week[];
 };
 
@@ -78,6 +80,7 @@ type Headline = Omit<
 	| "rework"
 	| "faultsBy"
 	| "finders"
+	| "faultsByItem"
 	| "weeks"
 >;
 
@@ -119,7 +122,8 @@ export class Totals {
 		const done = new Set(finishedIn(inPeriod.events));
 		const defectsFound = defectsFoundIn(inPeriod.events);
 		const readings = readingsOfItemsWithFindings(work);
-		const findingsRecorded = findingsRecordedIn(readings, period.from);
+		const findingsByItem = findingsOfItems(readings);
+		const findingsRecorded = findingsRecordedIn(findingsByItem, period.from);
 		const findingTotals = findingTotalsOf(findingsRecorded);
 		return {
 			...period,
@@ -133,6 +137,12 @@ export class Totals {
 			defects: defectRowsOf(work, defectsFound, workItems),
 			faultsBy: findingTotals.faultsBy,
 			finders: findingTotals.finders,
+			faultsByItem: faultsByItemOf({
+				findingsByItem,
+				workItems,
+				events,
+				...(period.from === undefined ? {} : { from: period.from }),
+			}),
 			weeks: weeksOf({
 				project,
 				work,
@@ -171,15 +181,24 @@ function headlineOf(
 	};
 }
 
-// The findings recorded in the period, numbered as the whole record has them.
-function findingsRecordedIn(
+// The findings of each work item, numbered as the whole record has them.
+function findingsOfItems(
 	readings: ReadonlyMap<string, WorkReading>,
+): Map<string, FindingAndModels[]> {
+	return new Map(
+		[...readings].map(([item, reading]) => [
+			item,
+			findingsAndModelsOnItem(reading.events, reading.runs, item),
+		]),
+	);
+}
+
+function findingsRecordedIn(
+	findingsByItem: ReadonlyMap<string, readonly FindingAndModels[]>,
 	from?: Temporal.Instant,
 ): FindingAndModels[] {
-	return [...readings]
-		.flatMap(([item, reading]) =>
-			findingsAndModelsOnItem(reading.events, reading.runs, item),
-		)
+	return [...findingsByItem.values()]
+		.flat()
 		.filter(({ finding }) => from === undefined || !isBefore(finding.at, from));
 }
 

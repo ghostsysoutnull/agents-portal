@@ -73,6 +73,19 @@ export type FinderRowAnswer = ModelAndEffort & {
 	readonly mixedFindings: number;
 };
 
+export type FaultsByItemRowAnswer = {
+	readonly id: string;
+	readonly title: string;
+	readonly status: WorkItemStatus;
+	readonly doneAt?: string;
+	readonly faults: readonly {
+		readonly name: string;
+		readonly count: number;
+	}[];
+	readonly findingsRejected: number;
+	readonly findingsBefore: number;
+};
+
 export type WeekAnswer = Spend & {
 	readonly startsAt: string;
 	readonly workingMs: number;
@@ -107,5 +120,6 @@ export type TotalsAnswer = {
 	readonly defects: readonly DefectRowAnswer[];
 	readonly faultsBy: readonly FaultsByRowAnswer[];
 	readonly finders: readonly FinderRowAnswer[];
+	readonly faultsByItem: readonly FaultsByItemRowAnswer[];
 	readonly weeks: readonly WeekAnswer[];
 };

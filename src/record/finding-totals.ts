@@ -1,6 +1,6 @@
 import { compareText } from "./compare-text.ts";
 import type { FindingAndModels } from "./finding-models.ts";
-import { isFault } from "./findings.ts";
+import { type Finding, isFault } from "./findings.ts";
 
 // Whose work faults were in, on one model and effort.
 export type FaultsByRow = {
@@ -67,7 +67,7 @@ export function faultsIn(
 	return findings.filter(({ finding }) => isFault(finding));
 }
 
-function isRejected({ finding }: FindingAndModels): boolean {
+export function isRejected({ finding }: FindingAndModels): boolean {
 	return finding.rejected === true;
 }
 
@@ -83,10 +83,16 @@ function foundByOf({ finding, models }: FindingAndModels): Who {
 	};
 }
 
+// A fault always names whom it counts against. The empty name is for a finding
+// that is no fault, which nobody asks.
+export function countsAgainstNameOf({ countsAgainst }: Finding): string {
+	return countsAgainst ?? "";
+}
+
 // Only a fault is asked whom it counts against.
 function countsAgainstOf({ finding, models }: FindingAndModels): Who {
 	return {
-		name: finding.countsAgainst ?? "",
+		name: countsAgainstNameOf(finding),
 		...modelFields(models.countsAgainstModel, models.countsAgainstEffort),
 		isMixed: models.countsAgainstMixed === true,
 	};

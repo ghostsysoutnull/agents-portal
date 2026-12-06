@@ -70,7 +70,8 @@ the last 30 days, or everything.
 
 Built on 2026-12-06, with AP-20. "The Quality page, exactly" below has its address, its
 form, and the wording of each figure. The section "Sub-agents" is headed "Agents" there,
-and "Faults caught" and "Finders" stand between it and "Defects".
+and "Faults caught" and "Finders" stand between it and "Defects". Since AP-55, "Faults
+by work item" stands after "Finders".
 
 **Headline numbers**
 
@@ -392,7 +393,8 @@ the theme followed the system's setting.
 
 - **A mark is used wherever a page shows one of the first five** beside the thing it belongs
   to: in a table's cell, and in the head of the Item page, of the Slice page and of the
-  Epic page. Since AP-58 a commit's state is a mark too, in the Item page's section
+  Epic page. Since AP-55 a mark for who is also the head of a column, in the Quality
+  page's "Faults by work item". Since AP-58 a commit's state is a mark too, in the Item page's section
   "Commits". Inside
   a sentence, such as in the feed, the word stays plain.
 - **A table's rows** light up under the pointer. Figures stand right.
@@ -534,7 +536,8 @@ does: "Rework, at least: none recorded." The forms below are written without it.
 *The sections*
 
 Six sections follow, in this order: By kind of work, model and effort; Agents; Faults
-caught; Finders; Defects; Trends. Each is always there, and each of the first five is a
+caught; Finders; Defects; Trends. Since AP-55 they are seven: Faults by work item
+stands after Finders and before Defects. Each is always there, and each but Trends is a
 table. One with no row has its heading and one line in place of the table, as said
 below. Figures stand right. A cell with nothing to say is empty, unless it is said
 otherwise.
@@ -631,6 +634,43 @@ period."
   there for a finding. For it the cell is empty.
   Since AP-56 the sum has the findings for later too.
 
+*Faults by work item*
+
+Added on 2026-12-06, with AP-55. One row for each entry of `faultsByItem`, in its order:
+the work items in the order they were marked done, and those not done after them.
+[Review findings](review-findings.md), "Faults by work item (AP-55)", has the answer.
+With none: "No fault was caught and no finding was rejected in this period."
+
+| Column | What it holds |
+| --- | --- |
+| Id | The id, linked to its Item page. |
+| Title | The title. When `findingsBefore` is above 0, a line of its own follows, muted: "1 more finding before this period" or "3 more findings before this period", the count with its thousands separated. |
+| Done | `doneAt`, as the pages write a time. For a row with no `doneAt`, the row's `status` as a mark: "open", "started" or "archived". |
+| main | How many faults of the row count against `main`: the `count` of the entry of `faults` with that name, and 0 with no such entry. |
+| One column for each other name | The same, for that name. |
+| Findings rejected | `findingsRejected`. |
+
+- **The columns of names** are `main`, always, and then one for each other name that
+  an entry of `faults` of any row has, in the order of the names as text is ordered in
+  the answer: `Reviewer` before `developer`. `human` is such a name, and so is `Main`,
+  which is not `main`: names are compared exactly. A name in no row of the period has
+  no column.
+- **The head of a column of a name** is who, as a mark, and nothing else, standing
+  right as the head of every column of figures. The other heads are words. No table's
+  head held a mark until now: the head of a column, which was text, may now be a mark.
+- **A count is a figure and stands right,** with its thousands separated as every
+  count. A count of nothing reads "0": it is known, and is not missing data.
+- **A row with `doneAt` shows the time and not its status,** which is `done` for each
+  such row.
+- **The last row is the sums,** when there is at least one row. It is a row of cells
+  in the table's body, as the rows above it: "All" in Id, as words and no link; the
+  count of the rows above in Title, as "1 work item" or "1,204 work items", with its
+  thousands separated, and no line on findings before the period; an empty cell in
+  Done; and in each column of a count the sum of the rows above. Its sums of the
+  columns of names add up to the figure "faults caught" of the page's head.
+- **The table has no limit of rows,** and no chart.
+- **A finding for later is not in this section:** Finders has it.
+
 *Defects*
 
 One row for each entry of `defects`, in its order. With none: "No defect was found in
@@ -699,7 +739,11 @@ the page does.
 *What is not on the page*
 
 - **`findingsRejected` of the whole period** has no line of its own: Finders has it for
-  each finder.
+  each finder. Since AP-55 the last row of Faults by work item has it, when that
+  section has a row.
+- **Faults by work item, since AP-55, does not say** how large a work item was, on
+  which model a name worked, in which session, or of which kind a fault was: a rule
+  left open or a fault in code. A finding has no kind.
 - **`from` and `to`** are in the head only.
 - **Nothing updates itself,** and nothing is sorted or filtered on the page.
 - **The rows are not a ranking,** as [review findings](review-findings.md) says: they
@@ -728,7 +772,8 @@ real address, from a portal of the tests:
 - the Project page has the link "AP Quality" in a paragraph after that of "AP
   Activity";
 - a project with nothing: each of the seven figures with its words, each of the five
-  lines in its form for nothing, the line of each of the five empty tables, each chart
+  lines in its form for nothing, the line of each of the five empty tables, and since
+  AP-55 of the sixth, each chart
   with "Nothing in this period.", and the table "Each week" with its one row;
 - each figure for one and for many: "work item done" and "work items done", and so for
   defects and faults;
@@ -747,6 +792,23 @@ real address, from a portal of the tests:
   a type that is the text `main`, and one that is the text `sub-agent`;
 - Faults caught and Finders: a row with each column, a row with no model, a row of
   `human`, a row with "mixed", two finders in one cell, and the share rejected;
+- Faults by work item, since AP-55, in a new file
+  `test/pages/quality-faults-by-item.test.ts`: on an answer of the real address, a done
+  work item with faults against `main` and `developer` and a rejected finding, with each
+  column, the link of the id and the time in Done; a started work item, with the mark
+  of its status in Done, after it; the heads of the table, with the marks of the two
+  names; a row with a 0 under a name it has no fault against; the last row with "All",
+  "2 work items" and each sum; and with `?days=7`, a work item whose findings are all
+  from before the seven days is not in the table. On answers written by hand: one row
+  alone, with "1 work item"; rows with only rejected findings, where `main` is the one
+  column of a name and reads 0; the names `Main`, `Reviewer`, `developer`, `human` and
+  `main`, whose columns stand as main, Main, Reviewer, developer, human, each with its
+  own count; a row with `findingsBefore` of 1 and one of 3, each with its line under the
+  title, and a row of 0 with none; an open and an archived row
+  with no `doneAt`, each with its mark; a count of a thousand or more; and the section stands after Finders and before
+  Defects. The helpers of `test/pages/quality-portals.ts` read the cells of a table's
+  body and no head: the developer adds one that reads the heads of a table, a mark as
+  its text and its class;
 - Defects: a defect with a cause and one with none, one done and one not, the mark of
   its status, "Found" with its date, the cause's model with "mixed", a cause with no
   model, "Lived" with a length and empty, a working time of 0, and the links of the id
@@ -1364,6 +1426,7 @@ The description, the closing note and each note are written in the shape that
 - **They are used on the Item page only,** in Findings and in Cost. The other pages name
   a session's runs and a finding's sides as before. Since AP-20 the Quality page uses
   them too, in Agents, Faults caught and Finders: "The Quality page, exactly" above.
+  Since AP-55 in Faults by work item too, as the heads of its columns of names.
 
 *Widths*
 

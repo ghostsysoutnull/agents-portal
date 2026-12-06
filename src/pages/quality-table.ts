@@ -1,7 +1,8 @@
 import { type Html, html } from "./html.ts";
 
+// The name of a column is its head: words, or a mark.
 export type Column = {
-	readonly name: string;
+	readonly name: Html | string;
 	readonly isNumber?: true;
 };
 

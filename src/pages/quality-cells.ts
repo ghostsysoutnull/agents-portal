@@ -14,6 +14,16 @@ export function numberCell(content: Html | string): Html {
 	return html`<td class="number">${content}</td>`;
 }
 
+// A cell of words that may be long, such as a title, with any lines under it.
+export function wideCell(content: Html | string): Html {
+	return html`<td class="wide">${content}</td>`;
+}
+
+// A cell of a clock time.
+export function timeCell(clockTime: string): Html {
+	return html`<td class="time">${clockTime}</td>`;
+}
+
 // Such as "claude-opus-5-5, medium", or "no data" with no model, and under it
 // the line that says what is mixed, if there is one.
 export function modelAndEffortCell(

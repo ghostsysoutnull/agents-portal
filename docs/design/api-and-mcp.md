@@ -704,6 +704,8 @@ the weekly trends with AP-38, in the block "The `totals` address: weeks (AP-38)"
   `rework` come after `overhead`, and `faultsBy` and `finders` after `defects`:
   [review findings](review-findings.md), "The figures on `totals`, exactly (AP-44)".
   Since AP-38, `weeks` is the last key: "The `totals` address: weeks (AP-38)" below.
+  Since AP-55, `faultsByItem` stands between `finders` and `weeks`:
+  [review findings](review-findings.md), "Faults by work item (AP-55)".
 - **Each headline figure falls in the period by its own time:**
   - `usage` is the totals by model and effort of the model requests made in the period,
     by every session of the project. `unassigned` is the part of it that belongs to no
@@ -954,7 +956,7 @@ Added on 2026-12-06, with AP-38. `GET .../totals` takes what it took and refuses
 refused, and still answers 200. Its answer gains `weeks`, the bars of "Trends" on the
 Quality page of [the pages](pages.md): a list with one entry for each week, oldest
 first. It is in every answer, has at least one entry, and is the last key, after
-`finders`. No page showed it until the Quality page, AP-20, which shows it since
+`finders`, and since AP-55 after `faultsByItem`. No page showed it until the Quality page, AP-20, which shows it since
 2026-12-06 as its section "Trends".
 
 *What a week is*

@@ -6,6 +6,8 @@ import {
 	modelAndEffortCell,
 	mutedLine,
 	numberCell,
+	timeCell,
+	wideCell,
 } from "./quality-cells.ts";
 import { row, type SectionPlan, tableSection } from "./quality-table.ts";
 import { NO_DATA } from "./quality-text.ts";
@@ -52,10 +54,10 @@ export class DefectsSection {
 		const { time } = defect;
 		return row([
 			cell(workItemLink(this.#project, defect.id)),
-			html`<td class="wide">${defect.title}</td>`,
+			wideCell(defect.title),
 			cell(statusMark(defect.status)),
-			html`<td class="time">${this.#times.clockTime(defect.foundAt)}</td>`,
-			html`<td class="wide">${this.#causeText(defect)}</td>`,
+			timeCell(this.#times.clockTime(defect.foundAt)),
+			wideCell(this.#causeText(defect)),
 			causeModelCell(defect),
 			numberCell(optionalLength(time.livedMs)),
 			numberCell(time.workingMs === 0 ? NO_DATA : lengthText(time.workingMs)),

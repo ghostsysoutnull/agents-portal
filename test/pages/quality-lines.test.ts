@@ -36,7 +36,7 @@ function lineOf(
 	return line;
 }
 
-test("a project with nothing has its seven figures, the five lines for nothing, five empty tables, three empty charts and one week", async () => {
+test("a project with nothing has its seven figures, the five lines for nothing, six empty tables, three empty charts and one week", async () => {
 	const portal = new Portal();
 	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
 
@@ -63,6 +63,7 @@ test("a project with nothing has its seven figures, the five lines for nothing, 
 		"No agent reported in this period.",
 		"No fault was caught in this period.",
 		"Nothing was found in this period.",
+		"No fault was caught and no finding was rejected in this period.",
 		"No defect was found in this period.",
 	];
 	for (const line of emptyLines) {

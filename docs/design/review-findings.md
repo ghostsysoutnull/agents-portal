@@ -77,7 +77,8 @@ was the lead's own, so it does not count against the developer that built it.
 - **Withdrawn is not rejected.** A rejected finding was reported and was wrong. A
   withdrawn one is taken as never recorded, and is counted nowhere.
 - **The rows of the Quality page are not a ranking,** which the scope leaves out. They
-  are ordered by name, never by a figure.
+  are ordered by name, never by a figure. Since AP-55 the rows of "Faults by work item"
+  are ordered by time, which is no figure of a row either.
 
 ## Rework
 
@@ -104,6 +105,7 @@ Rework is the fixing that a fault causes. The record can tell one part of it.
 | Quality page, headline numbers | Faults caught. The share caught: faults caught, over faults caught plus defects found. Rework, at least. Since AP-20, faults caught is one of the page's figures, and the share caught and the rework are two of the lines under them. |
 | Quality page, a new section "Faults caught" | One row for each "counts against", with its model and effort: faults caught, and how many each finder found. |
 | Quality page, a new section "Finders" | One row for each "found by", with its model and effort: faults found, findings rejected, and the share rejected. Since AP-20, the page's column for the faults found is headed "Faults caught". Since AP-56, findings for later too, which count as right in the share rejected. |
+| Quality page, a new section "Faults by work item" | Since AP-55: one row for each work item with a fault or a rejected finding in the period, in the order the work items were marked done: the faults against each name, and the findings rejected. "Faults by work item (AP-55)" below. |
 | Quality page, trends | The chart of defects found shows the faults caught beside them. Since AP-38, each week of `totals` has `faultsCaught` beside `defectsFound`. |
 | Activity page | The feed lists a finding that was recorded, rejected or withdrawn: its work item and its session. Since AP-93, the feed's lines name their work item, also who found it, whose work it was in, and its first words. Since AP-56, a finding for later names the work item it concerns in place of whose work it was in. |
 | `look_up` | The findings, after the notes. `claim` leaves them out, as it does the defects caused. |
@@ -278,13 +280,15 @@ settles what that leaves open. `GET .../totals` takes what it took and refuses w
 refused, and still answers 200. All five keys are in every answer. No page showed them
 until the Quality page, AP-20, which shows them since 2026-12-06, but for
 `findingsRejected` of the whole period: [the pages](pages.md), "The Quality page,
-exactly".
+exactly". Since AP-55 the last row of "Faults by work item" shows that sum too, when
+the section has a row.
 
 *Where the keys are*
 
 - **`faultsCaught`, `findingsRejected` and `rework`** come after `overhead` and before
   `rows`, in that order. **`faultsBy` and `finders`** come after `defects`, in that
-  order. They were the last two keys until AP-38, which puts `weeks` after them.
+  order. They were the last two keys until AP-38, which puts `weeks` after them. Since
+  AP-55, `faultsByItem` stands between `finders` and `weeks`.
 - **The order of the keys inside a row is not part of the rule,** here and in the rows
   of `agents` and `defects`. No test pins it.
 - **The log is still read once for an answer.** The rework of each work item and the
@@ -662,6 +666,137 @@ Older tests that break: in `test/record/finding-totals.test.ts` and
 gains `findingsForLater`; in `test/api/totals.test.ts`, the rows of
 `FIGURES_OF_FAULT_AND_REJECTED_FINDING` gain it; and the tests of the Quality page that
 read the columns of Finders gain the column.
+
+**Faults by work item (AP-55)**
+
+Added on 2026-12-06, with AP-55. The human chose, on that day: the faults caught are
+shown for each work item on the Quality page, in a section "Faults by work item" after
+"Finders", for the page's period; its columns are the faults against the main agent, one
+for each other name with a fault in the period, and the findings rejected; and a work
+item that is not done stands at the end, marked with its status. `GET .../totals` takes
+what it took and refuses what it refused, and still answers 200.
+
+*The key*
+
+- **`totals` gains `faultsByItem`,** a list, in every answer, empty when it has no row.
+  It comes after `finders` and before `weeks`, which stays the last key.
+- **The log is still read once for an answer,** as for the other figures of findings.
+
+*Which work items have a row*
+
+- **A work item of the project has a row when at least one finding recorded in the
+  period, on it, is a fault or is rejected,** as the log tells each finding at the time
+  of the answer. Its status plays no part: open, started, done or archived.
+- **A finding falls in the period by the time it was recorded,** `from` included, as in
+  "The figures on `totals`, exactly (AP-44)". A fault recorded in the period and
+  rejected later is a rejected finding of the period.
+- **A withdrawn finding and a finding for later are counted nowhere here.** A work item
+  whose findings in the period are all withdrawn or for later has no row.
+- **Another project's work items** have no row.
+
+*A row*
+
+- **`id` and `title`,** the title the work item has at the time of the answer.
+- **`status`:** `open`, `started`, `done` or `archived`, as it is at the time of the
+  answer.
+- **`doneAt`,** when the work item was marked done: the moment as text, as `foundAt` of
+  a row of `defects` is. A work item that was not marked done has no `doneAt`. An
+  archived work item has none: done work is not archived. So a row has `doneAt` when
+  its `status` is `done`, and only then.
+- **`faults`,** a list with one entry for each name that a fault of the row counts
+  against: `name` and `count`, how many of the row's faults in the period count against
+  that name. The names are compared exactly. The entries are ordered by name, as
+  `foundBy` of a row of `faultsBy` is: `Reviewer` before `developer`. A name's model
+  does not split an entry. A row with no fault has an empty list.
+- **`findingsRejected`,** how many of the row's findings in the period are rejected, 0
+  for none.
+- **`findingsBefore`,** in every row: how many findings of the work item that are
+  faults or rejected were recorded before `from`, as the log tells each at the time of
+  the answer, and 0 with no period. A withdrawn one and one for later are not counted.
+  It tells a row that the period cuts from a whole one: its counts hold only what was
+  recorded in the period.
+- **The order of the keys inside a row is not part of the rule,** as for the other
+  rows.
+
+*The order of the rows*
+
+- **First the rows with `doneAt`,** the one marked done first at the top. Two marked
+  done at the same moment stand as the log has their two events, the one recorded first
+  at the top, as the Project page's "Recently done" takes such a tie.
+- **Then the rows without `doneAt`,** by the number of their ids, the smaller first:
+  AP-9 before AP-10.
+- **A period does not change the order:** it only leaves rows out.
+
+*What adds up*
+
+- **The `count` of every entry of every row adds up to the headline `faultsCaught`,**
+  and the rows' `findingsRejected` to the headline `findingsRejected`.
+
+*Every figure and place that reads findings*
+
+No older figure changes. The Quality page shows the rows: [the pages](pages.md), "The
+Quality page, exactly", "Faults by work item". No tool, and no other page, shows them.
+The "faults caught, and rework, at least" of the Slice and Epic pages, which are not
+built yet, are sums over a slice's or an epic's work items and no part of this list.
+
+*What the human chose, and what this adds*
+
+- **`human` has an entry and a column as any name,** though the human chose columns for
+  the main agent and the sub-agents: a fault can count against `human`, and without it
+  the rows would not add up to the faults caught.
+- **`findingsBefore` and its line on the page** were added after the check of these
+  rules: with a period, a row would else look better than the work item was.
+
+*Tests of the record (AP-55)*
+
+In a new file, `test/record/faults-by-item.test.ts`, with a whole record as
+`test/record/finding-totals.test.ts` assembles one:
+
+- no finding: the list is empty;
+- a fault on a work item that is then marked done: one row, with each key and its
+  value, `doneAt` the moment it was marked done;
+- a fault on a started work item: its row has `status` of `started` and no `doneAt`;
+  and on an open one: `open`;
+- two faults against one name: one entry with a `count` of 2; faults against `main`,
+  `developer` and `Reviewer`: three entries, `Reviewer` first and `main` last; and two
+  names that differ by a capital letter: two entries;
+- a finding recorded as rejected, alone on a work item: a row with an empty `faults`
+  and `findingsRejected` of 1; and a fault rejected later: the same;
+- a withdrawn fault alone, and a finding for later alone: no row; and each beside a
+  fault: the row counts the fault only;
+- the order: two work items marked done in the other order than they were created
+  stand in the order they were marked done; two marked done at the same moment, the one
+  with the larger number first, stand in that order, as the log has them; a started
+  work item created first stands after both; and of AP-9 and AP-10, both started, AP-9
+  is first;
+- an archived work item has `status` of `archived` and no `doneAt`, and stands after
+  the done; and one archived and brought back has the status it had;
+- the title is the one the work item has now, after an edit;
+- the period: a work item whose findings were all recorded before it has no row; one
+  with a fault before it and a fault in it has a `count` of 1; a fault recorded at the
+  very time of `from` is counted; and the order is that of the rows with no period;
+- `findingsBefore`: 0 in each row with no period; with a period, a fault and a rejected
+  finding recorded before it count, a fault recorded before it and rejected in it
+  counts once, and a withdrawn finding and one for later from before it do not;
+- another project's work item with a fault has no row;
+- the counts add up to the headline's `faultsCaught` and `findingsRejected`, in a
+  record with faults, rejected findings, a withdrawn one and one for later.
+
+For the address, in `test/api/totals.test.ts`: `faultsByItem` is in the answer of a
+project with no work, as an empty list; a row has each key with its value, `doneAt` as
+the text of the moment; and the test of the order of the keys has `faultsByItem`
+between `finders` and `weeks`.
+
+Older tests that break: in `test/api/totals.test.ts`, the list `KEYS_AFTER_THE_PERIOD`
+gains the key, and the test "the totals answer with a row for the main agent and a row
+for the defect, after the rows" reads `rows`, `agents` and `defects` by their place
+from the end, which moves by one; in `test/record/totals.test.ts`, the test that
+compares the whole answer of a project with no work gains the key;
+`emptyAnswer` of `test/pages/quality-portals.ts` gains it; and in
+`test/pages/quality-lines.test.ts`, the test "a project with nothing has its seven
+figures, the five lines for nothing, five empty tables, three empty charts and one
+week" has six empty tables, with the new line after that of Finders, and its name
+says six.
 
 **A sub-agent that is sent back keeps its id,** so its later reports join the same run.
 [Capture](capture.md), "The names of sub-agents", has how it was seen.

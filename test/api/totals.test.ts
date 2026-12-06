@@ -138,7 +138,7 @@ test("the totals answer with a row for the main agent and a row for the defect, 
 	const { body } = await portal.get("/projects/AP/totals");
 
 	assert.deepEqual(
-		[Object.keys(body).slice(-6, -3), body.agents, body.defects],
+		[Object.keys(body).slice(-7, -4), body.agents, body.defects],
 		[
 			["rows", "agents", "defects"],
 			[
@@ -305,6 +305,7 @@ const KEYS_AFTER_THE_PERIOD = [
 	"defects",
 	"faultsBy",
 	"finders",
+	"faultsByItem",
 	"weeks",
 ];
 
@@ -397,4 +398,56 @@ test("the weeks of a record whose clock is in a time zone start on Monday in tha
 		weeks.map((week: { startsAt: string }) => week.startsAt),
 		["2026-11-30T03:00:00Z"],
 	);
+});
+
+// The project AP with its session 1 and the task AP-1, claimed at minute 1,
+// with a fault against the developer and a rejected finding, and marked done
+// at minute 10.
+async function portalWithDoneItemWithFaultAndRejectedFinding(): Promise<Portal> {
+	const portal = new Portal();
+	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
+	await portal.post("/projects/AP/items", task("The first task"));
+	await portal.post("/projects/AP/lead", { agent: "Claude Code" });
+	portal.atMinute(1);
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	await portal.post(FINDING, {
+		foundBy: "reviewer",
+		countsAgainst: "developer",
+		text: "A held claim is not refused.",
+	});
+	await portal.post(FINDING, {
+		foundBy: "tester",
+		rejected: true,
+		text: "Not real.",
+	});
+	portal.atMinute(10);
+	await portal.post("/projects/AP/items/AP-1/finish", { session: 1 });
+	return portal;
+}
+
+test("the totals of a project with no work have no row of faults by work item", async () => {
+	const portal = new Portal();
+	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
+
+	const { body } = await portal.get("/projects/AP/totals");
+
+	assert.deepEqual(body.faultsByItem, []);
+});
+
+test("the totals answer with a row of faults by work item, with the time it was marked done as text", async () => {
+	const portal = await portalWithDoneItemWithFaultAndRejectedFinding();
+
+	const { body } = await portal.get("/projects/AP/totals");
+
+	assert.deepEqual(body.faultsByItem, [
+		{
+			id: "AP-1",
+			title: "The first task",
+			status: "done",
+			doneAt: "2026-12-04T12:10:00Z",
+			faults: [{ name: "developer", count: 1 }],
+			findingsRejected: 1,
+			findingsBefore: 0,
+		},
+	]);
 });
