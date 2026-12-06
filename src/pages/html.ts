@@ -45,3 +45,22 @@ const ESCAPES: Readonly<Record<string, string>> = {
 function escaped(text: string): string {
 	return text.replace(/[&<>"']/g, (character) => ESCAPES[character] ?? "");
 }
+
+const CHARACTERS_OF_ESCAPES: Readonly<Record<string, string>> =
+	Object.fromEntries(
+		Object.entries(ESCAPES).map(([character, written]) => [written, character]),
+	);
+
+// The text that markup shows, on one line: the tags taken out, then each
+// escape written as its character, so that a text of "<b>" stays, then each
+// run of spaces made one space.
+export function plainTextOf(markup: Html): string {
+	return markup
+		.toString()
+		.replace(/<[^>]*>/g, "")
+		.replace(
+			/&[^;\s]*;/g,
+			(written) => CHARACTERS_OF_ESCAPES[written] ?? written,
+		)
+		.replace(/\s+/g, " ");
+}

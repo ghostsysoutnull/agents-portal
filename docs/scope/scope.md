@@ -67,11 +67,11 @@ asks is asked at the terminal too, and the human may never answer on Telegram.
 
 **Messages for what happens**
 
-- **The portal sends a message when** a session took the lead, handed off or was found
-  dead, when a work item was claimed or finished, when a defect was filed, when a slice
+- **The portal sends a message when** a session took the lead, handed off, was found
+  dead or came back, when a work item was claimed or finished, when a defect was filed, when a slice
   was closed, and when commits were pushed.
 - **Each message names its project, its session and its work item,** with the work
-  item's title. A finish and a handoff carry their first line.
+  item's title. A message for pushed commits has no session. A finish and a handoff carry their first line.
 - **It comes from the record.** The agents do nothing for it.
 - **Not sent:** notes, findings, edits, single commits, sub-agents, and changes to epics
   and slices other than a close. The Activity page has them.

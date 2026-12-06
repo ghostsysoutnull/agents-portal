@@ -1,8 +1,16 @@
 import { DatabaseSync } from "node:sqlite";
 import type { Hono } from "hono";
+import type { TelegramTimer } from "../../src/api/app.ts";
 import type { PortalEnv } from "../../src/api/portal-env.ts";
-import { assembleApp, assembleRecord } from "../../src/main.ts";
-import type { TelegramSetup } from "../../src/telegram/telegram-setup.ts";
+import type { LogOutput } from "../../src/logging/log-output.ts";
+import { Logger } from "../../src/logging/logger.ts";
+import {
+	assemblePortal,
+	assembleRecord,
+	type TelegramAssembly,
+} from "../../src/main.ts";
+import type { RestApi } from "../../src/pages/pages.ts";
+import type { Clock } from "../../src/record/clock.ts";
 
 export const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 
@@ -22,28 +30,64 @@ export type Answer = {
 	readonly body: any;
 };
 
+const TIME_ZONE = "UTC";
+
 // The portal with its own database in memory, called directly without a port,
-// and a clock that stands still until a test moves it.
+// and a clock that stands still until a test moves it, or that moves on by a
+// step each time it is read.
 export class Portal {
 	readonly #app: Hono<PortalEnv>;
+	readonly #telegramTimer: TelegramTimer;
 	readonly #loggedLines: string[] = [];
+	readonly #output: LogOutput = {
+		print: (line) => this.#loggedLines.push(line),
+	};
+	readonly #clock: Clock;
 	#now = noon;
+	#step = new Temporal.Duration();
 
 	// A test may hold the database, to break it, and may hand the portal a
 	// connection to Telegram.
 	constructor(
 		database = new DatabaseSync(":memory:"),
-		telegram?: TelegramSetup,
+		telegram?: TelegramAssembly,
 	) {
-		const clock = { now: () => this.#now };
-		this.#app = assembleApp({
-			record: assembleRecord(database, clock),
+		this.#clock = { now: () => this.#readClock() };
+		const { app, telegramTimer } = assemblePortal({
+			record: assembleRecord(database, this.#clock),
 			allowedHosts: ["127.0.0.1:4270", "localhost:4270"],
-			clock,
-			timeZone: "UTC",
-			output: { print: (line) => this.#loggedLines.push(line) },
+			clock: this.#clock,
+			timeZone: TIME_ZONE,
+			output: this.#output,
 			telegram,
 		});
+		this.#app = app;
+		this.#telegramTimer = telegramTimer;
+	}
+
+	// The sending to Telegram, as the portal assembles it, not started.
+	telegramTimer(): TelegramTimer {
+		return this.#telegramTimer;
+	}
+
+	// The REST API at its address, through the portal's door.
+	restApi(): RestApi {
+		return { request: (path) => this.#app.request(`${ORIGIN}/api${path}`) };
+	}
+
+	// A logger that writes to the portal's logged lines, with its clock.
+	logger(): Logger {
+		return new Logger({
+			output: this.#output,
+			clock: this.#clock,
+			timeZone: TIME_ZONE,
+		});
+	}
+
+	// From now on, each reading of the clock is the step later than the one
+	// before.
+	moveClockOnEachReading(step: Temporal.Duration): void {
+		this.#step = step;
 	}
 
 	// The lines the portal has logged so far, oldest first.
@@ -59,6 +103,17 @@ export class Portal {
 	// Moves the clock to so many minutes after noon.
 	atMinute(minutes: number): void {
 		this.#now = noon.add({ minutes });
+	}
+
+	// Moves the clock to so long after noon.
+	atTimeAfterNoon(sinceNoon: Temporal.DurationLike): void {
+		this.#now = noon.add(sinceNoon);
+	}
+
+	#readClock(): Temporal.Instant {
+		const now = this.#now;
+		this.#now = now.add(this.#step);
+		return now;
 	}
 
 	async get(path: string): Promise<Answer> {

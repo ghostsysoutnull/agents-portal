@@ -153,7 +153,12 @@ test("turning on records the turn, and sends the chat one message with the proje
 	assert.deepEqual(answer, {
 		status: 200,
 		body: {
-			telegram: { connected: true, on: true, bot: BOT },
+			telegram: {
+				connected: true,
+				on: true,
+				onSince: "2026-12-04T12:00:00Z",
+				bot: BOT,
+			},
 			changed: true,
 			message: "sent",
 		},
@@ -198,7 +203,12 @@ test("turning on when it is on changes nothing and sends nothing, and is still t
 	const answer = await scene.portal.post(SWITCH, { on: true, session: 1 });
 
 	assert.deepEqual(answer.body, {
-		telegram: { connected: true, on: true, bot: BOT },
+		telegram: {
+			connected: true,
+			on: true,
+			onSince: "2026-12-04T12:00:00Z",
+			bot: BOT,
+		},
 		changed: false,
 		message: "none",
 	});

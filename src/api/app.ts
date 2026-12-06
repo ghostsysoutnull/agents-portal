@@ -42,6 +42,19 @@ export type ProjectPages = {
 	serveEpic(project: string, epic: string): Promise<Response>;
 };
 
+// The sending of what happens to Telegram, which runs on its own once the
+// portal listens.
+export type TelegramTimer = {
+	start(): void;
+	stop(): void;
+};
+
+// The portal's app, and its sending to Telegram, which is not started yet.
+export type BuiltPortal = {
+	readonly app: Hono<PortalEnv>;
+	readonly telegramTimer: TelegramTimer;
+};
+
 export type AppSetup = {
 	readonly record: PortalRecord;
 	// Each as host and port, such as 127.0.0.1:4270.
@@ -54,6 +67,8 @@ export type AppSetup = {
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
 	// The pages read the REST API inside the process too.
 	readonly buildPages: (api: Hono<PortalEnv>) => ProjectPages;
+	// The sender to Telegram reads the REST API inside the process too.
+	readonly buildTelegramTimer: (api: Hono<PortalEnv>) => TelegramTimer;
 };
 
 // The REST API under /api, the MCP tools under /mcp, the telemetry intake at
@@ -66,7 +81,8 @@ export function buildApp({
 	telegram,
 	buildMcpEndpoint,
 	buildPages,
-}: AppSetup): Hono<PortalEnv> {
+	buildTelegramTimer,
+}: AppSetup): BuiltPortal {
 	const api = buildApi({ record, telegram, logger });
 	const mcp = buildMcpEndpoint(api);
 	const pages = buildPages(api);
@@ -104,7 +120,7 @@ export function buildApp({
 	);
 	app.notFound(answerNoAddress);
 	app.onError(answerRefusal(record.projects));
-	return app;
+	return { app, telegramTimer: buildTelegramTimer(api) };
 }
 
 type ApiSetup = Pick<AppSetup, "record" | "telegram" | "logger">;

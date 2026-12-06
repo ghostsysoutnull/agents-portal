@@ -18,7 +18,8 @@ small as it can be:
 
 - **One outgoing call:** to Telegram's servers, to send a message. Nothing calls in. The
   portal still listens on this machine only.
-- **One timer:** every 5 seconds, and only while a project's switch is on.
+- **One timer:** every 5 seconds. It reads the projects only while the portal is
+  connected to Telegram.
 - **One secret:** the bot's key. It is kept in a file beside the record, never in the
   record, because nothing recorded can be erased.
 - **One control on a page:** the switch.
@@ -90,10 +91,10 @@ The sentence is the feed's own, so Telegram and the Activity page say the same t
 the same words. Before it stand the project and who did it:
 
 ```
-AP · session 21 claimed AP-104, The design of the Telegram switch
-AP · session 21 finished AP-103, The vision and the scope say what the portal does on Telegram
+AP · session 21 claimed AP-104 (The design of the Telegram switch)
+AP · session 21 finished AP-103 (The vision and the scope say what the portal does on Telegram)
    The vision and the scope now say what the portal does on Telegram, and the human agreed both.
-AP · 1 commit was pushed to main
+AP · 1 commit was pushed to origin/main
 AP · session 19 was found dead
 ```
 
@@ -108,25 +109,25 @@ AP · session 19 was found dead
 
 **How they are sent**
 
-- **Every 5 seconds the portal reads the feed of each project whose switch is on,** as
+- **Every 5 seconds, while it is connected, the portal reads the feed of each project,** as
   the Activity page does, and sends the lines that are new. The feed is read, and not
   the single events, because "found dead" is no event: it is worked out from silence.
-- **The portal remembers the last line it sent for each project,** outside the record.
-  A restart sends nothing twice and loses nothing.
+- **The portal remembers what it sent for each project,** outside the record. A restart
+  sends nothing twice.
 - **When Telegram cannot be reached,** the portal tries again at each turn of the timer.
-  What is less than one hour old is then sent late, in order. What is older is counted
-  in one line: "23 things happened while Telegram could not be reached. The Activity
-  page has them."
+  What is less than one hour old is then sent late, in order. What is older is not sent,
+  and one line says so: "Some things that happened were not sent. The Activity page has
+  them." The same line comes when more happened than the feed's 50 lines still hold.
 - **A message that Telegram refuses** is written to the portal's log and left out. The
   next ones are still sent.
 - **The Activity page says so** when the last try failed: "Telegram: on, not reached
-  since 14:02".
+  since 14:02". This is a work item of its own, after AP-107, the messages.
 
 ## What it costs
 
 - **The agents:** nothing. No tool, no skill and no briefing changes in this step.
-- **The portal:** one read of the feed every 5 seconds for each project whose switch is
-  on. It is the read an open Activity page already makes.
+- **The portal:** while it is connected, one read of each project's feed every 5
+  seconds. It is the read an open Activity page already makes.
 - **No new dependency.** Node sends the message itself.
 
 ## What changes in the other docs when it is built
@@ -668,3 +669,240 @@ and the build plan keep their lines on JSON alone: they stay true.
   the two tests that make an Activity answer for a page without `telegram`,
   `test/pages/time-text.test.ts` and `test/pages/feed-commits.test.ts`. Each of these
   two gains `telegram`, not connected and off.
+
+### The messages for what happens (AP-107)
+
+Settled on 2026-12-06. A reviewer checked it on the same day, before any code, and its
+17 faults are corrected here. The review of the code added two more of the rules: how
+the 4,000 characters are counted, and a case the tests lacked. AP-107 sends what happens in a project to the chat while
+the project's switch is on. One part of the design is left to a work item of its own,
+AP-110: the Activity page saying when Telegram was last not reached.
+
+**Since when the switch is on, in the record**
+
+- **`onSince`:** the time of the project's newest `telegram-switched`, when its `on` is
+  true. A project that is off, or was never turned, has none.
+- **A project that is not known is refused,** as everywhere in the record.
+- **`telegram` gains `onSince`,** that time, wherever the API answers it: in the
+  Activity answer and in the answer of a turn. It is there when `on` is true and left
+  out when `on` is false. Every other key stays as it was.
+
+**The sender**
+
+It is a reader of the API, as a page is: it reads the list of projects and the Activity
+answer of each inside the process, and writes the lines of the feed as text. It keeps
+what it has sent in memory and in a file of its own, outside the record.
+
+**One pass.** A pass goes through these steps:
+
+1. **The connection is read once,** from the file of AP-105. With no connection, a file
+   that is not there or cannot be read alike, the pass ends: nothing more is read, sent
+   or written.
+2. **The projects are read anew,** from `GET /projects`, and taken in the order they
+   were created. So a project made while the portal runs is taken by the next pass. A
+   project whose Activity answer has `telegram.on` false is passed over, and what is
+   kept of it stays.
+3. **The pass's time, for a project,** is the `asOf` of its Activity answer. It is a
+   moment later than the time the feed was worked out with, which does no harm.
+4. **Where it starts:** the later of the answer's `telegram.onSince` and the project's
+   kept `floor`, or `onSince` when no floor is kept. An entry at or before that time is
+   not sent, the one at exactly that time included.
+5. **What is new:** the entries of the answer's `feed` that are of a kind that is sent,
+   are later than the start of step 4, and whose key is not among the keys kept for the
+   project. They are taken oldest first; of two of one time, in the feed's order
+   turned round.
+6. **Late and fresh.** An entry that is new and one hour old or more at the pass's time
+   is late. The others are fresh.
+7. **Whether more happened than is sent.** That is so when an entry is late. It is
+   also so when the feed has its 50 entries and the oldest of them is later than the
+   start of step 4 and, when a `lastPass` is kept for the project, later than that
+   too: the feed no longer reaches back to where the sender left off.
+8. **The text** has one line when more happened than is sent, `Some things that
+   happened were not sent. The Activity page has them.`, and then the lines of the
+   fresh entries, as "The lines" below says, oldest first, each on a line of its own.
+9. **Fresh entries are taken while the text stays within 4,000 characters,** and at
+   least one is taken. The characters are counted as Telegram counts them, in UTF-16
+   units, which is what a text's length is in JavaScript. Those not taken stay new for
+   the next pass. One of them that is an hour old by then is late then, and the line
+   of step 8 says so.
+10. **With nothing to say,** no line of step 8 and no fresh entry, nothing is sent.
+11. **Otherwise one `sendMessage`** goes to the connection's chat, with `chat_id`,
+    `text`, and `disable_notification` as true. `disable_notification` is left out, so
+    that the message rings, when one of the entries taken is a session found dead, and
+    when the text has the line of step 8.
+12. **What is kept after the call, or with nothing to say:**
+    - **Answered, and nothing to say:** the keys of the entries taken are added to the
+      project's keys; `floor` becomes the pass's time less one hour, when that is later
+      than the floor kept; `lastPass` becomes the pass's time; keys of entries at or
+      before the new floor are dropped.
+    - **Refused:** the same as answered. The message is left out, and the next ones
+      are still sent. The log has `Telegram refused the message for <key>: <code>
+      <description>`, with the project's key.
+    - **Refused with `error_code` 429,** too many messages: as not reached.
+    - **Not reached:** nothing is kept, so the next pass finds the same entries new.
+13. **A fault in one project's pass** is logged, as `The pass for Telegram failed for
+    <key>: <the fault's message>`, and the pass goes on with the next project.
+
+- **The log when Telegram is not reached** has `Telegram was not reached for <key>`
+  once, at the first pass of a project that does not reach it, and `Telegram is
+  reached again for <key>` at the first pass that is answered or refused after it. In
+  between it has no line for that project. This is kept in memory, and starts anew with
+  the portal.
+- **What happened just before the switch was turned off, and was not sent yet, is not
+  sent,** then or later: turning it on again starts at the new turn.
+
+**The kinds that are sent:** `session-took-lead`, `session-handed-off`,
+`session-found-dead`, `session-came-back`, `item-claimed`, `item-finished`,
+`defect-filed` and `push-recorded`. No other kind is, a turn of the switch included:
+its own message is sent when it is turned. A closed slice has no entry in the feed yet.
+
+**An entry's key** is its `at`, `what`, `session`, `item` and `count`, in that order
+with "|" between them, each as the answer has it, and empty where the entry has none.
+
+**The lines**
+
+- **A line is the project's key, " · ", who did it, a space, and the feed's sentence:**
+  `AP · session 21 claimed AP-104 (The design of the Telegram switch)`. Who and the
+  sentence are the ones the Activity page shows for the entry, made by the same code.
+  Then the tags are taken out, and after that each `&…;` is written as its character,
+  in that order, so that a title of `<b>` stays. Then each run of spaces is one space.
+  Where the page shows nobody, as for a push, the line is the key, " · " and the
+  sentence: `AP · 1 commit was pushed to origin/main`.
+- **The mark, the place of a work item and the first words that the page shows under a
+  line** are not in the line.
+- **A finish has a second line** when the entry that follows it in the answer's feed,
+  the next older one, is a `note-added` of the same work item and the same session. It
+  is the closing note, which is recorded with the finish, a moment before it. The
+  second line is three spaces and the first words of that note's text.
+- **A handoff has a second line** when its `done` has first words: three spaces and
+  those, without the "- " they start with.
+- **The first words** are taken as the page takes them for a note, by the same code:
+  the first line that is not empty, with the spaces around it taken off.
+- **A line of more than 300 characters is cut** to its first 299 and "…", counted as
+  the page counts when it cuts first words. Each of the two lines of an entry is cut
+  alone.
+
+**What is kept, and where**
+
+- **In memory, and in a file.** What is kept is in memory for as long as the portal
+  runs, and that is what a pass goes by. The file is read once, when the sender
+  starts, and is what a restart goes on from.
+- **The file** is beside the record's file and named after it, as the connection's
+  file is, with `telegram-sent.json` in place of `telegram.json`:
+  `data/portal.telegram-sent.json`.
+- **It holds one JSON object,** with a key for each project that something was kept
+  for: `floor` and `lastPass`, each a time, and `sent`, the list of keys.
+- **When it is written:** after a call that was answered or refused, and otherwise
+  when the `lastPass` it holds for a project is more than one minute older than the
+  one in memory. So a quiet project costs one small write a minute, and not one each
+  5 seconds.
+- **It is written as the connection's file is:** to a file with `.new` added, then
+  renamed.
+- **A write that fails** is logged once, as `What was sent to Telegram could not be
+  kept: <the file's path>`, and not again until a write has worked. The pass goes on
+  from memory, so nothing is sent twice while the portal runs.
+- **A file that is not there, or that cannot be read as that,** is taken as nothing
+  kept. Then a project starts at its `onSince` again, and what happened since, and is
+  less than one hour old, is sent a second time.
+
+**The timer**
+
+- **When the portal has started,** a pass runs every 5 seconds: 5 seconds after the
+  pass before it has ended. So no two passes run at one time.
+- **A pass that throws** is logged, and the next one still comes.
+- **The timer does not keep the portal from stopping.**
+- **The sender reads the API inside the process, as the pages do,** and not through
+  the portal's door. So a read that fails is logged once, by the pass.
+- **With `TELEGRAM_API_URL` not set, the real Telegram is called,** and only when a
+  project's switch is on and the portal is connected. A second portal has no
+  connection, so its passes end at step 1.
+
+**What it costs the portal.** A pass with no connection reads one small file. A pass
+with a connection reads the Activity answer of every project, which works each
+project's feed out from its events, every 5 seconds, and writes one small file a
+minute for each project that is on. The read is the one an open Activity page makes.
+AP-33, the portal stays fast as its record grows, is where that is measured.
+
+**Left to AP-110,** the Activity page says when Telegram was last not reached: the
+line "Telegram: on, not reached since 14:02".
+
+**The other docs,** changed with this work item: [the API](api-and-mcp.md), `onSince`
+and the lines of the log; [running the portal](../running/running.md), the lines of
+the log and the file; the [scope](../scope/scope.md), a session that came back, and a
+message with no session.
+
+**The cases the tests have**
+
+The record, in `test/record/telegram-on-since.test.ts`, written before the code:
+
+- Never turned, and off after on: no `onSince`.
+- On: the time of the turn. On, off, on: the time of the second turn on.
+- On when on, later: `onSince` stays the first turn's time.
+- Another project's turn changes nothing. A project that is not known is refused.
+
+The answers: `onSince` in the Activity answer and in the answer of a turn when on,
+none when off, and every other key as before.
+
+A pass, each run on a portal in the test, with a stand-in for Telegram, a clock the
+test moves, and a folder of its own for the two files:
+
+- No connection, and a file that cannot be read: no call, and no file written.
+- The switch off: no call, though things happened.
+- Things that happened before the turn on are not sent, and neither is an entry at
+  exactly `onSince`.
+- The first pass, with no `lastPass` kept, and few entries: no line that more
+  happened.
+- Each of the eight kinds, alone: one call, with its line word for word. A push reads
+  `AP · 1 commit was pushed to origin/main`.
+- A kind that is not sent, each of a note, a finding and a turn of the switch: no call.
+- A claim, a finish with a closing note and a push in one pass: one call, with four
+  lines in order, and `disable_notification` true.
+- A finish with a closing note on a clock that moves between the note and the finish:
+  the second line is there.
+- A finish with no closing note has one line. A finish that follows a note of another
+  work item has one line. A handoff with `done` has two, and one whose `done` is empty
+  has one.
+- A session found dead: the call has no `disable_notification`. With another entry in
+  the same call too.
+- A second pass with nothing new: no call. The same entries are not sent twice, also
+  after the sender is made anew over the same file.
+- Two entries of one time and kind for different work items: both are sent.
+- Not reached: nothing kept; the next pass, reached, sends the same lines; the log
+  has the "not reached" line once over three such passes, and "reached again" once.
+- Refused: the log's line, the entries are not sent again, and the next new entry is.
+- Refused with 429: as not reached, and the lines are sent by the next pass.
+- An entry that is new and more than an hour old: the first line says that more
+  happened, the entry's own line is not sent, it is not sent later either, and the
+  call has no `disable_notification`.
+- An entry of exactly one hour is late. One of a second less is fresh.
+- More than 50 entries since the last pass: the first line says that more happened.
+- Fifty entries of kinds that are not sent since the last pass, the oldest later than
+  `lastPass`: the first line says that more happened.
+- A text that would pass 4,000 characters: the entries left out are sent by the next
+  pass, none twice and none lost. A text of emoji is counted in UTF-16 units.
+- An entry left out for the 4,000 characters that is an hour old at the next pass:
+  the first line says that more happened, and the entry is never sent.
+- A line of more than 300 characters is cut, each of the two lines of an entry alone.
+- A title of `<b>` with "&" and two spaces in a row: the line has them as characters,
+  and one space.
+- The kept file: missing, not JSON, and of another shape, each taken as nothing kept.
+- The kept file cannot be written: the message is sent once and not again by the
+  next passes, and the log has its line once.
+- A pass with nothing to say, twice within a minute: the file is written at most once.
+- Two projects on: each gets its own call, with its own key before each line, in the
+  order the projects were created. One of them off: only the other.
+- A project created after the sender started, and turned on: the next pass takes it.
+- A fault in the pass of the first project: the second is still sent, and the fault is
+  logged.
+- The switch turned off with entries not sent yet, and on again: they are not sent.
+
+The timer: it runs a pass again after the pass before it has ended, a pass that throws
+does not end it, stopping it ends it, and starting it twice runs one chain of passes.
+One test has the timer and the sender together, built as the portal builds them, on a
+portal in the test: something happens, and the message arrives with no pass called by
+hand. Tested with a few milliseconds in place of
+the 5 seconds.
+
+- **Older tests that break:** `test/api/telegram-switch.test.ts` and
+  `test/api/activity-telegram.test.ts`, which compare the whole of `telegram` while
+  the switch is on. Each gains `onSince`.

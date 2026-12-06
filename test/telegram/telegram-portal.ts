@@ -2,6 +2,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { TestContext } from "node:test";
 import { ConnectionFile } from "../../src/telegram/connection-file.ts";
+import { SentFile } from "../../src/telegram/sent-file.ts";
 import { Portal } from "../api/portal.ts";
 import {
 	answered,
@@ -13,6 +14,9 @@ import { BOT, KEY, TelegramScene } from "./telegram-scene.ts";
 export const CHAT = 4242;
 
 const SENT = answered({ message_id: 1 });
+
+// In place of the 5 seconds between passes of the sender.
+const SHORT_PASS_WAIT = Temporal.Duration.from({ milliseconds: 5 });
 
 // A portal handed a connection's file in a folder of its own and a stand-in
 // for Telegram, with the projects AP and XY and the session 1 of AP, opened
@@ -29,6 +33,8 @@ export class TelegramPortal {
 		this.portal = new Portal(new DatabaseSync(":memory:"), {
 			connectionFile: new ConnectionFile(scene.connectionFile),
 			apiUrl: telegram.url(),
+			sentFile: SentFile.besideRecord(scene.databaseFile),
+			passWait: SHORT_PASS_WAIT,
 		});
 	}
 
@@ -38,11 +44,12 @@ export class TelegramPortal {
 	): Promise<TelegramPortal> {
 		const telegram = await StandInTelegram.start(answer);
 		const scene = new TelegramScene();
+		const portal = new TelegramPortal(scene, telegram);
 		context.after(async () => {
+			portal.portal.telegramTimer().stop();
 			await telegram.stop();
 			scene.remove();
 		});
-		const portal = new TelegramPortal(scene, telegram);
 		await portal.#createProjects();
 		return portal;
 	}
@@ -62,6 +69,15 @@ export class TelegramPortal {
 			bot: BOT,
 			account: "Anna",
 		});
+	}
+
+	connectionFile(): ConnectionFile {
+		return new ConnectionFile(this.#scene.connectionFile);
+	}
+
+	// The file of what was sent, beside the record's file in the folder.
+	sentFile(): SentFile {
+		return SentFile.besideRecord(this.#scene.databaseFile);
 	}
 
 	disconnect(): void {

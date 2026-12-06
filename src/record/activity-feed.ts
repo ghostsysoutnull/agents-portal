@@ -100,7 +100,8 @@ export type FeedEntry = {
 	readonly on?: boolean;
 };
 
-const FEED_LENGTH = 50;
+// How many entries the feed holds at most.
+export const FEED_LENGTH = 50;
 
 type ItemEvent = Extract<RecordedEvent, { details: { item: string } }>;
 

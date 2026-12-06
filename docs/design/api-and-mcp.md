@@ -1104,7 +1104,8 @@ shows:
 - **`deadSessions`:** the sessions found dead since the last handoff, as the briefing
   has them.
 - **`telegram`:** since AP-108, whether the portal is connected to Telegram and whether
-  the project's switch is on: `connected`, `on`, and `bot` when connected.
+  the project's switch is on: `connected`, `on`, and `bot` when connected. Since AP-107
+  also `onSince`, the time it was turned on, while it is on.
   [Telegram](telegram.md), "The Activity answer", has it.
 - **`work`:** since AP-40, the Activity page as a live dashboard, the work items under
   way, those finished today and how many are open: "What `activity` says of the work"
@@ -1428,6 +1429,11 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 | Reports with no session | the whole Claude Code session id, once for each id | `14:02:15 reports dropped: Claude Code session 55335988-fb03-4b43-b600-93f93a9db0da has no session here that is not ended` |
 | A refusal | the method and address, the status and the refusal's one line | `14:02:20 GET /api/projects/XX 404 The project XX does not exist.` |
 | A fault of the portal | the method and address, 500, and the error with where it came from | |
+| A message Telegram refused, since AP-108 | the project, the code and Telegram's words | `14:02:20 Telegram refused the message for AP: 403 Forbidden: bot was blocked by the user` |
+| Telegram not reached, since AP-108 | the project; for the messages of AP-107 once, until it is reached again | `14:02:20 Telegram was not reached for AP` |
+| Telegram reached again, since AP-107 | the project | `14:03:05 Telegram is reached again for AP` |
+| A fault while sending to Telegram, since AP-107 | the project and the fault's message | `14:02:20 The pass for Telegram failed for AP: ...` |
+| What was sent could not be kept, since AP-107 | the file's path, once until a write works | `14:02:20 What was sent to Telegram could not be kept: data/portal.telegram-sent.json` |
 
 - **A read that is answered is not logged,** a page included. The Activity page asks
   every 5 seconds.

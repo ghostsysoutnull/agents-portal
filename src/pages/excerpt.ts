@@ -5,15 +5,23 @@ const LIST_MARK = "- ";
 
 const CUT_MARK = "…";
 
-// The first line of a text that is not blank, trimmed, without the mark of a
-// list's entry, and cut to 140 characters. Undefined for a text of blank
-// lines alone.
+// The first words of a text, cut to 140 characters. Undefined for a text of
+// blank lines alone.
 export function excerptOf(text: string): string | undefined {
+	const firstWords = firstWordsOf(text);
+	return firstWords === undefined
+		? undefined
+		: cutTo(firstWords, EXCERPT_LENGTH);
+}
+
+// The first line of a text that is not blank, trimmed, without the mark of a
+// list's entry. Undefined for a text of blank lines alone.
+export function firstWordsOf(text: string): string | undefined {
 	const firstLine = text
 		.split("\n")
 		.map((line) => line.trim())
 		.find((line) => line !== "");
-	return firstLine === undefined ? undefined : cut(withoutListMark(firstLine));
+	return firstLine === undefined ? undefined : withoutListMark(firstLine);
 }
 
 function withoutListMark(line: string): string {
@@ -22,12 +30,14 @@ function withoutListMark(line: string): string {
 		: line;
 }
 
-// Counted as Array.from counts characters, so that none is cut in two.
-function cut(line: string): string {
+// A line of more than so many characters is cut to one fewer, with its end
+// trimmed, and "…". Counted as Array.from counts characters, so that none is
+// cut in two.
+export function cutTo(line: string, longest: number): string {
 	const characters = Array.from(line);
-	if (characters.length <= EXCERPT_LENGTH) {
+	if (characters.length <= longest) {
 		return line;
 	}
-	const kept = characters.slice(0, EXCERPT_LENGTH - CUT_MARK.length);
+	const kept = characters.slice(0, longest - CUT_MARK.length);
 	return `${kept.join("").trimEnd()}${CUT_MARK}`;
 }

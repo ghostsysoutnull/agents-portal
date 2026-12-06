@@ -4,14 +4,13 @@ import {
 	isRepositoryEntry,
 	type WorkItemPlace,
 } from "./activity-answer.ts";
-import { FeedSentences } from "./feed-sentences.ts";
+import { FeedLines } from "./feed-lines.ts";
 import { type Html, html } from "./html.ts";
 import { whatHappenedMark } from "./marks.ts";
 import { PlaceText } from "./place-text.ts";
-import { type FeedLine, repositoryLineOf } from "./repository-lines.ts";
+import type { FeedLine } from "./repository-lines.ts";
 import { saidLineOf } from "./said-line.ts";
 import type { TimeText } from "./time-text.ts";
-import { entryWhoText } from "./who-text.ts";
 
 // The feed of a project, newest first, one row for each entry: a plain
 // sentence after a mark for what happened, which names the work item it is
@@ -19,14 +18,12 @@ import { entryWhoText } from "./who-text.ts";
 // note, a finding or a handoff.
 export class FeedSection {
 	readonly #times: TimeText;
-	readonly #project: string;
-	readonly #sentences: FeedSentences;
+	readonly #lines: FeedLines;
 	readonly #places: PlaceText;
 
 	constructor(times: TimeText, project: string) {
 		this.#times = times;
-		this.#project = project;
-		this.#sentences = new FeedSentences(project);
+		this.#lines = new FeedLines(project);
 		this.#places = new PlaceText(project);
 	}
 
@@ -49,12 +46,13 @@ export class FeedSection {
 	}
 
 	#lineOf(entry: ActivityEntry): FeedLine {
+		const { who, sentence } = this.#lines.write(entry);
 		if (isRepositoryEntry(entry)) {
-			return repositoryLineOf(entry, this.#project);
+			return { who, sentence };
 		}
 		return {
-			who: entryWhoText(entry),
-			sentence: html`${this.#sentences.write(entry)}${this.#places.write(placeOf(entry))}${saidLineOf(entry)}`,
+			who,
+			sentence: html`${sentence}${this.#places.write(placeOf(entry))}${saidLineOf(entry)}`,
 		};
 	}
 }

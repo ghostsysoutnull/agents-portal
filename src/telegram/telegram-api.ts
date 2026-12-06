@@ -83,10 +83,23 @@ export class TelegramApi {
 		});
 	}
 
+	// The message rings on the human's phone.
 	sendMessage(chatId: number, text: string): Promise<CallEnding<unknown>> {
 		return this.#call({
 			method: "sendMessage",
 			body: { chat_id: chatId, text },
+			result: z.unknown(),
+		});
+	}
+
+	// The message arrives without a sound.
+	sendMessageSilently(
+		chatId: number,
+		text: string,
+	): Promise<CallEnding<unknown>> {
+		return this.#call({
+			method: "sendMessage",
+			body: { chat_id: chatId, text, disable_notification: true },
 			result: z.unknown(),
 		});
 	}

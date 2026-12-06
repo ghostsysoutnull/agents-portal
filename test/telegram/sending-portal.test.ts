@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+import { CHAT, TelegramPortal } from "./telegram-portal.ts";
+import { KEY } from "./telegram-scene.ts";
+
+// The timer and the sender together, as the portal assembles them, with a
+// few milliseconds in place of the 5 seconds between passes.
+
+const POLL_MS = 5;
+// Far longer than a few passes take.
+const GIVE_UP_MS = 5_000;
+
+const LEAD_LINE = "AP · session 2 took the lead";
+
+async function waitForMessage(
+	scene: TelegramPortal,
+	text: string,
+): Promise<void> {
+	const givenUpAt = performance.now() + GIVE_UP_MS;
+	while (performance.now() < givenUpAt) {
+		if (scene.telegram.calls.some(({ body }) => body?.text === text)) {
+			return;
+		}
+		await delay(POLL_MS);
+	}
+}
+
+test("once started, what happens arrives at the chat with no pass called by hand", async (context) => {
+	const scene = await TelegramPortal.start(context);
+	scene.connect();
+	await scene.portal.post("/projects/AP/telegram", { on: true });
+	scene.portal.atMinute(1);
+	await scene.portal.post("/projects/AP/lead", { agent: "Claude Code" });
+
+	scene.portal.telegramTimer().start();
+	await waitForMessage(scene, LEAD_LINE);
+	scene.portal.telegramTimer().stop();
+
+	assert.deepEqual(scene.telegram.callsOf("sendMessage").slice(1), [
+		{
+			token: KEY,
+			method: "sendMessage",
+			body: { chat_id: CHAT, text: LEAD_LINE, disable_notification: true },
+		},
+	]);
+});

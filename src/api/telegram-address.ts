@@ -72,12 +72,12 @@ export class TelegramAddress {
 		const turn = { project: project.key, on };
 		const changed = telegramSwitch.turn(turn, actorFor(session));
 		// Read before the message is sent: a later turn is not in this answer.
-		const isOn = telegramSwitch.isOn(project.key);
+		const onSince = telegramSwitch.onSince(project.key);
 		const message = changed
 			? await this.#tell(reading, { on, project })
 			: "none";
 		return answer(context, {
-			telegram: telegramAnswer(reading, isOn),
+			telegram: telegramAnswer(reading, onSince),
 			changed,
 			message,
 		});

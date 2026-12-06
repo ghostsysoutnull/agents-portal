@@ -36,7 +36,7 @@ export class ActivityAddress {
 			work,
 			telegram: telegramAnswer(
 				this.#connectionFile.read(),
-				this.#record.telegramSwitch.isOn(project),
+				this.#record.telegramSwitch.onSince(project),
 			),
 		});
 	}

@@ -3,7 +3,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { serve } from "@hono/node-server";
 import type { Hono } from "hono";
-import { buildApp } from "./api/app.ts";
+import { type BuiltPortal, buildApp, type TelegramTimer } from "./api/app.ts";
 import type { PortalEnv } from "./api/portal-env.ts";
 import type { PortalRecord } from "./api/portal-record.ts";
 import { ReportLines } from "./api/report-lines.ts";
@@ -42,6 +42,10 @@ import { Totals } from "./record/totals.ts";
 import { WorkItems } from "./record/work-items.ts";
 import { readSettings, type Settings } from "./settings.ts";
 import { ConnectionFile } from "./telegram/connection-file.ts";
+import { KeptSends } from "./telegram/kept-sends.ts";
+import { PassTimer, TELEGRAM_PASS_WAIT } from "./telegram/pass-timer.ts";
+import { SentFile } from "./telegram/sent-file.ts";
+import { TelegramSender } from "./telegram/telegram-sender.ts";
 import {
 	NOTHING_CONNECTED,
 	type TelegramSetup,
@@ -106,28 +110,74 @@ export type AppAssembly = {
 	// time zone.
 	readonly timeZone: string;
 	readonly output: LogOutput;
-	// Nothing is connected when it is left out.
-	readonly telegram?: TelegramSetup;
+	// Nothing is connected, and nothing is sent, when it is left out.
+	readonly telegram?: TelegramAssembly;
+};
+
+// What the portal is handed to reach Telegram, and to send what happens.
+export type TelegramAssembly = TelegramSetup & {
+	readonly sentFile: SentFile;
+	// How long after a pass of the sender has ended the next one runs.
+	readonly passWait: Temporal.Duration;
+};
+
+// For a portal handed no Telegram: it never sends.
+const NO_SENDING: TelegramTimer = {
+	start: () => undefined,
+	stop: () => undefined,
 };
 
 // Also used by the tests, so that they call the portal the portal serves.
-export function assembleApp({
+export function assembleApp(assembly: AppAssembly): Hono<PortalEnv> {
+	return assemblePortal(assembly).app;
+}
+
+// Also used by the tests, so that they run the sending the portal runs.
+export function assemblePortal({
 	record,
 	allowedHosts,
 	clock,
 	timeZone,
 	output,
-	telegram = NOTHING_CONNECTED,
-}: AppAssembly): Hono<PortalEnv> {
+	telegram,
+}: AppAssembly): BuiltPortal {
 	const logger = new Logger({ output, clock, timeZone });
 	return buildApp({
 		record,
 		allowedHosts,
 		logger,
 		reportLines: new ReportLines(logger),
-		telegram,
+		telegram: telegram ?? NOTHING_CONNECTED,
 		buildMcpEndpoint: (api) => new McpEndpoint(api, logger),
 		buildPages: (api) => new Pages(api, timeZone),
+		buildTelegramTimer: (api) =>
+			telegram === undefined
+				? NO_SENDING
+				: telegramTimerOf({ api, telegram, logger }),
+	});
+}
+
+type SenderAssembly = {
+	readonly api: Hono<PortalEnv>;
+	readonly telegram: TelegramAssembly;
+	readonly logger: Logger;
+};
+
+function telegramTimerOf({
+	api,
+	telegram,
+	logger,
+}: SenderAssembly): TelegramTimer {
+	const sender = new TelegramSender({
+		api,
+		telegram,
+		kept: new KeptSends(telegram.sentFile, logger),
+		logger,
+	});
+	return new PassTimer({
+		pass: () => sender.pass(),
+		wait: telegram.passWait,
+		logger,
 	});
 }
 
@@ -145,7 +195,7 @@ function start(): void {
 		settings.silenceLimit,
 	);
 	const { port } = settings;
-	const app = assembleApp({
+	const { app, telegramTimer } = assemblePortal({
 		record,
 		allowedHosts: [`${HOSTNAME}:${port}`, `localhost:${port}`],
 		clock,
@@ -154,10 +204,13 @@ function start(): void {
 		telegram: {
 			connectionFile: ConnectionFile.besideRecord(settings.databaseFile),
 			apiUrl: settings.telegramApiUrl,
+			sentFile: SentFile.besideRecord(settings.databaseFile),
+			passWait: TELEGRAM_PASS_WAIT,
 		},
 	});
 	serve({ fetch: app.fetch, hostname: HOSTNAME, port }, () => {
 		console.log(startedLine(settings));
+		telegramTimer.start();
 	});
 }
 

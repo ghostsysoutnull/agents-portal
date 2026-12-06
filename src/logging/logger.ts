@@ -38,3 +38,8 @@ export function stackOf(error: unknown): string {
 		? (error.stack ?? error.message)
 		: String(error);
 }
+
+// An error's message alone, for a line that names what failed.
+export function messageOf(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}

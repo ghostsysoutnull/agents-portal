@@ -57,7 +57,8 @@ Ctrl+C. Its log lines appear there. Stop the service first: both want port 4270.
 ## What it logs
 
 One line for each write, each call of an MCP tool, each batch of reports, each refusal
-and each fault. A read that is answered is not logged. "What the portal logs" in
+and each fault, and one when Telegram refuses a message, is not reached, or is reached
+again. A read that is answered is not logged. "What the portal logs" in
 [the API design](../design/api-and-mcp.md) has each kind of line with an example.
 
 ## A second portal, to try things out
@@ -138,6 +139,9 @@ bash tools/telegram.sh disconnect   # forget the bot and the chat
 
 - **Where it is kept:** `data/portal.telegram.json`, which only your user can read and
   which is not in git. The key is in no other place: not in the record, not in a log.
+- **What it has sent** is kept in `data/portal.telegram-sent.json`, so that a restart
+  sends nothing twice. It holds no key, and deleting it does no harm: what happened in
+  the last hour is then sent once more.
 - **A second portal has no connection.** The file is named after the record's file, so
   a portal with a data file of its own sends nothing to your Telegram.
 - **No restart is needed.** The portal reads the file when it needs it.

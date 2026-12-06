@@ -31,6 +31,7 @@ test("connected and on: the answer has the bot", async (context) => {
 	assert.deepEqual(await telegramOf(scene.portal), {
 		connected: true,
 		on: true,
+		onSince: "2026-12-04T12:00:00Z",
 		bot: BOT,
 	});
 });
@@ -50,6 +51,7 @@ test("not connected and on, once the file is removed: the answer has no bot", as
 	assert.deepEqual(await telegramOf(scene.portal), {
 		connected: false,
 		on: true,
+		onSince: "2026-12-04T12:00:00Z",
 	});
 });
 

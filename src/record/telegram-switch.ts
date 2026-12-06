@@ -35,9 +35,20 @@ export class TelegramSwitch {
 	}
 
 	isOn(project: string): boolean {
+		return this.#findLastTurn(project)?.details.on ?? false;
+	}
+
+	// The time of the turn that turned it on, while it is on. A turn on while
+	// it is on adds none, so the last turn is that one.
+	onSince(project: string): Temporal.Instant | undefined {
+		const lastTurn = this.#findLastTurn(project);
+		return lastTurn?.details.on ? lastTurn.at : undefined;
+	}
+
+	#findLastTurn(project: string): TurnEvent | undefined {
 		const events = this.#log.getEvents(project);
 		getProjectIn(events, project);
-		return events.findLast(isTurn)?.details.on ?? false;
+		return events.findLast(isTurn);
 	}
 }
 

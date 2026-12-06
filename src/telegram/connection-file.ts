@@ -1,18 +1,10 @@
-import {
-	existsSync,
-	mkdirSync,
-	readFileSync,
-	renameSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { z } from "zod";
 import type { Connection, ConnectionReading } from "./connection.ts";
 import { ConnectionFileError } from "./connection-file-error.ts";
+import { pathBesideRecord, writeThroughNewFile } from "./file-beside-record.ts";
 
-const OWNER_ONLY = 0o600;
-const SUFFIX = ".telegram.json";
+const ENDING = ".telegram.json";
 
 const filledText = z.string().min(1);
 const CONNECTION_KEYS = {
@@ -53,12 +45,12 @@ export class ConnectionFile {
 	}
 
 	// Throws ConnectionFileError when it cannot be written, and leaves what was
-	// at the path as it was, with no .new file.
+	// at the path as it was, with no .new file. The file is owner-only before
+	// the key goes into it.
 	write(connection: Connection): void {
 		try {
-			this.#writeThroughNewFile(connection);
+			writeThroughNewFile(this.#path, textOf(connection));
 		} catch {
-			this.#removeNewFile();
 			throw new ConnectionFileError(`${this.#path} cannot be written`);
 		}
 	}
@@ -75,41 +67,10 @@ export class ConnectionFile {
 			throw new ConnectionFileError(`${this.#path} could not be removed`);
 		}
 	}
-
-	// Written beside it first and then renamed, so that no half-written file is
-	// read. The file is made owner-only before the key goes into it.
-	#writeThroughNewFile(connection: Connection): void {
-		mkdirSync(dirname(this.#path), { recursive: true });
-		rmSync(this.#newPath(), { force: true });
-		writeFileSync(this.#newPath(), textOf(connection), {
-			flag: "wx",
-			mode: OWNER_ONLY,
-		});
-		renameSync(this.#newPath(), this.#path);
-	}
-
-	// Its folder may be missing or unusable too: the write has failed already,
-	// and that failure is the one to report.
-	#removeNewFile(): void {
-		try {
-			rmSync(this.#newPath(), { force: true });
-		} catch {
-			return;
-		}
-	}
-
-	#newPath(): string {
-		return `${this.#path}.new`;
-	}
 }
 
-// The record file's name with what follows its last dot replaced, or with
-// the ending added when it has no dot.
 export function connectionFilePath(databaseFile: string): string {
-	const name = basename(databaseFile);
-	const lastDot = name.lastIndexOf(".");
-	const stem = lastDot === -1 ? name : name.slice(0, lastDot);
-	return join(dirname(databaseFile), `${stem}${SUFFIX}`);
+	return pathBesideRecord(databaseFile, ENDING);
 }
 
 function textOf({ token, chat, bot, account }: Connection): string {
