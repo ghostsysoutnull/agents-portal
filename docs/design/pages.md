@@ -755,6 +755,41 @@ until AP-137.
 - **The tab's title,** the page of a slice the project does not have, and every other
   word of the tables stay as they are.
 
+*On the Epic page, since AP-137*
+
+Settled on 2026-12-06, with AP-137, at the human's word, on a sample the human agreed.
+The sample is [samples/epic-look.html](samples/epic-look.html), made from the real page
+of epic 11; `#open` at the end of its address shows the list of epics open. Its spacing,
+sizes and colours are the rules; this part has only what the sample cannot show. Where
+this part differs from "The Epic page" in [epics and slices](epics-and-slices.md), this
+part holds.
+
+- **The Slice page's form holds,** with "Epic" in place of "Slice": the head, the line
+  under it with the title, the state, the bar and "8 of 15 work items done", two columns,
+  and History across the page with its three additions of AP-136: the date on another
+  day, the work item's title, and the new title of an edit.
+- **The left panel is "What it is for".** An epic's description has the labels `You
+  get:`, `Goals:` and `More:`, and each is shown as a label, "Goals" as a list.
+- **The head names the epic with a control of three parts,** after "Agents Portal AP /":
+  - **‹** links to the epic before, and **›** to the epic after, in the order of their
+    numbers. Under the pointer each says where it leads: "Epic 10: How this build
+    works". With no epic before, or after, its arrow is greyed and links nowhere.
+  - **"Epic 11 ▾"** opens a list of every epic of the project, in the order of their
+    numbers: "Epic 3", the title, the state as a mark, and its bar with its share, in
+    the four steps. Each line links to its Epic page. The epic of the page is marked. A
+    second click closes the list. It opens without a script.
+  - **The list of epics comes from `GET /projects/{project}/epics`,** which the page
+    reads beside the epic's own answer. That address exists already; nothing in the API
+    changes.
+- **In the Work items table, the kind and the status are pills:** a filled pill of one
+  width, centred across and up and down in its cell, with a symbol before the word.
+  Kind: "◆ feature" blue, "▲ defect" red, "■ task" violet. Status: "✓ done" green, "◐
+  started" amber, "○ open" grey, and "archived" grey as open. The colours are those of
+  "The look". Each row has a strip on its left edge in its status's colour, and open's is
+  the colour of lines. AP-140 brings the pills to the other pages.
+- **The tab's title,** the page of an epic the project does not have, and every other
+  word of the tables stay as they are.
+
 **The Quality page, exactly**
 
 Settled on 2026-12-06, with AP-20. It is the page of "3. Quality" above, built to "The
