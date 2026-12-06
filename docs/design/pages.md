@@ -666,6 +666,48 @@ from another part of this doc or of [Telegram](telegram.md), this part holds.
 - **Each line of the feed** has a strip on its left in the colour of its mark, and its
   slice and its epic after the sentence are smaller.
 
+*On the Project page, since AP-131*
+
+Settled on 2026-12-06, with AP-131, at the human's word, on a sample the human agreed:
+the page was one dark sheet of eleven sections, about 5,000 pixels tall, with a head of
+seven lines. The sample is [samples/project-look.html](samples/project-look.html), made
+from a real answer of the page. Its spacing, sizes and colours are the rules; this part
+has only what the sample cannot show. The page shows what it showed before, from the
+same answers of the API. Where this part differs from "On the Project page" above or
+from another part of this doc, this part holds.
+
+- **The head** is two lines on the left and two on the right.
+  - Left: the project's name, its key as a small grey tag, the figures in a row, each a
+    number and its word ("30 open", and "2 archived" when there is one), the links
+    "Activity · Quality", and the line on the commits that are not pushed, small and
+    muted. The two links stacked under the title go.
+  - Right, first line: "As of", the time the page was loaded as an amber clock, and
+    "· reload to see it now", in place of "As of 14:03:22. Reload to see it as it is
+    now." Its text under the pointer is "This page does not update itself. Reload to see
+    it as it is now."
+  - Right, second line: the search box and its button. The section "Search" with its
+    heading goes. With a search, the panel "Search" comes first, before Now, with the
+    line and the table it had.
+  - The head stays at the top of the window while the page scrolls.
+- **Every section is a panel,** with its title in capitals on the right of a bar across
+  its top, as on the Activity page.
+- **Two columns, on a wide screen:** Now beside Last handoff, then Slices beside Epics.
+  Below about 72rem of width each pair is one column. The page is wider than other
+  pages, about 86rem at most. In the panels of two columns the first column of a table
+  and a mark do not wrap.
+- **The sessions found dead** stay in the panel Now, after its table, as before.
+- **The last handoff is a card,** as a session's card on the Activity page with a grey
+  edge: its head is "Session 26", "handed off at" and the time as an amber clock. Under
+  it Done, Left and Learned as before, each name a small label in capitals.
+- **Open is one table:** Id, Kind, Title once at its top, and each group a row across the
+  three columns with the group's heading as before: "Slice 6: You see…", linked, and "In
+  no slice: 12 work items" last.
+- **A completion bar,** in Slices and in Epics, has its share inside it, in white:
+  "66%". The share is the work items done times 100 divided by all, rounded down, so
+  only all done reads 100%. "6 of 9" follows the bar, small and muted. A slice with no
+  work items reads "no work items", with no bar, as before. The fill is dark enough for
+  the share to stand at 7 to 1.
+
 **The Quality page, exactly**
 
 Settled on 2026-12-06, with AP-20. It is the page of "3. Quality" above, built to "The
