@@ -485,6 +485,9 @@ For each rule that leans on something outside the rules:
   letter that only looks like the plain one, a mark that ends the part early.
 - **The older tests that the new rule breaks are named,** with their files: a test that
   compares a whole answer breaks with each new key.
+- **So does a test that writes an answer by hand,** which no longer fits the answer's
+  type. The lead searches `test/` for a key the answer has already, such as
+  `deadSessions`, and names each file that has it.
 
 The line on the older blocks and the one on the sign of life were added on 2026-12-05,
 after session 13. They were 6 of the 22 faults against the lead on AP-78, AP-79 and
@@ -553,6 +556,22 @@ half were kinds the lists had already: older lines of a doc left as they were, a
 with no case in its list of tests, and words not given word for word. The lists are long
 enough that the lead reads past a line; the next thing to try is a reviewer of the rules
 that is handed the lists themselves and asked to tick each line off.
+
+For an answer that a page asks for again and again:
+
+- **The rule says what the answer may cost:** how often it reads the record, and that it
+  does so once for an answer and not once for each thing listed. Every read of the
+  record goes through the whole log of the project.
+- **The lead measures it on a copy of the real record before the commit,** each part of
+  the answer by itself, and writes the figures into the design. The copy is made by
+  reading the record's file, and is removed after.
+
+The lines on a test that writes an answer by hand and on what an answer may cost were
+added on 2026-12-06, after session 23. AP-40, the section "Work" on the Activity page,
+had 12 faults against the lead, up from 8 on AP-102. Two were older tests not named. One
+was the cost: as first built, the new part of the answer read the record about 60 times
+and added 4.5 seconds to each update of the page, which no test and no check on a second
+portal showed, since their records are small.
 
 **Texts, before a reviewer reads them with no file open:**
 
