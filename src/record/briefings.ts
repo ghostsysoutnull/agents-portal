@@ -1,6 +1,7 @@
 import type { Claims } from "./claims.ts";
 import type { WorkItemKind } from "./event.ts";
 import type { Handoff, Handoffs } from "./handoffs.ts";
+import { compareTimes } from "./is-before.ts";
 import type { Sessions } from "./sessions.ts";
 import type { WorkItem, WorkItems } from "./work-items.ts";
 
@@ -110,9 +111,7 @@ export class Briefings {
 }
 
 function isAfterHandoff(time: Temporal.Instant, handoff?: Handoff): boolean {
-	return (
-		handoff === undefined || Temporal.Instant.compare(time, handoff.at) > 0
-	);
+	return handoff === undefined || compareTimes(time, handoff.at) > 0;
 }
 
 export function toBriefingItem({ id, kind, title }: WorkItem): BriefingItem {

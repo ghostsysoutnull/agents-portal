@@ -3,6 +3,7 @@ import type {
 	ActivityEntry,
 } from "../pages/activity-answer.ts";
 import { FEED_LENGTH } from "../record/activity-feed.ts";
+import { compareTimes } from "../record/is-before.ts";
 import type { KeptProject } from "./sent-file.ts";
 import { TelegramLines } from "./telegram-lines.ts";
 
@@ -193,7 +194,7 @@ function atOfKey(key: string): Temporal.Instant {
 }
 
 function isLater(one: Temporal.Instant, other: Temporal.Instant): boolean {
-	return Temporal.Instant.compare(one, other) > 0;
+	return compareTimes(one, other) > 0;
 }
 
 function withLine(text: string, line: string): string {

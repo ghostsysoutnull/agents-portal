@@ -1,7 +1,7 @@
 import type { SilenceRule } from "./claim-reading.ts";
 import type { EventLog } from "./event-log.ts";
 import { findingsIn, isFault } from "./findings.ts";
-import { isBefore } from "./is-before.ts";
+import { compareTimes, isBefore } from "./is-before.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { UsageEntry } from "./runs.ts";
 import { Stretches } from "./stretches.ts";
@@ -127,5 +127,5 @@ function findReworkStart(
 }
 
 export function byTimeMade(one: UsageEntry, other: UsageEntry): number {
-	return Temporal.Instant.compare(one.madeAt, other.madeAt);
+	return compareTimes(one.madeAt, other.madeAt);
 }

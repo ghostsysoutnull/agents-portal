@@ -6,6 +6,7 @@ import type {
 	ToolRunDetails,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { compareTimes } from "./is-before.ts";
 import type { ProjectSession, Session, Sessions } from "./sessions.ts";
 import type { SignOfLife, SignsOfLife } from "./signs-of-life.ts";
 
@@ -124,13 +125,13 @@ export class Reports {
 function isMadeAfterHandoff(report: Report, session: Session): boolean {
 	return (
 		session.endedAt !== undefined &&
-		Temporal.Instant.compare(report.madeAt, session.endedAt) >= 0
+		compareTimes(report.madeAt, session.endedAt) >= 0
 	);
 }
 
 // A report made before the lead is not the session's.
 function isMadeBeforeLead(report: Report, session: Session): boolean {
-	return Temporal.Instant.compare(report.madeAt, session.startedAt) < 0;
+	return compareTimes(report.madeAt, session.startedAt) < 0;
 }
 
 type Tally = { readonly recorded: number; readonly dropped: number };

@@ -12,6 +12,7 @@ import type {
 	RecordedEvent,
 	RemoteRecordedDetails,
 } from "./event.ts";
+import { compareTimes } from "./is-before.ts";
 import { type Remote, Remotes } from "./remotes.ts";
 
 export type Commit = {
@@ -85,7 +86,7 @@ export class Repository {
 		const reach = this.#reach();
 		return [...this.#commits.values()]
 			.map((details) => this.#toCommit(details, reach))
-			.sort((first, second) => Temporal.Instant.compare(first.at, second.at));
+			.sort((first, second) => compareTimes(first.at, second.at));
 	}
 
 	// The branches with the commit are looked up once, for its state and its

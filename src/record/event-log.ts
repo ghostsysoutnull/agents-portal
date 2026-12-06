@@ -36,9 +36,14 @@ type EventRow = {
 	details: string;
 };
 
+const NO_EVENTS: readonly RecordedEvent[] = Object.freeze([]);
+
 export class EventLog {
 	readonly #database: DatabaseSync;
 	readonly #clock: Clock;
+	readonly #keptByProject = new Map<string, readonly RecordedEvent[]>();
+	#keptAll: readonly RecordedEvent[] = NO_EVENTS;
+	#highestKept = 0;
 
 	constructor(database: DatabaseSync, clock: Clock) {
 		this.#database = database;
@@ -72,17 +77,30 @@ export class EventLog {
 	}
 
 	getEvents(project: string): readonly RecordedEvent[] {
-		const rows = this.#database
-			.prepare("SELECT * FROM event WHERE project = ? ORDER BY sequence")
-			.all(project) as EventRow[];
-		return rows.map(toRecordedEvent);
+		this.#takeInNewEvents();
+		return this.#keptByProject.get(project) ?? NO_EVENTS;
 	}
 
 	getAllEvents(): readonly RecordedEvent[] {
+		this.#takeInNewEvents();
+		return this.#keptAll;
+	}
+
+	#takeInNewEvents(): void {
 		const rows = this.#database
-			.prepare("SELECT * FROM event ORDER BY sequence")
-			.all() as EventRow[];
-		return rows.map(toRecordedEvent);
+			.prepare("SELECT * FROM event WHERE sequence > ? ORDER BY sequence")
+			.all(this.#highestKept) as EventRow[];
+		const newest = rows.at(-1);
+		if (newest === undefined) {
+			return;
+		}
+		const events = rows.map(toRecordedEvent);
+		this.#keptAll = Object.freeze([...this.#keptAll, ...events]);
+		for (const [project, added] of groupedByProject(events)) {
+			const before = this.#keptByProject.get(project) ?? NO_EVENTS;
+			this.#keptByProject.set(project, Object.freeze([...before, ...added]));
+		}
+		this.#highestKept = newest.sequence;
 	}
 
 	#insert(event: NewEvent): void {
@@ -102,17 +120,40 @@ export class EventLog {
 	}
 }
 
+function groupedByProject(
+	events: readonly RecordedEvent[],
+): Map<string, RecordedEvent[]> {
+	const groups = new Map<string, RecordedEvent[]>();
+	for (const event of events) {
+		const group = groups.get(event.project) ?? [];
+		group.push(event);
+		groups.set(event.project, group);
+	}
+	return groups;
+}
+
 function toRecordedEvent(row: EventRow): RecordedEvent {
 	// The database cannot promise that a kind comes with its details.
 	const body = {
 		kind: row.kind,
-		details: JSON.parse(row.details),
+		details: deepFrozen(JSON.parse(row.details)),
 	} as EventBody;
-	return {
+	return Object.freeze({
 		sequence: row.sequence,
 		at: Temporal.Instant.from(row.at),
 		project: row.project,
-		actor: JSON.parse(row.actor) as Actor,
+		actor: deepFrozen(JSON.parse(row.actor)) as Actor,
 		...body,
-	};
+	});
+}
+
+// Freezes what JSON.parse made, and everything inside it.
+function deepFrozen<Value>(value: Value): Value {
+	if (typeof value === "object" && value !== null) {
+		for (const inner of Object.values(value)) {
+			deepFrozen(inner);
+		}
+		Object.freeze(value);
+	}
+	return value;
 }

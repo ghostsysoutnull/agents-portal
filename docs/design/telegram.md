@@ -826,7 +826,9 @@ with "|" between them, each as the answer has it, and empty where the entry has 
 with a connection reads the Activity answer of every project, which works each
 project's feed out from its events, every 5 seconds, and writes one small file a
 minute for each project that is on. The read is the one an open Activity page makes.
-AP-33, the portal stays fast as its record grows, is where that is measured.
+AP-33, the portal stays fast as its record grows, is where that is measured. Since AP-33
+that read takes about 0.2 seconds on this build's record of 19,132 events, against 2.6
+before: [the records](records.md), "How the log is read".
 
 **Left to AP-110,** the Activity page says when Telegram was last not reached: the
 line "Telegram: on, not reached since 14:02:07". Its rules are the next block.

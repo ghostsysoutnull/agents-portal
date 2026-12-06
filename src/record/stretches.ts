@@ -1,4 +1,4 @@
-import { isBefore } from "./is-before.ts";
+import { compareTimes, isBefore } from "./is-before.ts";
 // A stretch of time, from its beginning up to its end.
 export type Stretch = {
 	readonly from: Temporal.Instant;
@@ -51,7 +51,7 @@ export class Stretches {
 
 function joined(stretches: readonly Stretch[]): Stretch[] {
 	const byBeginning = [...stretches].sort((one, other) =>
-		Temporal.Instant.compare(one.from, other.from),
+		compareTimes(one.from, other.from),
 	);
 	const result: Stretch[] = [];
 	for (const stretch of byBeginning) {

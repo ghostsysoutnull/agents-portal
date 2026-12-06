@@ -1,5 +1,6 @@
 import type { SilenceRule } from "./claim-reading.ts";
 import type { EventLog } from "./event-log.ts";
+import { compareTimes } from "./is-before.ts";
 import type { Session, Sessions } from "./sessions.ts";
 import { type SessionTime, sessionTimeOf } from "./times.ts";
 import { totalsByModelAndEffort, type UsageTotal } from "./usage-totals.ts";
@@ -43,7 +44,7 @@ function recentSessionOf(work: WorkReading, session: Session): RecentSession {
 		.flatMap((run) =>
 			run.lastReportAt === undefined ? [] : [run.lastReportAt],
 		)
-		.toSorted(Temporal.Instant.compare)
+		.toSorted(compareTimes)
 		.at(-1);
 	return {
 		session,

@@ -2,6 +2,7 @@ import { readClaims, type SilenceRule } from "./claim-reading.ts";
 import type { ClaimOfWorkItem } from "./claims.ts";
 import type { RecordedEvent, WorkItemKind } from "./event.ts";
 import { inWholeSeconds } from "./in-whole-seconds.ts";
+import { compareTimes } from "./is-before.ts";
 import { type WorkItem, workItemsIn } from "./work-items.ts";
 
 // A work item a commit names, as it is now.
@@ -78,11 +79,11 @@ export class CommitReading {
 // From the second the claim began up to, and not at, the second it ended.
 function covers(claim: ClaimOfWorkItem, at: Temporal.Instant): boolean {
 	const began = inWholeSeconds(claim.beganAt);
-	if (Temporal.Instant.compare(began, at) > 0) {
+	if (compareTimes(began, at) > 0) {
 		return false;
 	}
 	return (
 		claim.endedAt === undefined ||
-		Temporal.Instant.compare(inWholeSeconds(claim.endedAt), at) > 0
+		compareTimes(inWholeSeconds(claim.endedAt), at) > 0
 	);
 }

@@ -1,4 +1,4 @@
-import { isBefore } from "./is-before.ts";
+import { compareTimes, isBefore } from "./is-before.ts";
 import type { UsageEntry } from "./runs.ts";
 import { tokensOf } from "./usage-totals.ts";
 
@@ -48,7 +48,7 @@ function mostSpentBy<Key>(
 	const [chosen] = [...spenders].sort(
 		([, one], [, other]) =>
 			other.tokens - one.tokens ||
-			Temporal.Instant.compare(one.firstMadeAt, other.firstMadeAt),
+			compareTimes(one.firstMadeAt, other.firstMadeAt),
 	);
 	return chosen?.[0];
 }

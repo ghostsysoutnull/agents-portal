@@ -4,7 +4,7 @@ Status: agreed on 2026-12-04.
 
 Part 1 of the design. It says what the portal keeps and how the pieces relate, for the
 first version set in the [scope](../scope/scope.md). It does not say how anything is
-stored or built.
+stored or built, but for "How the log is read" below, added with AP-33.
 
 ## The event log
 
@@ -30,6 +30,146 @@ too.
 
 The current state is worked out from the log: the status of each work item, who holds
 which claim, every total of cost and time, and which sessions died.
+
+### How the log is read
+
+Added on 2026-12-06, with AP-33. Until then every read took the project's whole log from
+the file and turned each row into an event again. One answer of the Activity page made
+about 60 such reads, and took 2.6 seconds on this build's record of 19,132 events.
+
+The log is the class `EventLog`. It has two reads: `getEvents(project)`, a project's
+events, and `getAllEvents()`, the events of every project. Both answer what they answered
+before, in the same order: oldest first, by the event's number. What changes is how.
+
+- **The log keeps every event it has read, in memory.** A row of the file is turned into
+  an event once.
+- **Each read first asks the file for the events it has not kept yet:** those of every
+  project with a number above the highest number it has kept. It adds them to what it
+  keeps, then answers from memory. The first read after a start takes them all.
+- **An event that another log added to the same file is found the same way.** The log
+  does not need to have added an event itself to answer it.
+- **A read with nothing new answers the same list as the read before it,** the same
+  object and not a copy. That holds for each project by itself, and for the events of
+  every project.
+- **A read with something new answers a new list** for each project that got an event,
+  and for the events of every project. The lists answered before stay as they were, and
+  the list of a project that got no event stays the same object.
+- **Either read takes the new events in for both.** When `getAllEvents()` found a new
+  event of a project, the next `getEvents` of that project answers a new list that ends
+  with it, and the other way round.
+- **An event is the same object in every list that holds it,** and from one read to the
+  next.
+- **Nothing that a read answers can be changed.** The list, each event, who did it and
+  its details, with every list and object inside the details, are frozen with
+  `Object.freeze`. A try to change one of them throws a `TypeError`. The time of an event
+  is a `Temporal.Instant`, which cannot be changed as it is, and is not frozen.
+- **A project with no events has an empty list,** frozen as well. It is one empty list
+  for every such project, and the log keeps nothing under a project's name before it has
+  read an event of that project: a name that is only asked for costs no memory. No test
+  can see what the log keeps, so the reviewer of the code checks this one.
+- **Events that are refused together leave what is kept as it was:** the next read
+  answers the same list as the one before the refusal.
+- **What is kept is kept until the portal stops.** The file refuses every change and
+  every removal, so nothing kept goes stale. An event taken out of the file by hand, as
+  on 2026-12-06 above, stays in the answers until the portal is restarted. An event put
+  into the file by hand under a number that is free and not above the highest number
+  kept, such as 7816, is not read before the portal is restarted.
+- **Nothing that reads the log changes.** `getEvents` and `getAllEvents` are called in
+  34 places under `src/`. None of them sorts a list it was answered, adds to it or
+  writes into an event: each works on a list of its own. No older test breaks.
+
+**What it costs,** measured on 2026-12-06 on a copy of this build's record of 19,132
+events: the events kept take about 9 MB of memory, and the first read 51 ms. On a record
+of 104,392 events, made from the same copy by repeating its reports, they take about
+46 MB and 289 ms.
+
+**What it gives,** measured on the same day, on a second portal that nothing else asked.
+Each figure is the middle one of five answers, before and after everything this section
+says, on the copy of 19,132 events. The last column is the answer after, on the record
+of 104,392 events.
+
+| Answer | Before | After | After, on 104,392 events |
+| --- | --- | --- | --- |
+| The Activity page's, `activity` | 2.57 s | 0.20 s | 1.4 s |
+| The Project page's, the project | 1.92 s | 0.08 s | 0.6 s |
+| A work item's | 1.58 s | 0.17 s | 1.3 s |
+| The Quality page's, `totals` | 1.30 s | 0.29 s | 2.2 s |
+| A session's | 1.08 s | 0.12 s | 0.8 s |
+| The briefing | 0.69 s | 0.02 s | 0.17 s |
+| One slice | 0.34 s | 0.006 s | not measured |
+
+- **No answer changed.** 195 answers were saved before and after, worked out at one
+  fixed moment on the copy: every work item, session, slice and epic, the project, the
+  activity, the totals, the briefing, searches and six pages. Each was the same, byte
+  for byte.
+- **An answer still goes through every event of the project,** in memory, each time it
+  is worked out, and most answers do so several times. So the time still grows with the
+  record: the last column. AP-120, answers stay fast on a record of 100,000 entries,
+  has that.
+
+**Two times are compared by their nanoseconds.** This changes no answer: it is the same
+comparison, made in less time.
+
+- **`compareTimes` is new,** beside `isBefore` in `src/record/is-before.ts`. It takes
+  two times and answers -1, 0 or 1, as `Temporal.Instant.compare` does, from their
+  `epochNanoseconds`. `isBefore` compares the same way.
+- **Every `Temporal.Instant.compare` under `src/` becomes `compareTimes`,** with the
+  same two times in the same order and nothing else changed on its line. There are 21,
+  in 16 files. After that the two are the one place that compares two times.
+- **The rule of silence,** `isSilentTooLong` in `src/record/silence.ts`, turns its limit
+  into nanoseconds once, when it is made, with `limit.total("nanoseconds")`. A session
+  is silent too long when the nanoseconds from its last sign of life to the time asked
+  about are the limit's or more. `foundDeadAt` stays as it is.
+- **No new test fails without it.** The tests in `test/record/times-compared.test.ts`
+  pin what holds before and after, to the nanosecond, and the older tests guard every
+  place that compares. On this machine one `Temporal.Instant.compare` took 0.40
+  microseconds and one comparison of nanoseconds 0.03.
+
+**One more place works less, and answers what it answered:** in
+`src/record/run-reading.ts`, where the runs of the sessions are worked out, the claim a
+session held at a moment is looked for among that session's claims, not among the claims
+of every session.
+
+**Left out:** the stretch of time a report covers is still worked out anew, from text,
+each time the runs are. Kept once for each report, it took the Activity page's answer
+from 0.19 seconds to 0.11 on the copy of the record. It needs a place that keeps it,
+and the code has no state outside its objects. AP-120, answers stay fast on a record of
+100,000 entries, has it.
+
+**The tests the kept log has,** in `test/record/event-log-kept.test.ts`:
+
+- two reads with nothing added between them answer the same list: for a project, for
+  every project, and for a project with no events;
+- after an event is added, a read answers a new list that ends with it, for a project
+  and for every project, and the lists answered before still have their old length;
+- the events that were in a list before are the same objects in the new one;
+- an event in a project's list is the same object in the list of every project;
+- an event added to another project leaves a project's list the same object, and gives
+  the events of every project a new list;
+- an event first read by `getAllEvents()` is in the project's next list, which is a new
+  one, and an event first read by `getEvents` is in the next list of every project;
+- an event that a second log adds to the same file, after the first log has read, is in
+  the first log's next read of the project, once, and in its read of every project;
+- an event that a second log adds to another project leaves the first log's list of a
+  project the same object;
+- a list cannot be added to: a project's, every project's, that of a project with no
+  events, and every project's in a log with no events;
+- an event cannot be given another kind, who did it cannot be changed, its details
+  cannot be changed, a list inside its details cannot be added to, an object inside its
+  details cannot be changed, and neither can an object in a list inside its details:
+  each throws a `TypeError`;
+- after events refused together, a read answers the same list as before the refusal,
+  for a project and for every project, and an event added after the refusal is read
+  once, after the events kept before;
+- an event taken out of the file by hand stays in the next read, and an event put in by
+  hand under a free lower number is not in it.
+
+**The tests on comparing times,** in `test/record/times-compared.test.ts`: `isBefore`
+and `compareTimes` for a time one nanosecond earlier, the same time and one nanosecond
+later; `compareTimes` against `Temporal.Instant.compare` for times centuries apart;
+three times sorted oldest first; and the rule of silence at its limit less one
+nanosecond, at its limit, one nanosecond over it, with a limit of its own, and for a
+sign of life after the time asked about.
 
 ## The kinds of event
 

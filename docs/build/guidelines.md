@@ -561,7 +561,8 @@ For an answer that a page asks for again and again:
 
 - **The rule says what the answer may cost:** how often it reads the record, and that it
   does so once for an answer and not once for each thing listed. Every read of the
-  record goes through the whole log of the project.
+  record goes through the whole log of the project. Since AP-33 the log is in memory,
+  and a read still goes through every event of it.
 - **The lead measures it on a copy of the real record before the commit,** each part of
   the answer by itself, and writes the figures into the design. The copy is made by
   reading the record's file, and is removed after.

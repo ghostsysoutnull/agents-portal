@@ -1,4 +1,5 @@
 import type { Logger } from "../logging/logger.ts";
+import { compareTimes } from "../record/is-before.ts";
 import type { KeptProject, SentFile } from "./sent-file.ts";
 
 // How much older the file's last pass of a project may be than the one in
@@ -46,7 +47,7 @@ export class KeptSends {
 		const written = this.#written.get(project);
 		return (
 			written === undefined ||
-			Temporal.Instant.compare(written.add(QUIET_WRITE_WAIT), lastPass) < 0
+			compareTimes(written.add(QUIET_WRITE_WAIT), lastPass) < 0
 		);
 	}
 

@@ -1,5 +1,6 @@
 import type { Context, Hono } from "hono";
 import { z } from "zod";
+import { compareTimes } from "../record/is-before.ts";
 import { API_CALLER, actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
 import {
@@ -107,8 +108,7 @@ export class ProjectAddresses {
 		const events = this.#record.log
 			.getEvents(project.key)
 			.filter(
-				(event) =>
-					from === undefined || Temporal.Instant.compare(event.at, from) >= 0,
+				(event) => from === undefined || compareTimes(event.at, from) >= 0,
 			);
 		return answer(context, { events });
 	}

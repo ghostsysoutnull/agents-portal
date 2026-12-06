@@ -2,9 +2,11 @@ export const DEFAULT_SILENCE_LIMIT = Temporal.Duration.from({ minutes: 30 });
 
 export class Silence {
 	readonly #limit: Temporal.Duration;
+	readonly #limitNanoseconds: bigint;
 
 	constructor(limit: Temporal.Duration = DEFAULT_SILENCE_LIMIT) {
 		this.#limit = limit;
+		this.#limitNanoseconds = BigInt(limit.total("nanoseconds"));
 	}
 
 	foundDeadAt(lastSignOfLife: Temporal.Instant): Temporal.Instant {
@@ -16,7 +18,8 @@ export class Silence {
 		time: Temporal.Instant,
 	): boolean {
 		return (
-			Temporal.Instant.compare(time, this.foundDeadAt(lastSignOfLife)) >= 0
+			time.epochNanoseconds - lastSignOfLife.epochNanoseconds >=
+			this.#limitNanoseconds
 		);
 	}
 }

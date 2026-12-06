@@ -5,6 +5,7 @@ import type {
 	SubAgentFinishedDetails,
 	ToolRunDetails,
 } from "./event.ts";
+import { compareTimes } from "./is-before.ts";
 import type { Run, ToolRun, UsageEntry } from "./runs.ts";
 import { type Stretch, Stretches } from "./stretches.ts";
 
@@ -34,12 +35,16 @@ type DraftRun = {
 // Works the runs of a project's sessions out from its events, read oldest
 // first, given every claim its sessions held.
 export class RunReading {
-	readonly #claims: readonly ClaimHeld[];
+	readonly #claimsBySession = new Map<number, ClaimHeld[]>();
 	readonly #mainRuns = new Map<number, DraftRun>();
 	readonly #subAgentRuns = new Map<string, DraftRun>();
 
 	constructor(claims: readonly ClaimHeld[]) {
-		this.#claims = claims;
+		for (const claim of claims) {
+			const ofSession = this.#claimsBySession.get(claim.session) ?? [];
+			ofSession.push(claim);
+			this.#claimsBySession.set(claim.session, ofSession);
+		}
 	}
 
 	apply(event: RecordedEvent): void {
@@ -139,17 +144,15 @@ export class RunReading {
 	}
 
 	#findItemHeld(session: number, time: Temporal.Instant): string | undefined {
-		return this.#claims.find(
-			(claim) => claim.session === session && holdsAt(claim, time),
-		)?.item;
+		return this.#claimsBySession
+			.get(session)
+			?.find((claim) => holdsAt(claim, time))?.item;
 	}
 
 	#subAgentRunsOf(session: number): DraftRun[] {
 		return [...this.#subAgentRuns.values()]
 			.filter((run) => run.session === session)
-			.sort((one, other) =>
-				Temporal.Instant.compare(one.startedAt, other.startedAt),
-			);
+			.sort((one, other) => compareTimes(one.startedAt, other.startedAt));
 	}
 }
 
@@ -166,9 +169,8 @@ function underWayOf(details: ModelRequestDetails | ToolRunDetails): Stretch {
 // From the moment the claim was recorded, up to the moment it ended.
 function holdsAt(claim: ClaimHeld, time: Temporal.Instant): boolean {
 	return (
-		Temporal.Instant.compare(claim.beganAt, time) <= 0 &&
-		(claim.endedAt === undefined ||
-			Temporal.Instant.compare(time, claim.endedAt) < 0)
+		compareTimes(claim.beganAt, time) <= 0 &&
+		(claim.endedAt === undefined || compareTimes(time, claim.endedAt) < 0)
 	);
 }
 
@@ -191,7 +193,7 @@ function noteToolRun(run: DraftRun, toolRun: ToolRun): void {
 }
 
 function isLater(time: Temporal.Instant, than?: Temporal.Instant): boolean {
-	return than === undefined || Temporal.Instant.compare(than, time) < 0;
+	return than === undefined || compareTimes(than, time) < 0;
 }
 
 function usageEntryOf(

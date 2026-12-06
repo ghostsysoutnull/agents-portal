@@ -10,6 +10,7 @@ import {
 	type WorkItemKind,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { compareTimes } from "./is-before.ts";
 import type { Projects } from "./projects.ts";
 import { RunReading, subAgentKey } from "./run-reading.ts";
 import type { Run } from "./runs.ts";
@@ -274,7 +275,7 @@ function findNow(
 }
 
 function newestFirst(one: FeedEntry, other: FeedEntry): number {
-	return Temporal.Instant.compare(other.at, one.at);
+	return compareTimes(other.at, one.at);
 }
 
 function entriesOf(

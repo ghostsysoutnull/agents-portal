@@ -476,7 +476,8 @@ text as it was given, between two straight double quotes.
   record on 2026-12-06, with 110 work items, on a portal that nothing else asked: the
   search address answered in 0.06 to 0.07 seconds, for a text with 7 matches, for one
   with 132 and for one with none. The project's own answer took 3.2 seconds, which
-  AP-33, the portal stays fast as its record grows, has.
+  AP-33, the portal stays fast as its record grows, has. Since AP-33 it takes about 0.08
+  seconds.
 - **The page does not ask again by itself.** It searches when the human sends the form.
 
 *The older tests that change*

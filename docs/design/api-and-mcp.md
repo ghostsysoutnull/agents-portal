@@ -1329,7 +1329,10 @@ or of the answer. A project with no work item answers
   `last`. On the real record of 2026-12-06, of 17,593 events, the answer without `work`
   took about 3.1 seconds, and `work` adds about 0.7 seconds to it. The work items done
   today are a read of their own. AP-33, the portal stays fast as its record grows, has
-  the whole.
+  the whole. Since AP-33 the log is read from its file once and kept, and the
+  whole answer takes about 0.2 seconds on a record of 19,132 events. Each read of the
+  record still goes through every event of the project, in memory:
+  [the records](records.md), "How the log is read".
 - **In the record, two reads are new:** the last entry of each of some work items of a
   project, and the work items of a project done today. Each refuses a project that does
   not exist, as the feed does, and the first leaves out an id that is no work item of

@@ -1,5 +1,6 @@
 import type { Claim, ClaimOfWorkItem } from "./claims.ts";
 import type { RecordedEvent } from "./event.ts";
+import { compareTimes } from "./is-before.ts";
 import { SignOfLifeShowing } from "./sign-of-life-showing.ts";
 
 export type SilenceRule = {
@@ -111,7 +112,7 @@ export class ClaimReading {
 		const claims: ClaimOfWorkItem[] = [...this.#ended, ...this.getHeld()];
 		const byWorkItem = new Map<string, ClaimOfWorkItem[]>();
 		const oldestFirst = claims.sort((one, other) =>
-			Temporal.Instant.compare(one.beganAt, other.beganAt),
+			compareTimes(one.beganAt, other.beganAt),
 		);
 		for (const claim of oldestFirst) {
 			const ofWorkItem = byWorkItem.get(claim.item);
