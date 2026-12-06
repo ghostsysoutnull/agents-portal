@@ -267,9 +267,9 @@ The tables are ordered by number and by name, never by a figure: the page ranks 
 
 ## The work items
 
-Seven, each of 15 to 25 minutes, in this order. They are made on the portal once this
-design is agreed, in a new slice, "You see an agent look back on the work and change how
-it works", and in epic 3, Quality.
+Seven, each of 15 to 25 minutes, in this order. They were made on the portal on
+2026-12-06, when this design was agreed, as AP-123 to AP-129: in slice 17, "You see an
+agent look back on the work and change how it works", and in epic 3, Quality.
 
 1. **A retrospective can be started, taken over and closed,** as a work item of its own.
 2. **The portal says when one is due,** in the answer of `finish` and in the briefing.
