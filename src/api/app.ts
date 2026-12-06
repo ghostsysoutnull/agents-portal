@@ -34,6 +34,7 @@ export type ProjectPages = {
 	serveActivity(project: string): Promise<Response>;
 	serveItem(project: string, item: string): Promise<Response>;
 	serveSlice(project: string, slice: string): Promise<Response>;
+	serveEpic(project: string, epic: string): Promise<Response>;
 };
 
 export type AppSetup = {
@@ -84,6 +85,9 @@ export function buildApp({
 	);
 	app.get("/projects/:project/slices/:slice", (context) =>
 		pages.serveSlice(context.req.param("project"), context.req.param("slice")),
+	);
+	app.get("/projects/:project/epics/:epic", (context) =>
+		pages.serveEpic(context.req.param("project"), context.req.param("epic")),
 	);
 	app.notFound(answerNoAddress);
 	app.onError(answerRefusal(record.projects));

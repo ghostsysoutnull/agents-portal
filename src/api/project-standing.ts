@@ -5,6 +5,8 @@ import {
 	toBriefingItem,
 } from "../record/briefings.ts";
 import { countByStatus } from "../record/count-by-status.ts";
+import type { Standing } from "../record/standings.ts";
+import type { TitledThing } from "../record/titled-things.ts";
 import type { WorkItem } from "../record/work-items.ts";
 import { liveSessionsOf } from "./live-sessions.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -18,7 +20,8 @@ type SliceOfWorkItem = ReadonlyMap<string, number>;
 
 // Where a project stands, as the Project page shows it: the briefing an agent
 // gets, with nothing cut short and each work item with its slice, the
-// project's slices, the recent work and sessions, and the commits not pushed.
+// project's slices and epics, the recent work and sessions, and the commits
+// not pushed.
 export class ProjectStanding {
 	readonly #record: PortalRecord;
 
@@ -39,6 +42,7 @@ export class ProjectStanding {
 			deadSessions: briefing.deadSessions,
 			...(lastHandoff === undefined ? {} : { lastHandoff }),
 			slices: this.#slicesOf(project),
+			epics: this.#epicsOf(project),
 			startedItems: startedItemsOf(briefing).map(inSlice),
 			openItems: openItemsOf(workItems).map(inSlice),
 			recentlyDone: this.#record.workItems
@@ -57,14 +61,29 @@ export class ProjectStanding {
 	// In their order, each with how far it is and without its description.
 	#slicesOf(project: string) {
 		const { slices, sliceStandings } = this.#record;
-		return slices.getAll(project).map(({ number, title }) => {
-			const { state, counts } = sliceStandings.getOf({
-				project,
-				slice: number,
-			});
-			return { number, title, state, counts };
-		});
+		return summariesOf(slices.getAll(project), (slice) =>
+			sliceStandings.getOf({ project, slice }),
+		);
 	}
+
+	// In the order of their numbers, each with how far it is and without its
+	// description.
+	#epicsOf(project: string) {
+		const { epics, epicStandings } = this.#record;
+		return summariesOf(epics.getAll(project), (epic) =>
+			epicStandings.getOf({ project, epic }),
+		);
+	}
+}
+
+function summariesOf(
+	things: readonly TitledThing[],
+	standingOf: (number: number) => Standing<string>,
+) {
+	return things.map(({ number, title }) => {
+		const { state, counts } = standingOf(number);
+		return { number, title, state, counts };
+	});
 }
 
 // Each with the session that holds it, if one does.

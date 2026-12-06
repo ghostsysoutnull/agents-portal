@@ -3,8 +3,8 @@ import type {
 	LiveSession,
 	WorkItemAnswer,
 } from "./activity-answer.ts";
+import type { GroupSummary } from "./group-answer.ts";
 import type { PricedUsageTotal } from "./item-answer.ts";
-import type { SliceSummary } from "./slice-answer.ts";
 
 // What GET /projects/{project} answers, as the Project page reads it: times
 // are text, and only the fields the page shows are named.
@@ -58,7 +58,9 @@ export type ProjectAnswer = {
 	readonly deadSessions: readonly DeadSession[];
 	readonly lastHandoff?: HandoffAnswer;
 	// In their order.
-	readonly slices: readonly SliceSummary[];
+	readonly slices: readonly GroupSummary[];
+	// In the order of their numbers.
+	readonly epics: readonly GroupSummary[];
 	readonly startedItems: readonly StartedItem[];
 	readonly openItems: readonly ProjectWorkItem[];
 	readonly recentlyDone: readonly DoneItem[];

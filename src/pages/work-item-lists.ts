@@ -1,3 +1,6 @@
+import type { NumberAndTitle } from "./group-answer.ts";
+import { SLICE } from "./group-kind.ts";
+import { GroupLinks } from "./group-links.ts";
 import { type Html, html } from "./html.ts";
 import { kindMark } from "./marks.ts";
 import type {
@@ -5,8 +8,6 @@ import type {
 	ProjectWorkItem,
 	StartedItem,
 } from "./project-answer.ts";
-import type { SliceSummary } from "./slice-answer.ts";
-import { sliceHeadingLink, sliceLink, titledSliceLink } from "./slice-text.ts";
 import type { TimeText } from "./time-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
@@ -42,16 +43,18 @@ export class WorkItemLists {
 	readonly #times: TimeText;
 	readonly #project: string;
 	// In their order. A row's slice is found here for its title.
-	readonly #slices: readonly SliceSummary[];
+	readonly #slices: readonly NumberAndTitle[];
+	readonly #sliceLinks: GroupLinks;
 
 	constructor(
 		times: TimeText,
 		project: string,
-		slices: readonly SliceSummary[],
+		slices: readonly NumberAndTitle[],
 	) {
 		this.#times = times;
 		this.#project = project;
 		this.#slices = slices;
+		this.#sliceLinks = new GroupLinks(SLICE, project);
 	}
 
 	renderStarted(items: readonly StartedItem[]): Html {
@@ -97,7 +100,7 @@ ${this.#sliceGroups(items)}${this.#noSliceGroup(items)}`;
 				return [];
 			}
 			return [
-				html`<h3>${sliceHeadingLink(this.#project, number)}: ${title}</h3>
+				html`<h3>${this.#sliceLinks.headingLink(number)}: ${title}</h3>
 ${workItemTable(OPEN.columns, this.#openRows(inSlice))}
 `,
 			];
@@ -127,13 +130,7 @@ ${workItemTable(OPEN.columns, this.#openRows(inNoSlice))}`;
 	// "slice 3", linked with its title under the pointer, or empty for a work
 	// item in no slice.
 	#sliceOf({ slice }: ProjectWorkItem): Html | string {
-		if (slice === undefined) {
-			return "";
-		}
-		const summary = this.#slices.find(({ number }) => number === slice);
-		return summary === undefined
-			? sliceLink(this.#project, slice)
-			: titledSliceLink(this.#project, summary);
+		return this.#sliceLinks.cellOf(slice, this.#slices);
 	}
 }
 

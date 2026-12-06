@@ -214,7 +214,12 @@ test("an epic is read with its state and its history, in the shape a work item's
 	const answer = await portal.get(`${EPICS}/2`);
 
 	assert.equal(answer.status, 200);
-	assert.deepEqual(Object.keys(answer.body), ["epic", "items"]);
+	assert.deepEqual(Object.keys(answer.body), [
+		"asOf",
+		"epic",
+		"items",
+		"slices",
+	]);
 	assert.deepEqual(answer.body.items, []);
 	const { history, ...values } = answer.body.epic;
 	assert.deepEqual(values, {

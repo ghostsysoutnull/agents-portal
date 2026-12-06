@@ -29,6 +29,10 @@ A seventh, the Slice page, was added on 2026-12-05, with AP-52. What it shows, a
 the Project, Item and Activity pages show of slices, is in
 [epics and slices](epics-and-slices.md), "The pages that show slices (AP-52)".
 
+An eighth, the Epic page, was added on 2026-12-05, with AP-80. What it shows, and what
+the Project, Item, Slice and Activity pages show of epics, is in
+[epics and slices](epics-and-slices.md), "The pages that show epics (AP-80)".
+
 ### 1. Projects
 
 The list of projects. For each one:
@@ -292,7 +296,7 @@ time and the line that says when the page was loaded hold here too.
 - **The sections, in this order:** Now, Last handoff, Started, Open, Recently done,
   Recent sessions. Each is always there, and one with nothing in it says so in one line.
   Since AP-52 a section "Slices" comes after Last handoff, and the open work is listed
-  under its slice.
+  under its slice. Since AP-80 a section "Epics" comes after Slices.
 - **Search is left out** until the `search` address is built, with S4-01. The page does
   not name it.
 - **Now** lists each live session, oldest first: "session 7", its agent, the work item
@@ -338,11 +342,13 @@ the theme followed the system's setting.
   | A work item's kind | feature blue `#6cb6ff`, defect red `#ff8a80`, task violet `#c9a5ff` |
   | A work item's status | open grey `#b4bfcc`, started amber `#ffc857`, done green `#7ee787` |
   | A slice's state | open grey, under way blue, to be checked amber, done green. "Done" comes with closing a slice. |
+  | An epic's state. Added with AP-80. | open grey, under way blue, all done green |
   | How a session ended | live green, handed off grey, found dead red |
   | Who found a fault, whose work a fault counts against, and a run. Added with AP-73. | main violet, developer blue, reviewer amber, tester green, any other name grey, "human" and "sub-agent" included |
 
-- **A mark is used wherever a page shows one of the first four** beside the thing it belongs
-  to: in a table's cell, and in the head of the Item page and of the Slice page. Inside
+- **A mark is used wherever a page shows one of the first five** beside the thing it belongs
+  to: in a table's cell, and in the head of the Item page, of the Slice page and of the
+  Epic page. Inside
   a sentence, such as in the feed, the word stays plain.
 - **A table's rows** light up under the pointer. Figures stand right.
 
@@ -363,6 +369,8 @@ Each section shows what it showed before. Only the form changes.
 - **Slices** is a table: Slice, What you see or do, State, Work items. Slice is "slice
   3", linked. State is a mark. Work items is "4 of 4", with a bar that is filled as far
   as the work items are done.
+- **Epics** is a table: Epic, What it is for, State, Work items, as Slices is. Added on
+  2026-12-05, with AP-80.
 - **Started** is a table: Id, Kind, Title, Held by, Slice. Held by is "session 7" or
   "not held". Slice is "slice 3", linked, or empty.
 - **Open** keeps its groups by slice and their headings. Each group is a table: Id, Kind,
@@ -371,7 +379,7 @@ Each section shows what it showed before. Only the form changes.
 - **Recent sessions** keeps its table. How it ended starts with its mark, and the time
   follows with no comma: the mark "found dead", then "last seen at 13:23:06".
 - **A link to a slice in a row has the slice's title** as the text shown under the
-  pointer.
+  pointer. So has a link to an epic in a row, since AP-80.
 - **A section with nothing in it** says so in one line, as before.
 
 **Titles in the feed**
@@ -386,7 +394,8 @@ tells a human nothing.
   cause of AP-3 (…)".
 - **The title is the one the work item has now,** from the entry's `itemTitle` and
   `causeTitle`.
-- **The histories on a work item's page and on a slice's page stay as they are.** Their
+- **The histories on a work item's page, on a slice's page and on an epic's page stay as
+  they are.** Their
   entries hold no titles, and a sentence written from an entry with no title has no
   brackets.
 
@@ -465,7 +474,8 @@ item that does not exist, and the Slice page, stay as they are.
 - **The first line** is muted and small. It has the project's key, linked to the Project
   page, then " / ", then the slice: "slice 3", linked, a colon and the slice's title. A
   work item in no slice has "in no slice" there. The line "In slice 3: …" under the
-  marks, and "In no slice.", are gone.
+  marks, and "In no slice.", are gone. Since AP-80 the epic follows the slice, after
+  another " / ": "epic 2", linked, a colon and the epic's title, or "in no epic".
 - **The title** has the id first, muted, then the title. The tab's title stays as it is.
 - **Under the title is one line:** the mark of the kind, the mark of the status, then,
   muted, the sentence that says when the page was loaded, worded as before.

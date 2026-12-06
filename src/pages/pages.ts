@@ -1,20 +1,17 @@
 import type { ActivityAnswer } from "./activity-answer.ts";
 import { ActivityView } from "./activity-view.ts";
+import type { EpicAnswer } from "./epic-answer.ts";
+import { EPIC, type GroupKind, SLICE } from "./group-kind.ts";
+import { type GroupPage, GroupView } from "./group-view.ts";
 import { projectLinkLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
 import { ItemView } from "./item-view.ts";
 import { framedPage } from "./page-frame.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
-import {
-	activityPath,
-	itemPath,
-	projectPath,
-	slicePath,
-} from "./project-paths.ts";
+import { activityPath, itemPath, projectPath } from "./project-paths.ts";
 import { ProjectView } from "./project-view.ts";
 import type { SliceAnswer } from "./slice-answer.ts";
-import { SliceView } from "./slice-view.ts";
 
 // The REST API, called inside the process.
 export type RestApi = {
@@ -35,6 +32,30 @@ type Read =
 type OneThingPage = {
 	readonly render: (body: unknown) => Html;
 	readonly renderUnknown: () => Html;
+};
+
+// How the page of a slice or of an epic is made from its answer.
+type GroupPageReading = {
+	readonly kind: GroupKind;
+	readonly pageOf: (body: unknown) => Omit<GroupPage, "kind">;
+};
+
+const SLICE_PAGE: GroupPageReading = {
+	kind: SLICE,
+	pageOf(body) {
+		const { asOf, slice, items, epics } = body as SliceAnswer;
+		const column = { kind: EPIC, groups: epics };
+		return { asOf, group: slice, items, column };
+	},
+};
+
+const EPIC_PAGE: GroupPageReading = {
+	kind: EPIC,
+	pageOf(body) {
+		const { asOf, epic, items, slices } = body as EpicAnswer;
+		const column = { kind: SLICE, groups: slices };
+		return { asOf, group: epic, items, column };
+	},
 };
 
 const FOUND = 200;
@@ -86,13 +107,28 @@ export class Pages {
 	}
 
 	async serveSlice(project: string, slice: string): Promise<Response> {
-		return this.#serveOneThing(slicePath(project, slice), {
-			render: (body) =>
-				new SliceView(project, body as SliceAnswer, this.#timeZone).render(),
+		return this.#serveGroup(project, slice, SLICE_PAGE);
+	}
+
+	async serveEpic(project: string, epic: string): Promise<Response> {
+		return this.#serveGroup(project, epic, EPIC_PAGE);
+	}
+
+	// The number is the address's, as text.
+	async #serveGroup(
+		project: string,
+		number: string,
+		{ kind, pageOf }: GroupPageReading,
+	): Promise<Response> {
+		return this.#serveOneThing(kind.pathOf(project, number), {
+			render: (body) => {
+				const page = { kind, ...pageOf(body) };
+				return new GroupView(project, page, this.#timeZone).render();
+			},
 			renderUnknown: () =>
 				unknownInProjectPage(project, {
-					thing: "slice",
-					line: `Project ${project} has no slice ${slice}.`,
+					thing: kind.word,
+					line: `Project ${project} has no ${kind.word} ${number}.`,
 				}),
 		});
 	}
@@ -138,8 +174,8 @@ function unknownProjectPage(refusal: string): Html {
 	});
 }
 
-// The page of a thing the project does not have, such as a work item or a
-// slice: what it is, and the one line that says so.
+// The page of a thing the project does not have, such as a work item, a
+// slice or an epic: what it is, and the one line that says so.
 function unknownInProjectPage(
 	project: string,
 	{ thing, line }: { readonly thing: string; readonly line: string },

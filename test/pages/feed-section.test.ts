@@ -172,14 +172,14 @@ test("a placing links its work item and both its slices", () => {
 	);
 });
 
-test("a placing in an epic links its work item and neither of its epics", () => {
+test("a placing in an epic links its work item and both its epics", () => {
 	const feed = feedSection().render([
 		{ at, what: "item-placed-in-epic", item: "AP-7", epic: 2, from: 1 },
 	]);
 
 	assert.match(
 		feed.toString(),
-		/<td><span class="mark grey">change<\/span> moved <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> from epic 1 to epic 2<\/td>/,
+		/<td><span class="mark grey">change<\/span> moved <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> from <a href="\/projects\/AP\/epics\/1">epic 1<\/a> to <a href="\/projects\/AP\/epics\/2">epic 2<\/a><\/td>/,
 	);
 });
 
@@ -212,14 +212,34 @@ test("putting the slices in order links nothing", () => {
 	);
 });
 
-test("an epic an entry names is not linked", () => {
+test("an edit of an epic links the epic, with no title under the pointer", () => {
 	const feed = feedSection().render([
 		{ at, what: "epic-edited", epic: 2, changed: ["title"] },
 	]);
 
 	assert.match(
 		feed.toString(),
-		/<td><span class="mark grey">change<\/span> changed the title of epic 2<\/td>/,
+		/<td><span class="mark grey">change<\/span> changed the title of <a href="\/projects\/AP\/epics\/2">epic 2<\/a><\/td>/,
+	);
+});
+
+test("an epic an entry creates links to its Epic page", () => {
+	const feed = feedSection().render([{ at, what: "epic-created", epic: 2 }]);
+
+	assert.match(
+		feed.toString(),
+		/<td><span class="mark grey">change<\/span> created <a href="\/projects\/AP\/epics\/2">epic 2<\/a><\/td>/,
+	);
+});
+
+test("taking a work item out of an epic links the epic left", () => {
+	const feed = feedSection().render([
+		{ at, what: "item-placed-in-epic", item: "AP-7", from: 1 },
+	]);
+
+	assert.match(
+		feed.toString(),
+		/took <a href="\/projects\/AP\/items\/AP-7">AP-7<\/a> out of <a href="\/projects\/AP\/epics\/1">epic 1<\/a><\/td>/,
 	);
 });
 

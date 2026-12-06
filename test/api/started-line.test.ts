@@ -8,3 +8,12 @@ test("the line the portal prints when it starts names the Slice page's address",
 
 	assert.match(line, /\/projects\/\{project\}\/slices\/\{slice\}/);
 });
+
+test("the line the portal prints when it starts ends its pages with the Epic page's address, after the Slice page's", () => {
+	const line = startedLine(readSettings({}));
+
+	assert.match(
+		line,
+		/\/projects\/\{project\}\/items\/\{item\}, \/projects\/\{project\}\/slices\/\{slice\} and \/projects\/\{project\}\/epics\/\{epic\},/,
+	);
+});

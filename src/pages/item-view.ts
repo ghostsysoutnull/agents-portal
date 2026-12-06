@@ -1,6 +1,9 @@
 import { costSection } from "./cost-section.ts";
 import { DefectSections } from "./defect-sections.ts";
 import { FindingsSection } from "./findings-section.ts";
+import type { NumberAndTitle } from "./group-answer.ts";
+import { EPIC, type GroupKind, SLICE } from "./group-kind.ts";
+import { GroupLinks } from "./group-links.ts";
 import { asOfSentence, projectLink } from "./head-lines.ts";
 import { HistorySection } from "./history-section.ts";
 import { type Html, html } from "./html.ts";
@@ -12,7 +15,6 @@ import { ItemTimeSection } from "./item-time-section.ts";
 import { kindMark, statusMark } from "./marks.ts";
 import { NotesSection } from "./notes-section.ts";
 import { framedPage } from "./page-frame.ts";
-import { sliceLink } from "./slice-text.ts";
 import { TimeText } from "./time-text.ts";
 
 // The Item page: everything about one work item, as of when it was loaded,
@@ -51,21 +53,21 @@ ${defectSections.renderDefectsCaused(answer.defectsCaused)}
 ${history.render(answer.history)}`;
 	}
 
-	// Its project and its slice, the id and the title, then the kind and the
-	// status and when it was loaded.
+	// Its project, its slice and its epic, the id and the title, then the kind
+	// and the status and when it was loaded.
 	#head(): Html {
-		const { asOf, item } = this.#answer;
-		return html`<p class="crumbs">${projectLink(this.#project)} <span class="sep">/</span> ${this.#sliceText()}</p>
+		const { asOf, item, slice, epic } = this.#answer;
+		return html`<p class="crumbs">${projectLink(this.#project)} <span class="sep">/</span> ${this.#groupText(SLICE, slice)} <span class="sep">/</span> ${this.#groupText(EPIC, epic)}</p>
 <h1 class="item-title"><span class="id">${item.id}</span> ${item.title}</h1>
 <p class="under-title">${kindMark(item.kind)} ${statusMark(item.status)} <span class="muted">${asOfSentence(this.#times, asOf)}</span></p>`;
 	}
 
 	// Such as "slice 3: You see the thing", or "in no slice".
-	#sliceText(): Html {
-		const { slice } = this.#answer;
-		if (slice === undefined) {
-			return html`in no slice`;
+	#groupText(kind: GroupKind, group: NumberAndTitle | undefined): Html {
+		if (group === undefined) {
+			return html`in no ${kind.word}`;
 		}
-		return html`${sliceLink(this.#project, slice.number)}: ${slice.title}`;
+		const link = new GroupLinks(kind, this.#project).link(group.number);
+		return html`${link}: ${group.title}`;
 	}
 }

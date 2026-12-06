@@ -15,3 +15,7 @@ export function itemPath(project: string, item: string): string {
 export function slicePath(project: string, slice: number | string): string {
 	return `${projectPath(project)}/slices/${encodeURIComponent(slice)}`;
 }
+
+export function epicPath(project: string, epic: number | string): string {
+	return `${projectPath(project)}/epics/${encodeURIComponent(epic)}`;
+}

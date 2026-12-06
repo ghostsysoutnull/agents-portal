@@ -5,6 +5,7 @@ import { actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
 import { sessionNumber, sliceNumber } from "./fields.ts";
 import { readBody } from "./input.ts";
+import { namedAmong } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import {
@@ -74,6 +75,10 @@ export class SliceAddresses {
 				history: slices.getHistory(named),
 			},
 			items: standing.workItems,
+			epics: namedAmong(
+				this.#record.epics.getAll(named.project),
+				standing.workItems.map(({ epic }) => epic),
+			),
 		});
 	}
 

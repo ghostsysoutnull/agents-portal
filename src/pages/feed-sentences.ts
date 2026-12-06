@@ -6,29 +6,34 @@ import type {
 	NamedWorkItem,
 	SubAgentFinishedEntry,
 } from "./activity-answer.ts";
+import { EPIC, SLICE } from "./group-kind.ts";
+import { GroupLinks } from "./group-links.ts";
 import { type Html, html } from "./html.ts";
 import { lengthBetween } from "./length-text.ts";
-import { sliceLink } from "./slice-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
 // The slice or the epic a work item was placed in and the one it left: one of
 // them at least.
-type PlacingEnds<End> =
+export type PlacingEnds<End> =
 	| { readonly into: End; readonly from?: End }
 	| { readonly into?: undefined; readonly from: End };
 
 // Writes one plain sentence for each thing that happened, for the feed and for
 // a work item's history alike. Each work item it names links to its Item page,
-// except the one the page is about, which goes without saying, and each slice
-// to its Slice page. An epic is named without a link. A work item's title,
-// when the entry has it, follows its link.
+// except the one the page is about, which goes without saying, each slice to
+// its Slice page and each epic to its Epic page. A work item's title, when the
+// entry has it, follows its link.
 export class FeedSentences {
 	readonly #project: string;
 	readonly #ownItem: string | undefined;
+	readonly #slices: GroupLinks;
+	readonly #epics: GroupLinks;
 
 	constructor(project: string, ownItem?: string) {
 		this.#project = project;
 		this.#ownItem = ownItem;
+		this.#slices = new GroupLinks(SLICE, project);
+		this.#epics = new GroupLinks(EPIC, project);
 	}
 
 	write(entry: FeedEntry): Html {
@@ -70,15 +75,15 @@ export class FeedSentences {
 			case "item-placed-in-epic":
 				return this.#placedInEpic(entry);
 			case "slice-created":
-				return html`created ${this.#slice(entry.slice)}`;
+				return html`created ${this.#slices.link(entry.slice)}`;
 			case "slice-edited":
-				return html`${changedText(entry.changed)} of ${this.#slice(entry.slice)}`;
+				return html`${changedText(entry.changed)} of ${this.#slices.link(entry.slice)}`;
 			case "slices-ordered":
 				return html`put the slices in order`;
 			case "epic-created":
-				return html`created ${epicName(entry.epic)}`;
+				return html`created ${this.#epics.link(entry.epic)}`;
 			case "epic-edited":
-				return html`${changedText(entry.changed)} of ${epicName(entry.epic)}`;
+				return html`${changedText(entry.changed)} of ${this.#epics.link(entry.epic)}`;
 			case "sub-agent-started":
 				return html`${aSubAgent(entry.subAgentType)} started`;
 			case "sub-agent-finished":
@@ -101,20 +106,19 @@ export class FeedSentences {
 	}
 
 	#placedInSlice(placing: ItemPlacedDetails & NamedWorkItem): Html {
-		const ends =
-			"slice" in placing
-				? { into: placing.slice, from: placing.from }
-				: placing;
+		const ends = sliceEndsOf(placing);
 		return this.#placed(
 			placing,
-			namedEnds(ends, (slice) => this.#slice(slice)),
+			namedEnds(ends, (slice) => this.#slices.link(slice)),
 		);
 	}
 
 	#placedInEpic(placing: ItemPlacedInEpicDetails & NamedWorkItem): Html {
-		const ends =
-			"epic" in placing ? { into: placing.epic, from: placing.from } : placing;
-		return this.#placed(placing, namedEnds(ends, epicName));
+		const ends = epicEndsOf(placing);
+		return this.#placed(
+			placing,
+			namedEnds(ends, (epic) => this.#epics.link(epic)),
+		);
 	}
 
 	// Such as "moved AP-7 from slice 2 to slice 3", or "moved it from epic 1
@@ -145,10 +149,6 @@ export class FeedSentences {
 		}
 		return html`${link} <span class="muted">(${title})</span>`;
 	}
-
-	#slice(slice: number): Html {
-		return sliceLink(this.#project, slice);
-	}
 }
 
 // Such as "changed the title", "changed the title and the kind", or "changed
@@ -158,6 +158,20 @@ export function changedText(changed: readonly EditedField[]): string {
 	const last = named.pop();
 	const before = named.length === 0 ? "" : `${named.join(", ")} and `;
 	return `changed ${before}${last}`;
+}
+
+export function sliceEndsOf(placing: ItemPlacedDetails): PlacingEnds<number> {
+	return "slice" in placing
+		? { into: placing.slice, from: placing.from }
+		: placing;
+}
+
+export function epicEndsOf(
+	placing: ItemPlacedInEpicDetails,
+): PlacingEnds<number> {
+	return "epic" in placing
+		? { into: placing.epic, from: placing.from }
+		: placing;
 }
 
 function namedEnds(
@@ -171,11 +185,6 @@ function namedEnds(
 	return from === undefined
 		? { into: nameOf(into) }
 		: { into: nameOf(into), from: nameOf(from) };
-}
-
-// Such as "epic 2", not linked until the Epic page exists.
-function epicName(epic: number): string {
-	return `epic ${epic}`;
 }
 
 // Such as "the reviewer sub-agent ran for 1 min 28 s", or "the reviewer

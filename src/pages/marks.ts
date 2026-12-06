@@ -1,8 +1,8 @@
 import type { FeedEntry, WorkItemKind } from "./activity-answer.ts";
+import type { GroupState } from "./group-answer.ts";
 import { type Html, html } from "./html.ts";
 import type { WorkItemStatus } from "./item-answer.ts";
 import type { SessionAnswer } from "./project-answer.ts";
-import type { SliceState } from "./slice-answer.ts";
 
 // The marks of the pages: a word in a small rounded box, in the colour of what
 // it says. The page's styles give each colour its value.
@@ -23,10 +23,13 @@ const STATUS_COLOURS: Readonly<Record<WorkItemStatus, MarkColour>> = {
 	done: "green",
 };
 
-const SLICE_STATE_MARKS: Readonly<Record<SliceState, Mark>> = {
+// A slice's state is one of the first three, an epic's one of open, under way
+// and all done.
+const GROUP_STATE_MARKS: Readonly<Record<GroupState, Mark>> = {
 	open: { word: "open", colour: "grey" },
 	"under-way": { word: "under way", colour: "blue" },
 	"to-be-checked": { word: "to be checked", colour: "amber" },
+	"all-done": { word: "all done", colour: "green" },
 };
 
 const SESSION_END_MARKS: Readonly<Record<SessionAnswer["state"], Mark>> = {
@@ -85,8 +88,9 @@ export function statusMark(status: WorkItemStatus): Html {
 	return markOf({ word: status, colour: STATUS_COLOURS[status] });
 }
 
-export function sliceStateMark(state: SliceState): Html {
-	return markOf(SLICE_STATE_MARKS[state]);
+// The state of a slice or of an epic.
+export function groupStateMark(state: GroupState): Html {
+	return markOf(GROUP_STATE_MARKS[state]);
 }
 
 // How a session ended: live, handed off or found dead.

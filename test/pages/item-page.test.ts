@@ -419,7 +419,7 @@ test("the page links to its Project page in its head, and not to the Activity pa
 
 	assert.match(
 		page,
-		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> in no slice<\/p>\n<h1/,
+		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> in no slice <span class="sep">\/<\/span> in no epic<\/p>\n<h1/,
 	);
 	assert.doesNotMatch(page, /\/projects\/AP\/activity/);
 });

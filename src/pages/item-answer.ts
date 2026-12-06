@@ -5,6 +5,7 @@ import type {
 	UsageTotal,
 	WorkItemAnswer,
 } from "./activity-answer.ts";
+import type { NumberAndTitle } from "./group-answer.ts";
 
 // What GET /projects/{project}/items/{item} answers, as the Item page reads
 // it: times are text, and only the fields the page shows are named.
@@ -134,5 +135,7 @@ export type ItemAnswer = {
 	readonly time: WorkItemTimeAnswer;
 	readonly cause?: WholeWorkItem;
 	// Absent for a work item in no slice.
-	readonly slice?: { readonly number: number; readonly title: string };
+	readonly slice?: NumberAndTitle;
+	// Absent for a work item in no epic.
+	readonly epic?: NumberAndTitle;
 };

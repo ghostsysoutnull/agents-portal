@@ -175,9 +175,9 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/events` | The log itself, from a given time. |
 | `GET /projects/{project}/activity` | What the Activity page shows: the live sessions with their runs, the sessions found dead since the last handoff, and the feed. Added on 2026-12-05. |
 | `GET /projects/{project}/slices` | The project's slices, in their order. Added on 2026-12-05, with AP-50. |
-| `GET /projects/{project}/slices/{slice}` | One slice, with its history. Added on 2026-12-05, with AP-50. |
+| `GET /projects/{project}/slices/{slice}` | One slice, with its history, its state and its work items, the time of the answer, and since AP-80 the epics its work items are in. Added on 2026-12-05, with AP-50. |
 | `GET /projects/{project}/epics` | The project's epics, in the order of their numbers, each with its state and its counts. Added on 2026-12-05, with AP-78, and the state with AP-79. |
-| `GET /projects/{project}/epics/{epic}` | One epic, with its history, and since AP-79 its state and its work items. Added on 2026-12-05, with AP-78. |
+| `GET /projects/{project}/epics/{epic}` | One epic, with its history, since AP-79 its state and its work items, and since AP-80 the time of the answer and the slices its work items are in. Added on 2026-12-05, with AP-78. |
 | `GET /projects/{project}/repository` | Where the portal has each branch, and the commits that are not pushed. Added on 2026-12-05, with AP-63. |
 | `GET /projects/{project}/commits` | Every commit of the project, newest first, with its state. Added on 2026-12-05, with AP-63. |
 
@@ -413,6 +413,12 @@ answers:
   and `recentlyDone` has `slice`, the number, when the work item is in one.
   `GET /projects/{project}/slices/{slice}` has `asOf`.
   [Epics and slices](epics-and-slices.md) has the rules.
+- **`epics`,** added on 2026-12-05 with AP-80: the project's epics in the order of their
+  numbers, each with `number`, `title`, `state` and `counts`. The items of the three
+  lists name no epic. `GET /projects/{project}/epics/{epic}` has `asOf` and `slices`,
+  and `GET /projects/{project}/slices/{slice}` has `epics`.
+  [Epics and slices](epics-and-slices.md), "The pages that show epics (AP-80)", has the
+  rules.
 - **`openItems`,** every open work item, in the order of the briefing and not cut short:
   `id`, `kind` and `title`.
 - **`recentlyDone`,** the last ten work items marked done, newest first: `id`, `kind`,

@@ -500,6 +500,7 @@ page was loaded, and a section with nothing in it saying so in one line.
 - **Each item of its `startedItems`, `openItems` and `recentlyDone`** gains `slice`, the
   number, when the work item is in one. Their order does not change.
 - **`GET /projects/{project}/slices/{slice}`** gains `asOf`, as a work item's answer has.
+  Since AP-80 it has `epics` too.
 - **The briefing's answer and the MCP tools stay as they are.**
 
 **In words, on every page**
@@ -528,7 +529,8 @@ page was loaded, and a section with nothing in it saying so in one line.
   and links to the Project page, as the page of an unknown work item does.
 - **The sections, in this order:** the head, Work items, History. Each is always there.
 - **Work items:** one row for each, in the order of their numbers: the id, linked to its
-  Item page, the kind, the title and the status. With none: "No work items."
+  Item page, the kind, the title and the status. With none: "No work items." Since
+  AP-80 a row names the work item's epic too.
 - **History:** one line for each event of `history`, oldest first: the time, who, and a
   sentence. The slice the page is about is "it", or is left out:
   - "created the slice";
@@ -544,7 +546,7 @@ page was loaded, and a section with nothing in it saying so in one line.
 **The Project page**
 
 - **The sections, in this order:** Now, Last handoff, Slices, Started, Open, Recently
-  done, Recent sessions.
+  done, Recent sessions. Since AP-80, Epics comes after Slices.
 - **Slices:** one row for each slice, in their order: "slice 3" linked, the title, the
   state and how far it is. With none: "No slices."
 - **Started and Recently done:** a work item in a slice has ", in slice 3" at the end of
@@ -623,7 +625,7 @@ place of "slice", in the body, in the answer and in the event.
 - **`GET /projects/{project}/epics/{epic}`** answers 200 and `epic`: `number`, `title`,
   `description`, and `history`. The answer holds `epic` and nothing beside it. The time
   of the answer, `asOf`, comes with AP-80, the Epic page, as a slice's came with its
-  page. Since AP-79 the answer has `items` beside `epic`.
+  page. Since AP-79 the answer has `items` beside `epic`, and since AP-80 `slices`.
 - **An epic's history is its own events,** oldest first: `epic-created` and
   `epic-edited`, in the shape a work item's history has, each with who did it and when. Since
   AP-79 it has the placings that name the epic too.
@@ -774,6 +776,117 @@ other as it is.
 the Slice page and the MCP tools, whose texts do not name the epic yet. A project's
 answer changes only where it holds a whole work item, which gains `epic` as everywhere.
 The slice's history on the Slice page has no line for a placing in an epic.
+
+### The pages that show epics (AP-80)
+
+Settled on 2026-12-05. The rules of "The pages that show slices (AP-52)" and of "The
+look" in [the pages](pages.md) hold here too: who, a length of time, the line that says
+when the page was loaded, the marks, and a section with nothing in it saying so in one
+line.
+
+**What the answers gain**
+
+- **`GET /projects/{project}`** gains `epics`: the project's epics in the order of their
+  numbers, each with `number`, `title`, `state` and `counts`, and no description. A
+  project with no epics has the empty list.
+- **Its `startedItems`, `openItems` and `recentlyDone` stay as they are.** They name no
+  epic.
+- **`GET /projects/{project}/epics/{epic}`** gains `asOf`, as a slice's answer has, and
+  `slices`: the slices that its work items are in, in the slices' order, each with
+  `number` and `title`, and each once. With none it is the empty list.
+- **`GET /projects/{project}/slices/{slice}`** gains `epics`: the epics that its work
+  items are in, in the order of their numbers, each with `number` and `title`, and each
+  once. With none it is the empty list.
+- **These two lists are there for one thing:** the title under the pointer of a link in
+  the table's column, Slice on the Epic page and Epic on the Slice page. A page shows
+  them nowhere else.
+- **The briefing's answer and the MCP tools stay as they are.**
+
+**In words, on every page**
+
+- **An epic is named "epic 2",** and is a link to its page wherever a page names it: in
+  a row, in a heading and in every sentence. The one exception is the epic an Epic page
+  is about, which is not linked on its own page.
+- **In a row of a table, the link has the epic's title** as the text shown under the
+  pointer, as a slice's link has. In a sentence of the feed or of a history it has none.
+- **Its state reads** "open", "under way" or "all done". As a mark, open is grey, under
+  way blue and all done green.
+- **How far it is reads** as for a slice: "2 of 5 work items done", "1 of 1 work item
+  done", and "no work items".
+
+**The Epic page**
+
+- **Its address** is `/projects/{project}/epics/{epic}`, made from
+  `GET /projects/{project}/epics/{epic}` alone. An epic the project does not have, or an
+  `{epic}` that is not a whole number from 1, gets a page that says so, with 404. An
+  unknown project is answered as on the other pages. The page does not update itself,
+  as the Slice page does not.
+- **The head** is as the Slice page's: the link to the Project page first, then "Epic 2"
+  and the title, then the line that says when the page was loaded, then the state as a
+  mark and how far it is, then the description, shown as the Slice page shows a slice's.
+  An empty description reads "No description."
+- **The tab's title** is "Epic 2" and the epic's title, as the Slice page's is "Slice 3"
+  and the slice's title.
+- **The page of an epic the project does not have** reads "Project AP has no epic 9.",
+  and links to the Project page, as the page of an unknown slice does. The number is
+  written as the address has it, escaped as every text on a page is.
+- **The sections, in this order:** the head, Work items, History. Each is always there.
+- **Work items** is a table, one row for each, in the order of their numbers: Work item,
+  Kind, Title, Status, Slice. Work item is the id, linked to its Item page. Kind and
+  Status are marks. Slice is "slice 3", linked, with the slice's title under the pointer,
+  or empty for a work item in no slice. With no work items: "No work items."
+- **History:** one line for each event of `history`, oldest first: the time, who, and a
+  sentence. The epic the page is about is "it", or is left out:
+  - "created the epic";
+  - "changed the title", "changed the description", "changed the title and the
+    description";
+  - "placed AP-7 in it", for a work item that was in no epic before;
+  - "moved AP-7 into it from epic 1";
+  - "moved AP-7 out of it to epic 3";
+  - "took AP-7 out of it".
+- **In those sentences** the work item links to its Item page and the other epic to its
+  Epic page.
+
+**The Project page**
+
+- **The sections, in this order:** Now, Last handoff, Slices, Epics, Started, Open,
+  Recently done, Recent sessions.
+- **Epics** is a table, one row for each epic, in the order of their numbers: Epic, What
+  it is for, State, Work items. Epic is "epic 2", linked. What it is for is the title.
+  State is a mark. Work items is "4 of 4", with a bar that is filled as far as the work
+  items are done, as in Slices. With no epics: "No epics."
+- **Started, Open and Recently done stay as they are,** and so do the head's counts.
+
+**The Item page**
+
+- **The first line of the head names the epic after the slice:** " / ", then "epic 2",
+  linked, a colon and the epic's title. A work item in no epic has "in no epic" there.
+  So the line reads "AP / slice 3: You see … / epic 2: Quality", or "AP / in no slice /
+  in no epic". The epic's link has no title under the pointer, as the slice's link
+  beside it has none: the title follows the colon.
+- **In its History, every epic named is a link:** in "placed it in epic 2", "moved it
+  from epic 1 to epic 2" and "took it out of epic 1", both epics of a move included.
+
+**The Slice page**
+
+- **Its Work items table gains a column, Epic,** after Status: "epic 2", linked, with the
+  epic's title under the pointer, or empty for a work item in no epic.
+
+**The Activity page**
+
+- **Every epic named in the feed is a link now,** in every sentence that names one:
+  those of a creation, of each edit, and of each placing, both epics of a move included.
+
+**The line the portal prints when it starts** names the new page's address after the
+Slice page's, so its list of pages ends "/projects/{project}/items/{item},
+/projects/{project}/slices/{slice} and /projects/{project}/epics/{epic}".
+
+**What AP-80 leaves as it is:** the briefing, the MCP tools and the Quality page.
+
+**Left out, for slice 8, you read what a slice and an epic cost:** the tokens, the money
+and the working time of each work item in the Epic page's table, the epic's own figures,
+and the defects it caused. The design's "Where they are shown" asks for them on the Epic
+page, as it does on the Slice page, which has none of them yet either.
 
 ## Tried on this build's own work
 

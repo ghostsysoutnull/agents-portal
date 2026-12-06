@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+	groupStateMark,
 	kindMark,
 	sessionEndMark,
-	sliceStateMark,
 	statusMark,
 	whoMark,
 } from "../../src/pages/marks.ts";
@@ -36,9 +36,9 @@ test("each status has its colour: open grey, started amber, done green", () => {
 
 test("each slice state reads in words, in its colour: open grey, under way blue, to be checked amber", () => {
 	const marks = [
-		sliceStateMark("open"),
-		sliceStateMark("under-way"),
-		sliceStateMark("to-be-checked"),
+		groupStateMark("open"),
+		groupStateMark("under-way"),
+		groupStateMark("to-be-checked"),
 	];
 
 	assert.deepEqual(marks.map(String), [
@@ -95,4 +95,18 @@ test("a mark for who may show a text under the pointer, escaped", () => {
 		mark,
 		'<span class="mark amber" title="claude-opus-5-5, &quot;medium&quot;">reviewer</span>',
 	);
+});
+
+test("each epic state reads in words, in its colour: open grey, under way blue, all done green", () => {
+	const marks = [
+		groupStateMark("open"),
+		groupStateMark("under-way"),
+		groupStateMark("all-done"),
+	];
+
+	assert.deepEqual(marks.map(String), [
+		'<span class="mark grey">open</span>',
+		'<span class="mark blue">under way</span>',
+		'<span class="mark green">all done</span>',
+	]);
 });

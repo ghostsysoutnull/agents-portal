@@ -3,7 +3,6 @@ import { z } from "zod";
 import type { ClaimOfWorkItem } from "../record/claims.ts";
 import type { Actor } from "../record/event.ts";
 import { projectKeyOf } from "../record/project-key-of.ts";
-import type { TitledThing } from "../record/titled-things.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
 import type { WorkItem } from "../record/work-items.ts";
 import { actorFor } from "./actors.ts";
@@ -20,6 +19,7 @@ import {
 	workItemStatus,
 } from "./fields.ts";
 import { readBody, readQuery } from "./input.ts";
+import { numberAndTitle } from "./number-and-title.ts";
 import type {
 	PortalEnv,
 	ProjectContext,
@@ -254,10 +254,6 @@ export class WorkItemAddresses {
 		const item = this.#record.workItems.get(id);
 		return answer(context, { item, notes: this.#record.notes.getAll(id) });
 	}
-}
-
-function numberAndTitle({ number, title }: TitledThing): object {
-	return { number, title };
 }
 
 // On a work item the claim's work item goes without saying.

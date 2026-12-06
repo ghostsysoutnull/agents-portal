@@ -34,14 +34,14 @@ function sectionOf(text: string, heading: string): string {
 	return text.slice(start, next === -1 ? undefined : next);
 }
 
-test("the section Slices comes after Last handoff and before Started", async () => {
+test("the section Slices comes after Last handoff and before Epics", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const text = await page(portal);
 
 	assert.match(
 		text,
-		/<h2>Last handoff<\/h2>[\s\S]*<h2>Slices<\/h2>\n<p class="muted">No slices\.<\/p>\n<h2>Started<\/h2>/,
+		/<h2>Last handoff<\/h2>[\s\S]*<h2>Slices<\/h2>\n<p class="muted">No slices\.<\/p>\n<h2>Epics<\/h2>/,
 	);
 });
 
@@ -195,7 +195,7 @@ test("the Item page names the slice of its work item in its first line, after th
 
 	assert.match(
 		text,
-		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> <a href="\/projects\/AP\/slices\/2">slice 2<\/a>: You see the second thing<\/p>/,
+		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> <a href="\/projects\/AP\/slices\/2">slice 2<\/a>: You see the second thing <span class="sep">\/<\/span> in no epic<\/p>/,
 	);
 	assert.doesNotMatch(text, /In slice/);
 });
@@ -207,7 +207,7 @@ test("the Item page of a work item in no slice says so in its first line", async
 
 	assert.match(
 		text,
-		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> in no slice<\/p>/,
+		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> in no slice <span class="sep">\/<\/span> in no epic<\/p>/,
 	);
 	assert.doesNotMatch(text, /In no slice\./);
 });
@@ -266,7 +266,7 @@ test("a slice's title arrives escaped in the Item page's slice line", async () =
 
 	const text = await page(portal, "/projects/AP/items/AP-1");
 
-	assert.ok(text.includes(`slice 1</a>: ${ESCAPED}</p>`));
+	assert.ok(text.includes(`slice 1</a>: ${ESCAPED} <span class="sep">`));
 });
 
 test("no page that names a slice lets its title in as markup", async () => {

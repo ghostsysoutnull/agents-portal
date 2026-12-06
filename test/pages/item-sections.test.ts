@@ -254,9 +254,28 @@ for (const [details, sentence] of PLACINGS_IN_EPICS_IN_HISTORY) {
 			{ at, actor: { kind: "api" }, kind: "item-placed-in-epic", details },
 		]);
 
-		assert.match(history.toString(), new RegExp(`<td>${sentence}</td>`));
+		const withoutLinks = history.toString().replace(/<\/?a[^>]*>/g, "");
+		assert.match(withoutLinks, new RegExp(`<td>${sentence}</td>`));
 	});
 }
+
+test("the history of a work item links the epics of a placing, with no title under the pointer", () => {
+	const section = new HistorySection(new TimeText("UTC", at), "AP", "AP-1");
+
+	const history = section.render([
+		{
+			at,
+			actor: { kind: "api" },
+			kind: "item-placed-in-epic",
+			details: { item: "AP-1", epic: 2, from: 1 },
+		},
+	]);
+
+	assert.match(
+		history.toString(),
+		/<td>moved it from <a href="\/projects\/AP\/epics\/1">epic 1<\/a> to <a href="\/projects\/AP\/epics\/2">epic 2<\/a><\/td>/,
+	);
+});
 
 test("the history of a work item links the slices of a placing", () => {
 	const section = new HistorySection(new TimeText("UTC", at), "AP", "AP-1");

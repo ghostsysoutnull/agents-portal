@@ -179,7 +179,7 @@ test("the work items are listed in the order of their numbers, each linked, with
 
 	assert.match(
 		sectionOf(page, "Work items"),
-		/<tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The first task<\/td><td><span class="mark grey">open<\/span><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The second task<\/td><td><span class="mark amber">started<\/span><\/td><\/tr>/,
+		/<tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The first task<\/td><td><span class="mark grey">open<\/span><\/td><td><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The second task<\/td><td><span class="mark amber">started<\/span><\/td><td><\/td><\/tr>/,
 	);
 });
 
