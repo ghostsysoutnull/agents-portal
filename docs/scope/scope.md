@@ -6,6 +6,7 @@ Review findings were added and agreed on 2026-12-05.
 Epics and slices were added and agreed on 2026-12-05.
 Commits and pushes were added and agreed on 2026-12-05.
 Telegram was added and agreed on 2026-12-06.
+The retrospective was added and agreed on 2026-12-06.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -45,6 +46,7 @@ Agreed on 2026-12-04.
 | Setup by agents | An agent creates a project and sets up its repository. The human's only steps belong to Claude Code: approving the repository's MCP server once, and switching telemetry on once per machine. Every other action in the portal is open to agents too. Rare actions such as setup add no weight to an ordinary session. |
 | The record | Nothing recorded is erased. Removing means archiving, and every change is itself recorded. |
 | Telegram | Added on 2026-12-06. The human follows a project and answers the agents' questions on Telegram, while a switch on the Activity page is on. "Telegram" below has it in full. |
+| Retrospective | Added on 2026-12-06. A retrospective is a step of its own, outside the ordinary session: an agent runs the skill `/retrospective`, reads what the portal recorded about how the work went, and suggests changes to how the agents work. Any agent with the portal's tools can run it. The portal records each retrospective and each of its suggestions, with the figure the suggestion expects to move and its state: made, in effect, helped or withdrawn. The retrospective puts each review finding it reads under a kind of fault, and the portal counts the kinds, so that a page can show whether a kind came back. An ordinary session records nothing more for it. Each time a work item is finished, the portal works out whether a retrospective is due, from a short fixed list of simple signs that the design names. The briefing says when one is due, and lists the suggestions in effect that are still watched, one line each. The agent puts a suggestion into effect itself when it changes the agents' own rules and instructions, in a commit the human can read and undo. The choice of model and effort stays with the human. A new section of the Quality page shows the retrospectives, their suggestions, what was changed for each and whether its figure moved. |
 
 ## Telegram
 
@@ -151,6 +153,9 @@ does.
 | Answering Claude Code's own prompts from Telegram | Added on 2026-12-06. They do not pass through the portal. |
 | Choosing which messages Telegram gets | Added on 2026-12-06. One fixed list first. |
 | A way other than Telegram to reach the human | Added on 2026-12-06. The questions and their answers are recorded on the portal, whatever carries them, so another way can be added. |
+| Lessons about one piece of code | Added on 2026-12-06. Such as a file that caused two defects, handed to the agent that changes it next. The portal keeps nothing of the code. |
+| Choosing or tuning what makes a retrospective due | Added on 2026-12-06. One fixed list first. |
+| A retrospective over several projects | Added on 2026-12-06. Each project's record is read by itself first. |
 
 ## Out
 
