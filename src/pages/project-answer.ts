@@ -46,6 +46,16 @@ export type RecentSession = {
 	readonly lastReportAt?: string;
 };
 
+// The commits not pushed, each counted once, and so many under each branch of
+// the clone that has any, in the order of their names.
+export type CommitsNotPushedAnswer = {
+	readonly count: number;
+	readonly branches: readonly {
+		readonly name: string;
+		readonly count: number;
+	}[];
+};
+
 export type ProjectAnswer = {
 	readonly project: { readonly key: string; readonly name: string };
 	readonly counts: {
@@ -65,4 +75,6 @@ export type ProjectAnswer = {
 	readonly openItems: readonly ProjectWorkItem[];
 	readonly recentlyDone: readonly DoneItem[];
 	readonly recentSessions: readonly RecentSession[];
+	// Absent while the portal has no commit of the project.
+	readonly commitsNotPushed?: CommitsNotPushedAnswer;
 };

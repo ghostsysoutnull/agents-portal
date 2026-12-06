@@ -1,3 +1,4 @@
+import { commitsNotPushedLine } from "./commits-not-pushed-line.ts";
 import { EPICS, GroupsSection, SLICES } from "./groups-section.ts";
 import { asOfLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
@@ -42,12 +43,13 @@ ${new RecentSessionsSection(this.#times).render(answer.recentSessions)}`;
 	}
 
 	// The name and the key, when it was loaded, the link to the Activity page,
-	// and the counts as three figures.
+	// the counts as three figures, and the line on the commits not pushed.
 	#head(): Html {
-		const { project, asOf, counts } = this.#answer;
+		const { project, asOf, counts, commitsNotPushed } = this.#answer;
 		return html`<h1>${project.name} <span class="muted">${project.key}</span></h1>
 ${asOfLine(this.#times, asOf)}
 <p><a href="${activityPath(project.key)}">${project.key} Activity</a></p>
-<div class="figures">${statusFigure("open", counts.open)}${statusFigure("started", counts.started)}${statusFigure("done", counts.done)}</div>`;
+<div class="figures">${statusFigure("open", counts.open)}${statusFigure("started", counts.started)}${statusFigure("done", counts.done)}</div>
+${commitsNotPushedLine(commitsNotPushed)}`;
 	}
 }

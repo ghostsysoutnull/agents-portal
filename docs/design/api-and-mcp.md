@@ -641,8 +641,8 @@ The three entries of commits and pushes have no `item`, `itemTitle` or `cause`, 
 `commit-recorded` has a `session`: the commit's, not who told the portal. A branch that
 moved has no entry. The commits that one state brought and that arrived pushed are one
 entry, at the time and the place of the first of them, and count as one of the 50. The
-Activity page leaves the three out until AP-58, commits and pushes on the pages, writes
-their lines. Added on 2026-12-05, with AP-64.
+Activity page left the three out until AP-58, commits and pushes on the pages, wrote
+their lines on 2026-12-06. Added on 2026-12-05, with AP-64.
 
 **The repository and its commits**
 

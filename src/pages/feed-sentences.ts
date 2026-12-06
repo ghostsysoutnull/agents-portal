@@ -10,6 +10,7 @@ import { EPIC, SLICE } from "./group-kind.ts";
 import { GroupLinks } from "./group-links.ts";
 import { type Html, html } from "./html.ts";
 import { lengthBetween } from "./length-text.ts";
+import { listText } from "./list-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
 // The slice or the epic a work item was placed in and the one it left: one of
@@ -154,10 +155,7 @@ export class FeedSentences {
 // Such as "changed the title", "changed the title and the kind", or "changed
 // the title, the description and the kind".
 export function changedText(changed: readonly EditedField[]): string {
-	const named = changed.map((field) => `the ${field}`);
-	const last = named.pop();
-	const before = named.length === 0 ? "" : `${named.join(", ")} and `;
-	return `changed ${before}${last}`;
+	return `changed ${listText(changed.map((field) => `the ${field}`))}`;
 }
 
 export function sliceEndsOf(placing: ItemPlacedDetails): PlacingEnds<number> {

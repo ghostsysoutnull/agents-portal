@@ -1,9 +1,4 @@
-import {
-	type ActivityAnswer,
-	type FeedEntry,
-	LEFT_OUT_KINDS,
-	type LeftOutEntry,
-} from "./activity-answer.ts";
+import type { ActivityAnswer } from "./activity-answer.ts";
 import { FeedSection } from "./feed-section.ts";
 import { projectLinkLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
@@ -45,11 +40,6 @@ export class ActivityView {
 <p class="muted">Updated at <span class="time">${this.#times.clockTime(asOf)}</span>. The page updates itself every ${UPDATE_INTERVAL.total("seconds")} seconds.</p>
 ${sessionsSection.renderLive(sessions)}
 ${sessionsSection.renderDead(deadSessions)}
-${new FeedSection(this.#times, this.#project).render(feed.filter(isShown))}`;
+${new FeedSection(this.#times, this.#project).render(feed)}`;
 	}
-}
-
-// The other entries of the feed are shown, without filling their places.
-function isShown(entry: FeedEntry | LeftOutEntry): entry is FeedEntry {
-	return !(LEFT_OUT_KINDS as readonly string[]).includes(entry.what);
 }

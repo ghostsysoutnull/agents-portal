@@ -1,0 +1,241 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type {
+	ActivityAnswer,
+	ActivityEntry,
+	CommitRecordedEntry,
+	FeedEntry,
+	PushRecordedEntry,
+} from "../../src/pages/activity-answer.ts";
+import { ActivityView } from "../../src/pages/activity-view.ts";
+import { FeedSection } from "../../src/pages/feed-section.ts";
+import { TimeText } from "../../src/pages/time-text.ts";
+import { bodyRowsOf } from "./table-rows.ts";
+
+const at = "2026-12-04T12:00:00Z";
+
+function feedOf(feed: readonly ActivityEntry[]): string {
+	return new FeedSection(new TimeText("UTC", at), "AP").render(feed).toString();
+}
+
+// The rows of the feed's body, each as it reads without its markup, its
+// cells apart.
+function rowsOf(feed: readonly ActivityEntry[]): string[] {
+	return bodyRowsOf(feedOf(feed)).map((cells) => cells.join(" | "));
+}
+
+function rowOf(entry: ActivityEntry): string {
+	return rowsOf([entry])[0] ?? "";
+}
+
+const commit: CommitRecordedEntry = {
+	at,
+	what: "commit-recorded",
+	commit: "7aa737f0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2",
+	message: "AP-7: the head",
+	author: "Ada Lovelace",
+	branch: { name: "main" },
+	session: 14,
+};
+
+const push: PushRecordedEntry = {
+	at,
+	what: "push-recorded",
+	count: 3,
+	branches: [{ name: "main", remote: "origin" }],
+};
+
+const claimed: FeedEntry = {
+	at,
+	session: 1,
+	what: "item-claimed",
+	item: "AP-7",
+	itemTitle: "Commits recorded",
+};
+
+test("the feed's column of who did it is headed Who", () => {
+	assert.match(
+		feedOf([commit]),
+		/<thead><tr><th>Time<\/th><th>Who<\/th><th>What happened<\/th><\/tr><\/thead>/,
+	);
+});
+
+test("a line from before with a session reads its who as session and its number", () => {
+	assert.equal(
+		rowOf({ ...claimed, session: 14 }).split(" | ")[1],
+		"session 14",
+	);
+});
+
+test("a line from before with no session reads an API caller", () => {
+	const { session: _, ...byApiCaller } = claimed;
+
+	assert.equal(rowOf(byApiCaller).split(" | ")[1], "an API caller");
+});
+
+test("a commit's line with a session reads its who as that session", () => {
+	assert.equal(
+		rowOf(commit),
+		"12:00:00 | session 14 | commit committed 7aa737f on main: AP-7: the head",
+	);
+});
+
+test("a commit's line with no session reads its author as its who", () => {
+	const { session: _, ...withNoSession } = commit;
+
+	assert.equal(rowOf(withNoSession).split(" | ")[1], "Ada Lovelace");
+});
+
+test("a commit's line stands at the entry's time", () => {
+	const line = rowOf({ ...commit, at: "2026-12-04T09:41:07Z" });
+
+	assert.equal(line.split(" | ")[0], "09:41:07");
+});
+
+test("a commit's line starts with the violet mark commit", () => {
+	assert.match(
+		feedOf([commit]),
+		/<td><span class="mark violet">commit<\/span> committed/,
+	);
+});
+
+test("a commit's short id and its message are no links", () => {
+	assert.doesNotMatch(feedOf([commit]), /<a /);
+});
+
+test("a commit's message is shown as text, an id and a < in it as they are", () => {
+	const feed = feedOf([{ ...commit, message: "<b> AP-1 fixed" }]);
+
+	assert.match(feed, /committed 7aa737f on main: &lt;b&gt; AP-1 fixed<\/td>/);
+});
+
+test("a commit on a remote's branch has its remote and a slash before the name", () => {
+	const line = rowOf({ ...commit, branch: { name: "main", remote: "origin" } });
+
+	assert.match(line, /committed 7aa737f on origin\/main: AP-7: the head$/);
+});
+
+test("a commit with no branch leaves the branch out", () => {
+	const { branch: _, ...onNoBranch } = commit;
+
+	assert.match(rowOf(onNoBranch), /commit committed 7aa737f: AP-7: the head$/);
+});
+
+test("a commit with an empty message leaves the colon out", () => {
+	assert.match(
+		rowOf({ ...commit, message: "" }),
+		/commit committed 7aa737f on main$/,
+	);
+});
+
+test("a commit that names no work item ends with the mark, muted", () => {
+	const feed = feedOf([{ ...commit, namesNoWorkItem: true }]);
+
+	assert.match(
+		feed,
+		/committed 7aa737f on main: AP-7: the head <span class="muted">\(names no work item\)<\/span><\/td>/,
+	);
+});
+
+test("a commit with an empty message that names no work item reads the mark after the branch", () => {
+	const line = rowOf({ ...commit, message: "", namesNoWorkItem: true });
+
+	assert.match(
+		line,
+		/commit committed 7aa737f on main \(names no work item\)$/,
+	);
+});
+
+test("the commits that arrived pushed read their count, with no who, under the mark commit", () => {
+	assert.equal(
+		rowOf({ at, what: "commits-arrived-pushed", count: 61 }),
+		"12:00:00 |  | commit 61 commits arrived that were already pushed",
+	);
+});
+
+test("one commit that arrived pushed reads in the singular", () => {
+	assert.match(
+		rowOf({ at, what: "commits-arrived-pushed", count: 1 }),
+		/ 1 commit arrived that was already pushed$/,
+	);
+});
+
+test("the commits that arrived pushed have the violet mark commit", () => {
+	assert.match(
+		feedOf([{ at, what: "commits-arrived-pushed", count: 1 }]),
+		/<td><\/td><td><span class="mark violet">commit<\/span> 1 commit/,
+	);
+});
+
+test("a push reads its count and its branch, with no who, under the violet mark push", () => {
+	assert.equal(
+		rowOf(push),
+		"12:00:00 |  | push 3 commits were pushed to origin/main",
+	);
+	assert.match(
+		feedOf([push]),
+		/<td><\/td><td><span class="mark violet">push<\/span> 3 commits/,
+	);
+});
+
+test("a push of one commit reads in the singular", () => {
+	assert.match(
+		rowOf({ ...push, count: 1 }),
+		/ 1 commit was pushed to origin\/main$/,
+	);
+});
+
+test("a push to two branches names both, joined by and", () => {
+	const branches = [
+		{ name: "main", remote: "origin" },
+		{ name: "next", remote: "origin" },
+	];
+
+	assert.match(
+		rowOf({ ...push, branches }),
+		/ 3 commits were pushed to origin\/main and origin\/next$/,
+	);
+});
+
+test("a push to three branches names them with commas and a last and", () => {
+	const branches = [
+		{ name: "a", remote: "origin" },
+		{ name: "b", remote: "origin" },
+		{ name: "c", remote: "origin" },
+	];
+
+	assert.match(
+		rowOf({ ...push, count: 1, branches }),
+		/ 1 commit was pushed to origin\/a, origin\/b and origin\/c$/,
+	);
+});
+
+test("a commit, a push and commits that arrived pushed stand alone between two lines of one work item", () => {
+	const rows = rowsOf([
+		claimed,
+		commit,
+		push,
+		{ at, what: "commits-arrived-pushed", count: 2 },
+		claimed,
+	]);
+
+	assert.equal(rows.length, 5);
+	assert.equal(rows[0], rows[4]);
+	assert.match(rows[0] ?? "", /claimed AP-7 \(Commits recorded\)$/);
+});
+
+test("the Activity page shows each entry of the feed it is answered", () => {
+	const feed = Array.from({ length: 50 }, (_, index) =>
+		index % 2 === 0 ? commit : push,
+	);
+	const answer: ActivityAnswer = {
+		asOf: at,
+		sessions: [],
+		deadSessions: [],
+		feed,
+	};
+
+	const page = new ActivityView("AP", answer, "UTC").render().toString();
+
+	assert.equal(page.match(/<tr><td class="time">/g)?.length, 50);
+});

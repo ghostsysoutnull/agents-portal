@@ -1,4 +1,5 @@
-import type { FeedEntry, WorkItemKind } from "./activity-answer.ts";
+import type { ActivityEntry, WorkItemKind } from "./activity-answer.ts";
+import type { CommitState } from "./commit-answer.ts";
 import type { GroupState } from "./group-answer.ts";
 import { type Html, html } from "./html.ts";
 import type { WorkItemStatus } from "./item-answer.ts";
@@ -43,8 +44,9 @@ const FINDING: Mark = { word: "finding", colour: "red" };
 const SUB_AGENT: Mark = { word: "sub-agent", colour: "blue" };
 const SESSION: Mark = { word: "session", colour: "grey" };
 const CHANGE: Mark = { word: "change", colour: "grey" };
+const COMMIT: Mark = { word: "commit", colour: "violet" };
 
-const WHAT_HAPPENED_MARKS: Readonly<Record<FeedEntry["what"], Mark>> = {
+const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"item-finished": { word: "done", colour: "green" },
 	"item-claimed": { word: "claimed", colour: "amber" },
 	"defect-filed": DEFECT,
@@ -68,6 +70,15 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<FeedEntry["what"], Mark>> = {
 	"slices-ordered": CHANGE,
 	"epic-created": CHANGE,
 	"epic-edited": CHANGE,
+	"commit-recorded": COMMIT,
+	"commits-arrived-pushed": COMMIT,
+	"push-recorded": { word: "push", colour: "violet" },
+};
+
+const COMMIT_STATE_MARKS: Readonly<Record<CommitState, Mark>> = {
+	pushed: { word: "pushed", colour: "green" },
+	"not-pushed": { word: "not pushed", colour: "amber" },
+	"on-no-branch": { word: "no longer on a branch", colour: "grey" },
 };
 
 const RUNNING: Mark = { word: "running", colour: "green" };
@@ -99,8 +110,12 @@ export function sessionEndMark(state: SessionAnswer["state"]): Html {
 }
 
 // What happened, at the start of a line of the feed.
-export function whatHappenedMark(what: FeedEntry["what"]): Html {
+export function whatHappenedMark(what: ActivityEntry["what"]): Html {
 	return markOf(WHAT_HAPPENED_MARKS[what]);
+}
+
+export function commitStateMark(state: CommitState): Html {
+	return markOf(COMMIT_STATE_MARKS[state]);
 }
 
 // A run that has not finished.

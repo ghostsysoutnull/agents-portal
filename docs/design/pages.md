@@ -51,6 +51,7 @@ Where one project stands. It is the briefing an agent gets, written out for a hu
 
 | Section | What it shows |
 | --- | --- |
+| The head | The counts of work items by status, then one line on the commits that are not pushed, and on which branches. Added on 2026-12-06, with AP-58: [commits and pushes](commits-and-pushes.md), "The pages (AP-58)". |
 | Now | Each live session: the item it holds, for how long, and its last sign of life. Sessions found dead since the last handoff. |
 | Last handoff | Done, left and learned, and when. |
 | Started | Items that were started and are not done, with kind and title. |
@@ -127,6 +128,9 @@ Everything about one work item.
   model, effort, tokens and time;
 - for a defect: its cause item, and how long it lived;
 - for any item: the defects it caused;
+- its commits, oldest first: when, the short id, the branch, the message, its session or
+  its author, and whether it is pushed. Added on 2026-12-06, with AP-58:
+  [commits and pushes](commits-and-pushes.md), "The pages (AP-58)";
 - history: the item's events.
 
 ### 5. Session
@@ -152,7 +156,7 @@ only page that updates itself.
 | --- | --- |
 | Sessions | Each live session: which agent, the item it holds and for how long, its last sign of life, and its tokens so far. Sessions found dead since the last handoff. |
 | Runs | Under each live session, its runs: the main agent and each sub-agent. For each one: type, model and effort, when it started, whether it is still running or when it finished, when its last report came, its last tool run, and its tokens so far. |
-| Feed | The last 50 things that happened, newest first, each with its time and its session. Until AP-58, commits and pushes on the pages, builds their lines, the commits and the pushes among the 50 are left out, so the feed can show fewer. Added on 2026-12-05, with AP-64. |
+| Feed | The last 50 things that happened, newest first, each with its time and who did it: a session, an API caller, or for a commit with no session its author. A push, and the commits that arrived already pushed, have no who. Since AP-58, commits and pushes on the pages, the commits and the pushes among the 50 are shown, and the column is headed "Who". |
 
 **What the feed lists**
 
@@ -165,7 +169,10 @@ only page that updates itself.
   out. Added on 2026-12-05, with AP-78 and AP-79: [epics and slices](epics-and-slices.md),
   "The rules in full", has the sentences;
 - a defect was filed, or its cause was recorded;
-- a sub-agent started or finished.
+- a sub-agent started or finished;
+- a commit was made, commits arrived that were already pushed, or commits were pushed.
+  Added on 2026-12-06, with AP-58: [commits and pushes](commits-and-pushes.md), "The
+  pages (AP-58)", has the sentences.
 
 Single model requests and tool runs are not listed, so that the feed stays readable. They
 add up in the tokens and the last report of their run. A run's last tool run is shown as
@@ -228,12 +235,15 @@ first that does not update itself. Its form was changed on 2026-12-05, with AP-7
 - **It says when it was loaded,** under the title, from the `asOf` of the answer:
   "As of 14:03:22. Reload to see it as it is now."
 - **The sections, in this order:** the head, Notes, Findings, Claims, Time, Cost, Cause,
-  Defects caused, History. Cause is on a defect only. Every other section is always
+  Defects caused, History. Since AP-58, Commits stands between Defects caused and
+  History. Cause is on a defect only. Every other section is always
   there, and one with nothing in it says so in one line, such as "No notes."
 - **The head** is the id and the title, then the kind and the status, then the
   description. The description and the text of a note keep their line breaks. An empty
   description reads "No description."
-- **Who** did something is "session 6", or "an API caller".
+- **Who** did something is "session 6", or "an API caller". Since AP-58, a commit with
+  no session has its author's name, and in the feed the commits that arrived pushed and
+  a push have an empty who.
 - **Findings:** number, when, found by, counts against or "rejected", and the text. A
   side that has a model reads such as "reviewer (claude-opus-5-5, medium)", or
   "reviewer (claude-opus-5-5)" when it has no effort, with "mixed" after it when the
@@ -293,6 +303,8 @@ time and the line that says when the page was loaded hold here too.
   [the API and MCP surface](api-and-mcp.md), "A project in answers".
 - **The head** is the project's name and key, the line that says when the page was
   loaded, a link to the Activity page, and the counts: "12 open, 1 started, 31 done".
+  Since AP-58 one line on the commits that are not pushed follows the counts:
+  [commits and pushes](commits-and-pushes.md), "The pages (AP-58)".
 - **The sections, in this order:** Now, Last handoff, Started, Open, Recently done,
   Recent sessions. Each is always there, and one with nothing in it says so in one line.
   Since AP-52 a section "Slices" comes after Last handoff, and the open work is listed
@@ -345,10 +357,12 @@ the theme followed the system's setting.
   | An epic's state. Added with AP-80. | open grey, under way blue, all done green |
   | How a session ended | live green, handed off grey, found dead red |
   | Who found a fault, whose work a fault counts against, and a run. Added with AP-73. | main violet, developer blue, reviewer amber, tester green, any other name grey, "human" and "sub-agent" included |
+  | A commit's state. Added with AP-58. | pushed green, not pushed amber, no longer on a branch grey |
 
 - **A mark is used wherever a page shows one of the first five** beside the thing it belongs
   to: in a table's cell, and in the head of the Item page, of the Slice page and of the
-  Epic page. Inside
+  Epic page. Since AP-58 a commit's state is a mark too, in the Item page's section
+  "Commits". Inside
   a sentence, such as in the feed, the word stays plain.
 - **A table's rows** light up under the pointer. Figures stand right.
 
@@ -357,7 +371,8 @@ the theme followed the system's setting.
 Each section shows what it showed before. Only the form changes.
 
 - **The head** has the counts as three figures side by side, each a large number over
-  its word, in the colour of that status: "26 open", "2 started", "37 done".
+  its word, in the colour of that status: "26 open", "2 started", "37 done". Since
+  AP-58 the line on the commits that are not pushed stands under the three figures.
 - **Now** is a table: Session, Agent, Holds, For, Last sign of life. Holds is the work
   item's id, linked, its kind as a mark and its title, or "nothing".
 - **Last handoff** names its session and its time, then Done, Left and Learned. A line
@@ -428,6 +443,8 @@ runs listed every sub-agent a session ever started.
   | A finding was recorded, rejected or withdrawn | finding | red |
   | A sub-agent started or ran | sub-agent | blue |
   | Anything of a session: it took the lead, handed off, was found dead, came back | session | grey |
+  | A commit was made, or commits arrived that were already pushed. Added with AP-58. | commit | violet |
+  | Commits were pushed. Added with AP-58. | push | violet |
   | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited | change | grey |
 
 *Runs*
@@ -463,11 +480,11 @@ item that does not exist, and the Slice page, stay as they are.
 *The order*
 
 - **From the top:** the head, the figures, the description and the closing note, then
-  the sections Notes, Findings, Time, Cost, Cause, Defects caused, History.
+  the sections Notes, Findings, Time, Cost, Cause, Defects caused, Commits, History.
 - **Claims is no section of its own any more.** Its table is in Time.
 - **Cause and Defects caused stay as they are.** Cause is on a defect only, as before.
-- **The section of commits,** which AP-58 brings, stands after Defects caused and
-  before History, as [commits and pushes](commits-and-pushes.md) says.
+- **The section of commits,** which AP-58 brought on 2026-12-06, stands after Defects
+  caused and before History, as [commits and pushes](commits-and-pushes.md) says.
 
 *The head*
 

@@ -32,6 +32,7 @@ export function itemAnswer(fields: Partial<ItemAnswer>): ItemAnswer {
 		defectsCaused: [],
 		runs: [],
 		time: { workingMs: 0, waitingMs: 0 },
+		commits: [],
 		...fields,
 	};
 }

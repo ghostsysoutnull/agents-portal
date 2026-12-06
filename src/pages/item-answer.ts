@@ -5,6 +5,7 @@ import type {
 	UsageTotal,
 	WorkItemAnswer,
 } from "./activity-answer.ts";
+import type { CommitAnswer } from "./commit-answer.ts";
 import type { NumberAndTitle } from "./group-answer.ts";
 
 // What GET /projects/{project}/items/{item} answers, as the Item page reads
@@ -133,6 +134,8 @@ export type ItemAnswer = {
 	readonly defectsCaused: readonly WholeWorkItem[];
 	readonly runs: readonly RunOnWorkItem[];
 	readonly time: WorkItemTimeAnswer;
+	// The commits that name it, oldest first.
+	readonly commits: readonly CommitAnswer[];
 	readonly cause?: WholeWorkItem;
 	// Absent for a work item in no slice.
 	readonly slice?: NumberAndTitle;

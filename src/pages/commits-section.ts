@@ -1,0 +1,35 @@
+import type { CommitAnswer } from "./commit-answer.ts";
+import { branchText, commitWhoText, shortCommitId } from "./commit-text.ts";
+import { countedHeading } from "./counted-heading.ts";
+import { type Html, html } from "./html.ts";
+import { commitStateMark } from "./marks.ts";
+import type { TimeText } from "./time-text.ts";
+
+// The commits that name a work item, in the order of the answer, which is
+// oldest first. A message is text: an id in it is no link.
+export class CommitsSection {
+	readonly #times: TimeText;
+
+	constructor(times: TimeText) {
+		this.#times = times;
+	}
+
+	render(commits: readonly CommitAnswer[]): Html {
+		const heading = countedHeading("Commits", commits.length);
+		if (commits.length === 0) {
+			return html`${heading}
+<p class="muted">No commits.</p>`;
+		}
+		return html`${heading}
+<table>
+<thead><tr><th>Time</th><th>Commit</th><th>Branch</th><th>Message</th><th>Who</th><th>State</th></tr></thead>
+<tbody>${commits.map((commit) => this.#row(commit))}</tbody>
+</table>`;
+	}
+
+	#row(commit: CommitAnswer): Html {
+		const branch = commit.branch === undefined ? "" : branchText(commit.branch);
+		return html`<tr><td class="time">${this.#times.clockTime(commit.at)}</td><td>${shortCommitId(commit.id)}</td><td>${branch}</td><td>${commit.message}</td><td>${commitWhoText(commit)}</td><td>${commitStateMark(commit.state)}</td></tr>
+`;
+	}
+}

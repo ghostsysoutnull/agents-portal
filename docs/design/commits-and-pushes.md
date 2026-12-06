@@ -2,7 +2,8 @@
 
 Status: agreed on 2026-12-05. The six questions the human answered are at the end. A
 reviewer checked it on the same day, before any code, and its 12 faults are corrected
-here.
+here. The rules of the pages were written on 2026-12-06, with AP-58: "The
+pages (AP-58)".
 
 Part 9 of the design. It says how the portal learns of the commits and the pushes of a
 project's repository, what it keeps of them and where they are shown, for "Link to code"
@@ -205,12 +206,14 @@ A state is not a sign of life of any session, and takes no session.
 
 **The Activity page,** in the feed. A line stands at the time the portal learned of the
 commit or the push. The feed's column "Session" is headed "Who" from now on, since it
-holds an author's name too.
+holds an author's name too. Under it a session reads "session 14", not "14" as
+under "Session". Since AP-58.
 
 - **A commit:** its who is its session, or its author's name when it has none. Its
   sentence is "committed 7aa737f on main:", then the first line of the message. An id
   inside that line is text, and is not linked. A marked commit has "(names no work
-  item)" after it.
+  item)" after it. "The pages (AP-58)" below has the sentence of a commit with no
+  branch and of one with an empty message.
 - **The commits that one state brings and that arrived pushed** are one line, not one
   for each: "61 commits arrived that were already pushed", or "1 commit arrived that was
   already pushed". Its who is left empty. So the commits brought in at setup, and the
@@ -481,15 +484,16 @@ Worked out each time an answer is made, from the claims the record has then.
   `session` is the commit's session, not who told the portal. The other two have no
   `session`.
 - **The 50 entries are counted with them,** a `commits-arrived-pushed` as one.
-- **The Activity page leaves the three out** until AP-58, commits and pushes on the
-  pages, builds their lines. It shows the other entries of the 50.
+- **The Activity page left the three out** until AP-58, commits and pushes on the
+  pages, built their lines. Since AP-58 it shows them: "The pages (AP-58)" below.
 
 **In the code and the docs**
 
 - **The event `push-recorded`** joins the kinds of event.
 - **The tests stand where the rule is:** those of the record in `test/record/`, those of
   what the addresses answer in `test/api/`, the text of `look_up` in `test/mcp/`, and
-  what the Activity page leaves out in `test/pages/`. Each can fail: for every rule
+  what the Activity page leaves out in `test/pages/`. Since AP-58 the page leaves
+  nothing out, and that test is gone. Each can fail: for every rule
   above, a test that fails when the rule is taken out.
 - **The docs that change with it:**
   - [the records](records.md): `push-recorded` among the kinds of event, and in the
@@ -499,7 +503,7 @@ Worked out each time an answer is made, from the claims the record has then.
     keys in the feed, and `workItems`, `namesNoWorkItem` and `session` on a commit in
     "The repository and its commits".
   - [the pages](pages.md): the feed of the Activity page can show fewer than 50 lines
-    until AP-58.
+    until AP-58. Since AP-58 it shows each entry.
 
 **Cases the tests have**
 
@@ -743,6 +747,144 @@ remote's branch has by then arrive pushed, as "What counts as a push" says.
 - **A proxy set in the environment** is not used.
 - **`uninstall`,** then a commit: nothing reaches the portal. `uninstall` with a hook
   that is not the script's refuses.
+
+### The pages (AP-58)
+
+Written on 2026-12-06, before the code. "Where they are shown" above says what each page
+shows. These rules add what it leaves open. The pages read the answers that AP-64 built:
+no address, no answer and no event changes with them.
+
+**The Activity page: the feed**
+
+- **The column "Session" is headed "Who".** A line's who reads:
+
+  | The entry | Its who |
+  | --- | --- |
+  | Any of the kinds from before, with a `session` | "session 14". Until now the cell held the number alone, "14". |
+  | Any of the kinds from before, with no `session` | "an API caller", as before. |
+  | `commit-recorded` with a `session` | "session 14" |
+  | `commit-recorded` with no `session` | its `author`, as it is |
+  | `commits-arrived-pushed` and `push-recorded` | nothing: the cell is empty |
+
+- **The three kinds are shown.** The page leaves out no entry of the answer any more: a
+  feed of 50 entries shows 50 lines.
+- **The mark** at the start of the line is the word "commit" for a `commit-recorded` and
+  for a `commits-arrived-pushed`, and the word "push" for a `push-recorded`. Both are
+  violet.
+- **The time** is the entry's `at`, written as on the other lines.
+- **A `commit-recorded` reads** "committed 7aa737f on main: " and then its `message`:
+  - "7aa737f" is the first seven characters of `commit`. It is no link.
+  - **The branch** is its `name`, with its `remote` and a slash before it when it has a
+    `remote`: "origin/main". An entry with no `branch` leaves " on main" out:
+    "committed 7aa737f: " and the message.
+  - **The message** is shown as text. An id in it is no link, and a character such as
+    "<" is shown as it is.
+  - **An empty `message`** leaves the colon and the space after it out too: "committed
+    7aa737f on main".
+  - **With `namesNoWorkItem`,** " (names no work item)" follows, after a space, as the
+    last thing of the sentence. The brackets and the words in them are muted, as a
+    title in brackets is in the feed. After an empty message: "committed 7aa737f on
+    main (names no work item)".
+  - **A `commit-recorded` never has a branch of a remote:** such a commit arrived
+    pushed, and is counted in a `commits-arrived-pushed`. "origin/main" is seen in a
+    push's line, and on the Item page.
+- **A `commits-arrived-pushed` reads** "61 commits arrived that were already pushed".
+  With a `count` of 1: "1 commit arrived that was already pushed".
+- **A `push-recorded` reads** "3 commits were pushed to origin/main". With a `count` of
+  1: "1 commit was pushed to origin/main". Its `branches` are written as a commit's
+  branch is, in the order of the answer: two as "origin/main and origin/next", three or
+  more as "origin/a, origin/b and origin/c".
+- **None of the three is under a work item's heading.** Its line stands alone, and ends
+  the group of lines above it, as any line with no work item does. A commit's line
+  names its work item only inside its message.
+- **A work item's history has none of the three,** as "How they are recorded" says. The
+  History section of the Item page, of the Slice page and of the Epic page stays as it
+  is.
+
+**The Project page: the head**
+
+One line, directly after the three counts of work items and before the section Now. It
+is written from `commitsNotPushed` of `GET /projects/{project}`:
+
+| `commitsNotPushed` | The line |
+| --- | --- |
+| absent | "Commits: no data." |
+| `count` 0 | "No commit waits to be pushed." |
+| `count` 3, one entry in `branches`: main with 3 | "3 commits not pushed, on main." |
+| `count` 1, one entry in `branches`: main with 1 | "1 commit not pushed, on main." |
+| `count` 5, two entries: main with 3, next with 4 | "5 commits not pushed: 3 on main, 4 on next." |
+| `count` 1, two entries: main with 1, next with 1 | "1 commit not pushed: 1 on main, 1 on next." |
+| `count` 3, no entry in `branches` | "3 commits not pushed." |
+
+- **"commit" or "commits" follows the `count` alone.** The parts after the colon are a
+  number and a branch, with no noun.
+- **The branches are in the order of the answer,** each with a comma and a space before
+  the next. They are branches of the clone, so each is written by its `name` alone.
+- **The last row cannot come from the portal:** a commit that is not pushed is one that
+  a branch of the clone has. It is in the table so that the page's code has one way to
+  write it, and it has a test.
+- **The first two lines are muted,** as a section with nothing in it is: they have the
+  class `muted`, and a test pins it. The other five do not have it.
+
+**The Item page: the section "Commits"**
+
+It stands after Defects caused and before History, on a work item of any kind and any
+status. It is written from `commits` of `GET /projects/{project}/items/{item}`, in the
+order of the answer, which is oldest first.
+
+- **The heading** is "Commits", followed by the count of the commits when there is one
+  at least, as the headings of Notes and of Findings are.
+- **With no commit** the section is the heading and the muted line "No commits."
+- **With commits** it is a table, one row for each:
+
+  | Column | What the cell holds |
+  | --- | --- |
+  | Time | The commit's `at`, the time git gives it, written as the other times of the page: the clock time, with the date before it when it is not the day the page was loaded. |
+  | Commit | The first seven characters of its `id`. It is no link. |
+  | Branch | Its `branch`, written as in the feed. Empty when the commit has none. |
+  | Message | Its `message`, as text. An id in it is no link. Empty when the message is empty. |
+  | Who | "session 13" when it has a `session`, its `author` when it has none. |
+  | State | A mark: "pushed" for `pushed`, green; "not pushed" for `not-pushed`, amber; "no longer on a branch" for `on-no-branch`, grey. |
+
+- **No row reads "(names no work item)":** each commit of the section names the work
+  item of the page.
+- **When a commit was pushed is not shown,** as "Left out" says.
+
+**The Slice page, the Epic page and the Projects page** show no commit. The answers of
+a slice and of an epic have none.
+
+**In the code and the docs**
+
+- **The tests are in `test/pages/`.** Each rule above has a test that fails when the
+  rule is taken out. A test pins what a page decides and says, the class `muted`
+  included. The colour of a mark gets none.
+- **The tests of the feed from before** pin a session's who as the number alone. They
+  change to "session 1".
+- **Cases the tests have,** beside one for each rule:
+  - a feed with one entry of each of the three kinds between two lines of one work
+    item: five lines, and no heading of a group;
+  - a commit's line with a session and one with none, and a line from before with a
+    session and one with none;
+  - a commit's line with no branch, one with an empty message, one with an empty
+    message that names no work item, and one whose message holds "<b>" and "AP-1";
+  - a push to one branch, to two and to three, of 3 commits and of 1 commit;
+  - commits that arrived pushed, 61 of them and 1;
+  - each of the seven lines of the Project page;
+  - a work item with no commit: the heading with no count, and "No commits.";
+  - a work item with three commits, one in each state: the heading with its count, and
+    the three marks;
+  - on the Item page, a commit with a session and one with none, a commit on a branch
+    of the clone, one on a remote's branch and one with no branch, a commit with an
+    empty message, and a commit made on another day than the page was loaded.
+- **The test that pins what the Activity page leaves out** is taken out with the rule:
+  "the feed leaves out commits and pushes, and shows its other lines".
+- **The docs that change with it:**
+  - [the pages](pages.md): the Feed's row, what the feed lists and the marks for what
+    happened, for the Activity page; the line on commits, for the Project page; the
+    section "Commits" in the list and in the order of the sections, for the Item page;
+    "Who did something"; and a commit's state among the marks and their colours;
+  - [the API and MCP surface](api-and-mcp.md): the sentence that the Activity page
+    leaves the three out.
 
 ## Left out
 

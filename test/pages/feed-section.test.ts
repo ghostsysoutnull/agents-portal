@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { FeedEntry } from "../../src/pages/activity-answer.ts";
 import { FeedSection } from "../../src/pages/feed-section.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
+import { bodyRowsOf } from "./table-rows.ts";
 
 const at = "2026-12-04T12:00:00Z";
 
@@ -352,19 +353,11 @@ test("a finished sub-agent whose start is known reads how long it ran", () => {
 
 // The rows of the feed's body, each as it reads without its marks and links.
 function rowsOf(feed: readonly FeedEntry[]): string[] {
-	const body = /<tbody>([\s\S]*)<\/tbody>/.exec(
-		feedSection().render(feed).toString(),
-	);
-	return (body?.[1] ?? "")
-		.split("</tr>")
-		.filter((row) => row.trim() !== "")
-		.map((row) =>
-			row
-				.replace(/<span class="mark [^"]*">[^<]*<\/span> /, "")
-				.replace(/<\/td><td[^>]*>/g, " | ")
-				.replace(/<[^>]*>/g, "")
-				.trim(),
-		);
+	const markup = feedSection()
+		.render(feed)
+		.toString()
+		.replace(/<span class="mark [^"]*">[^<]*<\/span> /g, "");
+	return bodyRowsOf(markup).map((cells) => cells.join(" | "));
 }
 
 const claimed: FeedEntry = {
@@ -385,8 +378,8 @@ const noteAdded: FeedEntry = {
 test("two lines of one work item stand under a heading with its id and title, and leave it out", () => {
 	assert.deepEqual(rowsOf([noteAdded, claimed]), [
 		"AP-7 Commits recorded",
-		"12:00:00 | 1 | added a note",
-		"12:00:00 | 1 | claimed",
+		"12:00:00 | session 1 | added a note",
+		"12:00:00 | session 1 | claimed",
 	]);
 });
 
@@ -401,7 +394,7 @@ test("a group's heading spans the three columns and links its work item", () => 
 
 test("a line alone keeps its work item in its sentence, under no heading", () => {
 	assert.deepEqual(rowsOf([claimed]), [
-		"12:00:00 | 1 | claimed AP-7 (Commits recorded)",
+		"12:00:00 | session 1 | claimed AP-7 (Commits recorded)",
 	]);
 });
 
@@ -409,9 +402,9 @@ test("a line with no work item ends a group", () => {
 	const tookLead: FeedEntry = { at, session: 1, what: "session-took-lead" };
 
 	assert.deepEqual(rowsOf([noteAdded, tookLead, claimed]), [
-		"12:00:00 | 1 | added a note to AP-7 (Commits recorded)",
-		"12:00:00 | 1 | took the lead",
-		"12:00:00 | 1 | claimed AP-7 (Commits recorded)",
+		"12:00:00 | session 1 | added a note to AP-7 (Commits recorded)",
+		"12:00:00 | session 1 | took the lead",
+		"12:00:00 | session 1 | claimed AP-7 (Commits recorded)",
 	]);
 });
 
@@ -425,8 +418,8 @@ test("a line of another work item ends a group", () => {
 
 	assert.deepEqual(rowsOf([noteAdded, claimed, otherCreated]), [
 		"AP-7 Commits recorded",
-		"12:00:00 | 1 | added a note",
-		"12:00:00 | 1 | claimed",
+		"12:00:00 | session 1 | added a note",
+		"12:00:00 | session 1 | claimed",
 		"12:00:00 | an API caller | created AP-8 (Branches recorded)",
 	]);
 });

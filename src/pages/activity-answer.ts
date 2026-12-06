@@ -1,3 +1,5 @@
+import type { BranchAnswer } from "./commit-answer.ts";
+
 // What GET /projects/{project}/activity answers, as the Activity page reads
 // it: times are text, and only the fields the page shows are named.
 
@@ -170,22 +172,57 @@ export type FeedEntry = {
 	| SubAgentFinishedEntry
 );
 
-// The kinds of entry of commits and pushes, which the page leaves out until
-// AP-58, commits and pushes on the pages, writes their lines.
-export const LEFT_OUT_KINDS = [
-	"commit-recorded",
-	"commits-arrived-pushed",
-	"push-recorded",
-] as const;
-
-export type LeftOutEntry = {
+// A commit's session is the one that held a work item it names, not who told
+// the portal. A commit with none was made by its author.
+export type CommitRecordedEntry = {
 	readonly at: string;
-	readonly what: (typeof LEFT_OUT_KINDS)[number];
+	readonly what: "commit-recorded";
+	readonly commit: string;
+	readonly message: string;
+	readonly author: string;
+	readonly branch?: BranchAnswer;
+	readonly session?: number;
+	readonly namesNoWorkItem?: true;
 };
+
+// The commits that one state brought and that arrived pushed, as one entry.
+export type CommitsArrivedPushedEntry = {
+	readonly at: string;
+	readonly what: "commits-arrived-pushed";
+	readonly count: number;
+};
+
+export type PushRecordedEntry = {
+	readonly at: string;
+	readonly what: "push-recorded";
+	readonly count: number;
+	readonly branches: readonly BranchAnswer[];
+};
+
+// The entries of commits and pushes, which no work item's history has.
+export type RepositoryEntry =
+	| CommitRecordedEntry
+	| CommitsArrivedPushedEntry
+	| PushRecordedEntry;
+
+// A Record, so that a kind left out is an error of the types.
+const REPOSITORY_KINDS: Readonly<Record<RepositoryEntry["what"], true>> = {
+	"commit-recorded": true,
+	"commits-arrived-pushed": true,
+	"push-recorded": true,
+};
+
+export type ActivityEntry = FeedEntry | RepositoryEntry;
+
+export function isRepositoryEntry(
+	entry: ActivityEntry,
+): entry is RepositoryEntry {
+	return Object.hasOwn(REPOSITORY_KINDS, entry.what);
+}
 
 export type ActivityAnswer = {
 	readonly asOf: string;
 	readonly sessions: readonly LiveSession[];
 	readonly deadSessions: readonly DeadSession[];
-	readonly feed: readonly (FeedEntry | LeftOutEntry)[];
+	readonly feed: readonly ActivityEntry[];
 };

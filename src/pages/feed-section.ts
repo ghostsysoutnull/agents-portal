@@ -1,9 +1,15 @@
-import type { FeedEntry } from "./activity-answer.ts";
+import {
+	type ActivityEntry,
+	type FeedEntry,
+	isRepositoryEntry,
+} from "./activity-answer.ts";
 import { type FeedGroup, feedGroupsOf } from "./feed-groups.ts";
 import { FeedSentences } from "./feed-sentences.ts";
 import { type Html, html } from "./html.ts";
 import { whatHappenedMark } from "./marks.ts";
+import { type FeedLine, repositoryLineOf } from "./repository-lines.ts";
 import type { TimeText } from "./time-text.ts";
+import { API_CALLER, sessionText } from "./who-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
 // The feed of a project, newest first, one plain sentence for each entry,
@@ -20,14 +26,14 @@ export class FeedSection {
 		this.#sentences = new FeedSentences(project);
 	}
 
-	render(feed: readonly FeedEntry[]): Html {
+	render(feed: readonly ActivityEntry[]): Html {
 		if (feed.length === 0) {
 			return html`<h2>Feed</h2>
 <p class="muted">Nothing has happened yet.</p>`;
 		}
 		return html`<h2>Feed</h2>
 <table>
-<thead><tr><th>Time</th><th>Session</th><th>What happened</th></tr></thead>
+<thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead>
 <tbody>${feedGroupsOf(feed).map((group) => this.#group(group))}</tbody>
 </table>`;
 	}
@@ -41,8 +47,20 @@ export class FeedSection {
 ${entries.map((entry) => this.#row(entry, sentences))}`;
 	}
 
-	#row(entry: FeedEntry, sentences: FeedSentences): Html {
-		return html`<tr><td class="time">${this.#times.clockTime(entry.at)}</td><td>${entry.session ?? "an API caller"}</td><td>${whatHappenedMark(entry.what)} ${sentences.write(entry)}</td></tr>
+	#row(entry: ActivityEntry, sentences: FeedSentences): Html {
+		const { who, sentence } = lineOf(entry, sentences);
+		return html`<tr><td class="time">${this.#times.clockTime(entry.at)}</td><td>${who}</td><td>${whatHappenedMark(entry.what)} ${sentence}</td></tr>
 `;
 	}
+}
+
+function lineOf(entry: ActivityEntry, sentences: FeedSentences): FeedLine {
+	if (isRepositoryEntry(entry)) {
+		return repositoryLineOf(entry);
+	}
+	return { who: whoOf(entry), sentence: sentences.write(entry) };
+}
+
+function whoOf({ session }: FeedEntry): string {
+	return session === undefined ? API_CALLER : sessionText(session);
 }

@@ -1,3 +1,4 @@
+import { CommitsSection } from "./commits-section.ts";
 import { costSection } from "./cost-section.ts";
 import { DefectSections } from "./defect-sections.ts";
 import { FindingsSection } from "./findings-section.ts";
@@ -50,6 +51,7 @@ ${new ItemTimeSection(times).render(answer)}
 ${costSection(answer)}
 ${defectSections.renderCause(answer)}
 ${defectSections.renderDefectsCaused(answer.defectsCaused)}
+${new CommitsSection(times).render(answer.commits)}
 ${history.render(answer.history)}`;
 	}
 
