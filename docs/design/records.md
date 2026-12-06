@@ -11,6 +11,12 @@ stored or built.
 The record is a log of events. Every action in the portal adds one event for each fact it
 records, and an event is never changed or removed.
 
+**Once, by hand:** on 2026-12-06, with AP-83 and at the human's word, four events were
+taken out of this build's own record. They were two commits of a test, and the two moves
+of a branch that came with them, which a test had sent to the real portal. The numbers
+7816 to 7819 are missing from that log since. The portal itself still refuses every
+change and every removal.
+
 Each event says:
 
 - when it happened;
