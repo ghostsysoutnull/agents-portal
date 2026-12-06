@@ -1,8 +1,9 @@
 # Design: Telegram
 
 Status: agreed on 2026-12-06. It holds the first of the three steps:
-connecting, the switch and the messages for what happens. Questions and answers, and the
-menu, are added to this doc when their turn comes.
+connecting, the switch and the messages for what happens. Questions and answers, the
+second step, have a doc of their own, [part 11](telegram-questions.md). The menu is
+not designed yet.
 
 Part 10 of the design. It says how the portal reaches the human on Telegram, for
 "Telegram" in the [scope](../scope/scope.md) and principle 11 of the
