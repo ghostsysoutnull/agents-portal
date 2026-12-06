@@ -75,7 +75,7 @@ export class ProjectAddresses {
 	}
 
 	#getBriefing(context: ProjectContext): Response {
-		const briefing = this.#record.briefings.get(context.req.param("project"));
+		const briefing = this.#getBriefingOf(context.req.param("project"));
 		return answer(context, { briefing });
 	}
 
@@ -83,8 +83,19 @@ export class ProjectAddresses {
 		const project = context.req.param("project");
 		const lead = await readBody(context, NewLead);
 		const session = this.#record.sessions.open({ project, ...lead });
-		const briefing = this.#record.briefings.get(project);
+		const briefing = this.#getBriefingOf(project);
 		return answer(context, { session, briefing });
+	}
+
+	// The retrospective is added here, not in the record's briefing, so that
+	// the pages that read the briefing's parts do not pay for it.
+	#getBriefingOf(project: string) {
+		const briefing = this.#record.briefings.get(project);
+		const retrospective = this.#record.retrospectives.findForBriefing(project);
+		return {
+			...briefing,
+			...(retrospective === undefined ? {} : { retrospective }),
+		};
 	}
 
 	async #setOrder(context: ProjectContext): Promise<Response> {

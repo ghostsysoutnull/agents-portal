@@ -39,7 +39,7 @@ AP-123, and `ask` and `answered` on the same day, with AP-115.
 | --- | --- | --- |
 | `lead` | Opens a session. Passes which agent it is and the Claude Code session id. | The briefing, with the session's number. |
 | `claim` | Claims an item by id, or creates a new item and claims it. | The item's detail with its notes, or a refusal naming the session that holds it. |
-| `finish` | Marks the held item done. Can carry a closing note. For a defect, carries the cause item. | A one-line confirmation. |
+| `finish` | Marks the held item done. Can carry a closing note. For a defect, carries the cause item. | A one-line confirmation. Since AP-124, a second line when a retrospective is due. |
 | `defect` | Files a defect without claiming it. | The new item's id. |
 | `finding` | Records a finding on the held item: a fault that a review or a check caught, or a report of one that was rejected. | A one-line confirmation, with the finding's number. Since AP-56, or a true remark about later work, with `forLater`. |
 | `look_up` | Returns one item's detail by id, or searches by text. The search was built on 2026-12-06, with AP-24: "Search" below. | The detail, or a short capped list of matches. |
@@ -241,7 +241,8 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 - **Plain text, not JSON,** since the agent pays for every character.
 - **The briefing** starts with the session's number. Its sections follow in the order of
   the [session exchange](session-exchange.md), and an empty section says "none". A work
-  item is one line: id, kind and title.
+  item is one line: id, kind and title. Since AP-124 the section "Retrospective" is the
+  one exception: with nothing to say it has no line at all.
 - **A part of the last handoff that is empty says "none" too,** on its label's line:
   "Left: none". Empty is a text with no character, or with nothing but white space:
   spaces, tabs, line breaks and the like. Any other text is written under its label, as
@@ -370,7 +371,7 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/epics/{epic}` | One epic, with its history, since AP-79 its state and its work items, and since AP-80 the time of the answer and the slices its work items are in. Added on 2026-12-05, with AP-78. |
 | `GET /projects/{project}/repository` | Where the portal has each branch, and the commits that are not pushed. Added on 2026-12-05, with AP-63. |
 | `GET /projects/{project}/commits` | Every commit of the project, newest first, with its state. Added on 2026-12-05, with AP-63. |
-| `GET /projects/{project}/retrospectives` | The project's retrospectives, in the order of their numbers. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". |
+| `GET /projects/{project}/retrospectives` | The project's retrospectives, in the order of their numbers, and since AP-124 whether one is due and why. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". |
 | `GET /projects/{project}/questions` | Every question of the project, in the order of their numbers, each with its state. Added on 2026-12-06, with AP-115: [questions on Telegram](telegram-questions.md) has its rules. |
 
 ### Writing
@@ -387,7 +388,7 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/items` | Creates an item of any kind, a defect included. |
 | `POST /projects/{project}/items/{item}/claim` | Claims the item for a session. |
 | `POST /projects/{project}/items/{item}/release` | Ends the claim on the item. |
-| `POST /projects/{project}/items/{item}/finish` | Marks the item done. |
+| `POST /projects/{project}/items/{item}/finish` | Marks the item done. Since AP-124 its answer says when a retrospective is due. |
 | `POST /projects/{project}/items/{item}/edit` | Changes the title, description or kind. |
 | `POST /projects/{project}/items/{item}/note` | Adds a note. |
 | `POST /projects/{project}/items/{item}/finding` | Records a finding. Added on 2026-12-05, with AP-36. |
@@ -475,7 +476,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../lead` | `agent`, and `claudeCodeSessionId` if there is one | `session`, the number, and `briefing` |
 | `POST .../items` | `kind`, `title`, `description`, and `session` and `claim` if wanted | `item`, with its notes |
 | `POST .../items/{item}/claim` | `session` | `item`, with its notes |
-| `POST .../items/{item}/finish` | `session`, and `closingNote` and `cause` if any | `item` |
+| `POST .../items/{item}/finish` | `session`, and `closingNote` and `cause` if any | `item`, and since AP-124 `retrospectiveDue` when a retrospective is due |
 | `POST .../items/{item}/edit` | Any of `title`, `description` and `kind`, at least one, and `session` if there is one | `item` |
 | `POST .../items/{item}/note` | `text`, and `session` if there is one | `item`, with its notes |
 | `POST .../items/{item}/finding` | `foundBy`, `text`, one of `countsAgainst` and `rejected`, and `foundByRun`, `countsAgainstRun` and `session` if any | `item`, with its notes and its findings, and `finding`: the one it recorded. Since AP-56, one of the three: these two and `forLater`, the id of the work item a remark for later concerns, which gets a note. |

@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { cause, text } from "../api/fields.ts";
-import type { FinishAnswer, WorkItemAnswer } from "./answers.ts";
+import type { FinishAnswer } from "./answers.ts";
 import type { ProjectApi } from "./project-api.ts";
+import type { RetrospectiveLines } from "./retrospective-lines.ts";
 import { sessionField, type Tool } from "./tool.ts";
 import type { ToolAnswers } from "./tool-answers.ts";
 import { writeFinished } from "./work-item-text.ts";
@@ -15,6 +16,12 @@ type Finish = {
 };
 
 export class FinishTool implements Tool {
+	readonly #retrospectiveLines: RetrospectiveLines;
+
+	constructor(retrospectiveLines: RetrospectiveLines) {
+		this.#retrospectiveLines = retrospectiveLines;
+	}
+
 	addTo(server: McpServer, answers: ToolAnswers): void {
 		const inputSchema = {
 			session: sessionField,
@@ -35,7 +42,11 @@ export class FinishTool implements Tool {
 			(finish) =>
 				answers.answer(
 					{ tool: NAME, session: finish.session, input: finish },
-					async (api) => writeFinished(await finishIn(api, finish)),
+					async (api) =>
+						writeFinished(
+							await finishIn(api, finish),
+							this.#retrospectiveLines,
+						),
 				),
 		);
 	}
@@ -44,11 +55,7 @@ export class FinishTool implements Tool {
 async function finishIn(
 	api: ProjectApi,
 	finish: Finish,
-): Promise<WorkItemAnswer> {
+): Promise<FinishAnswer> {
 	const held = await api.getHeld(finish.session);
-	const { item } = await api.post<FinishAnswer>(
-		["items", held.id, "finish"],
-		finish,
-	);
-	return item;
+	return api.post<FinishAnswer>(["items", held.id, "finish"], finish);
 }

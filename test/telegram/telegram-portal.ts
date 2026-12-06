@@ -39,7 +39,7 @@ export class TelegramPortal {
 			sentFile: SentFile.besideRecord(scene.databaseFile),
 			passWait: SHORT_PASS_WAIT,
 		};
-		this.portal = new Portal(this.#database, this.#assembly);
+		this.portal = new Portal(this.#database, { telegram: this.#assembly });
 	}
 
 	static async start(
@@ -69,7 +69,7 @@ export class TelegramPortal {
 	// As after a restart: a portal assembled anew over the same record and
 	// files, its clock at noon. Its timer is not started.
 	portalAnew(): Portal {
-		return new Portal(this.#database, this.#assembly);
+		return new Portal(this.#database, { telegram: this.#assembly });
 	}
 
 	connect(): void {

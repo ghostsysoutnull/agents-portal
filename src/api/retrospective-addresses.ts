@@ -24,7 +24,12 @@ export class RetrospectiveAddresses {
 	}
 
 	#getAll(context: ProjectContext): Response {
-		return answer(context, this.#readingOf(context.req.param("project")));
+		const project = context.req.param("project");
+		const due = this.#record.retrospectives.findDue(project);
+		return answer(context, {
+			...this.#readingOf(project),
+			...(due === undefined ? {} : { due }),
+		});
 	}
 
 	async #start(context: ProjectContext): Promise<Response> {

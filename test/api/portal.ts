@@ -5,9 +5,9 @@ import type { PortalEnv } from "../../src/api/portal-env.ts";
 import type { LogOutput } from "../../src/logging/log-output.ts";
 import { Logger } from "../../src/logging/logger.ts";
 import {
+	type AppAssembly,
 	assemblePortal,
 	assembleRecord,
-	type TelegramAssembly,
 } from "../../src/main.ts";
 import type { RestApi } from "../../src/pages/pages.ts";
 import type { Clock } from "../../src/record/clock.ts";
@@ -33,6 +33,13 @@ export type Answer = {
 
 const TIME_ZONE = "UTC";
 
+// What a test may hand the portal: a connection to Telegram, and the lines
+// that tell of a retrospective.
+export type PortalOptions = Pick<
+	AppAssembly,
+	"telegram" | "retrospectiveLines"
+>;
+
 // The portal with its own database in memory, called directly without a port,
 // and a clock that stands still until a test moves it, or that moves on by a
 // step each time it is read.
@@ -48,11 +55,10 @@ export class Portal {
 	#now = noon;
 	#step = new Temporal.Duration();
 
-	// A test may hold the database, to break it, and may hand the portal a
-	// connection to Telegram.
+	// A test may hold the database, to break it.
 	constructor(
 		database = new DatabaseSync(":memory:"),
-		telegram?: TelegramAssembly,
+		options: PortalOptions = {},
 	) {
 		this.#clock = { now: () => this.#readClock() };
 		const { app, telegramTimer, notReached } = assemblePortal({
@@ -61,7 +67,7 @@ export class Portal {
 			clock: this.#clock,
 			timeZone: TIME_ZONE,
 			output: this.#output,
-			telegram,
+			...options,
 		});
 		this.#app = app;
 		this.#telegramTimer = telegramTimer;
@@ -182,8 +188,10 @@ export class Portal {
 
 // A portal with the project AP and its tasks AP-1 and AP-2, the project XY and
 // its task XY-1, and the sessions 1 and 2 of AP, opened at noon.
-export async function portalWithTwoSessions(): Promise<Portal> {
-	const portal = new Portal();
+export async function portalWithTwoSessions(
+	options: PortalOptions = {},
+): Promise<Portal> {
+	const portal = new Portal(undefined, options);
 	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
 	await portal.post("/projects", { key: "XY", name: "Another project" });
 	await portal.post("/projects/AP/items", task("The first task"));
@@ -215,4 +223,30 @@ export async function eventKinds(
 ): Promise<string[]> {
 	const { body } = await portal.get(`/projects/${project}/events`);
 	return body.events.map((event: { kind: string }) => event.kind);
+}
+
+// Has the session create, claim and finish a task of AP, and answers the
+// finish.
+export async function finishNewTask(
+	portal: Portal,
+	session = 1,
+): Promise<Answer> {
+	const { body } = await portal.post("/projects/AP/items", {
+		...task("A task"),
+		session,
+		claim: true,
+	});
+	return portal.post(`/projects/AP/items/${body.item.id}/finish`, {
+		session,
+	});
+}
+
+export async function finishNewTasks(
+	portal: Portal,
+	count: number,
+	session = 1,
+): Promise<void> {
+	for (let done = 0; done < count; done++) {
+		await finishNewTask(portal, session);
+	}
 }

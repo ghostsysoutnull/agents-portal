@@ -40,7 +40,7 @@ export class QuestionPortal {
 		const database = new DatabaseSync(":memory:");
 		this.portal = new Portal(
 			database,
-			withTelegram ? this.#telegramAssembly() : undefined,
+			withTelegram ? { telegram: this.#telegramAssembly() } : {},
 		);
 		this.#record = assembleRecord(database, { now: () => this.#now });
 	}

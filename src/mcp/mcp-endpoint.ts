@@ -11,6 +11,11 @@ import { HandoffTool } from "./handoff-tool.ts";
 import { LeadTool } from "./lead-tool.ts";
 import { LookUpTool } from "./look-up-tool.ts";
 import type { RestApi } from "./project-api.ts";
+import {
+	RETROSPECTIVE_LINES_LEFT_OUT,
+	RETROSPECTIVE_LINES_WRITTEN,
+	type RetrospectiveLines,
+} from "./retrospective-lines.ts";
 import { RetrospectiveTool } from "./retrospective-tool.ts";
 import type { Tool } from "./tool.ts";
 import { ToolAnswers } from "./tool-answers.ts";
@@ -30,28 +35,43 @@ const INSTRUCTIONS = [
 	"The /lead and /handoff skills have the shapes in full.",
 ].join("\n");
 
-const TOOLS: readonly Tool[] = [
-	new LeadTool(),
-	new ClaimTool(),
-	new FinishTool(),
-	new DefectTool(),
-	new FindingTool(),
-	new LookUpTool(),
-	new AskTool(),
-	new AnsweredTool(),
-	new HandoffTool(),
-	new RetrospectiveTool(),
-];
+export type McpEndpointSetup = {
+	readonly api: RestApi;
+	readonly logger: Logger;
+	// Present, the text of finish and of the briefing tell of a retrospective.
+	readonly retrospectiveLines?: true;
+};
+
+function toolsWith(retrospectiveLines: RetrospectiveLines): readonly Tool[] {
+	return [
+		new LeadTool(retrospectiveLines),
+		new ClaimTool(),
+		new FinishTool(retrospectiveLines),
+		new DefectTool(),
+		new FindingTool(),
+		new LookUpTool(),
+		new AskTool(),
+		new AnsweredTool(),
+		new HandoffTool(),
+		new RetrospectiveTool(),
+	];
+}
 
 // The MCP tools of a project. It keeps nothing between requests: each is
 // answered by a server and a transport of its own, with no MCP session.
 export class McpEndpoint {
 	readonly #api: RestApi;
 	readonly #logger: Logger;
+	readonly #tools: readonly Tool[];
 
-	constructor(api: RestApi, logger: Logger) {
+	constructor({ api, logger, retrospectiveLines }: McpEndpointSetup) {
 		this.#api = api;
 		this.#logger = logger;
+		this.#tools = toolsWith(
+			retrospectiveLines === true
+				? RETROSPECTIVE_LINES_WRITTEN
+				: RETROSPECTIVE_LINES_LEFT_OUT,
+		);
 	}
 
 	async serve(request: Request, project: string): Promise<Response> {
@@ -76,7 +96,7 @@ export class McpEndpoint {
 			project,
 			logger: this.#logger,
 		});
-		for (const tool of TOOLS) {
+		for (const tool of this.#tools) {
 			tool.addTo(server, answers);
 		}
 		return server;

@@ -48,7 +48,25 @@ export type BriefingAnswer = {
 	readonly startedItems: readonly WorkItemLine[];
 	readonly openItems: readonly WorkItemLine[];
 	readonly openItemsNotShown: number;
+	readonly retrospective?: BriefingRetrospectiveAnswer;
 };
+
+// Each count is present only when its sign alone would make one due. Since
+// is absent when there was no retrospective before.
+export type RetrospectiveDueAnswer = {
+	readonly finished?: number;
+	readonly causes?: number;
+	readonly since?: number;
+};
+
+export type RetrospectiveUnderWayAnswer = {
+	readonly number: number;
+	readonly heldBy?: number;
+};
+
+export type BriefingRetrospectiveAnswer =
+	| { readonly due: RetrospectiveDueAnswer }
+	| { readonly underWay: RetrospectiveUnderWayAnswer };
 
 export type LeadAnswer = {
 	readonly session: number;
@@ -78,7 +96,10 @@ export type FindingRecordedAnswer = WorkItemDetail & {
 	readonly finding: FindingAnswer;
 };
 
-export type FinishAnswer = { readonly item: WorkItemAnswer };
+export type FinishAnswer = {
+	readonly item: WorkItemAnswer;
+	readonly retrospectiveDue?: RetrospectiveDueAnswer;
+};
 
 export type SessionAnswer = { readonly item?: WorkItemAnswer };
 

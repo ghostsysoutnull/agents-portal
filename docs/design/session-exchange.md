@@ -37,6 +37,7 @@ The briefing has a fixed shape and stays about one page long.
 | Section | What it holds |
 | --- | --- |
 | Last handoff | The most recent handoff in the project: done, left, learned, and when. |
+| Retrospective | Since AP-124: one line when a retrospective is due, or when one is under way, and no line at all otherwise. [The retrospective](retrospective.md), "Due, and how an agent is told (AP-124)". |
 | Dead sessions | Each session found dead since that handoff: the item it held and its last sign of life. |
 | Claims | Items held right now by other live sessions. |
 | Started items | Kind and title of every item that was started and is not done. Since AP-27, built on 2026-12-06, an archived item is in neither this list nor the next. |

@@ -110,14 +110,15 @@ project began".
 only when it has something to say:
 
 ```
-Retrospective: due. 12 work items were finished since retrospective 3, and 1 defect got its cause.
+Retrospective: due. 12 work items were finished and 1 defect got its cause since retrospective 3.
 Suggestions still watched:
 - 7: The brief says what a missing field gets. Kind: a rule with a gap. 2.1 for each work item before, 0.8 after, on 5 work items.
 ```
 
-- **Its first line** is there when one is due, or when one is under way: "Retrospective
-  4 is under way, held by session 30." or "Retrospective 4 is under way and not held.
-  Run /retrospective to go on with it."
+- **Its first line** is there when one is due, or when one is under way: "Retrospective:
+  retrospective 4 is under way, held by session 30." or "Retrospective: retrospective 4
+  is under way and not held. Run /retrospective to go on with it." Since AP-124: "Due,
+  and how an agent is told (AP-124)" below has every line word for word.
 - **Its list** has the suggestions in effect that are not judged yet. A suggestion that
   helped stays in the instructions and leaves the briefing.
 - **The `/lead` skill gains two lines:** when `finish` or the briefing says one is due,
@@ -194,7 +195,9 @@ An ordinary session never calls it.
   their counts; the suggestions with their states and figures; the findings under no
   kind, oldest first and at most 200 at a time, with the count of the rest; the defects
   that got a cause since the last retrospective; and the work items finished since it,
-  each with its cost, its working time and its count of findings.
+  each with its cost, its working time and its count of findings. Since AP-124 the
+  address's answer holds whether one is due and why; the tool's text does not, and the
+  skill reads the due from the briefing and from `finish`.
 - **The Quality page reads the same address.**
 
 **Five kinds of event:**
@@ -404,7 +407,8 @@ after it, and add to the reading.
   only the claim reaches Telegram: a task's creation is never sent.
 - **Search, the briefing, totals and every figure** read it nowhere. No test can show
   that something does not read it; the reviewer of the code checks it, by searching
-  `src/` for the kind. AP-124 is the first to read it, for when one is due.
+  `src/` for the kind. AP-124 is the first to read it, for when one is due: since
+  AP-124 the briefing's two addresses, the answer of `finish` and the reading do.
 
 **The tool `retrospective`**
 
@@ -476,6 +480,156 @@ after it, and add to the reading.
   retrospective 2 already…`, an unknown action that adds one `tool-call-measured` and
   no sign of life, and the list of tools in `test/mcp/endpoint.test.ts` with
   `retrospective` last, its title saying the tools it lists.
+
+### Due, and how an agent is told (AP-124)
+
+Settled on 2026-12-06. AP-124 works out whether a retrospective is due, and says so in
+the answer of `finish`, in the briefing and in the reading. The briefing's list of
+suggestions still watched comes with AP-126, and the lines of `/lead` with AP-127.
+
+**The mark**
+
+- **The mark is the newest retrospective's `retrospective-started`,** whatever the
+  status of its work item now: under way, done or archived. With no retrospective, the
+  mark is the project's start, and every event of the project counts.
+- **"Since the mark" goes by the log's order,** not by time: an event counts when it
+  comes after the mark in the project's log. Events added together with the mark are
+  before it or are it, so none of them counts.
+
+**The two signs**
+
+- **Work items finished:** the work items with an `item-finished` after the mark, of any
+  kind, whether `finish` or a handoff finished them. A work item is finished once, so
+  each counts once.
+- **Defects that got a cause:** the work items with a `cause-recorded` after the mark. A
+  finish with the cause `unknown` records no `cause-recorded`, so it does not count. A
+  cause is recorded only when a defect is marked done, by `finish` or by a handoff, so
+  each counts once.
+- **The work item of any retrospective** of the project, the newest or an older one, is
+  counted in neither sign, whatever its kind now.
+- **Due** means: no retrospective is under way, and 10 or more work items were finished,
+  or 1 or more defects got a cause, or both. 10 and 1 are named constants of the record.
+- **A sign holds** when it alone would make one due. Only the signs that hold are named:
+  with 12 finished and no cause, the count of causes is not given; with 3 finished and
+  1 cause, the count of finished work items is not given.
+
+**In the record**
+
+- **`findDue(project)`** of the retrospectives answers the due, or nothing when none is
+  due: `finished`, present only when that sign holds; `causes`, present only when that
+  sign holds; and `since`, the number of the newest retrospective, absent when there is
+  none. A project that does not exist is refused, as for `getAll`.
+- **`findForBriefing(project)`** answers `{ due }` when one is due, `{ underWay }` when
+  one is under way, with `number` and `heldBy`, absent when no session holds its work
+  item, or nothing when neither. Never both: one under way is never due.
+- **What it may cost:** each of the two reads the project's events once, with the
+  retrospectives, the claims and the work items they need. They are read only by the
+  three answers below, each once for an answer: never by the Activity page or the
+  Project page. The Quality page will pay for it when AP-128 has it read the reading.
+  The tests that count the reads of the Activity and Project answers,
+  `test/api/activity-work-reads.test.ts` and `test/api/standings-reads.test.ts`, guard
+  it; the reviewer of the code checks that nothing else calls the two.
+- **Measured on 2026-12-06,** on a copy of this build's record, 23,665 events of AP:
+  `findDue` and `findForBriefing` took about 3 ms each, after a first call of 22 ms.
+  They found 96 work items finished and 10 defects with a cause, since the project
+  began.
+
+**In the answers**
+
+- **`POST .../items/{item}/finish`** gains `retrospectiveDue`, the due as above, read
+  after the finish is recorded, and absent when none is due. The answer of a finish that
+  is refused is as before.
+- **`GET /projects/{project}/retrospectives`** gains `due`, beside `retrospectives`,
+  absent when none is due. `POST`, the start, does not read the due and its answer has
+  no `due`: one is under way after a start, so none could be due.
+- **The briefing,** in the answer of `lead` and of `GET /projects/{project}/briefing`,
+  gains `retrospective`: `{ "due": {...} }` or `{ "underWay": { "number": 4, "heldBy":
+  30 } }`, absent when neither. The record's `Briefings` class stays as it is: the two
+  addresses add it, so that the Activity page and the Project page, which read the
+  briefing's parts, do not pay for it.
+- **A handoff's answer** is as before: the session ends, and the next one reads it in
+  its briefing.
+
+**The signs in words,** the same in every place:
+
+- Finished only: `12 work items were finished`.
+- Causes only: `1 defect got its cause`, and for more `2 defects got their cause`.
+- Both: `12 work items were finished and 1 defect got its cause`.
+- Then ` since retrospective 3`, or ` since the project began` when there is none.
+
+**The line of `finish`,** after its line as before, on the next line, when the answer
+has `retrospectiveDue`:
+
+```
+AP-96 is done.
+A retrospective is due: 10 work items were finished since retrospective 3. Run /retrospective before your next work item.
+```
+
+A defect's first line is its own, as before: `AP-97 is done; its cause is AP-80.`
+
+**The briefing's section,** right after the last handoff, also when that reads "Last
+handoff: none", and before the dead sessions, one line, and no line at all when the
+briefing has no `retrospective`, not even "Retrospective: none":
+
+- Due: `Retrospective: due. 12 work items were finished and 1 defect got its cause since retrospective 3.`
+- Under way and held: `Retrospective: retrospective 4 is under way, held by session 30.`
+- Under way and not held: `Retrospective: retrospective 4 is under way and not held. Run /retrospective to go on with it.`
+
+**Switched off until AP-127.** The human chose it on 2026-12-06: without the skill, the
+two lines would tell every session to run `/retrospective`, which does not exist yet,
+and on this build one is due at once.
+
+- **`AppAssembly` in `src/main.ts` gains `retrospectiveLines`,** optional, `true` or
+  absent. The portal's own assembly in `main.ts` leaves it out until AP-127.
+- **Absent, the text of `finish` and of the briefing have no retrospective line,** as
+  before AP-124. Present, they have the lines above.
+- **The REST answers are the same either way:** `retrospectiveDue`, the briefing's
+  `retrospective` and the reading's `due` are always there when they apply.
+- **The MCP tests of the lines pass it.** One test pins that with it absent neither line
+  is written, for a finish and a briefing where one is due.
+- **AP-127 removes the option,** and the lines are always written.
+
+**The tool `retrospective`:** its reading's text gains no line for the due in AP-124.
+AP-127, the skill, reads the due from the briefing and from `finish`.
+
+**Tests to have**
+
+- Record: no retrospective, 9 work items finished: not due; the 10th: due, `finished`
+  10, no `causes`, no `since`.
+- Record: one defect finished with a cause: due with `causes` 1 and no `finished`; with
+  `unknown`: not due; two defects with causes: `causes` 2.
+- Record: both signs: both counts.
+- Record: work items finished before the newest retrospective's start do not count, and
+  those finished while it was under way count once it is closed; `since` is its number.
+- Record: never due while one is under way, with 10 finished during it.
+- Record: the retrospective's own work item, finished, is not counted: 9 others and it
+  are not due. An older retrospective's work item, finished after a newer start, is not
+  counted either.
+- Record: a newest retrospective archived is still the mark.
+- Record: work items finished by a handoff count, and a defect marked done by a handoff
+  with a cause counts in `causes`.
+- Record: a retrospective's work item edited to a defect and finished with a cause is
+  counted in neither sign.
+- Record: every event of one moment, so that only the log's order can tell before the
+  mark from after it.
+- Record: each project counts its own.
+- Record: `findForBriefing`: due; under way and held; under way and not held, after its
+  holder claimed other work; nothing.
+- Record: a project that does not exist is refused by both.
+- API: `retrospectiveDue` present on the 10th finish and absent on the 9th; present on
+  the finish that closes a retrospective while 10 others were finished during it; a
+  refused finish has none and adds nothing; `due` in the reading, and none in the
+  answer of a start; `retrospective` in the briefing of `lead` and of
+  `GET .../briefing`, each of its three forms, and absent.
+- MCP: the line of `finish`, word for word, with the signs in each wording, `1 defect
+  got its cause` and `2 defects got their cause` both, and each of the two endings; a
+  dead session's line before the two lines of `finish`; the briefing's line in each of
+  its three forms, after "Last handoff: none" and after a handoff; no line when there is
+  nothing.
+- Older test that breaks: `test/mcp/finish.test.ts`, "finish of a defect with its cause
+  names the cause", compares the whole text of a finish whose cause makes one due. Its
+  portal leaves `retrospectiveLines` out, so it stays as it is until AP-127 removes the
+  option; then it gains the second line.
 
 ## Left out
 

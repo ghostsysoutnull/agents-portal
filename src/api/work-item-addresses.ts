@@ -182,7 +182,13 @@ export class WorkItemAddresses {
 		recordSignOfLifeIfNamed(context, this.#record, finish.session);
 		const { id } = this.#getInProject(context);
 		this.#record.claims.finish({ item: id, ...finish });
-		return this.#answerWithItem(context, id);
+		const retrospectiveDue = this.#record.retrospectives.findDue(
+			context.req.param("project"),
+		);
+		return answer(context, {
+			item: this.#record.workItems.get(id),
+			...(retrospectiveDue === undefined ? {} : { retrospectiveDue }),
+		});
 	}
 
 	async #edit(context: WorkItemContext): Promise<Response> {

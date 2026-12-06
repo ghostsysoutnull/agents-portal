@@ -2,6 +2,11 @@ import type { Claim, Claims } from "./claims.ts";
 import type { NewEvent, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
+import { findDueIn, type RetrospectiveDue } from "./retrospective-due.ts";
+import {
+	isRetrospectiveStarted,
+	type RetrospectiveStartedEvent,
+} from "./retrospective-started.ts";
 import type { Sessions } from "./sessions.ts";
 import type { WorkItemStatus, WorkItems } from "./work-items.ts";
 
@@ -30,6 +35,13 @@ export type RetrospectiveStart = {
 	readonly begun: RetrospectiveBegun;
 };
 
+export type RetrospectiveUnderWay = Pick<Retrospective, "number" | "heldBy">;
+
+// Never both: one under way is never due.
+export type RetrospectiveForBriefing =
+	| { readonly due: RetrospectiveDue }
+	| { readonly underWay: RetrospectiveUnderWay };
+
 export type NewRetrospectiveStart = {
 	readonly project: string;
 	readonly session: number;
@@ -42,13 +54,9 @@ export type RetrospectiveCollaborators = {
 	readonly claims: Claims;
 };
 
-type StartedEvent = RecordedEvent & {
-	readonly kind: "retrospective-started";
-	readonly actor: { readonly kind: "session"; readonly session: number };
-};
-
-// Starts a project's retrospective, or hands the one under way to the session
-// that starts. Under way is the newest, while its work item is started.
+// A project's retrospectives. A start begins a new one, or hands the one under
+// way to the session that starts. Under way is the newest, while its work item
+// is started.
 export class Retrospectives {
 	readonly #log: EventLog;
 	readonly #workItems: WorkItems;
@@ -117,15 +125,21 @@ export class Retrospectives {
 
 	// In the order of their numbers.
 	getAll(projectKey: string): readonly Retrospective[] {
+		return this.#getAllIn(projectKey, this.#log.getEvents(projectKey));
+	}
+
+	#getAllIn(
+		projectKey: string,
+		events: readonly RecordedEvent[],
+	): readonly Retrospective[] {
 		const holders = holdersOf(this.#claims.getHeld(projectKey));
-		return this.#log
-			.getEvents(projectKey)
-			.filter(isStarted)
+		return events
+			.filter(isRetrospectiveStarted)
 			.map((event) => this.#retrospectiveOf(event, holders));
 	}
 
 	#retrospectiveOf(
-		{ details, actor, at }: StartedEvent,
+		{ details, actor, at }: RetrospectiveStartedEvent,
 		holders: ReadonlyMap<string, number>,
 	): Retrospective {
 		const { item } = details;
@@ -138,6 +152,35 @@ export class Retrospectives {
 			status: this.#workItems.get(item).status,
 			...(heldBy === undefined ? {} : { heldBy }),
 		};
+	}
+
+	findDue(projectKey: string): RetrospectiveDue | undefined {
+		const events = this.#log.getEvents(projectKey);
+		return this.#findUnderWay(projectKey, events) === undefined
+			? findDueIn(events)
+			: undefined;
+	}
+
+	findForBriefing(projectKey: string): RetrospectiveForBriefing | undefined {
+		const events = this.#log.getEvents(projectKey);
+		const underWay = this.#findUnderWay(projectKey, events);
+		if (underWay !== undefined) {
+			return { underWay };
+		}
+		const due = findDueIn(events);
+		return due === undefined ? undefined : { due };
+	}
+
+	#findUnderWay(
+		projectKey: string,
+		events: readonly RecordedEvent[],
+	): RetrospectiveUnderWay | undefined {
+		const newest = this.#getAllIn(projectKey, events).at(-1);
+		if (newest?.status !== "started") {
+			return undefined;
+		}
+		const { number, heldBy } = newest;
+		return heldBy === undefined ? { number } : { number, heldBy };
 	}
 }
 
@@ -152,12 +195,6 @@ function startedEvent({
 		kind: "retrospective-started",
 		details: { retrospective: number, item },
 	};
-}
-
-function isStarted(event: RecordedEvent): event is StartedEvent {
-	return (
-		event.kind === "retrospective-started" && event.actor.kind === "session"
-	);
 }
 
 function holdersOf(claims: readonly Claim[]): ReadonlyMap<string, number> {
