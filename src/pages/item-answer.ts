@@ -1,8 +1,8 @@
 import type {
 	ItemPlacedDetails,
 	ItemPlacedInEpicDetails,
+	PricedUsageTotal,
 	RunAnswer,
-	UsageTotal,
 	WorkItemAnswer,
 } from "./activity-answer.ts";
 import type { CommitAnswer } from "./commit-answer.ts";
@@ -14,8 +14,6 @@ import type { NumberAndTitle } from "./group-answer.ts";
 export type ActorAnswer =
 	| { readonly kind: "session"; readonly session: number }
 	| { readonly kind: "api" };
-
-export type PricedUsageTotal = UsageTotal & { readonly costUsd: number };
 
 export type WorkItemStatus = "open" | "started" | "done" | "archived";
 

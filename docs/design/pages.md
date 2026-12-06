@@ -166,9 +166,9 @@ only page that updates itself.
 
 | Section | What it shows |
 | --- | --- |
-| Sessions | Each live session: which agent, the item it holds and for how long, its last sign of life, and its tokens so far. Sessions found dead since the last handoff. |
-| Runs | Under each live session, its runs: the main agent and each sub-agent. For each one: type, model and effort, when it started, whether it is still running or when it finished, since AP-97 with how long it has run or ran, when its last report came, its last tool run, and its tokens so far. |
-| Feed | The last 50 things that happened, newest first, each with its time and who did it: a session, an API caller, or for a commit with no session its author. A push, and the commits that arrived already pushed, have no who. Since AP-58, commits and pushes on the pages, the commits and the pushes among the 50 are shown, and the column is headed "Who". Since AP-93, the feed's lines name their work item, each line about a work item has its id and title, and a note, a finding and a handoff show their first words. |
+| Sessions | Each live session: which agent, the item it holds and for how long, its last sign of life, and its tokens so far. Sessions found dead since the last handoff. Since AP-102, the item it holds is followed by its slice and its epic, and the tokens by the session's money. |
+| Runs | Under each live session, its runs: the main agent and each sub-agent. For each one: type, model and effort, when it started, whether it is still running or when it finished, since AP-97 with how long it has run or ran, when its last report came, its last tool run, and its tokens so far. Since AP-102, its money too. |
+| Feed | The last 50 things that happened, newest first, each with its time and who did it: a session, an API caller, or for a commit with no session its author. A push, and the commits that arrived already pushed, have no who. Since AP-58, commits and pushes on the pages, the commits and the pushes among the 50 are shown, and the column is headed "Who". Since AP-93, the feed's lines name their work item, each line about a work item has its id and title, and a note, a finding and a handoff show their first words. Since AP-102, a line about a work item, other than a placing, says after its sentence which slice and which epic the work item is in now. |
 
 **What the feed lists**
 
@@ -235,7 +235,7 @@ first four hold for every page.
   the page again every 5 seconds and put its new content in place. So the page asks for
   the page, and the page is made from the API.
 - **Tokens are one figure,** the sum of the four kinds, with the kinds beside it on
-  demand.
+  demand. Since AP-102, money stands beside the tokens of a session and of a run.
 - **A run's model and effort** come from its usage. A run that used several lists each.
 - **A run with no report reads "no data".**
 - **Links to items and sessions** come with the pages they point to, in slice 3.
@@ -526,7 +526,9 @@ it, and the words of a finding were on another page.
   "recorded a finding on AP-63 (…)", "recorded AP-1 (…) as the cause of AP-3 (…)". No
   sentence changes its words.
 - **Nothing else of the feed changes:** its 50 lines, their order, the column "Who", the
-  marks, and the one line for a sub-agent.
+  marks, and the one line for a sub-agent. Since AP-102, a sentence about a work item is
+  followed by the work item's place: "Where a work item is, and what a session cost"
+  below.
 
 *The words under a sentence*
 
@@ -648,6 +650,135 @@ column "What happened":
   that the line does not have; "AP-9" in `items` and "AP-90" in the line; an id in the
   line that is not in `items`; no `items`; an empty message.
 - **A work item's history** with a note and a finding: no second line.
+
+**Where a work item is, and what a session cost**
+
+Settled on 2026-12-06, with AP-102, at the human's word: a line of the feed named its work
+item and not the slice and the epic the work item is in, and the page showed tokens with
+no money. [The API](api-and-mcp.md), "Where an entry's work item is", has the keys.
+
+*The place of a work item*
+
+- **The place of a work item** is the slice and the epic it is in now, written "· slice
+  10 · epic 3": for each of the two that it has, a muted "·", a space, and the link as a
+  row names it, "slice 10" to the Slice page and "epic 3" to the Epic page, each with
+  its title as the text shown under the pointer. The slice comes before the epic, and
+  one space stands between the two.
+- **With a slice alone** it is "· slice 10", and with an epic alone "· epic 3". **With
+  neither, nothing is written:** no dot and no space.
+- **As it is written in the page:**
+  `<span class="muted">·</span> <a href="/projects/AP/slices/10" title="The figures of quality">slice 10</a> <span class="muted">·</span> <a href="/projects/AP/epics/3" title="What the portal measures">epic 3</a>`.
+  A test pins the muted dots, the two links, their titles and their order. A title is
+  escaped. No test pins a style, and nothing of the place is a mark.
+- **In the feed, the place follows the whole sentence** after one space, in the same
+  cell, and before the second line when the row has one. It never stands inside the
+  sentence: "claimed AP-63 (…) · slice 10 · epic 3", and "brought AP-63 (…) back · slice
+  10 · epic 3", whose sentence ends with "back". It is read from the entry's `itemSlice`
+  and `itemEpic`.
+- **The line of a placing has no place:** an entry of `item-placed` or of
+  `item-placed-in-epic`, whose sentence names a slice or an epic already. The feed's
+  answer gives these entries the two keys all the same, and the page does not read them.
+- **A sentence that names two work items,** "recorded AP-1 (…) as the cause of AP-3
+  (…)", is followed by the place of AP-3, the defect, which is the entry's `item`. The
+  cause has no place in the line.
+- **A line with no work item has no place:** a session's, a sub-agent's, a slice's and
+  an epic's own, the open work put in order, a commit's and a push's. Their entries have
+  neither key.
+- **In a session's line, the place follows the work item's title** after one space, and
+  the comma follows it directly: "Holds AP-38 feature The Quality page's figures for
+  each week · slice 10 · epic 3, for 5 min." It is read from the session's `slice` and
+  `epic`. A session whose work item is in neither reads as before, and so does one that
+  holds no work item.
+- **Two cases the answer cannot give:** an entry with `itemSlice` or `itemEpic` and no
+  `item`, whose row would have the place after its sentence, since the row reads the two
+  keys alone; and a session with `slice` or `epic` and no `item`, which reads "Holds no
+  work item." with no place.
+
+*Money*
+
+- **A session's line says its money** after its tokens, as a sentence of its own:
+  "Tokens so far: 30,932,886. Money so far (estimate): $21.40." It is the `costUsd` of
+  every total of `usage` of every run of the session, added up before it is written.
+  The money is plain text, with no element around it and nothing under the pointer:
+  `Tokens so far: <span title="…">30,932,886</span>. Money so far (estimate): $21.40.</p>`.
+- **A session none of whose runs reported** reads "Tokens so far: no data." as before,
+  and has no sentence of money.
+- **The table of runs gains a last column, "Money (estimate)",** after Tokens, and its
+  figures stand right as those of Tokens do. A run's cell is the `costUsd` of every
+  total of its `usage`, added up. The table of the running runs and the folded table of
+  the finished ones both have it. Its heading is
+  `<th class="number">Money (estimate)</th>` and a run's cell
+  `<td class="number">$3.52</td>`, the money as plain text. A test pins both.
+- **A run of several models has one figure of money,** as it has one of tokens.
+- **A run with no report** keeps its one cell "no data", which spans five columns now.
+- **A run that reported and has no usage** reads "$0.00", beside its tokens "0".
+- **Money is written by the rule of the Item page:** dollars with two decimals, such as
+  "$3.52", "under $0.01" for less than a cent that is not zero, and "$0.00" for zero.
+- **The answer has `costUsd` already,** in each total of a run's `usage`. Nothing of the
+  answer changes for the money.
+
+*What stays as it is*
+
+- **The histories** on a work item's page, a slice's page and an epic's page: the place
+  is written by the feed's row, not by the sentence, so no line of a history has one.
+- **The table of the sessions found dead:** the work item a dead session held is named
+  as before, with no place.
+- **The Project page:** its section "Now" names what a live session holds as before,
+  and its answer does not gain `slice` and `epic` on a session.
+- **The Item page:** its Cost section and its figures are as before.
+
+*The cases the tests have*
+
+- **The record:** an entry of a work item in a slice has `itemSlice` with the number
+  and the title, and no `itemEpic`. One in an epic alone has `itemEpic` and no
+  `itemSlice`. One in both has both, and one in neither has neither key. A claim made
+  before the placing has the place too. After a move, every entry of the work item has
+  the slice moved to, and after a taking out none has `itemSlice`, while `itemEpic`
+  stays. The same for an epic. An edit of the slice's title, and of the epic's, shows in
+  every entry. Each kind of entry with `item` has the keys: a creation, a defect filed,
+  a claim, a finish, an edit, a note, a fault, a rejection, a withdrawal, a cause, a
+  placing in a slice, a placing in an epic, an archiving and a bringing back. On a
+  cause, the keys are the defect's, with the cause in another slice and another epic.
+  An entry with no `item` has neither, in a project whose work items have both: a
+  session that took the lead, handed off, was found dead and came back, a sub-agent's, a
+  slice's and an epic's creation and edit, the slices put in order, the open work put in
+  order, and the three entries of commits and pushes, of which the commit names a work
+  item that is in a slice and an epic. Reading the feed adds no event to the log. A
+  slice 1 and an epic 1 are told apart. A
+  work item of another project in that project's slice 1 has that slice's title, and
+  the first project's entries keep theirs.
+- **The answer:** `activity` answers the two keys in an entry. A live session that holds
+  a work item in a slice and an epic has `slice` and `epic`, each with `number` and
+  `title`. One whose work item is in a slice alone has no `epic`, one whose work item
+  is in neither has neither, and one that holds nothing has neither. `GET
+  /projects/{project}` answers the same session with no `slice` and no `epic`. A
+  session found dead that held a work item in a slice and an epic is answered in
+  `deadSessions` as before, with no `slice` and no `epic`.
+- **The feed's rows:** the place after a slice and an epic, after a slice alone, after
+  an epic alone, and none with neither. A title with `<` and `"` in it is escaped. A row
+  with a second line has the place before it. The line of a cause has the place once,
+  at its end. A placing in a slice and a placing in an epic whose entries have the keys
+  have no place. The line of a bringing back has the place after "back". An entry with
+  `itemSlice` and no `item`, which the answer cannot give, has the place after its
+  sentence. A real answer of the portal, with a work item claimed in a slice and an
+  epic, makes the row with its place.
+- **A session's line:** the place with both, with a slice alone, with an epic alone;
+  none with neither; "Holds no work item." as before, also for a session with `slice`
+  and `epic` and no `item`, which the answer cannot give.
+- **Money:** a session's line with two runs, one of two models, reads the sum. A sum
+  under a cent reads "under $0.01". A session with reports and no usage reads "$0.00".
+  A session with no data has no sentence of money. The table's heading has the column
+  last, in the table of the running runs and in the fold. A run's cell with one model,
+  with two, and with no usage. The "no data" cell spans five columns.
+- **A work item's history** made from an entry that has the two keys: no place.
+- **The tests of before that change:** in `test/pages/runs-table.test.ts` and
+  `test/pages/activity-page.test.ts`, the "no data" cell of four columns, and each test
+  that pins the table's heading or the end of a session's line. In
+  `test/record/work-item-slices.test.ts` and `test/record/work-item-epics.test.ts`,
+  the tests that compare whole entries of placings, which gain the two keys, and the one
+  that says a placing in a slice names no epic. The tests of the activity's feed in
+  `test/api/work-item-slices.test.ts` and `test/api/work-item-epics.test.ts` stay as
+  they are: each ends with the work item taken out, so no entry of theirs has a place.
 
 **The Item page at a glance**
 

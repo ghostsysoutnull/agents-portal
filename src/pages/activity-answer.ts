@@ -1,4 +1,5 @@
 import type { BranchAnswer } from "./commit-answer.ts";
+import type { NumberAndTitle } from "./group-answer.ts";
 
 // What GET /projects/{project}/activity answers, as the Activity page reads
 // it: times are text, and only the fields the page shows are named.
@@ -12,6 +13,8 @@ export type UsageTotal = {
 	readonly cacheCreationTokens: number;
 };
 
+export type PricedUsageTotal = UsageTotal & { readonly costUsd: number };
+
 export type RunAnswer = {
 	readonly subAgentId?: string;
 	readonly subAgentType?: string;
@@ -19,7 +22,7 @@ export type RunAnswer = {
 	readonly lastReportAt?: string;
 	readonly lastToolRun?: { readonly tool: string; readonly madeAt: string };
 	readonly finishedAt?: string;
-	readonly usage: readonly UsageTotal[];
+	readonly usage: readonly PricedUsageTotal[];
 };
 
 export type WorkItemKind = "feature" | "defect" | "task";
@@ -30,7 +33,14 @@ export type WorkItemAnswer = {
 	readonly title: string;
 };
 
-export type LiveSession = {
+// The slice and the epic a work item is in now, each absent when it is in
+// none.
+export type WorkItemPlace = {
+	readonly slice?: NumberAndTitle;
+	readonly epic?: NumberAndTitle;
+};
+
+export type LiveSession = WorkItemPlace & {
 	readonly session: {
 		readonly number: number;
 		readonly agent: string;
@@ -176,10 +186,14 @@ export type SubAgentFinishedEntry = {
 	readonly startedAt?: string;
 };
 
-// An entry with no session was made by an API caller.
+// An entry with no session was made by an API caller. The feed's entries of
+// a work item have the slice and the epic it is in now; those of a work
+// item's history have neither.
 export type FeedEntry = {
 	readonly at: string;
 	readonly session?: number;
+	readonly itemSlice?: NumberAndTitle;
+	readonly itemEpic?: NumberAndTitle;
 } & (
 	| SessionEntry
 	| HandoffEntry

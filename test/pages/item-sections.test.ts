@@ -3,13 +3,13 @@ import { test } from "node:test";
 import type {
 	ItemPlacedDetails,
 	ItemPlacedInEpicDetails,
+	PricedUsageTotal,
 } from "../../src/pages/activity-answer.ts";
 import { costSection } from "../../src/pages/cost-section.ts";
 import { FindingsSection } from "../../src/pages/findings-section.ts";
 import { HistorySection } from "../../src/pages/history-section.ts";
 import type {
 	FindingAnswer,
-	PricedUsageTotal,
 	ReworkAnswer,
 	RunOnWorkItem,
 } from "../../src/pages/item-answer.ts";

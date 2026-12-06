@@ -96,7 +96,7 @@ test("a run with no report says how long it has run, before its cell of no data"
 	assert.equal(stateOf(mainRun), "running for 1 h 0 min");
 	assert.match(
 		markup,
-		/for 1 h 0 min<\/td><td class="muted" colspan="4">no data<\/td>/,
+		/for 1 h 0 min<\/td><td class="muted" colspan="5">no data<\/td>/,
 	);
 });
 
@@ -143,4 +143,58 @@ test("the fold is named after its session, so that it is the same fold at the ne
 	const markup = runsOf([mainRun, subAgentRun("one", "2026-12-04T11:20:00Z")]);
 
 	assert.match(markup, /<details id="finished-runs-of-session-7">/);
+});
+
+const MONEY_HEADING =
+	'<th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>';
+
+test("the table of the running runs has the column of money last", () => {
+	const [running] = partsOf(runsOf([mainRun]));
+
+	assert.ok(running.includes(MONEY_HEADING));
+});
+
+test("the folded table of the finished runs has the column of money last", () => {
+	const [, fold] = partsOf(
+		runsOf([mainRun, subAgentRun("one", "2026-12-04T11:20:00Z")]),
+	);
+
+	assert.ok(fold.includes(MONEY_HEADING));
+});
+
+function priced(costUsd: number, model = "claude-opus-5-5") {
+	return {
+		model,
+		inputTokens: 1,
+		outputTokens: 1,
+		cacheReadTokens: 0,
+		cacheCreationTokens: 0,
+		costUsd,
+	};
+}
+
+// The last cell of the row of the one run that reported with the usage given.
+function moneyCellOf(usage: RunAnswer["usage"]): string {
+	const markup = runsOf([{ ...mainRun, lastReportAt: asOf, usage }]);
+	const cell = /(<td[^>]*>[^<]*<\/td>)<\/tr>/.exec(markup);
+	return cell?.[1] ?? "";
+}
+
+test("a run's money with one model is its cost", () => {
+	assert.equal(moneyCellOf([priced(3.52)]), '<td class="number">$3.52</td>');
+});
+
+test("a run's money with two models is one figure, their sum", () => {
+	const cell = moneyCellOf([priced(3.5), priced(0.02, "claude-haiku-5-5")]);
+
+	assert.equal(cell, '<td class="number">$3.52</td>');
+});
+
+test("a run that reported and has no usage reads $0.00 beside its tokens 0", () => {
+	const markup = runsOf([{ ...mainRun, lastReportAt: asOf, usage: [] }]);
+
+	assert.match(
+		markup,
+		/<td class="number"><span[^>]*>0<\/span><\/td><td class="number">\$0\.00<\/td><\/tr>/,
+	);
 });

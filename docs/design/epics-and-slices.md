@@ -261,7 +261,7 @@ The six pages become eight.
 | A new page, Slice | The slice's title, state and description. For a done slice, its closing note, when it was closed, and who closed it. Its work items, each with kind, status, epic, tokens, money and working time. Its figures. The defects it caused. Its history. |
 | A new page, Epic | The epic's title, state and description. Its work items, each with kind, status, slice, tokens, money and working time. Its figures. The defects it caused. Its history. |
 | Item page | The head names the work item's epic and slice, each linked. |
-| Activity page | The feed lists an epic or a slice that was created or edited, a work item that was placed, the slices put in order, and a slice closed or reopened. |
+| Activity page | The feed lists an epic or a slice that was created or edited, a work item that was placed, the slices put in order, and a slice closed or reopened. Since AP-102, a line about a work item, other than a placing, says after its sentence which slice and which epic the work item is in now, and so does the line of the work item a live session holds. |
 
 The Quality page does not change.
 
@@ -825,6 +825,10 @@ line.
   is about, which is not linked on its own page.
 - **In a row of a table, the link has the epic's title** as the text shown under the
   pointer, as a slice's link has. In a sentence of the feed or of a history it has none.
+  Since AP-102, the place of a work item on the Activity page is written as a row names
+  it, with the title, for the slice and for the epic alike: after a sentence of the feed,
+  and in the line of what a live session holds. The slice or the epic that a sentence
+  itself names, such as "placed AP-7 in epic 2", still has none.
 - **Its state reads** "open", "under way" or "all done". As a mark, open is grey, under
   way blue and all done green.
 - **How far it is reads** as for a slice: "2 of 5 work items done", "1 of 1 work item

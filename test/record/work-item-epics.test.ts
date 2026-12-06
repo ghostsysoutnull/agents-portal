@@ -282,6 +282,7 @@ test("the feed has a placing in an epic with its work item, the epic placed in a
 			what: "item-placed-in-epic",
 			item: "AP-1",
 			itemTitle: "A task",
+			itemEpic: { number: 2, title: "A purpose" },
 			epic: 2,
 			session: 1,
 		},
@@ -318,7 +319,7 @@ test("the feed has a move with the epic left, and a taking out without an epic p
 	]);
 });
 
-test("the feed's entry of a placing in a slice names no epic, and that of a placing in an epic no slice", () => {
+test("the feed's entries of a placing in a slice and of one in an epic keep the number placed in, and say where the work item is now", () => {
 	const setup = recordWithEpicsAndWorkItems();
 
 	setup.workItems.place({ item: "AP-1", slice: 3 }, api);
@@ -328,14 +329,15 @@ test("the feed's entry of a placing in a slice names no epic, and that of a plac
 		.getOf("AP")
 		.filter((entry) => entry.what.startsWith("item-placed"))
 		.map(({ at: _at, ...entry }) => entry);
+	const now = {
+		item: "AP-1",
+		itemTitle: "A task",
+		itemSlice: { number: 3, title: "You see a thing" },
+		itemEpic: { number: 2, title: "A purpose" },
+	};
 	assert.deepEqual(placings.toSorted(byWhat), [
-		{ what: "item-placed", item: "AP-1", itemTitle: "A task", slice: 3 },
-		{
-			what: "item-placed-in-epic",
-			item: "AP-1",
-			itemTitle: "A task",
-			epic: 2,
-		},
+		{ what: "item-placed", ...now, slice: 3 },
+		{ what: "item-placed-in-epic", ...now, epic: 2 },
 	]);
 });
 

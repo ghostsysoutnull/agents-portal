@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
 import { answer } from "./came-back.ts";
 import { liveSessionsOf } from "./live-sessions.ts";
+import { sliceAndEpicOf } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { runOfSessionAnswer } from "./run-answers.ts";
@@ -29,10 +30,14 @@ export class ActivityAddress {
 		});
 	}
 
-	// Oldest first, each with its runs and the work item it holds.
+	// Oldest first, each with its runs, the work item it holds and where that
+	// work item is.
 	#liveSessions(project: string) {
 		return liveSessionsOf(this.#record, project).map((live) => ({
 			...live,
+			...(live.item === undefined
+				? {}
+				: sliceAndEpicOf(this.#record, live.item)),
 			runs: this.#record.runs
 				.getOf(project, live.session.number)
 				.map(runOfSessionAnswer),

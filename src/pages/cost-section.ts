@@ -1,9 +1,6 @@
+import type { PricedUsageTotal } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
-import type {
-	ItemAnswer,
-	PricedUsageTotal,
-	RunOnWorkItem,
-} from "./item-answer.ts";
+import type { ItemAnswer, RunOnWorkItem } from "./item-answer.ts";
 import { lengthText } from "./length-text.ts";
 import { whoColour, whoMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";

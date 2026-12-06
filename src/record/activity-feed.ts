@@ -15,7 +15,11 @@ import { RunReading, subAgentKey } from "./run-reading.ts";
 import type { Run } from "./runs.ts";
 import { type DeathRule, SilenceReading } from "./silence-reading.ts";
 import type { SliceEvent } from "./slices.ts";
-import { workItemsIn } from "./work-items.ts";
+import {
+	type NumberAndTitle,
+	type WorkItemNow,
+	workItemsNowIn,
+} from "./work-items-now.ts";
 
 export type FeedWhat =
 	| "session-took-lead"
@@ -59,6 +63,9 @@ export type FeedEntry = {
 	readonly items?: readonly string[];
 	// The title the work item has now, not the one it had then.
 	readonly itemTitle?: string;
+	// The slice and the epic the work item is in now.
+	readonly itemSlice?: NumberAndTitle;
+	readonly itemEpic?: NumberAndTitle;
 	readonly cause?: string;
 	readonly causeTitle?: string;
 	readonly slice?: number;
@@ -124,7 +131,7 @@ export class ActivityFeed {
 	getOf(project: string): readonly FeedEntry[] {
 		this.#projects.get(project);
 		const events = this.#log.getEvents(project);
-		const titles = titlesIn(events);
+		const workItems = workItemsNowIn(events);
 		const now = this.#log.now();
 		const commitEntries = new CommitFeedEntries(events, this.#silence, now);
 		const findings = foundTextsIn(events);
@@ -132,7 +139,9 @@ export class ActivityFeed {
 			.toReversed()
 			.sort(newestFirst)
 			.slice(0, FEED_LENGTH)
-			.map((entry) => withTitles(commitEntries.withCommitAsNow(entry), titles));
+			.map((entry) =>
+				withWorkItemsNow(commitEntries.withCommitAsNow(entry), workItems),
+			);
 	}
 
 	// In the order they were recorded. A sub-agent's start is known only from
@@ -192,32 +201,25 @@ function withStartOf(
 	return startedAt === undefined ? entry : { ...entry, startedAt };
 }
 
-// The title each work item of the events has now, by its id.
-function titlesIn(
-	events: readonly RecordedEvent[],
-): ReadonlyMap<string, string> {
-	return new Map(workItemsIn(events).map(({ id, title }) => [id, title]));
-}
-
-function withTitles(
+// With its work item's title and place as they are now, and its cause's
+// title. Nothing for a work item the entry does not name.
+function withWorkItemsNow(
 	entry: FeedEntry,
-	titles: ReadonlyMap<string, string>,
+	workItems: ReadonlyMap<string, WorkItemNow>,
 ): FeedEntry {
+	const causeTitle = findNow(entry.cause, workItems)?.itemTitle;
 	return {
 		...entry,
-		...titleOf("itemTitle", entry.item, titles),
-		...titleOf("causeTitle", entry.cause, titles),
+		...findNow(entry.item, workItems),
+		...(causeTitle === undefined ? {} : { causeTitle }),
 	};
 }
 
-// Nothing for an entry that names no such work item.
-function titleOf(
-	key: "itemTitle" | "causeTitle",
+function findNow(
 	item: string | undefined,
-	titles: ReadonlyMap<string, string>,
-): Partial<Record<typeof key, string>> {
-	const title = item === undefined ? undefined : titles.get(item);
-	return title === undefined ? {} : { [key]: title };
+	workItems: ReadonlyMap<string, WorkItemNow>,
+): WorkItemNow | undefined {
+	return item === undefined ? undefined : workItems.get(item);
 }
 
 function newestFirst(one: FeedEntry, other: FeedEntry): number {

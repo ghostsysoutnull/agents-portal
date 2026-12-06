@@ -189,6 +189,7 @@ test("the feed has a placing with its work item, the slice placed in and who did
 			what: "item-placed",
 			item: "AP-1",
 			itemTitle: "A task",
+			itemSlice: { number: 2, title: "You see a thing" },
 			slice: 2,
 			session: 1,
 		},

@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { PricedUsageTotal } from "../../src/pages/activity-answer.ts";
 import { costSection } from "../../src/pages/cost-section.ts";
-import type {
-	PricedUsageTotal,
-	RunOnWorkItem,
-} from "../../src/pages/item-answer.ts";
+import type { RunOnWorkItem } from "../../src/pages/item-answer.ts";
 import { noon } from "./item-answers.ts";
 
 function usage(costUsd: number, model = "claude-opus-5-5"): PricedUsageTotal {

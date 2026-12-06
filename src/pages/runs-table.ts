@@ -3,6 +3,7 @@ import { type Html, html } from "./html.ts";
 import { lengthBetween } from "./length-text.ts";
 import { runningMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
+import { moneyOf } from "./money-text.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
 
@@ -36,7 +37,7 @@ ${this.#table(finished)}
 
 	#table(runs: readonly RunAnswer[]): Html {
 		return html`<table>
-<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th></tr></thead>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
 <tbody>${runs.map((run) => this.#row(run))}</tbody>
 </table>`;
 	}
@@ -58,9 +59,9 @@ ${this.#table(finished)}
 	#reportCells(run: RunAnswer): Html {
 		const { lastReportAt, usage } = run;
 		if (lastReportAt === undefined) {
-			return html`<td class="muted" colspan="4">no data</td>`;
+			return html`<td class="muted" colspan="5">no data</td>`;
 		}
-		return html`<td>${modelsAndEfforts(usage)}</td><td class="time">${this.#times.ago(lastReportAt)}</td><td>${this.#lastToolRun(run)}</td><td class="number">${tokensFigure(usage)}</td>`;
+		return html`<td>${modelsAndEfforts(usage)}</td><td class="time">${this.#times.ago(lastReportAt)}</td><td>${this.#lastToolRun(run)}</td><td class="number">${tokensFigure(usage)}</td><td class="number">${moneyOf(usage)}</td>`;
 	}
 
 	// Such as "Bash, 12 s ago": the reports say which tool ran, not what it did.

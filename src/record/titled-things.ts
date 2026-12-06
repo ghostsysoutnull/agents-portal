@@ -140,7 +140,7 @@ export function getTitledThingIn(
 }
 
 // In the order of their numbers, which is the order they were created in.
-function titledThingsIn(
+export function titledThingsIn(
 	events: readonly RecordedEvent[],
 	kind: TitledKind,
 ): TitledThing[] {

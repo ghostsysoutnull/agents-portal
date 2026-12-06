@@ -1,10 +1,10 @@
 import type {
 	DeadSession,
 	LiveSession,
+	PricedUsageTotal,
 	WorkItemAnswer,
 } from "./activity-answer.ts";
 import type { GroupSummary } from "./group-answer.ts";
-import type { PricedUsageTotal } from "./item-answer.ts";
 
 // What GET /projects/{project} answers, as the Project page reads it: times
 // are text, and only the fields the page shows are named.

@@ -990,3 +990,55 @@ test("a work item of another project with the same number lends it no title", ()
 		["Another project's task"],
 	);
 });
+
+// The project of recordWithSession, with AP-1 in slice 1 and epic 1 and held
+// by session 1.
+function recordWithPlacedClaim(): Setup {
+	const record = recordWithSession();
+	record.slices.create(slice(), api);
+	record.epics.create(epic(), api);
+	record.workItems.place({ item: "AP-1", slice: 1 }, api);
+	record.workItems.placeInEpic({ item: "AP-1", epic: 1 }, api);
+	record.claims.begin({ item: "AP-1", session: 1 });
+	return record;
+}
+
+function hasPlace(entry: FeedEntry): boolean {
+	return "itemSlice" in entry || "itemEpic" in entry;
+}
+
+test("a session found dead and one that came back have no slice and no epic, though the work item it holds has both", () => {
+	const record = recordWithPlacedClaim();
+	record.atMinute(40);
+
+	record.signsOfLife.record({ project: "AP", session: 1 });
+
+	const entries = record.activityFeed
+		.getOf("AP")
+		.filter(
+			({ what }) =>
+				what === "session-found-dead" || what === "session-came-back",
+		);
+	assert.equal(entries.length, 2);
+	assert.deepEqual(entries.map(hasPlace), [false, false]);
+});
+
+test("a sub-agent's entries have no slice and no epic, though the work item its session holds has both", () => {
+	const record = recordWithPlacedClaim();
+	record.atMinute(5);
+
+	record.reports.take([
+		modelRequest(3, EXPLORE),
+		modelRequest(3, { subAgentId: "explore-2", subAgentType: "Explore" }),
+		subAgentFinished(4),
+	]);
+
+	const entries = record.activityFeed
+		.getOf("AP")
+		.filter(({ subAgentId }) => subAgentId !== undefined);
+	assert.deepEqual(
+		entries.map(({ what }) => what),
+		["sub-agent-finished", "sub-agent-started"],
+	);
+	assert.deepEqual(entries.map(hasPlace), [false, false]);
+});

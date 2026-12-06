@@ -583,7 +583,8 @@ answers:
 
 - **`asOf`,** the time of the answer.
 - **`sessions`,** the live sessions, oldest first: each is `session`, with `item` and
-  `heldSince` when it holds a work item. It is what `activity` answers, without the runs.
+  `heldSince` when it holds a work item. It is what `activity` answers, without the runs,
+  and since AP-102 without the session's `slice` and `epic`.
 - **`deadSessions`** and **`lastHandoff`,** as in the briefing. `lastHandoff` is left out
   while there is none. A dead session's `item` is the briefing's short form, `id`, `kind`
   and `title`, while a live session's is the whole work item, as on `activity`.
@@ -1088,7 +1089,8 @@ shows:
 - **`asOf`:** the time of the answer.
 - **`sessions`:** the live sessions, oldest first. Each is the `session`, its `runs` as
   on a session's own address, and, when it holds a work item, the whole `item` and
-  `heldSince`.
+  `heldSince`. Since AP-102, also `slice` and `epic`: "Where an entry's work item is"
+  below.
 - **`deadSessions`:** the sessions found dead since the last handoff, as the briefing
   has them.
 - **`feed`:** at most 50 entries, newest first. Each is `at`, `what`, and those of
@@ -1099,7 +1101,8 @@ shows:
   an entry says of a text" below.
   An entry with `item` has `itemTitle` too, and one with `cause` has `causeTitle`: the
   work item's title as it is now, not as it was when the entry happened. Added on
-  2026-12-05, with AP-67.
+  2026-12-05, with AP-67. Since AP-102, an entry with `item` has `itemSlice` and
+  `itemEpic` too, when the work item is in one: "Where an entry's work item is" below.
   The entry of a sub-agent that finished has `startedAt` too, when its start is known,
   and the entry of that sub-agent's start is left out of the feed. The 50 entries are
   counted after that. Added on 2026-12-05, with AP-68.
@@ -1184,6 +1187,51 @@ moved has no entry. The commits that one state brought and that arrived pushed a
 entry, at the time and the place of the first of them, and count as one of the 50. The
 Activity page left the three out until AP-58, commits and pushes on the pages, wrote
 their lines on 2026-12-06. Added on 2026-12-05, with AP-64.
+
+**Where an entry's work item is**
+
+Added on 2026-12-06, with AP-102, the Activity page shows each work item's slice and
+epic, and cost. [The pages](pages.md), "Where a work item is, and what a session cost",
+has what the page writes.
+
+- **An entry of the feed with `item` gains `itemSlice`** when that work item is in a
+  slice now, **and `itemEpic`** when it is in an epic now. Each is an object of two
+  keys: `number` and `title`, of the slice or of the epic. A work item in no slice has
+  no `itemSlice` key, and one in no epic no `itemEpic` key.
+- **Both are as things are now,** not as when the entry happened, as `itemTitle` is: the
+  slice and the epic the work item is in now, and the title each has now. A move changes
+  the key in every entry of the work item, a taking out removes it from every one, and
+  an edit of a slice's or an epic's title shows in every entry that names it.
+- **Every kind of entry with `item` has them:** `item-created`, `defect-filed`,
+  `item-claimed`, `item-finished`, `item-edited`, `note-added`, `cause-recorded`,
+  `finding-recorded`, `finding-rejected`, `finding-withdrawn`, `item-placed`,
+  `item-placed-in-epic`, `item-archived` and `item-restored`.
+- **A placing keeps the keys it had.** On `item-placed`, `slice` and `from` are numbers
+  and say what the placing did, and on `item-placed-in-epic` `epic` and `from` do.
+  `itemSlice` and `itemEpic` say where the work item is now, which a later placing may
+  have changed.
+- **On `cause-recorded` they are those of `item`,** the defect. Nothing says where the
+  work item of `cause` is.
+- **An entry with no `item` has neither key:** a session's, a sub-agent's, a slice's
+  and an epic's own entries, which keep `slice` and `epic` as numbers, `order-set` and
+  `commit-recorded` with their `items`, and the two other entries of commits and pushes.
+- **A work item's status does not matter.** A done or an archived work item keeps its
+  slice and its epic in the record, and its entries have the keys.
+- **A slice and an epic of the same number are two things,** and so are a slice of this
+  project and the slice of that number in another project.
+- **A live session of `sessions` gains `slice` and `epic`** beside `item`, in the same
+  way: the `number` and the `title` of the slice and of the epic that the work item it
+  holds is in now, each left out when the work item is in none. A session that holds no
+  work item has neither. Its `item` stays the whole work item, with its own `slice` and
+  `epic` as numbers.
+- **`deadSessions` stay as they are,** and so do the live sessions of `GET
+  /projects/{project}`, which have no `slice` and no `epic`.
+- **A work item's `history` stays as it is,** and so do the histories of a slice and of
+  an epic: their events are not feed entries and gain no key.
+- **The money needs no new key.** Each total of a run's `usage` has `costUsd` already.
+- **Nothing is recorded for it.** The keys are read from events the log has already, so
+  the feed of a record made before AP-102 has them too. Reading `activity` stays a sign
+  of life of no session, and its status and its refusals are as before.
 
 **The repository and its commits**
 

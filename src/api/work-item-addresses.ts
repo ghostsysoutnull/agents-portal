@@ -20,7 +20,7 @@ import {
 	workItemStatus,
 } from "./fields.ts";
 import { readBody, readQuery } from "./input.ts";
-import { numberAndTitle } from "./number-and-title.ts";
+import { sliceAndEpicOf } from "./number-and-title.ts";
 import type {
 	PortalEnv,
 	ProjectContext,
@@ -153,7 +153,7 @@ export class WorkItemAddresses {
 		return answer(context, {
 			asOf: log.now(),
 			item: workItem,
-			...this.#sliceAndEpicOf(workItem),
+			...sliceAndEpicOf(this.#record, workItem),
 			notes: notes.getAll(workItem.id),
 			findings: findingModels.getFindingsOfWorkItem(workItem.id),
 			claims: claims.getOfWorkItem(workItem.id).map(claimAnswer),
@@ -232,21 +232,6 @@ export class WorkItemAddresses {
 
 	#getInProject(context: WorkItemContext): WorkItem {
 		return getWorkItemInProject(this.#record, context.req.param());
-	}
-
-	// The number and the title of the slice it is in and of the epic it is in,
-	// each only if it is in one.
-	#sliceAndEpicOf({ id, slice, epic }: WorkItem): object {
-		const project = projectKeyOf(id);
-		const { slices, epics } = this.#record;
-		return {
-			...(slice === undefined
-				? {}
-				: { slice: numberAndTitle(slices.get({ project, slice })) }),
-			...(epic === undefined
-				? {}
-				: { epic: numberAndTitle(epics.get({ project, epic })) }),
-		};
 	}
 
 	#answerWithItem(context: ProjectContext, id: string): Response {

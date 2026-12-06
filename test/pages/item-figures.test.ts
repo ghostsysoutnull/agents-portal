@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { PricedUsageTotal } from "../../src/pages/activity-answer.ts";
 import type {
 	FindingAnswer,
 	ItemAnswer,
-	PricedUsageTotal,
 	RunOnWorkItem,
 } from "../../src/pages/item-answer.ts";
 import { itemFigures } from "../../src/pages/item-figures.ts";

@@ -1,11 +1,8 @@
-import type {
-	DeadSession,
-	LiveSession,
-	RunAnswer,
-	WorkItemAnswer,
-} from "./activity-answer.ts";
+import type { DeadSession, LiveSession, RunAnswer } from "./activity-answer.ts";
 import { DeadSessionsTable } from "./dead-sessions-table.ts";
 import { type Html, html } from "./html.ts";
+import { moneyOf } from "./money-text.ts";
+import { PlaceText } from "./place-text.ts";
 import { RunsTable } from "./runs-table.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
@@ -18,12 +15,14 @@ export class SessionsSection {
 	readonly #project: string;
 	readonly #runsTable: RunsTable;
 	readonly #deadSessionsTable: DeadSessionsTable;
+	readonly #places: PlaceText;
 
 	constructor(times: TimeText, project: string) {
 		this.#times = times;
 		this.#project = project;
 		this.#runsTable = new RunsTable(times);
 		this.#deadSessionsTable = new DeadSessionsTable(times, project);
+		this.#places = new PlaceText(project);
 	}
 
 	renderLive(sessions: readonly LiveSession[]): Html {
@@ -44,24 +43,28 @@ ${sessions.map((session) => this.#liveSession(session))}`;
 ${this.#deadSessionsTable.render(sessions)}`;
 	}
 
-	#liveSession({ session, runs, item, heldSince }: LiveSession): Html {
+	#liveSession(live: LiveSession): Html {
+		const { session, runs } = live;
 		return html`<h3>Session ${session.number} <span class="muted">${session.agent}</span></h3>
-<p>${this.#held(item, heldSince)} Last sign of life ${this.#times.ago(session.lastSignOfLife)}. Tokens so far: ${sessionTokens(runs)}.</p>
+<p>${this.#held(live)} Last sign of life ${this.#times.ago(session.lastSignOfLife)}. ${tokensAndMoney(runs)}</p>
 ${this.#runsTable.render(session.number, runs)}`;
 	}
 
-	#held(item?: WorkItemAnswer, heldSince?: string): Html {
+	// Such as "Holds AP-38 feature A title · slice 10 · epic 3, for 5 min."
+	#held({ item, heldSince, slice, epic }: LiveSession): Html {
 		if (item === undefined || heldSince === undefined) {
 			return html`Holds no work item.`;
 		}
-		return html`Holds ${workItemLabel(this.#project, item)}, for ${this.#times.elapsedSince(heldSince)}.`;
+		return html`Holds ${workItemLabel(this.#project, item)}${this.#places.write({ slice, epic })}, for ${this.#times.elapsedSince(heldSince)}.`;
 	}
 }
 
-// Summed over its runs. A session none of whose runs reported has no data.
-function sessionTokens(runs: readonly RunAnswer[]): Html | string {
+// Summed over its runs. A session none of whose runs reported has no data,
+// and so no money.
+function tokensAndMoney(runs: readonly RunAnswer[]): Html {
 	if (runs.every((run) => run.lastReportAt === undefined)) {
-		return "no data";
+		return html`Tokens so far: no data.`;
 	}
-	return tokensFigure(runs.flatMap((run) => run.usage));
+	const usage = runs.flatMap((run) => run.usage);
+	return html`Tokens so far: ${tokensFigure(usage)}. Money so far (estimate): ${moneyOf(usage)}.`;
 }

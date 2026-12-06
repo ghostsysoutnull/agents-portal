@@ -111,13 +111,16 @@ test("a live session shows its main run and its sub-agent's finished run", async
 
 	assert.match(
 		page,
-		/<tr><td>main agent<\/td><td class="time">16:10:00<\/td><td><span class="mark green">running<\/span> for 2 min<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">42 s ago<\/td><td>Agent, 43 s ago<\/td><td class="number"><span title="[^"]*">53,943<\/span><\/td><\/tr>/,
+		/<tr><td>main agent<\/td><td class="time">16:10:00<\/td><td><span class="mark green">running<\/span> for 2 min<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">42 s ago<\/td><td>Agent, 43 s ago<\/td><td class="number"><span title="[^"]*">53,943<\/span><\/td><td class="number">under \$0\.01<\/td><\/tr>/,
 	);
 	assert.match(
 		page,
-		/<tr><td>Explore<\/td><td class="time">16:11:13<\/td><td>finished 16:11:16, ran 3 s<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">43 s ago<\/td><td>Bash, 44 s ago<\/td><td class="number"><span title="[^"]*">33,070<\/span><\/td><\/tr>/,
+		/<tr><td>Explore<\/td><td class="time">16:11:13<\/td><td>finished 16:11:16, ran 3 s<\/td><td><div>claude-haiku-5-5, medium<\/div><\/td><td class="time">43 s ago<\/td><td>Bash, 44 s ago<\/td><td class="number"><span title="[^"]*">33,070<\/span><\/td><td class="number">under \$0\.01<\/td><\/tr>/,
 	);
-	assert.match(page, /Tokens so far: <span title="[^"]*">87,013<\/span>/);
+	assert.match(
+		page,
+		/Tokens so far: <span title="[^"]*">87,013<\/span>\. Money so far \(estimate\): under \$0\.01\.<\/p>/,
+	);
 });
 
 test("a session with no reports reads no data", async () => {
@@ -125,8 +128,8 @@ test("a session with no reports reads no data", async () => {
 
 	const page = await activityPage(portal);
 
-	assert.match(page, /Tokens so far: no data\./);
-	assert.match(page, /<td class="muted" colspan="4">no data<\/td>/);
+	assert.match(page, /Tokens so far: no data\.<\/p>/);
+	assert.match(page, /<td class="muted" colspan="5">no data<\/td>/);
 });
 
 test("a dead session is listed as found dead, not as live", async () => {
