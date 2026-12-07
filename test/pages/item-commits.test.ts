@@ -14,6 +14,8 @@ import {
 import { itemAnswer, noon } from "./item-answers.ts";
 import { bodyRowsOf } from "./table-rows.ts";
 
+const PROJECT = { key: "AP", name: "Agents Portal" };
+
 function sectionOf(commits: readonly CommitAnswer[]): string {
 	return new CommitsSection(new TimeText("UTC", noon))
 		.render(commits)
@@ -38,17 +40,17 @@ const commit: CommitAnswer = {
 	state: "not-pushed",
 };
 
-test("with no commit the section is its heading with no count, and No commits., muted", () => {
+test("with no commit the section is a panel with its heading and no count, and No commits., muted", () => {
 	assert.equal(
 		sectionOf([]),
-		'<h2>Commits</h2>\n<p class="muted">No commits.</p>',
+		'<section class="panel"><h2>Commits</h2><div class="panel-body">\n<p class="muted">No commits.</p>\n</div></section>',
 	);
 });
 
 test("with commits the heading has their count", () => {
 	assert.match(
 		sectionOf([commit, commit]),
-		/^<h2>Commits <span class="count">2<\/span><\/h2>/,
+		/^<section class="panel"><h2>Commits <span class="count">2<\/span><\/h2>/,
 	);
 });
 
@@ -121,7 +123,10 @@ test("three commits, one in each state, have the three marks of the states", () 
 		{ ...commit, state: "on-no-branch" },
 	]);
 
-	assert.match(section, /^<h2>Commits <span class="count">3<\/span><\/h2>/);
+	assert.match(
+		section,
+		/^<section class="panel"><h2>Commits <span class="count">3<\/span><\/h2>/,
+	);
 	assert.match(
 		section,
 		/<span class="mark green">pushed<\/span>[\s\S]*<span class="mark amber">not pushed<\/span>[\s\S]*<span class="mark grey">no longer on a branch<\/span>/,
@@ -133,7 +138,7 @@ test("no row reads names no work item", () => {
 });
 
 test("the section stands after Defects caused and before History", () => {
-	const page = new ItemView("AP", itemAnswer({ commits: [commit] }), "UTC")
+	const page = new ItemView(PROJECT, itemAnswer({ commits: [commit] }), "UTC")
 		.render()
 		.toString();
 
@@ -150,7 +155,7 @@ test("the section is there on a done defect", () => {
 		commits: [commit],
 	});
 
-	const page = new ItemView("AP", doneDefect, "UTC").render().toString();
+	const page = new ItemView(PROJECT, doneDefect, "UTC").render().toString();
 
 	assert.match(page, /<h2>Commits <span class="count">1<\/span><\/h2>/);
 });

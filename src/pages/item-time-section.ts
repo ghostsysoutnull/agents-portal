@@ -3,6 +3,7 @@ import { ClaimsTable } from "./claims-table.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
 import { lengthText } from "./length-text.ts";
+import { panel } from "./panel.ts";
 import type { TimeText } from "./time-text.ts";
 
 type TimeOfWorkItem = Pick<ItemAnswer, "time" | "runs">;
@@ -19,12 +20,13 @@ export class ItemTimeSection {
 
 	render(answer: ItemAnswer): Html {
 		if (answer.claims.length === 0) {
-			return html`<h2>Time</h2>
-<p class="muted">Never claimed.</p>`;
+			return panel(html`Time`, html`<p class="muted">Never claimed.</p>`);
 		}
-		return html`<h2>Time</h2>
-${timeLine(answer)}
-${new ClaimsBar(this.#times).render(answer)}${new ClaimsTable(this.#times).render(answer.claims)}`;
+		return panel(
+			html`Time`,
+			html`${timeLine(answer)}
+${new ClaimsBar(this.#times).render(answer)}${new ClaimsTable(this.#times).render(answer.claims)}`,
+		);
 	}
 }
 

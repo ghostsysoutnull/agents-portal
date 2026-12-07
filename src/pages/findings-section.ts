@@ -4,6 +4,7 @@ import type { FindingAnswer, ReworkAnswer } from "./item-answer.ts";
 import { joinedHtml } from "./joined-html.ts";
 import { whoMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
+import { panel } from "./panel.ts";
 import { spentText } from "./spent-text.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
@@ -35,18 +36,23 @@ export class FindingsSection {
 
 	render(findings: readonly FindingAnswer[], rework: ReworkAnswer): Html {
 		const reworkLine = html`<p>Rework, at least: ${spentText(rework, tokensFigure)}.</p>`;
+		const heading = countedHeading("Findings", findings.length);
 		if (findings.length === 0) {
-			return html`<h2>Findings</h2>
-<p class="muted">No findings.</p>
-${reworkLine}`;
+			return panel(
+				heading,
+				html`<p class="muted">No findings.</p>
+${reworkLine}`,
+			);
 		}
-		return html`${countedHeading("Findings", findings.length)}
-${tallyLine(findings)}
+		return panel(
+			heading,
+			html`${tallyLine(findings)}
 ${reworkLine}
 <table>
 <thead><tr><th class="number">#</th><th>What was wrong</th><th>Counts against</th><th>Found by</th><th>When</th></tr></thead>
 <tbody>${findings.map((finding) => this.#row(finding))}</tbody>
-</table>`;
+</table>`,
+		);
 	}
 
 	#row(finding: FindingAnswer): Html {

@@ -49,13 +49,13 @@ function finding(fields: Partial<FindingAnswer>): FindingAnswer {
 	};
 }
 
-test("a work item never claimed has no row of figures", () => {
+test("a work item never claimed has no tiles", () => {
 	const figures = itemFigures(itemAnswer({})).toString();
 
 	assert.equal(figures, "");
 });
 
-test("each figure is a large number over its words, muted", () => {
+test("each figure is a tile with a large number over its words, muted", () => {
 	const figures = figuresOf({
 		runs: [runOfMain],
 		time: { workingMs: 60_000, waitingMs: 0 },
@@ -63,7 +63,7 @@ test("each figure is a large number over its words, muted", () => {
 
 	assert.match(
 		figures,
-		/<div class="item-figure"><span class="figure-number">1 min<\/span> <span class="muted">working time<\/span><\/div>/,
+		/<div class="tile"><span class="figure-number">1 min<\/span> <span class="muted">working time<\/span><\/div>/,
 	);
 });
 

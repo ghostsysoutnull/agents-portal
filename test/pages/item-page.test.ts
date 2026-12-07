@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Portal, portalWithTwoSessions, task } from "../api/portal.ts";
 
+const MARKUP = `<script>"x"</script> & co`;
+const ESCAPED = "&lt;script&gt;&quot;x&quot;&lt;/script&gt; &amp; co";
+
+// The titles of the page's panels, in their order.
+function panelHeadings(page: string): string[] {
+	return [...page.matchAll(/<section class="panel[^"]*"><h2>([^<]*)/g)].map(
+		([, heading]) => heading?.trim() ?? "",
+	);
+}
+
 const defect = { kind: "defect", title: "A fault in AP-1", description: "" };
 
 async function itemPage(portal: Portal, item = "AP-1"): Promise<string> {
@@ -83,7 +93,7 @@ test("a work item of a project that does not exist gets a page that says the pro
 	assert.match(page.text, /There is no project with the key NOPE/);
 });
 
-test("under the title is one line: the kind and the status as marks, then when the page was loaded, muted", async () => {
+test("the head has the project's name linked to its page, its key, a slash, the slice and the epic, and the clock on the right", async () => {
 	const portal = await portalWithTwoSessions();
 	portal.atMinute(3);
 
@@ -91,20 +101,40 @@ test("under the title is one line: the kind and the status as marks, then when t
 
 	assert.match(
 		page,
-		/<h1 class="item-title"><span class="id">AP-1<\/span> The first task<\/h1>\n<p class="under-title"><span class="mark violet">task<\/span> <span class="mark grey">open<\/span> <span class="muted">As of <span class="time">12:03:00<\/span>\. Reload to see it as it is now\.<\/span><\/p>/,
+		/<header class="page-head">\n<div class="title controlled"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span><\/h1><span class="where">in no slice <span class="sep">\/<\/span> in no epic<\/span><\/div>\n<div class="status"><div class="freshness asof"[^>]*><span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>03<span class="colon">:<\/span>00<\/span> <span class="muted small">· reload to see it now<\/span><\/div><\/div>\n<\/header>/,
 	);
 });
 
-test("the title has the id first, muted, and the tab's title stays as it was", async () => {
+test("the title line has the id, muted, and the title, then the kind and the status as pills on the right, and the tab's title stays as it was", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const page = await itemPage(portal);
 
 	assert.match(page, /<title>AP-1 The first task<\/title>/);
-	assert.match(page, /<h1 class="item-title"><span class="id">AP-1<\/span> /);
+	assert.match(
+		page,
+		/<\/header>\n<div class="subject"><h2 class="subject-title"><span class="id">AP-1<\/span> The first task<\/h2><div class="subject-state"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span> <span class="status-pill s-open"><span class="sym">○<\/span>open<\/span><\/div><\/div>/,
+	);
 });
 
-test("the description is a card headed Description, with its first block whole", async () => {
+test("the title and the project's name arrive escaped", async () => {
+	const portal = new Portal();
+	await portal.post("/projects", { key: "AP", name: MARKUP });
+	await portal.post("/projects/AP/items", task(MARKUP));
+
+	const page = await itemPage(portal);
+
+	assert.deepEqual(
+		[
+			page.includes(`>${ESCAPED}</a> <span class="key">AP</span>`),
+			page.includes(`<span class="id">AP-1</span> ${ESCAPED}</h2>`),
+			page.includes(`<script>"x"`),
+		],
+		[true, true, false],
+	);
+});
+
+test("the description is a panel headed Description, with its first block whole", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/items", {
 		...task("Described"),
@@ -115,11 +145,11 @@ test("the description is a card headed Description, with its first block whole",
 
 	assert.match(
 		page,
-		/<div class="cards alone">\n<section class="card"><h2>Description<\/h2>\n<p class="first-block">First line\.<br>Second line\.<\/p>\n<\/section>\n<\/div>/,
+		/<div class="two">\n<section class="panel"><h2>Description<\/h2><div class="panel-body">\n<p class="first-block">First line\.<br>Second line\.<\/p>\n\n<\/div><\/section>\n<\/div>/,
 	);
 });
 
-test("an empty description says so, muted, with no card", async () => {
+test("an empty description says so, muted, with no panel", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/items", {
 		...task("Not described"),
@@ -129,10 +159,10 @@ test("an empty description says so, muted, with no card", async () => {
 	const page = await itemPage(portal, "AP-3");
 
 	assert.match(page, /\n<p class="muted">No description\.<\/p>\n/);
-	assert.doesNotMatch(page, /class="card/);
+	assert.doesNotMatch(page, /<h2>Description<\/h2>/);
 });
 
-test("a description of blank lines only says so, with no card", async () => {
+test("a description of blank lines only says so, with no panel", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/items", {
 		...task("Blank"),
@@ -142,7 +172,7 @@ test("a description of blank lines only says so, with no card", async () => {
 	const page = await itemPage(portal, "AP-3");
 
 	assert.match(page, /<p class="muted">No description\.<\/p>/);
-	assert.doesNotMatch(page, /class="card/);
+	assert.doesNotMatch(page, /<h2>Description<\/h2>/);
 });
 
 test("the sections come in their order, each saying when it has nothing, with no section of claims", async () => {
@@ -152,8 +182,17 @@ test("the sections come in their order, each saying when it has nothing, with no
 
 	assert.match(
 		page,
-		/<h2>Notes<\/h2>\n<p class="muted">No notes\.<\/p>[\s\S]*<h2>Findings<\/h2>\n<p class="muted">No findings\.<\/p>[\s\S]*<h2>Time<\/h2>[\s\S]*<h2>Cost<\/h2>[\s\S]*<h2>Defects caused<\/h2>\n<p class="muted">No defects caused\.<\/p>[\s\S]*<h2>History<\/h2>/,
+		/<h2>Notes<\/h2><div class="panel-body">\n<p class="muted">No notes\.<\/p>[\s\S]*<h2>Findings<\/h2><div class="panel-body">\n<p class="muted">No findings\.<\/p>[\s\S]*<h2>Time<\/h2>[\s\S]*<h2>Cost<\/h2>[\s\S]*<h2>Defects caused<\/h2><div class="panel-body">\n<p class="muted">No defects caused\.<\/p>[\s\S]*<h2>Commits<\/h2>[\s\S]*<h2>History<\/h2>/,
 	);
+	assert.deepEqual(panelHeadings(page), [
+		"Notes",
+		"Findings",
+		"Time",
+		"Cost",
+		"Defects caused",
+		"Commits",
+		"History",
+	]);
 	assert.doesNotMatch(page, /Claims|No claims/);
 });
 
@@ -170,7 +209,7 @@ test("the figures and the texts come between the head and Notes", async () => {
 
 	assert.match(
 		page,
-		/<\/h1>\n<p class="under-title">[\s\S]*<\/p>\n<div class="item-figures">[\s\S]*<div class="cards alone">[\s\S]*<h2>Notes<\/h2>/,
+		/<\/header>\n<div class="subject">[\s\S]*<\/div>\n<div class="tiles">[\s\S]*<div class="two">\n<section class="panel"><h2>Description<\/h2>[\s\S]*<h2>Notes<\/h2>/,
 	);
 });
 
@@ -207,6 +246,17 @@ test("each note is a card: its clock time and who added it, muted, then its text
 	assert.match(
 		page,
 		/<section class="card note"><p class="muted byline"><span class="time">12:00:00<\/span>, session 1<\/p>\n<p class="first-block">One\.<br>Two\.<\/p>\n<\/section>\n<section class="card note"><p class="muted byline"><span class="time">12:00:00<\/span>, an API caller<\/p>\n<p class="first-block">Three\.<\/p>\n<\/section>/,
+	);
+});
+
+test("Notes and Findings stand side by side, and every other section after them takes the page's width", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const page = await itemPage(portal);
+
+	assert.match(
+		page,
+		/<div class="two">\n<section class="panel"><h2>Notes<\/h2>[\s\S]*<\/section><section class="panel"><h2>Findings<\/h2>[\s\S]*<\/section>\n<\/div>\n<section class="panel"><h2>Time<\/h2>/,
 	);
 });
 
@@ -298,7 +348,7 @@ test("a work item never claimed reads never claimed for its time and its cost", 
 
 	assert.match(
 		page,
-		/<h2>Time<\/h2>\n<p class="muted">Never claimed\.<\/p>\n<h2>Cost<\/h2>\n<p class="muted">Never claimed\.<\/p>/,
+		/<h2>Time<\/h2><div class="panel-body">\n<p class="muted">Never claimed\.<\/p>\n<\/div><\/section>\n<section class="panel"><h2>Cost<\/h2><div class="panel-body">\n<p class="muted">Never claimed\.<\/p>/,
 	);
 });
 
@@ -312,7 +362,7 @@ test("a work item claimed with no runs reads no data, with its elapsed time once
 
 	assert.match(
 		page,
-		/<h2>Time<\/h2>\n<p>Working time: no data\. Waiting: no data\. Elapsed: 4 min\.<\/p>\n[\s\S]*<h2>Cost<\/h2>\n<p class="muted">No data\.<\/p>/,
+		/<h2>Time<\/h2><div class="panel-body">\n<p>Working time: no data\. Waiting: no data\. Elapsed: 4 min\.<\/p>\n[\s\S]*<h2>Cost<\/h2><div class="panel-body">\n<p class="muted">No data\.<\/p>/,
 	);
 });
 
@@ -323,7 +373,7 @@ test("a defect shows its cause, linked, and how long it lived", async () => {
 
 	assert.match(
 		page,
-		/<h2>Cause<\/h2>\n<p>Caused by: <strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="muted">task<\/span> The first task\. It lived 30 min\.<\/p>/,
+		/<h2>Cause<\/h2><div class="panel-body">\n<p>Caused by: <strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="muted">task<\/span> The first task\. It lived 30 min\.<\/p>/,
 	);
 });
 
@@ -417,10 +467,7 @@ test("the page links to its Project page in its head, and not to the Activity pa
 
 	const page = await itemPage(portal);
 
-	assert.match(
-		page,
-		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> in no slice <span class="sep">\/<\/span> in no epic<\/p>\n<h1/,
-	);
+	assert.match(page, /<h1><a href="\/projects\/AP">Agents Portal<\/a> /);
 	assert.doesNotMatch(page, /\/projects\/AP\/activity/);
 });
 
@@ -517,14 +564,14 @@ async function portalWithClosedTask(description: string): Promise<Portal> {
 	return portal;
 }
 
-test("the closing note is a card headed Closing note, with its clock time and who added it, then its text in parts", async () => {
+test("the closing note is a panel headed Closing note with a green edge, its clock time and who added it, then its text in parts", async () => {
 	const portal = await portalWithClosedTask("What it is.");
 
 	const page = await itemPage(portal, "AP-3");
 
 	assert.match(
 		page,
-		/<section class="card closing"><h2>Closing note<\/h2>\n<p class="muted byline"><span class="time">12:04:00<\/span>, session 1<\/p>\n<p class="first-block">It works now\.<\/p>\n<div class="part"><div class="part-label">Done<\/div>\n<ul><li>One thing\.<\/li>\n<\/ul>\n<\/div>\n<\/section>/,
+		/<section class="panel closing"><h2>Closing note<\/h2><div class="panel-body">\n<p class="muted byline"><span class="time">12:04:00<\/span>, session 1<\/p>\n<p class="first-block">It works now\.<\/p>\n<div class="part"><div class="part-label">Done<\/div>\n<ul><li>One thing\.<\/li>\n<\/ul>\n<\/div>\n\n<\/div><\/section>/,
 	);
 });
 
@@ -535,7 +582,7 @@ test("the description and the closing note stand side by side, the description f
 
 	assert.match(
 		page,
-		/<div class="cards">\n<section class="card"><h2>Description<\/h2>[\s\S]*?<\/section><section class="card closing">[\s\S]*?<\/section>\n<\/div>/,
+		/<div class="two">\n<section class="panel"><h2>Description<\/h2>[\s\S]*?<\/section><section class="panel closing">[\s\S]*?<\/section>\n<\/div>/,
 	);
 });
 
@@ -546,7 +593,7 @@ test("the closing note of a work item with no description stands alone under the
 
 	assert.match(
 		page,
-		/<p class="muted">No description\.<\/p>\n<div class="cards alone">\n<section class="card closing">/,
+		/<p class="muted">No description\.<\/p>\n<div class="two">\n<section class="panel closing">/,
 	);
 });
 
@@ -555,22 +602,17 @@ test("the closing note is not listed again under Notes, which then has none", as
 
 	const page = await itemPage(portal, "AP-3");
 
-	assert.match(page, /<h2>Notes<\/h2>\n<p class="muted">No notes\.<\/p>/);
+	assert.match(
+		page,
+		/<h2>Notes<\/h2><div class="panel-body">\n<p class="muted">No notes\.<\/p>/,
+	);
 	assert.equal(page.match(/It works now\./g)?.length, 1);
 });
 
-test("the head's first line is muted and small: the project, linked, then the slice", async () => {
+test("a work item never claimed has no tiles", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const page = await itemPage(portal);
 
-	assert.match(page, /<main>\n<p class="crumbs">/);
-});
-
-test("a work item never claimed has no row of figures", async () => {
-	const portal = await portalWithTwoSessions();
-
-	const page = await itemPage(portal);
-
-	assert.doesNotMatch(page, /class="item-figures"/);
+	assert.doesNotMatch(page, /class="tiles"/);
 });

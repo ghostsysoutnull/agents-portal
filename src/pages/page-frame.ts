@@ -52,23 +52,14 @@ table.matches th:first-child { width:40%; }
   padding:.5em 1em; margin-bottom:1rem; }
 .crumbs { color:var(--muted); font-size:.85rem; max-width:none; margin:0 0 .6em; }
 .crumbs .sep { margin:0 .3em; }
-h1.item-title { border-bottom:0; padding-bottom:0; margin-bottom:.3em; }
-.item-title .id { color:var(--muted); font-weight:400; }
-.under-title { max-width:none; margin-bottom:1em; }
-.under-title .muted { margin-left:.6em; font-size:.85rem; }
 .item-figures { display:flex; flex-wrap:wrap; gap:3rem; margin:.8em 0; padding:.9em 0;
   border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
 .item-figure { font-size:.85rem; }
 .item-figure .figure-number { font-size:1.7rem; }
 .count { color:var(--muted); font-weight:400; font-size:.9rem; margin-left:.3em; }
-.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(24rem,1fr)); gap:1rem;
-  margin:1.2rem 0; align-items:start; }
-.cards.alone { grid-template-columns:minmax(0,46rem); }
 .card { background:var(--tint); border:1px solid var(--line); border-radius:8px; padding:.9em 1.1em; }
-.card.closing { border-left:3px solid ${GREEN}; }
+.panel.closing { border-left:4px solid ${GREEN}; }
 .card.note { max-width:46rem; margin:.6em 0; }
-.card h2 { margin:0 0 .5em; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em;
-  color:var(--muted); }
 .card p { max-width:none; }
 .card code { background:var(--bg); }
 .first-block { font-size:1.05rem; font-weight:600; margin-bottom:.8em; }
@@ -243,6 +234,14 @@ tr.row-open { --rowc:#5a6678; }
 .subject { display:flex; align-items:center; justify-content:space-between; gap:1rem 2rem; flex-wrap:wrap;
   margin:.9rem 0 .2rem; }
 .subject-title { margin:0; font-size:1.35rem; }
+.subject-title .id { color:var(--muted); font-weight:400; }
+.page-head .where { color:var(--muted); font-size:.95rem; }
+.page-head .where a { color:var(--link); }
+.tiles { display:flex; gap:.8rem; flex-wrap:wrap; margin:.6rem 0 0; }
+.tile { background:var(--tint); border:1px solid var(--line); border-radius:8px;
+  padding:.45rem .9rem; min-width:8.5rem; }
+.tile .figure-number { font-size:1.5rem; font-weight:700; }
+.tile .muted { display:block; font-size:.8rem; }
 .subject-state { display:flex; align-items:center; gap:.7rem; }
 .subject-state .meter { width:10rem; height:1.35rem; margin-right:0; }
 .subject-state .pct { font-size:.85rem; }

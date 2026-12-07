@@ -38,23 +38,15 @@ test("a table's rows light up under the pointer", () => {
 	assert.match(text, /tbody tr:hover \{ background:var\(--tint\); \}/);
 });
 
-test("the card of the closing note has a green line at its left", () => {
+test("the panel of the closing note has a green line at its left", () => {
 	const text = page();
 
-	assert.match(text, /\.card\.closing \{ border-left:3px solid #7ee787; \}/);
+	assert.match(text, /\.panel\.closing \{ border-left:4px solid #7ee787; \}/);
 });
 
-test("two cards stand side by side in columns of 24rem each, and a card alone is at most 46rem wide", () => {
+test("a note's card is at most 46rem wide", () => {
 	const text = page();
 
-	assert.match(
-		text,
-		/\.cards \{ display:grid; grid-template-columns:repeat\(auto-fit,minmax\(24rem,1fr\)\);/,
-	);
-	assert.match(
-		text,
-		/\.cards\.alone \{ grid-template-columns:minmax\(0,46rem\); \}/,
-	);
 	assert.match(text, /\.card\.note \{ max-width:46rem;/);
 });
 
@@ -83,7 +75,7 @@ test("the bar of a share is filled in the colour of the run's mark", () => {
 	assert.match(text, /\.share \.bar-filled \{ background:currentColor; \}/);
 });
 
-test("the first line of the Item page's head is muted and small", () => {
+test("the first line of a page's head is muted and small", () => {
 	const text = page();
 
 	assert.match(text, /\.crumbs \{ color:var\(--muted\); font-size:\.85rem;/);
@@ -92,7 +84,7 @@ test("the first line of the Item page's head is muted and small", () => {
 test("the id in the Item page's title is muted", () => {
 	const text = page();
 
-	assert.match(text, /\.item-title \.id \{ color:var\(--muted\);/);
+	assert.match(text, /\.subject-title \.id \{ color:var\(--muted\);/);
 });
 
 test("the first block of a text is a little larger and semi-bold", () => {
@@ -107,16 +99,12 @@ test("the count beside a heading is muted", () => {
 	assert.match(text, /\.count \{ color:var\(--muted\);/);
 });
 
-test("a card is a raised surface with a line around it, and its heading is small, muted and in capitals", () => {
+test("a card is a raised surface with a line around it", () => {
 	const text = page();
 
 	assert.match(
 		text,
 		/\.card \{ background:var\(--tint\); border:1px solid var\(--line\);/,
-	);
-	assert.match(
-		text,
-		/\.card h2 \{[^}]*font-size:\.8rem; text-transform:uppercase;[^}]*color:var\(--muted\); \}/,
 	);
 });
 

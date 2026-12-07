@@ -333,7 +333,10 @@ function timeSectionOf(
 test("a work item never claimed reads Never claimed under Time, with no bar and no table", () => {
 	const section = timeSectionOf(itemAnswer({}));
 
-	assert.equal(section, '<h2>Time</h2>\n<p class="muted">Never claimed.</p>');
+	assert.equal(
+		section,
+		'<section class="panel"><h2>Time</h2><div class="panel-body">\n<p class="muted">Never claimed.</p>\n</div></section>',
+	);
 });
 
 test("under the line of Time come the bar, then the table of claims with no heading of its own", () => {

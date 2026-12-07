@@ -33,7 +33,10 @@ function finding(foundBy: string, countsAgainst?: string): FindingAnswer {
 test("the heading of Findings has the count of the findings, rejected ones included", () => {
 	const section = sectionOf([finding("reviewer", "main"), finding("reviewer")]);
 
-	assert.match(section, /^<h2>Findings <span class="count">2<\/span><\/h2>/);
+	assert.match(
+		section,
+		/^<section class="panel"><h2>Findings <span class="count">2<\/span><\/h2>/,
+	);
 });
 
 test("the tally is the first line, and the rework line follows it", () => {
@@ -41,7 +44,7 @@ test("the tally is the first line, and the rework line follows it", () => {
 
 	assert.match(
 		section,
-		/<\/h2>\n<p class="tally">.*<\/p>\n<p>Rework, at least: none recorded\.<\/p>\n<table>/,
+		/<div class="panel-body">\n<p class="tally">.*<\/p>\n<p>Rework, at least: none recorded\.<\/p>\n<table>/,
 	);
 });
 

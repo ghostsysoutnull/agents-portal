@@ -45,19 +45,27 @@ export function stripRowTag(status: WorkItemStatus): Html {
 }
 
 export function kindPillCell(kind: WorkItemKind): Html {
-	return pillCell(KIND_COLUMN, KIND_PILLS[kind], kind);
+	return html`<td class="${KIND_COLUMN.name}-cell">${kindPill(kind)}</td>`;
 }
 
 export function statusPillCell(status: WorkItemStatus): Html {
-	return pillCell(STATUS_COLUMN, STATUS_PILLS[status], status);
+	return html`<td class="${STATUS_COLUMN.name}-cell">${statusPill(status)}</td>`;
 }
 
-function pillCell(
+export function kindPill(kind: WorkItemKind): Html {
+	return pill(KIND_COLUMN, KIND_PILLS[kind], kind);
+}
+
+export function statusPill(status: WorkItemStatus): Html {
+	return pill(STATUS_COLUMN, STATUS_PILLS[status], status);
+}
+
+function pill(
 	{ name, colourPrefix }: PillColumn,
 	{ colour, symbol }: Pill,
 	word: string,
 ): Html {
 	const symbolMark =
 		symbol === "" ? html`` : html`<span class="sym">${symbol}</span>`;
-	return html`<td class="${name}-cell"><span class="${name}-pill ${colourPrefix}-${colour}">${symbolMark}${word}</span></td>`;
+	return html`<span class="${name}-pill ${colourPrefix}-${colour}">${symbolMark}${word}</span>`;
 }

@@ -2,13 +2,14 @@ import { noDescriptionLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
 import type { NoteAnswer } from "./item-answer.ts";
 import { noteByline } from "./notes-section.ts";
+import { panel } from "./panel.ts";
 import { textInParts } from "./text-in-parts.ts";
 import { isBlank } from "./text-lines.ts";
 import type { TimeText } from "./time-text.ts";
 
-// The description and the closing note, each a card with its text in parts,
+// The description and the closing note, each a panel with its text in parts,
 // side by side when there are two and the page is wide enough. A blank
-// description has no card and reads "No description.".
+// description has no panel and reads "No description.".
 export class ItemTexts {
 	readonly #times: TimeText;
 
@@ -18,32 +19,32 @@ export class ItemTexts {
 
 	render(description: string, closingNote?: NoteAnswer): Html {
 		const hasDescription = !isBlank(description);
-		const cards = [
-			...(hasDescription ? [descriptionCard(description)] : []),
-			...(closingNote === undefined ? [] : [this.#closingCard(closingNote)]),
+		const panels = [
+			...(hasDescription ? [descriptionPanel(description)] : []),
+			...(closingNote === undefined ? [] : [this.#closingPanel(closingNote)]),
 		];
-		return html`${hasDescription ? html`` : html`${noDescriptionLine()}\n`}${cardsOf(cards)}`;
+		return html`${hasDescription ? html`` : html`${noDescriptionLine()}\n`}${panelsOf(panels)}`;
 	}
 
-	#closingCard(note: NoteAnswer): Html {
-		return html`<section class="card closing"><h2>Closing note</h2>
-${noteByline(this.#times, note)}
-${textInParts(note.text)}</section>`;
+	#closingPanel(note: NoteAnswer): Html {
+		return panel(
+			html`Closing note`,
+			html`${noteByline(this.#times, note)}
+${textInParts(note.text)}`,
+			"closing",
+		);
 	}
 }
 
-function descriptionCard(description: string): Html {
-	return html`<section class="card"><h2>Description</h2>
-${textInParts(description)}</section>`;
+function descriptionPanel(description: string): Html {
+	return panel(html`Description`, textInParts(description));
 }
 
-// A card that stands alone is narrower than two side by side.
-function cardsOf(cards: readonly Html[]): Html {
-	if (cards.length === 0) {
+function panelsOf(panels: readonly Html[]): Html {
+	if (panels.length === 0) {
 		return html``;
 	}
-	const cardsClass = cards.length === 1 ? "cards alone" : "cards";
-	return html`<div class="${cardsClass}">
-${cards}
+	return html`<div class="two">
+${panels}
 </div>`;
 }

@@ -69,7 +69,7 @@ test("no list of the Project page names an archived work item", async () => {
 
 // The Item page
 
-test("the Item page of an archived work item has the status mark archived, in grey", async () => {
+test("the Item page of an archived work item has the status pill archived, in grey, with no symbol", async () => {
 	const portal = await portalWithTwoSessions();
 	await archive(portal, "AP-1");
 
@@ -77,7 +77,7 @@ test("the Item page of an archived work item has the status mark archived, in gr
 
 	assert.match(
 		page,
-		/<p class="under-title"><span class="mark violet">task<\/span> <span class="mark grey">archived<\/span> /,
+		/<div class="subject-state"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span> <span class="status-pill s-open">archived<\/span><\/div>/,
 	);
 });
 

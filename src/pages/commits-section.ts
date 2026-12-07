@@ -4,6 +4,7 @@ import { branchText, commitWhoText } from "./commit-text.ts";
 import { countedHeading } from "./counted-heading.ts";
 import { type Html, html } from "./html.ts";
 import { commitStateMark } from "./marks.ts";
+import { panel } from "./panel.ts";
 import type { TimeText } from "./time-text.ts";
 
 // The commits that name a work item, in the order of the answer, which is
@@ -18,14 +19,15 @@ export class CommitsSection {
 	render(commits: readonly CommitAnswer[]): Html {
 		const heading = countedHeading("Commits", commits.length);
 		if (commits.length === 0) {
-			return html`${heading}
-<p class="muted">No commits.</p>`;
+			return panel(heading, html`<p class="muted">No commits.</p>`);
 		}
-		return html`${heading}
-<table>
+		return panel(
+			heading,
+			html`<table>
 <thead><tr><th>Time</th><th>Commit</th><th>Branch</th><th>Message</th><th>Who</th><th>State</th></tr></thead>
 <tbody>${commits.map((commit) => this.#row(commit))}</tbody>
-</table>`;
+</table>`,
+		);
 	}
 
 	#row(commit: CommitAnswer): Html {

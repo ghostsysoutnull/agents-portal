@@ -2,6 +2,7 @@ import { EDITED_FIELDS, type FeedEntry } from "./activity-answer.ts";
 import { FeedSentences } from "./feed-sentences.ts";
 import { type Html, html } from "./html.ts";
 import type { HistoryEvent } from "./item-answer.ts";
+import { panel } from "./panel.ts";
 import type { TimeText } from "./time-text.ts";
 import { whoText } from "./who-text.ts";
 
@@ -40,11 +41,13 @@ export class HistorySection {
 	}
 
 	render(history: readonly HistoryEvent[]): Html {
-		return html`<h2>History</h2>
-<table class="narrow">
+		return panel(
+			html`History`,
+			html`<table class="narrow">
 <thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead>
 <tbody>${runsOf(linesOf(history)).map((run) => this.#row(run))}</tbody>
-</table>`;
+</table>`,
+		);
 	}
 
 	#row(run: HistoryRun): Html {

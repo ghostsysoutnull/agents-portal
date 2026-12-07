@@ -122,7 +122,10 @@ test("the heading of History has no count", () => {
 		event("note-added"),
 	]);
 
-	assert.match(history, /^<h2>History<\/h2>\n/);
+	assert.match(
+		history,
+		/^<section class="panel"><h2>History<\/h2><div class="panel-body">\n/,
+	);
 });
 
 test("the table of History is as wide as what it holds", () => {

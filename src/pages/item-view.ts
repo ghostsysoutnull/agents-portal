@@ -1,3 +1,4 @@
+import type { ProjectIdentity } from "./activity-head.ts";
 import { CommitsSection } from "./commits-section.ts";
 import { costSection } from "./cost-section.ts";
 import { DefectSections } from "./defect-sections.ts";
@@ -5,7 +6,6 @@ import { FindingsSection } from "./findings-section.ts";
 import type { NumberAndTitle } from "./group-answer.ts";
 import { EPIC, type GroupKind, SLICE } from "./group-kind.ts";
 import { GroupLinks } from "./group-links.ts";
-import { asOfSentence, projectLink } from "./head-lines.ts";
 import { HistorySection } from "./history-section.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
@@ -13,40 +13,51 @@ import { itemFigures } from "./item-figures.ts";
 import { itemNotesOf } from "./item-notes.ts";
 import { ItemTexts } from "./item-texts.ts";
 import { ItemTimeSection } from "./item-time-section.ts";
-import { kindMark, statusMark } from "./marks.ts";
+import { controlledHead } from "./location-head.ts";
 import { NotesSection } from "./notes-section.ts";
 import { framedPage } from "./page-frame.ts";
 import { TimeText } from "./time-text.ts";
+import { kindPill, statusPill } from "./work-item-pills.ts";
 
 // The Item page: everything about one work item, as of when it was loaded,
 // made from what its work item address answers.
 export class ItemView {
-	readonly #project: string;
+	readonly #identity: ProjectIdentity;
 	readonly #answer: ItemAnswer;
 	readonly #times: TimeText;
 
-	constructor(project: string, answer: ItemAnswer, timeZone: string) {
-		this.#project = project;
+	constructor(identity: ProjectIdentity, answer: ItemAnswer, timeZone: string) {
+		this.#identity = identity;
 		this.#answer = answer;
 		this.#times = new TimeText(timeZone, answer.asOf);
 	}
 
 	render(): Html {
 		const { id, title } = this.#answer.item;
-		return framedPage({ title: `${id} ${title}`, main: this.#main() });
+		return framedPage({
+			title: `${id} ${title}`,
+			main: this.#main(),
+			mainClass: "wide",
+		});
 	}
 
 	#main(): Html {
 		const answer = this.#answer;
 		const times = this.#times;
 		const notes = itemNotesOf(answer);
-		const defectSections = new DefectSections(this.#project);
-		const history = new HistorySection(times, this.#project, answer.item.id);
+		const defectSections = new DefectSections(this.#identity.key);
+		const history = new HistorySection(
+			times,
+			this.#identity.key,
+			answer.item.id,
+		);
 		return html`${this.#head()}
+${this.#subject()}
 ${itemFigures(answer)}
 ${new ItemTexts(times).render(answer.item.description, notes.closing)}
-${new NotesSection(times).render(notes.listed)}
-${new FindingsSection(times, this.#project).render(answer.findings, answer.rework)}
+<div class="two">
+${new NotesSection(times).render(notes.listed)}${new FindingsSection(times, this.#identity.key).render(answer.findings, answer.rework)}
+</div>
 ${new ItemTimeSection(times).render(answer)}
 ${costSection(answer)}
 ${defectSections.renderCause(answer)}
@@ -55,13 +66,22 @@ ${new CommitsSection(times).render(answer.commits)}
 ${history.render(answer.history)}`;
 	}
 
-	// Its project, its slice and its epic, the id and the title, then the kind
-	// and the status and when it was loaded.
+	// The project and its key, then the slice and the epic, and when the page
+	// was loaded.
 	#head(): Html {
-		const { asOf, item, slice, epic } = this.#answer;
-		return html`<p class="crumbs">${projectLink(this.#project)} <span class="sep">/</span> ${this.#groupText(SLICE, slice)} <span class="sep">/</span> ${this.#groupText(EPIC, epic)}</p>
-<h1 class="item-title"><span class="id">${item.id}</span> ${item.title}</h1>
-<p class="under-title">${kindMark(item.kind)} ${statusMark(item.status)} <span class="muted">${asOfSentence(this.#times, asOf)}</span></p>`;
+		const { asOf, slice, epic } = this.#answer;
+		const where = html`<span class="where">${this.#groupText(SLICE, slice)} <span class="sep">/</span> ${this.#groupText(EPIC, epic)}</span>`;
+		return controlledHead(this.#times, {
+			project: this.#identity,
+			asOf,
+			control: where,
+		});
+	}
+
+	// The id and the title, and on the right the kind and the status.
+	#subject(): Html {
+		const { id, title, kind, status } = this.#answer.item;
+		return html`<div class="subject"><h2 class="subject-title"><span class="id">${id}</span> ${title}</h2><div class="subject-state">${kindPill(kind)} ${statusPill(status)}</div></div>`;
 	}
 
 	// Such as "slice 3: You see the thing", or "in no slice".
@@ -69,7 +89,7 @@ ${history.render(answer.history)}`;
 		if (group === undefined) {
 			return html`in no ${kind.word}`;
 		}
-		const link = new GroupLinks(kind, this.#project).link(group.number);
+		const link = new GroupLinks(kind, this.#identity.key).link(group.number);
 		return html`${link}: ${group.title}`;
 	}
 }

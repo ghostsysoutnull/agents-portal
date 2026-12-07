@@ -5,6 +5,7 @@ import { lengthText } from "./length-text.ts";
 import { whoColour, whoMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
 import { costOf, moneyOf } from "./money-text.ts";
+import { panel } from "./panel.ts";
 import { percentOf } from "./percent.ts";
 import { runName } from "./run-name.ts";
 import { tokensFigure } from "./tokens-figure.ts";
@@ -18,11 +19,9 @@ export function costSection({
 }: Pick<ItemAnswer, "runs" | "claims">): Html {
 	if (runs.length === 0) {
 		const missing = claims.length === 0 ? "Never claimed." : "No data.";
-		return html`<h2>Cost</h2>
-<p class="muted">${missing}</p>`;
+		return panel(html`Cost`, html`<p class="muted">${missing}</p>`);
 	}
-	return html`<h2>Cost</h2>
-${costTable(runs)}`;
+	return panel(html`Cost`, costTable(runs));
 }
 
 // The money of all the runs, or "no data" for none.

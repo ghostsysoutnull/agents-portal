@@ -1,6 +1,7 @@
 import { countedHeading } from "./counted-heading.ts";
 import { type Html, html } from "./html.ts";
 import type { NoteAnswer } from "./item-answer.ts";
+import { panel } from "./panel.ts";
 import { textInParts } from "./text-in-parts.ts";
 import type { TimeText } from "./time-text.ts";
 import { whoText } from "./who-text.ts";
@@ -15,12 +16,11 @@ export class NotesSection {
 	}
 
 	render(notes: readonly NoteAnswer[]): Html {
+		const heading = countedHeading("Notes", notes.length);
 		if (notes.length === 0) {
-			return html`<h2>Notes</h2>
-<p class="muted">No notes.</p>`;
+			return panel(heading, html`<p class="muted">No notes.</p>`);
 		}
-		return html`${countedHeading("Notes", notes.length)}
-${notes.map((note) => this.#card(note))}`;
+		return panel(heading, html`${notes.map((note) => this.#card(note))}`);
 	}
 
 	#card(note: NoteAnswer): Html {

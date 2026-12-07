@@ -215,7 +215,7 @@ test("the Item page names the slice of its work item in its first line, after th
 
 	assert.match(
 		text,
-		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> <a href="\/projects\/AP\/slices\/2">slice 2<\/a>: You see the second thing <span class="sep">\/<\/span> in no epic<\/p>/,
+		/<span class="where"><a href="\/projects\/AP\/slices\/2">slice 2<\/a>: You see the second thing <span class="sep">\/<\/span> in no epic<\/span>/,
 	);
 	assert.doesNotMatch(text, /In slice/);
 });
@@ -227,7 +227,7 @@ test("the Item page of a work item in no slice says so in its first line", async
 
 	assert.match(
 		text,
-		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> in no slice <span class="sep">\/<\/span> in no epic<\/p>/,
+		/<span class="where">in no slice <span class="sep">\/<\/span> in no epic<\/span>/,
 	);
 	assert.doesNotMatch(text, /In no slice\./);
 });

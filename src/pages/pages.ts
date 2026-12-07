@@ -155,8 +155,14 @@ export class Pages {
 
 	async serveItem(project: string, item: string): Promise<Response> {
 		return this.#serveOneThing(itemPath(project, item), {
-			render: (body) =>
-				new ItemView(project, body as ItemAnswer, this.#timeZone).render(),
+			render: async (body) => {
+				const identity = await this.#getIdentity(project);
+				return new ItemView(
+					identity,
+					body as ItemAnswer,
+					this.#timeZone,
+				).render();
+			},
 			renderUnknown: () =>
 				unknownInProjectPage(project, {
 					thing: "work item",

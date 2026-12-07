@@ -119,7 +119,7 @@ test("the Item page names the epic of its work item in its first line, after the
 
 	assert.match(
 		text,
-		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a> <span class="sep">\/<\/span> <a href="\/projects\/AP\/slices\/1">slice 1<\/a>: You see the thing <span class="sep">\/<\/span> <a href="\/projects\/AP\/epics\/2">epic 2<\/a>: The second purpose<\/p>/,
+		/<span class="where"><a href="\/projects\/AP\/slices\/1">slice 1<\/a>: You see the thing <span class="sep">\/<\/span> <a href="\/projects\/AP\/epics\/2">epic 2<\/a>: The second purpose<\/span>/,
 	);
 });
 
@@ -131,7 +131,7 @@ test("the Item page of a work item in no epic says so in its first line", async 
 
 	assert.match(
 		text,
-		/You see the thing <span class="sep">\/<\/span> in no epic<\/p>/,
+		/You see the thing <span class="sep">\/<\/span> in no epic<\/span>/,
 	);
 });
 
@@ -248,7 +248,7 @@ test("an epic's title arrives escaped in the Item page's first line", async () =
 
 	const text = await page(portal, "/projects/AP/items/AP-1");
 
-	assert.ok(text.includes(`epic 1</a>: ${ESCAPED}</p>`));
+	assert.ok(text.includes(`epic 1</a>: ${ESCAPED}</span>`));
 });
 
 test("an epic's title arrives escaped under the pointer of its link on the Slice page", async () => {

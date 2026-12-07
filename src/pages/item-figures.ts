@@ -9,7 +9,7 @@ type FiguresOfWorkItem = Pick<
 	"time" | "claims" | "runs" | "findings" | "rework"
 >;
 
-// The row under the head: working time, elapsed, cost, faults and rework,
+// The tiles under the title: working time, elapsed, cost, faults and rework,
 // each a large number over its words. A work item never claimed has none.
 export function itemFigures(answer: FiguresOfWorkItem): Html {
 	if (answer.claims.length === 0) {
@@ -18,16 +18,15 @@ export function itemFigures(answer: FiguresOfWorkItem): Html {
 	const elapsed = elapsedText(answer);
 	const { usage } = answer.rework;
 	const figures = [
-		figure(workingTimeText(answer), "working time"),
-		...(elapsed === undefined ? [] : [figure(elapsed, "elapsed")]),
-		figure(totalMoneyText(answer.runs), "cost (estimate)"),
+		tile(workingTimeText(answer), "working time"),
+		...(elapsed === undefined ? [] : [tile(elapsed, "elapsed")]),
+		tile(totalMoneyText(answer.runs), "cost (estimate)"),
 		faultsFigure(answer.findings),
 		...(usage.length === 0
 			? []
-			: [figure(moneyOf(usage), "rework, at least (estimate)")]),
+			: [tile(moneyOf(usage), "rework, at least (estimate)")]),
 	];
-	return html`<div class="item-figures">
-${figures}</div>`;
+	return html`<div class="tiles">${figures}</div>`;
 }
 
 // The findings that count against someone: a rejected one and one for later
@@ -38,10 +37,15 @@ function faultsFigure(findings: readonly FindingAnswer[]): Html {
 	).length;
 	const words = faults === 1 ? "fault found" : "faults found";
 	return faults === 0
-		? figure(String(faults), words)
-		: figure(html`<span class="red">${faults}</span>`, words);
+		? tile(String(faults), words)
+		: tile(html`<span class="red">${faults}</span>`, words);
 }
 
+function tile(number: Html | string, words: string): Html {
+	return html`<div class="tile"><span class="figure-number">${number}</span> <span class="muted">${words}</span></div>`;
+}
+
+// The row of figures under the head of the Quality page.
 export function figure(number: Html | string, words: string): Html {
 	return html`<div class="item-figure"><span class="figure-number">${number}</span> <span class="muted">${words}</span></div>
 `;
