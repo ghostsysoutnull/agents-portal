@@ -7,7 +7,10 @@ import type { ToolAnswers } from "./tool-answers.ts";
 
 const NAME = "ask";
 
-const AT_THE_TERMINAL_ALONE = "ask at the terminal alone.";
+const WRITE_IT_LAST =
+	"write the question in full at the terminal as the last message of your turn";
+
+const AT_THE_TERMINAL_ALONE = `${WRITE_IT_LAST}, and the human answers there.`;
 
 // The text and the options are checked by the REST API.
 type Asking = {
@@ -20,7 +23,9 @@ export class AskTool implements Tool {
 	addTo(server: McpServer, answers: ToolAnswers): void {
 		const inputSchema = {
 			session: sessionField,
-			text: z.string().describe("The question, as written at the terminal"),
+			text: z
+				.string()
+				.describe("The question, as you write it at the terminal"),
 			options: z
 				.array(z.string())
 				.optional()
@@ -30,7 +35,7 @@ export class AskTool implements Tool {
 			NAME,
 			{
 				description:
-					"Give the portal the question you have just written at the terminal, with its options when it has lettered ones, so that it reaches the human on Telegram.",
+					"Give the portal a copy of a question for the human, with its options when it has lettered ones, so that it reaches the human on Telegram. The human reads the question at the terminal: write it there in full too, with all its parts and options, as the last message of your turn.",
 				inputSchema,
 			},
 			(asking) =>
@@ -42,11 +47,11 @@ export class AskTool implements Tool {
 	}
 }
 
-// Such as: Recorded question 4.
+// Such as: Recorded question 4. Start the waiting command, then ...
 async function askIn(api: ProjectApi, asking: Asking): Promise<string> {
 	const outcome = await api.post<AskAnswer>(["questions"], asking);
 	if (outcome.recorded) {
-		return `Recorded question ${outcome.question.number}.`;
+		return `Recorded question ${outcome.question.number}. Start the waiting command, then ${WRITE_IT_LAST}: the human reads it there.`;
 	}
 	return outcome.because === "off"
 		? `Telegram is off for ${api.getProjectKey()}: ${AT_THE_TERMINAL_ALONE}`

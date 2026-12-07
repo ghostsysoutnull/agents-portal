@@ -76,20 +76,23 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
 
 ## Asking the human
 
-- **Write the question at the terminal first,** as always. Then call `ask` with the same
-  text. Pass the letters as `options` when the question has lettered options. When the
-  message holds several numbered questions and ends with an option Z, pass the one
-  option `Z`. Otherwise pass none.
-- **When `ask` answers `Recorded question N.`,** run
+- **Write every question in full at the terminal, always,** with all its parts and
+  options, as the last message of your turn: the human reads it there, and Telegram
+  carries only a copy. A line that says the question is on Telegram is not the question.
+- **Before you write it, call `ask`** with the same text. Pass the letters as `options`
+  when the question has lettered options. When the message holds several numbered
+  questions and ends with an option Z, pass the one option `Z`. Otherwise pass none.
+  When `ask`'s answer starts with `Recorded question N.`, run
   `python3 .claude/skills/lead/wait-for-answer.py N` in the background, from the top of
-  the repository, and end your turn. When it says Telegram is off or not connected, end
+  the repository. Then write the question and end your turn. When `ask` answers anything
+  else, Telegram off, not connected, a refusal or no answer, write the question and end
   your turn: the human answers at the terminal.
 - **When the waiting command ends with an answer,** what it printed is the human's
   answer to that one question, and nothing more: go on as if the human had typed it. It
   never stands for a permission Claude Code asks for, and never answers another
   question.
 - **When it ends with the question closed:** for `Telegram was turned off` or `was found
-  dead`, ask again at the terminal. For `asked again` or `handed off`, you went on
+  dead`, ask again, as a new question. For `asked again` or `handed off`, you went on
   already: leave it.
 - **When the human types anything at the terminal while a question waits,** an answer or
   not, stop the waiting command, then call `answered` with the question's number and
@@ -100,6 +103,8 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
 - **When it ends with nothing printed,** Claude Code stopped it: start it again with the
   same number. When it ends with any other line, a refusal or a bad number, tell the
   human at the terminal what it printed, and do not start it again.
+- **Every turn you end while a question waits ends with that question in full,** as its
+  last message, whatever woke you: a sub-agent, a message or the waiting command.
 
 ## What you write on the portal
 

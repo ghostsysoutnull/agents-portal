@@ -7,6 +7,9 @@ const CAME_BACK = "This session was taken for dead and is live again.";
 
 const asking = { session: 1, text: "Which?", options: ["A", "B"] };
 
+const RECORDED =
+	"Recorded question 1. Start the waiting command, then write the question in full at the terminal as the last message of your turn: the human reads it there.";
+
 // Connected, with Telegram on for AP.
 async function connected(context: TestContext): Promise<QuestionPortal> {
 	const scene = await QuestionPortal.start(context);
@@ -37,27 +40,67 @@ function answerOne(scene: QuestionPortal, given = "B") {
 
 // ask
 
-test("ask records the question and answers with its number", async (context) => {
+test("ask's description says to write the question in full at the terminal, last", async (context) => {
+	const scene = await connected(context);
+
+	const ask = await askAsListed(scene);
+
+	assert.equal(
+		ask.description,
+		"Give the portal a copy of a question for the human, with its options when it has lettered ones, so that it reaches the human on Telegram. The human reads the question at the terminal: write it there in full too, with all its parts and options, as the last message of your turn.",
+	);
+	assert.equal(ask.description.includes("you have just written"), false);
+});
+
+test("ask's text field is the question as written at the terminal", async (context) => {
+	const scene = await connected(context);
+
+	const ask = await askAsListed(scene);
+
+	assert.equal(
+		ask.inputSchema.properties.text?.description,
+		"The question, as you write it at the terminal",
+	);
+});
+
+type ListedTool = {
+	readonly name: string;
+	readonly description: string;
+	readonly inputSchema: {
+		readonly properties: Record<string, { readonly description: string }>;
+	};
+};
+
+// The ask tool as tools/list gives it to an agent.
+async function askAsListed(scene: QuestionPortal): Promise<ListedTool> {
+	const answer = await client(scene).send({ method: "tools/list" });
+	const tools: ListedTool[] = answer.body.result.tools;
+	const ask = tools.find((tool) => tool.name === "ask");
+	assert.ok(ask !== undefined);
+	return ask;
+}
+
+test("ask records the question, answers with its number and says to write the question last", async (context) => {
 	const scene = await connected(context);
 
 	const answer = await client(scene).call("ask", asking);
 
-	assert.deepEqual(answer, { text: "Recorded question 1.", isError: false });
+	assert.deepEqual(answer, { text: RECORDED, isError: false });
 });
 
-test("ask with the switch off says to ask at the terminal alone", async (context) => {
+test("ask with the switch off says to write the question at the terminal, where the human answers", async (context) => {
 	const scene = await connected(context);
 	scene.turnTelegram(false);
 
 	const answer = await client(scene).call("ask", asking);
 
 	assert.deepEqual(answer, {
-		text: "Telegram is off for AP: ask at the terminal alone.",
+		text: "Telegram is off for AP: write the question in full at the terminal as the last message of your turn, and the human answers there.",
 		isError: false,
 	});
 });
 
-test("ask with no connection says to ask at the terminal alone", async (context) => {
+test("ask with no connection says to write the question at the terminal, where the human answers", async (context) => {
 	const scene = await QuestionPortal.start(context);
 
 	const answer = await client(scene).call("ask", {
@@ -66,7 +109,7 @@ test("ask with no connection says to ask at the terminal alone", async (context)
 	});
 
 	assert.deepEqual(answer, {
-		text: "The portal is not connected to Telegram: ask at the terminal alone.",
+		text: "The portal is not connected to Telegram: write the question in full at the terminal as the last message of your turn, and the human answers there.",
 		isError: false,
 	});
 });
@@ -77,7 +120,7 @@ test("ask of a session that came back starts with the came-back line", async (co
 
 	const answer = await client(scene).call("ask", asking);
 
-	assert.equal(answer.text, `${CAME_BACK}\nRecorded question 1.`);
+	assert.equal(answer.text, `${CAME_BACK}\n${RECORDED}`);
 });
 
 test("ask refused is the address's line", async (context) => {

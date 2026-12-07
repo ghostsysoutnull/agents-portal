@@ -9,7 +9,7 @@ sections of a handoff. It builds on [the records](records.md),
 [the session exchange](session-exchange.md) and [the pages](pages.md).
 
 A question an agent gives the portal with `ask`, since AP-115, is not one of these texts
-and has no shape here: it is the question as the agent wrote it at the terminal, options
+and has no shape here: it is the question as the agent writes it at the terminal, options
 and all. [Questions on Telegram](telegram-questions.md) has its rules.
 
 ## Why

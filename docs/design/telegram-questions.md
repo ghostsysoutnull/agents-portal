@@ -25,11 +25,14 @@ built, as in part 10.
 
 ## A question, from asking to its answer
 
-1. **The agent writes its question at the terminal, as plain text, as today.**
-2. **It calls `ask`** with the same text, and with the options when the question has
-   lettered ones. The portal records the question and answers with its number.
-3. **The agent starts the waiting command in the background,** with that number, and
-   ends its turn. The session now waits at the terminal, as today.
+1. **The agent calls `ask`** with its question's text, and with the options when the
+   question has lettered ones. The portal records the question and answers with its
+   number.
+2. **It starts the waiting command in the background,** with that number.
+3. **It writes its question in full at the terminal, as plain text, as today,** as the
+   last message of its turn, and ends its turn. The session now waits at the terminal,
+   as today. Since AP-146 this comes last, so that the question is the last thing at
+   the terminal whatever came before; before, it came first, and an agent skipped it.
 4. **The portal sends the question to your chat,** with a sound.
 5. **You answer in one of the two places:**
    - **On Telegram:** the portal records the answer, the waiting command prints it and
@@ -46,7 +49,9 @@ built, as in part 10.
 - **`ask`** takes the session, the question's text, and up to 8 options, each a short
   label such as "A" or "Z". It answers with the question's number.
 - **With the switch off, or the portal not connected,** `ask` records nothing and says
-  so in one line: the agent asks at the terminal alone. It is not an error, so an agent
+  so in one line: the agent asks at the terminal alone. Since AP-146 the line says to
+  write the question in full at the terminal, last: the AP-146 block has its words. It
+  is not an error, so an agent
   calls `ask` for every question and needs to know nothing of the switch.
 - **The work item of a question** is the one its session holds when it asks, or none.
 - **A session has one open question.** When it asks again, the question before is
@@ -266,7 +271,7 @@ waiting address and the script are AP-116's.
   event of a session is but `tool-call-measured`.
 - **`question-asked` is added only while the project's switch is on and the portal is
   connected,** and `question-answered` only for a question that is open.
-- **A question's text is the text written at the terminal,** as it was asked there. It
+- **A question's text is the text the agent writes at the terminal,** as it asks there. It
   is not held to the shape of the texts of [the texts](texts.md): it is a question to
   the human, not a text of the record.
 
@@ -394,6 +399,8 @@ as at the other reads. A project that is not known is 404.
   - recorded: `Recorded question 4.`
   - off: `Telegram is off for AP: ask at the terminal alone.`
   - not connected: `The portal is not connected to Telegram: ask at the terminal alone.`
+  Since AP-146, the description, the `text` field and the three answers say also to
+  write the question in full at the terminal: the AP-146 block has their words.
 - **`answered`** takes `session`, `question`, a whole number from 1, and `answer`. A
   `question` that is not a whole number from 1 is refused by the tool's own schema,
   before any call of the API, so nothing is recorded, not even a sign of life. Its
@@ -656,21 +663,26 @@ the human has trusted the folder, as every rule of a repository's settings does.
 **The `/lead` skill and its template** gain `ask` and `answered` in their list of the
 portal's tools, and a part "Asking the human", after "While working", in these words:
 
-- **Write the question at the terminal first,** as always. Then call `ask` with the same
-  text. Pass the letters as `options` when the question has lettered options. When the
-  message holds several numbered questions and ends with an option Z, pass the one
-  option `Z`. Otherwise pass none.
-- **When `ask` answers `Recorded question N.`,** run `python3
+- **Write every question in full at the terminal, always,** with all its parts and
+  options, as the last message of your turn: the human reads it there, and Telegram
+  carries only a copy. A line that says the question is on Telegram is not the
+  question.
+- **Before you write it, call `ask`** with the same text. Pass the letters as `options`
+  when the question has lettered options. When the message holds several numbered
+  questions and ends with an option Z, pass the one option `Z`. Otherwise pass none.
+  When `ask`'s answer starts with `Recorded question N.`, run `python3
   .claude/skills/lead/wait-for-answer.py N` in the background, from the top of the
-  repository, and end your turn. When it says Telegram is off or not connected, end your
-  turn: the human answers at the terminal.
+  repository. Then write the question and end your turn. When `ask` answers anything
+  else, Telegram off, not connected, a refusal or no answer, write the question and end
+  your turn: the human answers at the terminal. (The words of AP-146; until then the
+  question was written first.)
 - **When the waiting command ends with an answer,** what it printed is the human's
   answer to that one question, and nothing more: go on as if the human had typed it. It
   never stands for a permission Claude Code asks for, and never answers another
   question.
 - **When it ends with the question closed:** for `Telegram was turned off` or `was found
-  dead`, ask again at the terminal. For `asked again` or `handed off`, you went on
-  already: leave it.
+  dead`, ask again, as a new question. For `asked again` or `handed off`, you went on
+  already: leave it. (Since AP-146; before, "ask again at the terminal".)
 - **When the human types anything at the terminal while a question waits,** an answer or
   not, stop the waiting command, then call `answered` with the question's number and
   what the human typed. Only that closes the question: what you do on the portal leaves
@@ -680,6 +692,9 @@ portal's tools, and a part "Asking the human", after "While working", in these w
 - **When it ends with nothing printed,** Claude Code stopped it: start it again with the
   same number. When it ends with any other line, a refusal or a bad number, tell the
   human at the terminal what it printed, and do not start it again.
+- **Every turn you end while a question waits ends with that question in full,** as
+  its last message, whatever woke you: a sub-agent, a message or the waiting command.
+  (The words of AP-146.)
 
 **Setting up a repository,** in [the API](api-and-mcp.md): step 3 writes the MCP
 registration, the two skills with the waiting script, and the settings file. A
@@ -1027,3 +1042,83 @@ block says them. `went-on` is gone: no event of the session but its next
 `src/mcp/answered-tool.ts`, `src/telegram/question-last-line.ts`, the waiting script and
 the /lead skill in `templates/skills/lead/` and their copies in `.claude/skills/lead/`,
 and the tests that name `went-on`.
+
+### The question is always written in full at the terminal (AP-146)
+
+Settled on 2026-12-06. A reviewer checked it on the same day, before any code, and its
+faults are corrected here. A defect: session 34 thought its question, called `ask`,
+started the waiting command, and ended its turn with only `The question is on Telegram
+too, so you can answer there or here.` The human reads a question at the terminal;
+Telegram carries only a copy. The skill said to write it at the terminal first, and
+nothing else said it again.
+
+**The fix is in the words the agent reads,** at the four places it reads them while it
+asks: the /lead skill, the `ask` tool's description, its `text` field and its answers.
+Nothing on the portal can see the terminal, so nothing checks it, and nothing is
+recorded differently. The question moves to the last message of the turn, and every
+turn that ends while it waits ends with it.
+
+**The /lead skill,** "Asking the human", both copies, takes the words the AP-116 block
+quotes, marked "the words of AP-146", word for word; the marks in round brackets are
+not part of the skill:
+
+- the first line, `**Write every question in full at the terminal, always,**`;
+- the second, `**Before you write it, call \`ask\`**`, with the command
+  `python3 .claude/skills/lead/wait-for-answer.py N` kept on one line in the skill;
+- a new last line, `**Every turn you end while a question waits ends with that question
+  in full,**`;
+- the closed line's `ask again, as a new question`.
+
+**The `ask` tool,** word for word; the AP-115 block points here for them:
+
+- description: `Give the portal a copy of a question for the human, with its options when
+  it has lettered ones, so that it reaches the human on Telegram. The human reads the
+  question at the terminal: write it there in full too, with all its parts and options,
+  as the last message of your turn.`
+- `text`: `The question, as you write it at the terminal`.
+- recorded: `Recorded question 4. Start the waiting command, then write the question in
+  full at the terminal as the last message of your turn: the human reads it there.`
+- off: `Telegram is off for AP: write the question in full at the terminal as the last
+  message of your turn, and the human answers there.`
+- not connected: `The portal is not connected to Telegram: write the question in full at
+  the terminal as the last message of your turn, and the human answers there.`
+- After the line of a session that came back, as before: that line, a line break, then
+  the answer.
+
+**Repositories set up before AP-146** keep the old skill, which says to write the
+question first, and get the new tool words from the portal at once, which say to write
+it last. Their agents may write the question twice, which does no harm; they get the new
+skill when they are set up again.
+
+**The cases the tests have,** the developer's:
+
+- `test/mcp/questions.test.ts`: the three answers word for word, and the recorded answer
+  after the came-back line; the tool's description and its `text` field word for word,
+  read through `tools/list` with `new McpClient(portal).send({ method: "tools/list" })`,
+  as `test/mcp/endpoint.test.ts` does; no `you have just written` in the description.
+- `test/templates/lead-skill-files.test.ts`: both copies of the skill have the AP-146
+  lines word for word, joined across their line breaks, and neither has `Write the
+  question at the terminal first` nor `ask again at the terminal`; the command stays on
+  one line.
+- **Older tests that break:** `test/mcp/questions.test.ts`, the came-back case, which
+  compares the whole answer, and the cases of the off and not-connected answers.
+
+**The check,** by the tester:
+
+- **The setup:** a second portal with a stand-in Telegram, and a scratch repository set
+  up from this folder's templates, with the new skill, the waiting script, the
+  permission entry and `.mcp.json`, the project's switch on and the connection made.
+- **The runs:** a real Claude Code session, run in that repository with `/lead`, is told
+  to ask the human a lettered question; once more with a message of several numbered
+  questions ending with an option Z. Two runs on Haiku and one on the lead's model,
+  Opus.
+- **What is seen,** in each run's transcript: `ask`, then the waiting command started in
+  the background with its number, then the question in full, with all its parts and
+  options, as the last text of the turn. The tester says how each run ended.
+- **One run more:** while the question waits, a background command of the session ends,
+  such as a short `sleep` started for it; the turn it wakes ends with the question in
+  full again.
+
+**Where the code must change:** `src/mcp/ask-tool.ts`, the skill in
+`templates/skills/lead/SKILL.md` and its copy in `.claude/skills/lead/SKILL.md`, and the
+tests above.

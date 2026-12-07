@@ -48,6 +48,11 @@ test("the /lead skill names ask, answered and the waiting command", () => {
 	assert.ok(skill.includes(`\`${WAITING_COMMAND}\``));
 });
 
+const LEAD_SKILLS = [
+	"templates/skills/lead/SKILL.md",
+	".claude/skills/lead/SKILL.md",
+];
+
 // The skill's text with its lines joined, so that a sentence reads whole
 // wherever it is wrapped.
 function joinedLines(path: string): string {
@@ -60,10 +65,7 @@ const CLOSED_QUESTION_LINE =
 const TERMINAL_LINE =
 	"**When the human types anything at the terminal while a question waits,** an answer or not, stop the waiting command, then call `answered` with the question's number and what the human typed. Only that closes the question: what you do on the portal leaves it open, and a tap on Telegram would later wake you with an answer you no longer need.";
 
-for (const skill of [
-	"templates/skills/lead/SKILL.md",
-	".claude/skills/lead/SKILL.md",
-]) {
+for (const skill of LEAD_SKILLS) {
 	test(`${skill} says only an answer through answered closes a question, and leaves the closings it no longer has`, () => {
 		const lines = joinedLines(skill);
 
@@ -72,6 +74,46 @@ for (const skill of [
 		assert.equal(lines.includes("went on with other work"), false);
 	});
 }
+
+const QUESTION_IN_FULL_LINES = [
+	"**Write every question in full at the terminal, always,** with all its parts and options, as the last message of your turn: the human reads it there, and Telegram carries only a copy. A line that says the question is on Telegram is not the question.",
+	`**Before you write it, call \`ask\`** with the same text. Pass the letters as \`options\` when the question has lettered options. When the message holds several numbered questions and ends with an option Z, pass the one option \`Z\`. Otherwise pass none. When \`ask\`'s answer starts with \`Recorded question N.\`, run \`${WAITING_COMMAND}\` in the background, from the top of the repository. Then write the question and end your turn. When \`ask\` answers anything else, Telegram off, not connected, a refusal or no answer, write the question and end your turn: the human answers at the terminal.`,
+	"for `Telegram was turned off` or `was found dead`, ask again, as a new question.",
+	"**Every turn you end while a question waits ends with that question in full,** as its last message, whatever woke you: a sub-agent, a message or the waiting command.",
+];
+
+for (const skill of LEAD_SKILLS) {
+	test(`${skill} says to write every question in full at the terminal, as the last message of each turn while it waits`, () => {
+		const lines = joinedLines(skill);
+
+		for (const line of QUESTION_IN_FULL_LINES) {
+			assert.ok(lines.includes(line), line);
+		}
+		const places = QUESTION_IN_FULL_LINES.map((line) => lines.indexOf(line));
+		assert.deepEqual(
+			places,
+			[...places].sort((one, other) => one - other),
+			"in the order of the design",
+		);
+		assert.equal(
+			lines.includes("Write the question at the terminal first"),
+			false,
+		);
+		assert.equal(lines.includes("ask again at the terminal"), false);
+	});
+}
+
+test("the /lead skill ends Asking the human with the turn that ends while a question waits", () => {
+	const part = read("templates/skills/lead/SKILL.md")
+		.split("## Asking the human\n")[1]
+		?.split("\n## ")[0]
+		?.trimEnd();
+
+	assert.ok(
+		part?.endsWith("a sub-agent, a message or the waiting command."),
+		part,
+	);
+});
 
 // The schema the tool registers, caught by a server that keeps it.
 function retrospectiveSchema(): Record<string, z.ZodType> {
