@@ -485,8 +485,6 @@ For each page that shows something new:
   holds only what fell in it, and reads as the whole unless the page marks it.
 - **What the human chose is not added to in silence.** A column or a row that the choice
   did not name is said in the block, with the reason.
-- **A state the rules name is one the portal can reach.** The lead tries it on a record
-  before it writes the rule: a done work item is not archived.
 
 For the docs:
 
@@ -500,8 +498,14 @@ For the docs:
 
 For each rule that leans on something outside the rules:
 
-- **What the portal already takes in is read in its code,** not assumed. "Only a note
-  can be of whitespace alone" was wrong: a finding and a handoff can be too.
+- **Each fact about the portal that a rule leans on is read in its code or tried on a
+  record, and the block says where.** A state the portal can reach, what it takes in,
+  what it writes for no data, how a tool is called and what it refuses. "Only a note can
+  be of whitespace alone" was wrong: a finding and a handoff can be too. A done work item
+  is never archived, a cost with no report is "no data", not 0, and a skill's call of a
+  tool that leaves out a field the tool needs is refused. Merged on 2026-12-06 by
+  retrospective 1, AP-145, from two lines: a rule that is wrong was 21 of 117 faults on
+  the ten newest work items.
 - **What a command of git prints is tried before it is written as a rule,** in a scratch
   clone, with the case the rule is about.
 - **A pattern for a text from outside says which characters each part may hold,** and
