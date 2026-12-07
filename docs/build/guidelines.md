@@ -420,13 +420,27 @@ retrospective changes them, as "Whether it works is read from the record" below 
 - **Who may do it:** a work item of any status, a done one, one that another session
   holds, and a session that is unknown or has ended.
 
+**The edge cases.** Every list of tests, of the record, of a tool or of a page, is held
+against this list case by case, and the block says for each case its test or why it
+cannot happen:
+
+- None, one and many, and a count of a thousand or more, with its thousands separated.
+- A half, rounded, and a figure of 0 beside one with no data.
+- A text of whitespace alone, and one that ends in a line break.
+- Two things at one moment, a tie, the first and the last.
+- The same number in another project, and an unknown project.
+- Each state the thing can be in, an archived one and one brought back included.
+- The mirror case: when the title alone is tested, the description alone is too.
+- Each column of a table, and each refusal.
+
+Merged on 2026-12-06 by retrospective 1, AP-145, from the lines on cases that were spread
+over the lists below: a test case missing was 22 of 117 faults on the ten newest work
+items, most of them a case of this list.
+
 For each rule of the record, in the lead's tests:
 
 - **A test that fails without the rule.** A test that cannot fail is not one.
-- **The mirror case:** when the title alone is tested, the description alone is too.
 - **After each refusal, nothing changed:** the state, and the events.
-- **Two things at one moment,** a tie, the first and the last.
-- **The same number in another project.**
 - **The test file passes Biome and the type check** before it is handed over:
   `npx biome check --write <file>`.
 - **A test on times compares their text,** from `toString()`. `assert.deepEqual` takes
@@ -453,8 +467,7 @@ For each page that shows something new:
 - **A case the answer cannot give is named as such,** with the line the page writes for
   it. Not "the page has no line for it".
 - **What is muted, and what is a mark, is said,** and whether a test pins it.
-- **The cases the tests have name one and many, each column of a table, and each state.**
-  A case is listed under the page whose answer can hold it.
+- **A case of "The edge cases" is listed under the page whose answer can hold it.**
 - **The block is held against "Rules for every page", rule by rule,** in
   [the pages](../design/pages.md): the page's address, missing data that is not zero,
   each rate with its count, each estimate marked, each thing linked.
