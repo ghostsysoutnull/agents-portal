@@ -303,7 +303,7 @@ just give me what I need now". These rules are the lead's reading of that.
    With the block, the lead hands the reviewer "The lead's own check" below, each line
    that applies answered with where the block settles it, and the reviewer checks each
    answer too. Changed on 2026-12-06 by retrospective 1, AP-145: a rule with a gap was
-   the most common fault, 35 of 117 on the ten newest work items, though the lists name
+   the most common fault, 29 on the ten newest work items done, though the lists name
    most of them, so the lead was reading past a line.
 4. **The lead writes the brief** and starts one developer.
 5. **The developer writes the code** until `npm test` passes, then reports.
@@ -435,8 +435,8 @@ cannot happen:
 - Each column of a table, and each refusal.
 
 Merged on 2026-12-06 by retrospective 1, AP-145, from the lines on cases that were spread
-over the lists below: a test case missing was 22 of 117 faults on the ten newest work
-items, most of them a case of this list.
+over the lists below: a test case missing was 26 faults on the ten newest work items
+done, most of them a case of this list.
 
 For each rule of the record, in the lead's tests:
 
@@ -505,8 +505,8 @@ For each rule that leans on something outside the rules:
   be of whitespace alone" was wrong: a finding and a handoff can be too. A done work item
   is never archived, a cost with no report is "no data", not 0, and a skill's call of a
   tool that leaves out a field the tool needs is refused. Merged on 2026-12-06 by
-  retrospective 1, AP-145, from two lines: a rule that is wrong was 21 of 117 faults on
-  the ten newest work items.
+  retrospective 1, AP-145, from two lines: a rule that is wrong was 19 faults on the ten
+  newest work items done.
 - **What a command of git prints is tried before it is written as a rule,** in a scratch
   clone, with the case the rule is about.
 - **A pattern for a text from outside says which characters each part may hold,** and
