@@ -10,7 +10,8 @@ import { tokenCountOfUsage } from "./token-count.ts";
 import { countText } from "./tokens-figure.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";
 
-// The five lines under the figures, each with its name and a colon.
+// The five lines under the figures in one tinted box, each with its name and
+// a colon.
 export function qualityLines(answer: TotalsAnswer): Html {
 	const lines = [
 		["Caught in review:", caughtInReviewText(answer)],
@@ -19,10 +20,10 @@ export function qualityLines(answer: TotalsAnswer): Html {
 		["Not assigned to a work item:", unassignedText(answer)],
 		["The portal's own share:", portalShareText(answer)],
 	] as const;
-	return html`<ul class="lines">${lines.map(
+	return html`<div class="summary"><ul class="lines">${lines.map(
 		([name, text]) => html`<li>${name} ${text}.</li>
 `,
-	)}</ul>`;
+	)}</ul></div>`;
 }
 
 function plainTokens(usage: TotalsAnswer["usage"]): string {

@@ -41,12 +41,6 @@ function faultsFigure(findings: readonly FindingAnswer[]): Html {
 		: tile(html`<span class="red">${faults}</span>`, words);
 }
 
-function tile(number: Html | string, words: string): Html {
+export function tile(number: Html | string, words: string): Html {
 	return html`<div class="tile"><span class="figure-number">${number}</span> <span class="muted">${words}</span></div>`;
-}
-
-// The row of figures under the head of the Quality page.
-export function figure(number: Html | string, words: string): Html {
-	return html`<div class="item-figure"><span class="figure-number">${number}</span> <span class="muted">${words}</span></div>
-`;
 }

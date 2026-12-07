@@ -125,7 +125,9 @@ for (const query of ["", "?days=7", "?days=30"]) {
 		]);
 		assert.match(
 			sectionOf(page, HEADING),
-			new RegExp(`^<h2>${HEADING}</h2>\n<p class="muted">${PERIOD_LINE}</p>`),
+			new RegExp(
+				`^<h2>${HEADING}</h2><div class="panel-body">\n<p class="muted">${PERIOD_LINE}</p>`,
+			),
 		);
 	});
 }
@@ -395,7 +397,7 @@ test("the kinds stand under their own heading, one level below the section's", a
 
 	const section = await sectionAt(portal);
 
-	assert.match(section, /<h3>Kinds of fault<\/h3>/);
+	assert.match(section, /<div class="sub-head">Kinds of fault<\/div>/);
 });
 
 test("with no kind the table is the muted line that says so", async () => {
@@ -579,8 +581,10 @@ test("the page reads the totals and then the retrospectives, with no session, fo
 	assert.deepEqual(paths, [
 		"/projects/AP/totals",
 		"/projects/AP/retrospectives",
+		"/projects",
 		"/projects/AP/totals?days=7",
 		"/projects/AP/retrospectives",
+		"/projects",
 	]);
 });
 

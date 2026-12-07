@@ -133,8 +133,9 @@ export class Pages {
 		}
 		const answer = read.body as TotalsAnswer;
 		const retrospectives = await this.#readRetrospectives(project);
+		const identity = await this.#getIdentity(project);
 		const view = new QualityView(
-			{ project, period, answer, retrospectives },
+			{ project: identity, period, answer, retrospectives },
 			this.#timeZone,
 		);
 		return pageResponse(view.render(), FOUND);

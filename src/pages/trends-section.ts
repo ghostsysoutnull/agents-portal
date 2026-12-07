@@ -1,8 +1,9 @@
 import { type Html, html } from "./html.ts";
 import { lengthText } from "./length-text.ts";
 import { moneyText } from "./money-text.ts";
+import { panel } from "./panel.ts";
 import { cell, numberCell } from "./quality-cells.ts";
-import { type Column, row, tableOf } from "./quality-table.ts";
+import { type Column, row, subHead, tableOf } from "./quality-table.ts";
 import { nounText } from "./quality-text.ts";
 import { tokenCountOf } from "./token-count.ts";
 import { countText } from "./tokens-figure.ts";
@@ -51,7 +52,8 @@ const WEEK_COLUMNS: readonly Column[] = [
 	{ name: "Faults caught", isNumber: true },
 ];
 
-// The three charts and the table of the weeks, in the page's time zone.
+// The panel of the three charts side by side and the table of the weeks, in
+// the page's time zone.
 export class TrendsSection {
 	readonly #timeZone: string;
 
@@ -64,12 +66,15 @@ export class TrendsSection {
 		const charts = [TOKENS, TIME, DEFECTS_AND_FAULTS].map((plan) =>
 			new WeekChart(plan, dated).render(),
 		);
-		return html`<h2>Trends</h2>
-${charts}<h3>Each week</h3>
-${tableOf(
-	WEEK_COLUMNS,
-	dated.map(({ date, week }) => weekRow(date, week)),
-)}`;
+		const table = tableOf(
+			WEEK_COLUMNS,
+			dated.map(({ date, week }) => weekRow(date, week)),
+		);
+		return panel(
+			html`Trends`,
+			html`<div class="chart-grid">${charts}</div>${subHead("Each week")}
+${table}`,
+		);
 	}
 
 	// The week's Monday, in the page's time zone.

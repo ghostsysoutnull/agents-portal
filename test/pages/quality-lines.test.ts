@@ -20,6 +20,7 @@ import {
 	qualityPage,
 	rowsOf,
 	sectionOf,
+	subHeadOf,
 } from "./quality-portals.ts";
 
 const MINUTE = 60_000;
@@ -71,7 +72,7 @@ test("a project with nothing has its seven figures, the five lines for nothing, 
 	}
 	assert.equal(page.split("Nothing in this period.").length - 1, 3);
 	assert.deepEqual(
-		rowsOf(afterMarker(sectionOf(page, "Trends"), "<h3>Each week</h3>")),
+		rowsOf(afterMarker(sectionOf(page, "Trends"), subHeadOf("Each week"))),
 		[["2026-11-30", "0", "$0.00", "0 s", "0 s", "0", "0"]],
 	);
 });

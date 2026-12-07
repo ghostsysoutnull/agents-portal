@@ -17,13 +17,13 @@ async function portalWithNothing(): Promise<Portal> {
 // The line of the periods, as its words and what each is: a link to its page,
 // or plain.
 function periodsOf(page: string): string[] {
-	const line = captured(/<p class="periods">([\s\S]*?)<\/p>/, page);
+	const line = captured(/<div class="segs">([\s\S]*?)<\/div>/, page);
 	return [
 		...line.matchAll(
-			/<a href="([^"]*)">([^<]*)<\/a>|<span class="current">([^<]*)<\/span>/g,
+			/<a class="seg" href="([^"]*)">([^<]*)<\/a>|<span class="seg on">([^<]*)<\/span>/g,
 		),
 	].map(([, href, linked, plain]) =>
-		plain === undefined ? `${linked} -> ${href}` : `${plain} (plain)`,
+		plain === undefined ? `${linked} -> ${href}` : `${plain} (lit, no link)`,
 	);
 }
 
@@ -43,7 +43,42 @@ test("the Quality page is served with its title, its heading, its project and wh
 	);
 	assert.match(
 		page.text,
-		/<p class="crumbs"><a href="\/projects\/AP">AP<\/a><\/p>\n<h1>Quality<\/h1>\n<p class="muted">As of <span class="time">12:03:00<\/span>\. Reload to see it as it is now\.<\/p>/,
+		/<header class="page-head">\n<div class="title controlled"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span><\/h1><span class="where">Quality<\/span><\/div>\n<div class="status"><div class="freshness asof"[^>]*><span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>03<span class="colon">:<\/span>00<\/span> <span class="muted small">· reload to see it now<\/span><\/div><\/div>\n<\/header>\n<div class="quality-sub"><h2>Quality<\/h2>/,
+	);
+});
+
+test("the name of the project is escaped in the head", async () => {
+	const portal = new Portal();
+	await portal.post("/projects", { key: "AP", name: "Agents <b>Portal</b>" });
+
+	const page = await qualityPage(portal);
+
+	assert.match(
+		page,
+		/<a href="\/projects\/AP">Agents &lt;b&gt;Portal&lt;\/b&gt;<\/a>/,
+	);
+	assert.doesNotMatch(page, /<b>Portal/);
+});
+
+test("the page has its panels in order, each with its title in the bar", async () => {
+	const portal = await portalWithNothing();
+
+	const page = await qualityPage(portal);
+
+	assert.deepEqual(
+		[...page.matchAll(/<section class="panel"><h2>([^<]*)<\/h2>/g)].map(
+			([, title]) => title,
+		),
+		[
+			"By kind of work, model and effort",
+			"Agents",
+			"Faults caught",
+			"Finders",
+			"Faults by work item",
+			"Retrospectives",
+			"Defects",
+			"Trends",
+		],
 	);
 });
 
@@ -55,7 +90,7 @@ test("the page of everything shows its own name plain, the other two as links, a
 	assert.deepEqual(periodsOf(page), [
 		"Last 7 days -> /projects/AP/totals?days=7",
 		"Last 30 days -> /projects/AP/totals?days=30",
-		"Everything (plain)",
+		"Everything (lit, no link)",
 	]);
 	assert.doesNotMatch(page, /Since/);
 });
@@ -66,7 +101,7 @@ test("the page of the last 7 days shows its own name plain, the others as links,
 	const page = await qualityPage(portal, "?days=7");
 
 	assert.deepEqual(periodsOf(page), [
-		"Last 7 days (plain)",
+		"Last 7 days (lit, no link)",
 		"Last 30 days -> /projects/AP/totals?days=30",
 		"Everything -> /projects/AP/totals",
 	]);
@@ -80,7 +115,7 @@ test("the page of the last 30 days shows its own name plain and when the period 
 
 	assert.deepEqual(periodsOf(page), [
 		"Last 7 days -> /projects/AP/totals?days=7",
-		"Last 30 days (plain)",
+		"Last 30 days (lit, no link)",
 		"Everything -> /projects/AP/totals",
 	]);
 	assert.match(page, /Since <span class="time">2026-11-04 12:00:00<\/span>/);
@@ -109,7 +144,7 @@ test("a days that is not a period is refused by the page, with the three links a
 			],
 			query,
 		);
-		assert.doesNotMatch(page.text, /<p class="crumbs"/, query);
+		assert.doesNotMatch(page.text, /<header class="page-head"/, query);
 	}
 });
 

@@ -1,5 +1,6 @@
 import { type Html, html } from "./html.ts";
 import { percentOf } from "./percent.ts";
+import { subHead } from "./quality-table.ts";
 import type { WeekAnswer } from "./totals-answer.ts";
 
 // One kind of bar: its figure for a week, and what the bar says under the
@@ -48,13 +49,13 @@ export class WeekChart {
 	render(): Html {
 		const { heading } = this.#plan;
 		if (this.#tallest === 0) {
-			return html`<section class="chart">
-<h3>${heading}</h3>
+			return html`<section class="chart chart-card">
+${subHead(heading)}
 <p class="muted">Nothing in this period.</p>
 </section>`;
 		}
-		return html`<section class="chart">
-<h3>${heading}</h3>
+		return html`<section class="chart chart-card">
+${subHead(heading)}
 <p class="muted">${this.#plan.sayScale(this.#tallest)}</p>
 ${this.#legend()}<div class="chart-scroll"><div class="chart-weeks">${this.#weeks.map((dated) => this.#place(dated))}</div></div>
 </section>`;

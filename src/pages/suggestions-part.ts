@@ -2,7 +2,7 @@ import { rateText } from "../retrospective-words.ts";
 import { shortCommitId } from "./commit-text.ts";
 import { type Html, html } from "./html.ts";
 import { cell, mutedLine, numberCell, wideCell } from "./quality-cells.ts";
-import { type Column, row, tableOf } from "./quality-table.ts";
+import { type Column, row, subHead, tableOf } from "./quality-table.ts";
 import { countedText } from "./quality-text.ts";
 import type {
 	SuggestionAnswer,
@@ -31,14 +31,14 @@ const STATE_WORDS: Readonly<Record<SuggestionState, string>> = {
 	withdrawn: "withdrawn",
 };
 
-// The part of the section Retrospectives on the suggestions: its heading, and
+// The part of the section Retrospectives on the suggestions: its label, and
 // a row for each suggestion in the order of their numbers. A number is written
 // as the agents' text writes it, with no thousands separated; a count of work
 // items or of findings has its thousands separated. The page judges no figure.
 export function suggestionsPart(
 	suggestions: readonly SuggestionAnswer[],
 ): Html {
-	return html`<h3>${HEADING}</h3>
+	return html`${subHead(HEADING)}
 ${suggestionsTable(suggestions)}`;
 }
 

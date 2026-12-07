@@ -844,7 +844,9 @@ Quality page, exactly" has them; only the form changes.
 - **The head** is that of the other pages: "Agents Portal", the key, " / Quality", and
   the clock on the right.
 - **The periods,** Last 7 days, Last 30 days and Everything, are one switch on the right
-  of the line "Quality", the current one lit. Each is still a link.
+  of the line "Quality", the current one lit. Each other one is a link. "Since …", muted,
+  stands just before the switch, where "The Quality page, exactly" had it after the
+  periods.
 - **The figures** are tiles, in the order and with the words they had. The lines under
   them stand in one tinted box.
 - **Every section is a panel,** its title in the bar, each the page's width. A section's

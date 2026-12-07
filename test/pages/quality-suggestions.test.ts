@@ -114,7 +114,7 @@ test("the suggestions stand under their heading after the table of retrospective
 
 	assert.match(
 		section,
-		/<\/table><\/div>\n<h3>Suggestions<\/h3>\n<p class="muted">No suggestion yet\.<\/p>\n<h3>Kinds of fault<\/h3>/,
+		/<\/table><\/div>\n<div class="sub-head">Suggestions<\/div>\n<p class="muted">No suggestion yet\.<\/p>\n<div class="sub-head">Kinds of fault<\/div>/,
 	);
 });
 
@@ -125,7 +125,7 @@ test("with no retrospective the suggestions stand after its line and before Kind
 
 	assert.match(
 		section,
-		/<p class="muted">No retrospective yet\.<\/p>\n<h3>Suggestions<\/h3>\n<p class="muted">No suggestion yet\.<\/p>\n<h3>Kinds of fault<\/h3>/,
+		/<p class="muted">No retrospective yet\.<\/p>\n<div class="sub-head">Suggestions<\/div>\n<p class="muted">No suggestion yet\.<\/p>\n<div class="sub-head">Kinds of fault<\/div>/,
 	);
 });
 

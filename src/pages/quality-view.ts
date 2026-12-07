@@ -1,14 +1,15 @@
+import type { ProjectIdentity } from "./activity-head.ts";
 import { agentsSection } from "./agents-section.ts";
 import { DefectsSection } from "./defects-section.ts";
 import { FaultsByItemSection } from "./faults-by-item-section.ts";
 import { faultsCaughtSection } from "./faults-caught-section.ts";
 import { findersSection } from "./finders-section.ts";
-import { asOfLine, projectLink } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
+import { controlledHead } from "./location-head.ts";
 import { framedPage } from "./page-frame.ts";
 import { qualityFigures } from "./quality-figures.ts";
 import { qualityLines } from "./quality-lines.ts";
-import { type Period, periodLinks } from "./quality-period.ts";
+import { type Period, periodSwitch } from "./quality-period.ts";
 import type { RetrospectivesAnswer } from "./retrospectives-answer.ts";
 import { RetrospectivesSection } from "./retrospectives-section.ts";
 import { TimeText } from "./time-text.ts";
@@ -19,7 +20,7 @@ import { workKindSection } from "./work-kind-section.ts";
 // What the page is of: a project, the period shown and its answer, and the
 // reading of its retrospectives, which is over everything.
 export type QualityPage = {
-	readonly project: string;
+	readonly project: ProjectIdentity;
 	readonly period: Period;
 	readonly answer: TotalsAnswer;
 	readonly retrospectives: RetrospectivesAnswer;
@@ -29,7 +30,7 @@ export type QualityPage = {
 // period, as of when it was loaded, made from what its totals address
 // answers.
 export class QualityView {
-	readonly #project: string;
+	readonly #project: ProjectIdentity;
 	readonly #period: Period;
 	readonly #answer: TotalsAnswer;
 	readonly #retrospectives: RetrospectivesAnswer;
@@ -50,19 +51,23 @@ export class QualityView {
 
 	render(): Html {
 		return framedPage({
-			title: `${this.#project} Quality`,
+			title: `${this.#project.key} Quality`,
 			main: this.#main(),
+			mainClass: "wide",
 		});
 	}
 
 	#main(): Html {
 		const answer = this.#answer;
-		const faultsByItem = new FaultsByItemSection(this.#project, this.#times);
-		const retrospectives = new RetrospectivesSection(
-			this.#project,
+		const faultsByItem = new FaultsByItemSection(
+			this.#project.key,
 			this.#times,
 		);
-		const defects = new DefectsSection(this.#project, this.#times);
+		const retrospectives = new RetrospectivesSection(
+			this.#project.key,
+			this.#times,
+		);
+		const defects = new DefectsSection(this.#project.key, this.#times);
 		return html`<div class="quality">
 ${this.#head()}
 ${qualityFigures(answer)}
@@ -78,17 +83,21 @@ ${new TrendsSection(this.#timeZone).render(answer.weeks)}
 </div>`;
 	}
 
-	// The project, the heading, when it was loaded, and the periods: the one
-	// shown is plain, and a period with a start says when it starts.
+	// The head with the project, its key and when the page was loaded, then the
+	// line Quality with the periods: the one shown is lit, and a period with a
+	// start says when it starts.
 	#head(): Html {
 		const { to, from } = this.#answer;
 		const since =
 			from === undefined
 				? html``
-				: html` <span class="muted">Since <span class="time">${this.#times.clockTime(from)}</span></span>`;
-		return html`<p class="crumbs">${projectLink(this.#project)}</p>
-<h1>Quality</h1>
-${asOfLine(this.#times, to)}
-<p class="periods">${periodLinks(this.#project, this.#period)}${since}</p>`;
+				: html`<span class="muted">Since <span class="time">${this.#times.clockTime(from)}</span></span>`;
+		const head = controlledHead(this.#times, {
+			project: this.#project,
+			asOf: to,
+			control: html`<span class="where">Quality</span>`,
+		});
+		return html`${head}
+<div class="quality-sub"><h2>Quality</h2><div class="period-side">${since}${periodSwitch(this.#project.key, this.#period)}</div></div>`;
 	}
 }

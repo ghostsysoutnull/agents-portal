@@ -80,7 +80,7 @@ test("a done work item and a started one have a row each, with each column", asy
 
 	assert.deepEqual(rows.slice(0, 2), [
 		["AP-1", "The first task", "12:10:00", "1", "1", "1"],
-		["AP-2", "The second task", "started", "0", "1", "0"],
+		["AP-2", "The second task", "◐started", "0", "1", "0"],
 	]);
 });
 
@@ -121,12 +121,16 @@ test("the heads of the columns of figures stand right, and the others do not", a
 	);
 });
 
-test("a started work item has its status as a mark in Done", async () => {
+test("a started work item has its status as a pill in Done", async () => {
 	const portal = await portalWithFaults();
 
 	const section = sectionOf(await qualityPage(portal), HEADING);
 
-	assert.ok(section.includes('<span class="mark amber">started</span>'));
+	assert.ok(
+		section.includes(
+			'<td class="status-cell"><span class="status-pill s-started"><span class="sym">◐</span>started</span></td>',
+		),
+	);
 });
 
 test("the last row has the sums of the rows above it", async () => {
@@ -167,7 +171,7 @@ test("a period leaves out a work item whose findings are all from before it", as
 		[
 			"AP-2",
 			"The second task | 1 more finding before this period",
-			"started",
+			"◐started",
 			"1",
 			"0",
 		],
@@ -274,7 +278,7 @@ test("the last row has no line on findings before the period", () => {
 	assert.equal(rows[1]?.[1], "1 work item");
 });
 
-test("a row with no time of being done has its status as a mark in Done", () => {
+test("a row with no time of being done has its status as a pill in Done", () => {
 	const items = [
 		itemRow({ id: "AP-4", status: "open" }),
 		itemRow({ id: "AP-5", status: "archived" }),
@@ -286,10 +290,12 @@ test("a row with no time of being done has its status as a mark in Done", () => 
 		rowsOf(section)
 			.slice(0, 2)
 			.map((row) => row[2]),
-		["open", "archived"],
+		["○open", "archived"],
 	);
-	assert.ok(section.includes('<span class="mark grey">open</span>'));
-	assert.ok(section.includes('<span class="mark grey">archived</span>'));
+	assert.ok(section.includes('<span class="status-pill s-open">'));
+	assert.ok(
+		section.includes('<span class="status-pill s-open">archived</span>'),
+	);
 });
 
 test("a count of a thousand or more has its thousands separated", () => {

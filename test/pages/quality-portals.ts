@@ -81,6 +81,11 @@ function linesOfCell(cell: string): string[] {
 		.filter((line) => line !== "");
 }
 
+// The label of a part of a section.
+export function subHeadOf(label: string): string {
+	return `<div class="sub-head">${label}</div>`;
+}
+
 // A section split at a heading of the level below: the part before it, and
 // the part from it to the section's end. Each part has one table at most,
 // which rowsOf reads.
@@ -88,7 +93,7 @@ export function partsOf(
 	section: string,
 	heading: string,
 ): { readonly before: string; readonly from: string } {
-	const start = section.indexOf(`<h3>${heading}</h3>`);
+	const start = section.indexOf(subHeadOf(heading));
 	assert.notEqual(start, -1, `The section has no part ${heading}.`);
 	return { before: section.slice(0, start), from: section.slice(start) };
 }
@@ -96,12 +101,10 @@ export function partsOf(
 // The figures under the head, each as its number and its words.
 export function figuresOf(page: string): string[][] {
 	const row =
-		/<div class="item-figures quality-figures">([\s\S]*?)<\/div>\n?<ul/.exec(
-			page,
-		);
+		/<div class="tiles">([\s\S]*?)<\/div>\n<div class="summary">/.exec(page);
 	assert.notEqual(row, null, "The page has no row of figures.");
 	return [
-		...(row?.[1] ?? "").matchAll(/<div class="item-figure">([\s\S]*?)<\/div>/g),
+		...(row?.[1] ?? "").matchAll(/<div class="tile">([\s\S]*?)<\/div>/g),
 	].map(([, figure]) => [
 		textOf(
 			captured(/<span class="figure-number">([\s\S]*?)<\/span> <span/, figure),
@@ -399,7 +402,12 @@ function renderedPage(
 		throw new Error("The periods lost everything.");
 	}
 	return new QualityView(
-		{ project: "AP", period: everything, answer, retrospectives },
+		{
+			project: { key: "AP", name: "Agents Portal" },
+			period: everything,
+			answer,
+			retrospectives,
+		},
 		timeZone,
 	)
 		.render()

@@ -1,5 +1,5 @@
 import { type Html, html } from "./html.ts";
-import { statusMark, whoMark } from "./marks.ts";
+import { whoMark } from "./marks.ts";
 import {
 	cell,
 	mutedLine,
@@ -18,6 +18,7 @@ import type { TimeText } from "./time-text.ts";
 import { countText } from "./tokens-figure.ts";
 import type { FaultsByItemRowAnswer } from "./totals-answer.ts";
 import { workItemLink } from "./work-item-link.ts";
+import { statusPillCell } from "./work-item-pills.ts";
 
 const MAIN = "main";
 const EMPTY_LINE =
@@ -75,7 +76,7 @@ export class FaultsByItemSection {
 
 	#doneCell({ doneAt, status }: FaultsByItemRowAnswer): Html {
 		return doneAt === undefined
-			? cell(statusMark(status))
+			? statusPillCell(status)
 			: timeCell(this.#times.clockTime(doneAt));
 	}
 }

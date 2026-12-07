@@ -3,6 +3,7 @@ import { excerptOf } from "./excerpt.ts";
 import { faultKindsPart } from "./fault-kinds-part.ts";
 import { type Html, html } from "./html.ts";
 import { statusMark } from "./marks.ts";
+import { panel } from "./panel.ts";
 import {
 	cell,
 	mutedLine,
@@ -54,12 +55,14 @@ export class RetrospectivesSection {
 		unsorted,
 		due,
 	}: RetrospectivesAnswer): Html {
-		return html`<h2>${HEADING}</h2>
-<p class="muted">${PERIOD_LINE}</p>
+		return panel(
+			html`${HEADING}`,
+			html`<p class="muted">${PERIOD_LINE}</p>
 <p>${dueLine(retrospectives, due)}</p>
 ${this.#table(retrospectives)}
 ${suggestionsPart(suggestions)}
-${faultKindsPart(kinds, unsorted)}`;
+${faultKindsPart(kinds, unsorted)}`,
+		);
 	}
 
 	#table(retrospectives: readonly RetrospectiveAnswer[]): Html {

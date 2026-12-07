@@ -1,10 +1,13 @@
 import { type Html, html } from "./html.ts";
+import { panel } from "./panel.ts";
 
 // The name of a column is its head: words, or a mark.
 export type Column = {
 	readonly name: Html | string;
 	readonly isNumber?: true;
 };
+
+export type TableWidth = "panel" | "fit";
 
 // What a section is: its heading, the line for no row and its columns.
 export type SectionPlan = {
@@ -13,30 +16,37 @@ export type SectionPlan = {
 	readonly columns: readonly Column[];
 };
 
-// A section of the Quality page: its heading, and its table, or one line
-// when it has no row.
+// A section of the Quality page, a panel: its heading in the bar, and its
+// table, or one line when it has no row.
 export function tableSection(
 	{ heading, emptyLine, columns }: SectionPlan,
 	rows: readonly Html[],
+	width: TableWidth = "panel",
 ): Html {
 	if (rows.length === 0) {
-		return html`<h2>${heading}</h2>
-<p class="muted">${emptyLine}</p>`;
+		return panel(html`${heading}`, html`<p class="muted">${emptyLine}</p>`);
 	}
-	return html`<h2>${heading}</h2>
-${tableOf(columns, rows)}`;
+	return panel(html`${heading}`, tableOf(columns, rows, width));
 }
 
 // A table in a box of its own: one that does not fit scrolls sideways there,
-// and the page stays as wide as the window.
+// and the page stays as wide as the window. A table is as wide as its panel,
+// unless it asks to be as wide as it needs.
 export function tableOf(
 	columns: readonly Column[],
 	rows: readonly Html[],
+	width: TableWidth = "panel",
 ): Html {
-	return html`<div class="table-scroll"><table>
+	const tag = width === "fit" ? html`<table class="fit">` : html`<table>`;
+	return html`<div class="table-scroll">${tag}
 ${headRow(columns)}
 <tbody>${rows}</tbody>
 </table></div>`;
+}
+
+// The label of a part of a section, over its table.
+export function subHead(label: string): Html {
+	return html`<div class="sub-head">${label}</div>`;
 }
 
 // The head of a table: its columns, figures standing right.

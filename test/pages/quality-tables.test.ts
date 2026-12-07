@@ -10,6 +10,7 @@ import type {
 } from "../../src/pages/totals-answer.ts";
 import { batchOf, inSession, SECOND_SESSION_ID } from "../telemetry/batches.ts";
 import {
+	captured,
 	emptyAnswer,
 	mainRequest,
 	pageOf,
@@ -17,6 +18,7 @@ import {
 	qualityPage,
 	rowsOf,
 	sectionOf,
+	textOf,
 } from "./quality-portals.ts";
 
 const MINUTE = 60_000;
@@ -313,12 +315,52 @@ function faultsRow(more: Partial<FaultsByRowAnswer> = {}): FaultsByRowAnswer {
 	};
 }
 
-test("a row of faults caught has each column and one line for each finder", () => {
-	const rows = sectionRows({ faultsBy: [faultsRow()] }, "Faults caught");
+// The Found by cell of a section of faults caught: the share of each segment
+// of its bar with its colour, and each mark with its count.
+function foundByOf(section: string): { segments: string[]; chips: string[] } {
+	const bar = captured(
+		/<span class="fb-bar">([\s\S]*?)<\/span><span class="fb-chips">/,
+		section,
+	);
+	const chips = captured(
+		/<span class="fb-chips">([\s\S]*?)<\/span><\/td>/,
+		section,
+	);
+	return {
+		segments: [
+			...bar.matchAll(/class="fb-seg (\w+)" style="flex: (\d+) /g),
+		].map(([, colour, share]) => `${colour} ${share}`),
+		chips: [
+			...chips.matchAll(
+				/<span class="fb-chip">([\s\S]*?)<\/span>(?=<span class="fb-chip">|$)/g,
+			),
+		].map(([, chip]) => textOf(chip ?? "")),
+	};
+}
 
-	assert.deepEqual(rows, [
-		["developer", "claude-opus-5-5, medium", "86", "reviewer 84 | tester 2"],
-	]);
+test("a row of faults caught has each column, with Found by as one bar and each finder's mark and count", () => {
+	const section = sectionOf(
+		pageOf(emptyAnswer({ faultsBy: [faultsRow()] })),
+		"Faults caught",
+	);
+
+	assert.deepEqual(
+		rowsOf(section).map((row) => row.slice(0, 3)),
+		[["developer", "claude-opus-5-5, medium", "86"]],
+	);
+	assert.deepEqual(foundByOf(section), {
+		segments: ["amber 84", "green 2"],
+		chips: ["reviewer 84", "tester 2"],
+	});
+});
+
+test("the table of faults caught is as wide as it needs, and the others as wide as their panel", () => {
+	const page = pageOf(
+		emptyAnswer({ faultsBy: [faultsRow()], finders: [finderRow()] }),
+	);
+
+	assert.match(sectionOf(page, "Faults caught"), /<table class="fit">/);
+	assert.doesNotMatch(sectionOf(page, "Finders"), /class="fit"/);
 });
 
 test("a row of faults caught with no model reads no data, with mixed findings says how many, and for human has an empty cell", () => {
@@ -389,7 +431,7 @@ test("finders with no model, mixed, human and a small share rejected are written
 	);
 });
 
-test("two finders of faults against one name are two lines of one cell, and the row has each column", async () => {
+test("two finders of faults against one name are two marks of one cell, and the row has each column", async () => {
 	const portal = await portalWithWork();
 	await portal.post("/projects/AP/items/AP-2/finding", {
 		foundBy: "tester",
@@ -397,11 +439,14 @@ test("two finders of faults against one name are two lines of one cell, and the 
 		text: "Another fault.",
 	});
 
-	const rows = rowsOf(sectionOf(await qualityPage(portal), "Faults caught"));
+	const section = sectionOf(await qualityPage(portal), "Faults caught");
+	const rows = rowsOf(section);
 
-	assert.deepEqual(rows, [
-		["developer", "no data", "2", "reviewer 1 | tester 1"],
-	]);
+	assert.deepEqual(foundByOf(section).chips, ["reviewer 1", "tester 1"]);
+	assert.deepEqual(
+		rows.map((row) => row.slice(0, 3)),
+		[["developer", "no data", "2"]],
+	);
 });
 
 test("a count of defects caused of a thousand or more has its thousands separated", () => {

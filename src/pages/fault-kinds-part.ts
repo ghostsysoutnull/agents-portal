@@ -1,6 +1,6 @@
 import { type Html, html } from "./html.ts";
 import { cell, numberCell, wideCell } from "./quality-cells.ts";
-import { type Column, row, tableOf } from "./quality-table.ts";
+import { type Column, row, subHead, tableOf } from "./quality-table.ts";
 import { countedText } from "./quality-text.ts";
 import type {
 	FaultKindAnswer,
@@ -18,14 +18,14 @@ const COLUMNS: readonly Column[] = [
 	{ name: "Findings rejected", isNumber: true },
 ];
 
-// The part of the section Retrospectives on the kinds of fault: its heading,
+// The part of the section Retrospectives on the kinds of fault: its label,
 // the kinds by name with their sums in a last row, and how many findings are
 // under no kind.
 export function faultKindsPart(
 	kinds: readonly FaultKindAnswer[],
 	unsorted: UnsortedAnswer,
 ): Html {
-	return html`<h3>${HEADING}</h3>
+	return html`${subHead(HEADING)}
 ${kindsTable(kinds)}
 <p>Findings under no kind: ${unsortedCountText(unsorted)}.</p>`;
 }

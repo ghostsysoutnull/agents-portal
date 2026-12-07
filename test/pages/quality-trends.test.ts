@@ -3,12 +3,14 @@ import { test } from "node:test";
 import type { WeekAnswer } from "../../src/pages/totals-answer.ts";
 import {
 	afterMarker,
+	captured,
 	emptyAnswer,
 	pageOf,
 	portalWithWork,
 	qualityPage,
 	rowsOf,
 	sectionOf,
+	subHeadOf,
 	textOf,
 	WEEK_OF_NOTHING,
 } from "./quality-portals.ts";
@@ -26,7 +28,7 @@ function week(startsAt: string, more: Partial<WeekAnswer> = {}): WeekAnswer {
 
 // The part of the Trends section of one chart, from its heading to the next.
 function chartOf(page: string, heading: string): string {
-	const chart = afterMarker(page, `<h3>${heading}</h3>`);
+	const chart = afterMarker(page, subHeadOf(heading));
 	return chart.slice(0, chart.indexOf("</section>"));
 }
 
@@ -260,7 +262,7 @@ test("the table of the weeks has a row for each week, the oldest first", () => {
 
 	const section = sectionOf(pageOf(emptyAnswer({ weeks })), "Trends");
 
-	assert.deepEqual(rowsOf(afterMarker(section, "<h3>Each week</h3>")), [
+	assert.deepEqual(rowsOf(afterMarker(section, subHeadOf("Each week"))), [
 		["2026-11-23", "1,234", "$0.50", "1 min", "2 min", "1", "2"],
 		["2026-11-30", "0", "$0.00", "0 s", "0 s", "0", "0"],
 	]);
@@ -279,4 +281,29 @@ test("thirty weeks have thirty places in each chart, in a box that scrolls on it
 	const page = pageOf(emptyAnswer({ weeks }));
 
 	assert.equal(datesOf(chartOf(page, "Tokens")).length, 30);
+});
+
+test("the three charts stand side by side as cards, each with its label at the top and its chart after it", () => {
+	const section = sectionOf(
+		pageOf(emptyAnswer({ weeks: [week("2026-11-16T00:00:00Z", SOMETHING)] })),
+		"Trends",
+	);
+
+	const grid = captured(
+		/<div class="chart-grid">([\s\S]*?<\/section>)<\/div>/,
+		section,
+	);
+
+	assert.deepEqual(
+		[
+			...grid.matchAll(
+				/<section class="chart chart-card">\n<div class="sub-head">([^<]*)<\/div>[\s\S]*?<div class="chart-scroll">/g,
+			),
+		].map(([, label]) => label),
+		["Tokens", "Time", "Defects and faults"],
+	);
+	assert.ok(
+		section.indexOf(subHeadOf("Each week")) >
+			section.indexOf("</section></div>"),
+	);
 });
