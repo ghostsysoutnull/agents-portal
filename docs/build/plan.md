@@ -49,7 +49,7 @@ Checked on 2026-12-04.
 | `src/mcp/` | The MCP tools, as a thin layer over the API. |
 | `src/telemetry/` | The telemetry intake. |
 | `src/pages/` | The pages: the six of the first design, the Slice page and the Epic page. |
-| `templates/` | The two skills and the MCP registration that are written into a repository at setup. |
+| `templates/` | The skills, three since AP-127, and the MCP registration that are written into a repository at setup. |
 | `test/` | Automated tests. |
 | `data/` | The SQLite file. Not kept in git. |
 

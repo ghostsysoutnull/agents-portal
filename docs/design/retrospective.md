@@ -587,17 +587,20 @@ their states and their figure (AP-126)" below:
 
 **Switched off until AP-127.** The human chose it on 2026-12-06: without the skill, the
 two lines would tell every session to run `/retrospective`, which does not exist yet,
-and on this build one is due at once.
+and on this build one is due at once. Since AP-127 the skill exists, and the human chose
+on 2026-12-06 that the lines stay off until AP-129, the first retrospective of this
+build, which turns them on as its first step, so that it runs when the human watches.
 
 - **`AppAssembly` in `src/main.ts` gains `retrospectiveLines`,** optional, `true` or
-  absent. The portal's own assembly in `main.ts` leaves it out until AP-127.
+  absent. The portal's own assembly in `main.ts` leaves it out until AP-129.
 - **Absent, the text of `finish` and of the briefing have no retrospective line,** as
   before AP-124. Present, they have the lines above.
 - **The REST answers are the same either way:** `retrospectiveDue`, the briefing's
   `retrospective` and the reading's `due` are always there when they apply.
 - **The MCP tests of the lines pass it.** One test pins that with it absent neither line
   is written, for a finish and a briefing where one is due.
-- **AP-127 removes the option,** and the lines are always written.
+- **AP-129 removes the option,** and the lines are always written. It was AP-127 until
+  the human's choice above.
 
 **The tool `retrospective`:** its reading's text gains no line for the due in AP-124.
 AP-127, the skill, reads the due from the briefing and from `finish`.
@@ -638,7 +641,7 @@ AP-127, the skill, reads the due from the briefing and from `finish`.
   nothing.
 - Older test that breaks: `test/mcp/finish.test.ts`, "finish of a defect with its cause
   names the cause", compares the whole text of a finish whose cause makes one due. Its
-  portal leaves `retrospectiveLines` out, so it stays as it is until AP-127 removes the
+  portal leaves `retrospectiveLines` out, so it stays as it is until AP-129 removes the
   option; then it gains the second line.
 
 ### Kinds of fault, and findings sorted into them (AP-125)
@@ -1442,6 +1445,55 @@ tables, a heading of its own for the second, and three lines. In this order:
     `quality-faults-by-item.test.ts`, `quality-trends.test.ts`,
     `quality-lines.test.ts` and `findings-for-later.test.ts`, through the change to
     `pageOf` above.
+
+### The skill and the lines in /lead (AP-127)
+
+Settled on 2026-12-06. AP-127 writes the skill and the two lines in `/lead`. Of the
+portal's code it changes only two comments, which name AP-129 in place of AP-127: the
+tool's six actions are AP-123 to AP-126's.
+
+- **The skill** is `templates/skills/retrospective/SKILL.md`, and this repository's copy
+  `.claude/skills/retrospective/SKILL.md` is the same file. Its steps are those of "The
+  skill" above: start, sort, judge, suggest, put into effect, close, and tell the human.
+- **What it adds to those steps:**
+  - Before the start, finish the work item the session holds, since a start is a claim;
+    when it is not done, hand off with a note and run the retrospective in the next
+    session, since no tool hands a work item back.
+  - Stop and tell the human when another session holds the retrospective.
+  - After a takeover, look in `git log` for commits with the work item's id and no state
+    set, and put into effect or withdraw the suggestions still `made`; they count toward
+    the three.
+  - Use a kind there is before making one.
+  - While sorting, count each kind's findings on the 10 newest work items in the list,
+    and pick the kinds to suggest about by that count; with no count, by the kinds'
+    counts in the reading. A sub-agent that sorts gets the rules in full and reports the
+    count.
+  - Never suggest a model or an effort.
+  - The commit's full id from `git rev-parse HEAD`.
+- **Judging:** leave a suggestion with fewer than 5 work items after it. One with no work
+  item before is left in effect and named to the human, who chooses: the design does not
+  judge it. Helped when the figure after is lower than before; withdrawn when it is not,
+  after `git revert --no-commit` of the commit its line shows and a commit with the work
+  item's id, or the change undone by hand when the revert meets later changes. A
+  helped suggestion keeps its figure, and is withdrawn the same way when the figure
+  after comes back to that before. The portal judges nothing: the agent reads the
+  figure.
+- **The two lines in `/lead`,** in both copies, at the start of "While working": tell
+  the human, then run `/retrospective` before the next claim when `finish` or the
+  briefing says one is due, unless the human says not now; and run it when the briefing says one is under way and
+  not held, to take it over.
+- **The lines of `finish` and of the briefing stay off** until AP-129, as the human chose:
+  "Switched off until AP-127" in AP-124's block above. Until then the two lines of
+  `/lead` are never reached on this build's portal.
+- **The build guidelines:** a retrospective takes over the lead's count by hand, which
+  holds until AP-129 runs the first one.
+- **The reading's defects with a cause and work items finished,** promised in "The tool
+  and the addresses", are AP-144's: the skill reads what the reading has. Until then
+  the skill writes nothing about cost and time, which "What it reads about cost and
+  time goes into its summary" above asks for from AP-144 on.
+- **Tests:** `test/templates/lead-skill-files.test.ts` pins that the two copies of the
+  skill are the same, that both lines of `/lead` are there, and that the skill names
+  each action and each field of the tool, both read from the tool's own schema.
 
 ## Left out
 

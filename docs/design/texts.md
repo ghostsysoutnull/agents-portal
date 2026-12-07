@@ -252,7 +252,9 @@ written where it reads them when it writes:
 - **The two skills,** `/lead` and `/handoff`, hold the rules and the shapes in full: the
   title, the description, the closing note and the finding in `/lead`, and the three
   sections and the note in `/handoff`, since a note is written at a handoff. They are in
-  `templates/skills/`, and this repository's own copies are the same.
+  `templates/skills/`, and this repository's own copies are the same. Since AP-127 the
+  third, `/retrospective`, holds the shapes of a kind of fault and of a suggestion, and
+  points to `/lead` for the rest.
 - **The MCP server's instructions hold the rules for every text,** in a few lines. An
   agent gets them once, when it connects, whatever skills its repository has.
 - **The tools' descriptions hold the shape in a line.** Each field that takes a text says

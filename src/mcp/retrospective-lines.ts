@@ -8,8 +8,8 @@ import {
 } from "./retrospective-text.ts";
 
 // The lines that tell an agent of a retrospective, in the text of finish and
-// of the briefing. Left out until AP-127, since they send the agent to a
-// /retrospective skill that does not exist before it.
+// of the briefing. Left out until AP-129 runs this build's first
+// retrospective, as the human chose.
 export type RetrospectiveLines = {
 	writeAfterFinish(due: RetrospectiveDueAnswer | undefined): readonly string[];
 	writeInBriefing(

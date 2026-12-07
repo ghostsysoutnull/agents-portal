@@ -140,7 +140,7 @@ export type AppAssembly = {
 	// Nothing is connected, and nothing is sent, when it is left out.
 	readonly telegram?: TelegramAssembly;
 	// Present, the MCP text of finish and of the briefing tell of a
-	// retrospective. The portal's own assembly leaves it out until AP-127.
+	// retrospective. The portal's own assembly leaves it out until AP-129.
 	readonly retrospectiveLines?: true;
 	// Left out, it fits the default silence limit.
 	readonly questionWait?: QuestionWait;

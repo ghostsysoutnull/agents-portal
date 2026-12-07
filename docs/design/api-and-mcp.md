@@ -322,7 +322,8 @@ detail's first line is the second line of the answer.
 
 - **The registration** is an entry named `agents-portal` in the repository's `.mcp.json`,
   with the project's key at the end of its address. Its template is `templates/mcp.json`.
-- **The two skills** are kept as templates in `templates/skills/`, and are copied to a
+- **The two skills,** three since AP-127 with `/retrospective`, are kept as templates in
+  `templates/skills/`, and are copied to a
   repository's `.claude/skills/` at setup. Since AP-116 the `/lead` skill's folder holds
   the waiting script too, `wait-for-answer.py`, and `templates/settings.json` is copied
   to the repository's `.claude/settings.json`, for the one entry that lets the script
@@ -332,13 +333,19 @@ detail's first line is the second line of the answer.
 
 ## The skills
 
-Two skills live in the repository:
+Two skills live in the repository, and since AP-127 a third:
 
 - **`/lead`** tells the agent to call `lead` with the session id, read the briefing, pass
   the session's number on every later call, and put the id of the item it works on in
   commit messages and pull request titles. Since AP-116 it also says how to ask the
   human a question: `ask`, the waiting script in the background, and `answered`.
 - **`/handoff`** tells the agent to write the three sections and call `handoff`.
+- **`/retrospective`,** since AP-127, takes the agent through a retrospective with the tool
+  `retrospective`: start, sort the findings into kinds, judge the suggestions in effect,
+  make at most three, put them into effect in commits, and close. Since AP-127 `/lead`
+  sends the agent to it when `finish` or the briefing says one is due, unless the human
+  says not now. On this build's portal those lines of `finish` and the briefing stay off
+  until AP-129, so until then no agent is sent. [The retrospective](retrospective.md), "The skill".
 
 The item id in commit messages is how a faulty line of code leads back to the work item
 that caused it. The portal does not create or record pull requests in the first version.
@@ -1790,7 +1797,8 @@ slice is a work item of its own. Archiving a project is a work item of its own t
 
 1. The agent reads the setup guide.
 2. It creates the project with `POST /projects`.
-3. It writes the MCP registration and the two skills into the repository. Since AP-116,
+3. It writes the MCP registration and the two skills into the repository, three since
+   AP-127. Since AP-116,
    also the waiting script beside the `/lead` skill, `wait-for-answer.py`, and
    `.claude/settings.json` with the one entry that lets the script run with no prompt,
    from `templates/settings.json`. A repository set up before is set up again for

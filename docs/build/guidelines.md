@@ -397,7 +397,8 @@ they steer the work. On that day the record had 126 faults against the lead on e
 work items and 19 against the developer. Nearly all of the lead's were caught before any
 code, and their count did not fall from one work item to the next: each session's lead
 made the same kinds again. These two lists are those kinds. The lead goes through one
-before it hands its rules or its texts to a reviewer.
+before it hands its rules or its texts to a reviewer. From AP-129 on a retrospective changes them, as "Whether it
+works is read from the record" below says.
 
 **Rules, before step 3 above.** For each address or tool:
 
@@ -668,6 +669,13 @@ grouped into epics.
 for each work item it finished, the faults that count against `main`, and says in the
 handoff's "learned" when the count does not fall. A kind of fault that comes back is
 added to these lists.
+
+**A retrospective takes this over.** Since AP-127, on 2026-12-06, the skill
+`/retrospective` sorts the faults into kinds, judges the changes made before, and changes
+the agents' rules, these two lists among them: they stay, and become what a
+retrospective changes. The count by hand above holds until AP-129 turns on the lines
+that say a retrospective is due, and runs the first one; AP-129 then takes the count by
+hand out of this doc. [The retrospective](../design/retrospective.md) has the rules.
 
 **A reviewer's remark that is true and belongs to later work is not a rejected finding.**
 Rejected means the reviewer was wrong. Since AP-56, on 2026-12-06, the portal has an

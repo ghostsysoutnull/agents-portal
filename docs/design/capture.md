@@ -13,7 +13,7 @@ repository script, below "No hooks":
 
 | Piece | Where it lives | What it does |
 | --- | --- | --- |
-| Two skills, `/lead` and `/handoff` | In the repository | Start and end a session. `/lead` passes the Claude Code session id to the portal. |
+| The skills, `/lead` and `/handoff`, and since AP-127 `/retrospective` | In the repository | Start and end a session. `/lead` passes the Claude Code session id to the portal. Since AP-127 a third, `/retrospective`, runs a retrospective. |
 | The MCP server | Registered in the repository | Carries the agent's calls: lead, claim, finish, handoff. |
 | Claude Code's telemetry stream | Switched on once per machine | Reports every model request and tool run to the portal. |
 

@@ -29,6 +29,11 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
 
 ## While working
 
+- **When a retrospective is due,** the answer of `finish` or the briefing says so. Tell
+  the human, then run `/retrospective` before your next claim, unless the human says not
+  now.
+- **When the briefing says a retrospective is under way and not held,** run
+  `/retrospective` too: it takes the retrospective over and goes on with it.
 - **Claim a work item before you start on it,** with `claim` and its id. For work that is
   not recorded yet, pass `kind`, `title` and `description` and the portal creates the
   work item and claims it. You hold one work item at a time: a new claim ends the one
