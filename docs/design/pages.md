@@ -815,6 +815,24 @@ page's control, as "On the Epic page, since AP-137" has it, with "Slice" in plac
 - **Nothing else on the Slice page changes.** Its Work items table keeps its marks until
   AP-140.
 
+*On the Item page, since AP-135*
+
+Settled on 2026-12-06, with AP-135, at the human's word, on the sample
+`docs/design/samples/item-look.html`. What the page shows and its order stay as "The Item
+page at a glance" has them; only the form changes.
+
+- **The head** is that of the other pages: "Agents Portal", the key, " / ", then on the
+  same line the slice and the epic as the first line had them, without the key again;
+  the clock on the right.
+- **The title line** is the id, muted, and the title, with the kind and the status as
+  pills on the right.
+- **The figures** are tiles, in the order and with the words they had.
+- **Every section is a panel,** its title in the bar, with its count. The closing note
+  keeps its green edge. Description and Closing note stand side by side, and so do Notes
+  and Findings; the other sections take the page's width.
+- **Left as they are:** the commits' states and every other mark that is not the work
+  item's kind or status, and the History table.
+
 *Kind and status pills on other pages, since AP-140*
 
 Settled on 2026-12-06, with AP-140, at the human's word. The pills and the row strip are
