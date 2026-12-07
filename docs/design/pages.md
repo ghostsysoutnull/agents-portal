@@ -835,6 +835,30 @@ page at a glance" has them; only the form changes.
 - **Left as they are:** the commits' states and every other mark that is not the work
   item's kind or status, and the History table.
 
+*On the Quality page, since AP-134*
+
+Settled on 2026-12-06, with AP-134, at the human's word, on the sample
+`docs/design/samples/quality-look.html`. What the page shows and its order stay as "The
+Quality page, exactly" has them; only the form changes.
+
+- **The head** is that of the other pages: "Agents Portal", the key, " / Quality", and
+  the clock on the right.
+- **The periods,** Last 7 days, Last 30 days and Everything, are one switch on the right
+  of the line "Quality", the current one lit. Each is still a link.
+- **The figures** are tiles, in the order and with the words they had. The lines under
+  them stand in one tinted box.
+- **Every section is a panel,** its title in the bar, each the page's width. A section's
+  parts, such as Suggestions and Kinds of fault, keep their headings, as small labels.
+- **Trends:** its three charts stand side by side, each in a card of the same height,
+  and Each week under them. In each card the title, its sentence and its legend are at
+  the top, and the chart sits at the bottom, so the three charts share one base line.
+- **Faults caught:** the column Found by is one line: a bar cut in the share of each
+  finder, in its mark's colour, then each finder's mark with its count, side by side.
+  The table is as wide as it needs, not the page's width.
+- **Faults by work item:** a work item not done yet shows its status as a pill, in the
+  column Done.
+- **No table is wider than the page,** and an id does not break across lines.
+
 *Kind and status pills on other pages, since AP-140*
 
 Settled on 2026-12-06, with AP-140, at the human's word. The pills and the row strip are
