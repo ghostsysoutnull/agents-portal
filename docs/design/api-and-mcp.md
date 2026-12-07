@@ -1144,7 +1144,7 @@ shows:
   below.
 - **`feed`:** at most 50 entries, newest first. Each is `at`, `what`, and those of
   `session`, `item`, `cause`, `changed`, `subAgentId` and `subAgentType` that apply,
-  and since AP-26 `items`.
+  and since AP-26 `items`, and since AP-128 `findingCount` and `kindCount`.
   Since AP-93, the feed's lines name their work item, also those of `text`, `done`,
   `foundBy` and `countsAgainst` that apply, and `items` on a commit's entry too: "What
   an entry says of a text" below.
@@ -1170,6 +1170,7 @@ shows:
 | `note-added` | a work item got a note | `item`, and `session` if one did it; since AP-93, `text` |
 | `order-set` | work items were put first in the open work; added on 2026-12-06, with AP-26 | `items`, the ids as the event has them, and `session` if one did it |
 | `telegram-switched` | Telegram was turned on or off for the project; added on 2026-12-06, with AP-108 | `on`, and `session` if one did it |
+| `findings-sorted` | findings were sorted into kinds of fault; added on 2026-12-06, with AP-128 | `session`, `findingCount`, how many findings the sorting moved, and `kindCount`, how many kinds they went under: [the retrospective](retrospective.md), "The Quality page and the feed, first part (AP-128)" |
 | `cause-recorded` | a defect's cause was recorded | `item`, `cause`, and `session` if one did it |
 | `finding-recorded` | a fault was recorded on a work item | `item`, and `session` if one did it; since AP-93, `text`, `foundBy` and `countsAgainst`. Since AP-56, a finding for later too, with `forLater` in place of `countsAgainst` |
 | `finding-rejected` | a finding was recorded as rejected, or a fault was rejected later | `item`, and `session` if one did it; since AP-93, `text` and `foundBy` |
@@ -1266,7 +1267,8 @@ has what the page writes.
   work item of `cause` is.
 - **An entry with no `item` has neither key:** a session's, a sub-agent's, a slice's
   and an epic's own entries, which keep `slice` and `epic` as numbers, `order-set` and
-  `commit-recorded` with their `items`, and the two other entries of commits and pushes.
+  `commit-recorded` with their `items`, the two other entries of commits and pushes,
+  and since AP-128 `findings-sorted`.
 - **A work item's status does not matter.** A done or an archived work item keeps its
   slice and its epic in the record, and its entries have the keys.
 - **A slice and an epic of the same number are two things,** and so are a slice of this

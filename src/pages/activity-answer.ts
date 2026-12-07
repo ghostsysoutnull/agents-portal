@@ -195,6 +195,14 @@ type TelegramSwitchedEntry = {
 	readonly on: boolean;
 };
 
+// Findings put under kinds of fault: how many, and under how many kinds. It
+// names no work item.
+export type FindingsSortedEntry = {
+	readonly what: "findings-sorted";
+	readonly findingCount: number;
+	readonly kindCount: number;
+};
+
 // An entry with no session was made by an API caller. The feed's entries of
 // a work item have the slice and the epic it is in now; those of a work
 // item's history have neither.
@@ -222,6 +230,7 @@ export type FeedEntry = {
 	| SubAgentStartedEntry
 	| SubAgentFinishedEntry
 	| TelegramSwitchedEntry
+	| FindingsSortedEntry
 );
 
 // A commit's session is the one that held a work item it names, not who told

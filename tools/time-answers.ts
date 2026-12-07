@@ -323,6 +323,7 @@ function answersOf(options: Options, session: string, slice: string): Answer[] {
 		{ name: "project", address: "" },
 		{ name: "work-item", address: `/items/${options.item}` },
 		{ name: "totals", address: "/totals" },
+		{ name: "retrospectives", address: "/retrospectives" },
 		{ name: "session", address: `/sessions/${session}` },
 		{ name: "briefing", address: "/briefing" },
 		{ name: "slice", address: `/slices/${slice}` },
@@ -358,7 +359,7 @@ async function report(asking: Asking): Promise<void> {
 	);
 }
 
-const NAME_WIDTH = "work-item".length;
+const NAME_WIDTH = "retrospectives".length;
 
 async function timeAnswer(
 	{ base, options, recorder }: Asking,

@@ -16,6 +16,7 @@ import {
 	epicsPath,
 	itemPath,
 	projectPath,
+	retrospectivesPath,
 	searchPath,
 	slicePath,
 	slicesPath,
@@ -24,6 +25,7 @@ import {
 import { ProjectView } from "./project-view.ts";
 import { findPeriod } from "./quality-period.ts";
 import { QualityView } from "./quality-view.ts";
+import type { RetrospectivesAnswer } from "./retrospectives-answer.ts";
 import type { SearchAnswer } from "./search-answer.ts";
 import type { SliceAnswer, SlicesAnswer } from "./slice-answer.ts";
 import { sliceView } from "./slice-view.ts";
@@ -130,8 +132,25 @@ export class Pages {
 			return pageResponse(unknownProjectPage(read.body.refusal), NOT_FOUND);
 		}
 		const answer = read.body as TotalsAnswer;
-		const view = new QualityView({ project, period, answer }, this.#timeZone);
+		const retrospectives = await this.#readRetrospectives(project);
+		const view = new QualityView(
+			{ project, period, answer, retrospectives },
+			this.#timeZone,
+		);
 		return pageResponse(view.render(), FOUND);
+	}
+
+	// The project is known by now, so its retrospectives are found: any other
+	// answer is a fault of the portal.
+	async #readRetrospectives(project: string): Promise<RetrospectivesAnswer> {
+		const path = retrospectivesPath(project);
+		const read = await this.#read(path);
+		if (!read.found) {
+			throw new Error(
+				`The REST API answered ${path} with ${NOT_FOUND}: ${read.body.refusal}`,
+			);
+		}
+		return read.body as RetrospectivesAnswer;
 	}
 
 	async serveItem(project: string, item: string): Promise<Response> {

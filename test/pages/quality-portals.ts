@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { PERIODS } from "../../src/pages/quality-period.ts";
 import { QualityView } from "../../src/pages/quality-view.ts";
+import type { RetrospectivesAnswer } from "../../src/pages/retrospectives-answer.ts";
 import type { TotalsAnswer } from "../../src/pages/totals-answer.ts";
 import { noon, Portal, task } from "../api/portal.ts";
 import {
@@ -78,6 +79,18 @@ function linesOfCell(cell: string): string[] {
 		.split("\n")
 		.map(textOf)
 		.filter((line) => line !== "");
+}
+
+// A section split at a heading of the level below: the part before it, and
+// the part from it to the section's end. Each part has one table at most,
+// which rowsOf reads.
+export function partsOf(
+	section: string,
+	heading: string,
+): { readonly before: string; readonly from: string } {
+	const start = section.indexOf(`<h3>${heading}</h3>`);
+	assert.notEqual(start, -1, `The section has no part ${heading}.`);
+	return { before: section.slice(0, start), from: section.slice(start) };
 }
 
 // The figures under the head, each as its number and its words.
@@ -195,6 +208,65 @@ export async function portalWithWork(): Promise<Portal> {
 	return portal;
 }
 
+// The addresses of the retrospectives, as AP-123 and AP-125 have them.
+
+const RETROSPECTIVES = "/projects/AP/retrospectives";
+
+// The session starts a retrospective, or takes it over.
+export async function startRetrospective(
+	portal: Portal,
+	session = 1,
+): Promise<void> {
+	await portal.post(RETROSPECTIVES, { session });
+}
+
+export async function makeKind(
+	portal: Portal,
+	name: string,
+	session = 1,
+): Promise<void> {
+	await portal.post(`${RETROSPECTIVES}/kinds`, {
+		session,
+		name,
+		belongs: `What belongs under ${name}`,
+	});
+}
+
+// A finding to sort, by its work item and its number, and the kind it goes
+// under.
+export type Sorting = {
+	readonly item: string;
+	readonly number: number;
+	readonly kind: number;
+};
+
+export async function sortFindings(
+	portal: Portal,
+	findings: readonly Sorting[],
+	session = 1,
+): Promise<void> {
+	await portal.post(`${RETROSPECTIVES}/sort`, { session, findings });
+}
+
+export async function recordFault(portal: Portal, item: string): Promise<void> {
+	await portal.post(`/projects/AP/items/${item}/finding`, {
+		foundBy: "reviewer",
+		countsAgainst: "developer",
+		text: "A held claim is not refused.",
+	});
+}
+
+export async function recordRejectedFinding(
+	portal: Portal,
+	item: string,
+): Promise<void> {
+	await portal.post(`/projects/AP/items/${item}/finding`, {
+		foundBy: "tester",
+		rejected: true,
+		text: "Not real.",
+	});
+}
+
 // An answer with nothing in it, in the form of the real address, for a test
 // to change by hand where the portal cannot make the case.
 export function emptyAnswer(
@@ -240,14 +312,37 @@ export const WEEK_OF_NOTHING = {
 	faultsCaught: 0,
 };
 
-// The page made by hand from an answer, for everything.
+// The reading of a project with nothing: no retrospective, no kind, no
+// finding under no kind and none due.
+export const NO_RETROSPECTIVES: RetrospectivesAnswer = {
+	retrospectives: [],
+	kinds: [],
+	unsorted: { findings: [], rest: 0 },
+};
+
+// The page made by hand from an answer, for everything, with the reading of
+// a project with nothing.
 export function pageOf(answer: TotalsAnswer, timeZone = "UTC"): string {
+	return renderedPage(answer, NO_RETROSPECTIVES, timeZone);
+}
+
+// The page made by hand from a reading of the retrospectives, with a totals
+// answer with nothing in it.
+export function pageOfReading(retrospectives: RetrospectivesAnswer): string {
+	return renderedPage(emptyAnswer(), retrospectives, "UTC");
+}
+
+function renderedPage(
+	answer: TotalsAnswer,
+	retrospectives: RetrospectivesAnswer,
+	timeZone: string,
+): string {
 	const everything = PERIODS[2];
 	if (everything === undefined) {
 		throw new Error("The periods lost everything.");
 	}
 	return new QualityView(
-		{ project: "AP", period: everything, answer },
+		{ project: "AP", period: everything, answer, retrospectives },
 		timeZone,
 	)
 		.render()

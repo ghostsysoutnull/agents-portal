@@ -303,12 +303,16 @@ test("a count of a thousand or more has its thousands separated", () => {
 	assert.deepEqual(rows[2], ["All", "2 work items", "", "0", "1,204", "1,000"]);
 });
 
-test("the section stands after Finders and before Defects", () => {
+test("the section stands after Finders and before Retrospectives", () => {
 	const page = pageOf(emptyAnswer());
 
 	const headings = [...page.matchAll(/<h2>([^<]*)<\/h2>/g)].map(
 		([, heading]) => heading,
 	);
 
-	assert.deepEqual(headings.slice(-4, -1), ["Finders", HEADING, "Defects"]);
+	assert.deepEqual(headings.slice(-5, -2), [
+		"Finders",
+		HEADING,
+		"Retrospectives",
+	]);
 });

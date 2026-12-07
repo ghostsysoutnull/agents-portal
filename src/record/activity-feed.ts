@@ -53,7 +53,8 @@ export type FeedWhat =
 	| "commit-recorded"
 	| "commits-arrived-pushed"
 	| "push-recorded"
-	| "telegram-switched";
+	| "telegram-switched"
+	| "findings-sorted";
 
 // A field that does not apply to an entry is absent.
 export type FeedEntry = {
@@ -100,6 +101,9 @@ export type FeedEntry = {
 	readonly web?: string;
 	// Whether a turn of the switch turned Telegram on.
 	readonly on?: boolean;
+	// How many findings a sorting put under a kind, and under how many kinds.
+	readonly findingCount?: number;
+	readonly kindCount?: number;
 };
 
 // How many entries the feed holds at most.
@@ -356,6 +360,8 @@ function entriesOf(
 			return commitEntries.entriesOf(event);
 		case "telegram-switched":
 			return [{ ...sessionEntry(event, event.kind), on: event.details.on }];
+		case "findings-sorted":
+			return [sortingEntry(event)];
 		default:
 			return [];
 	}
@@ -438,6 +444,18 @@ function sliceEntry(event: SliceEvent): FeedEntry {
 
 function epicEntry(event: EpicEvent): FeedEntry {
 	return { ...sessionEntry(event, event.kind), epic: event.details.epic };
+}
+
+// The counts alone, not the list of the findings sorted.
+function sortingEntry(
+	event: Extract<RecordedEvent, { kind: "findings-sorted" }>,
+): FeedEntry {
+	const { findings } = event.details;
+	return {
+		...sessionEntry(event, event.kind),
+		findingCount: findings.length,
+		kindCount: new Set(findings.map(({ kind }) => kind)).size,
+	};
 }
 
 // At the time Claude Code made the report, not when it arrived.

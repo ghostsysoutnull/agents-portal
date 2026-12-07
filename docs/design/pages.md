@@ -73,7 +73,9 @@ the last 30 days, or everything.
 Built on 2026-12-06, with AP-20. "The Quality page, exactly" below has its address, its
 form, and the wording of each figure. The section "Sub-agents" is headed "Agents" there,
 and "Faults caught" and "Finders" stand between it and "Defects". Since AP-55, "Faults
-by work item" stands after "Finders".
+by work item" stands after "Finders". Since AP-128, "Retrospectives" stands after it:
+[the retrospective](retrospective.md), "The Quality page and the feed, first part
+(AP-128)".
 
 **Headline numbers**
 
@@ -203,7 +205,10 @@ since when Telegram was not reached, while the last try to send failed.
 - a sub-agent started or finished;
 - a commit was made, commits arrived that were already pushed, or commits were pushed.
   Added on 2026-12-06, with AP-58: [commits and pushes](commits-and-pushes.md), "The
-  pages (AP-58)", has the sentences.
+  pages (AP-58)", has the sentences;
+- findings were sorted into kinds of fault. Added on 2026-12-06, with AP-128:
+  [the retrospective](retrospective.md), "The Quality page and the feed, first part
+  (AP-128)", has the sentences.
 
 Single model requests and tool runs are not listed, so that the feed stays readable. They
 add up in the tokens and the last report of their run. A run's last tool run is shown as
@@ -934,7 +939,10 @@ does: "Rework, at least: none recorded." The forms below are written without it.
 
 Six sections follow, in this order: By kind of work, model and effort; Agents; Faults
 caught; Finders; Defects; Trends. Since AP-55 they are seven: Faults by work item
-stands after Finders and before Defects. Each is always there, and each but Trends is a
+stands after Finders and before Defects. Since AP-128 they are eight: Retrospectives
+stands after Faults by work item and before Defects, and is the one section, beside
+Trends, that is not a single table: [the retrospective](retrospective.md), "The Quality
+page and the feed, first part (AP-128)", has it. Each is always there, and each but Trends is a
 table. One with no row has its heading and one line in place of the table, as said
 below. Figures stand right. A cell with nothing to say is empty, unless it is said
 otherwise.
@@ -1140,9 +1148,11 @@ the page does.
   section has a row.
 - **Faults by work item, since AP-55, does not say** how large a work item was, on
   which model a name worked, in which session, or of which kind a fault was: a rule
-  left open or a fault in code. A finding has no kind.
+  left open or a fault in code. Since AP-125 a finding can be under a kind, and since
+  AP-128 the kinds are counted over everything in the section Retrospectives.
 - **`from` and `to`** are in the head only.
-- **Nothing updates itself,** and nothing is sorted or filtered on the page.
+- **Nothing updates itself,** and nothing is sorted or filtered on the page. Since
+  AP-128 the table of kinds of fault is the one exception: it is ordered by name.
 - **The rows are not a ranking,** as [review findings](review-findings.md) says: they
   stand in the order of the answer.
 
@@ -1284,7 +1294,7 @@ below has what stands in their place.
   | Anything of a session: it took the lead, handed off, was found dead, came back | session | grey |
   | A commit was made, or commits arrived that were already pushed. Added with AP-58. | commit | violet |
   | Commits were pushed. Added with AP-58. | push | violet |
-  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited, and since AP-26 work items put first in the open work, and since AP-27 a work item archived or brought back, and since AP-108 Telegram turned on or off | change | grey |
+  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited, and since AP-26 work items put first in the open work, and since AP-27 a work item archived or brought back, and since AP-108 Telegram turned on or off, and since AP-128 findings sorted into kinds of fault | change | grey |
 
 *Runs*
 

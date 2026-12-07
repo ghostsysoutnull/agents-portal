@@ -922,13 +922,14 @@ test("reading the kinds or the findings of a project that does not exist is refu
 
 // Where the two events are not read
 
-test("kind-created and findings-sorted are in no work item's history, and no entry of the feed", () => {
+test("kind-created and findings-sorted are in no work item's history, and kind-created is no entry of the feed", () => {
 	const record = recordUnderWay();
 	fault(record, "AP-1");
 	const historyBefore = record.workItems.getHistory("AP-1").length;
 	const feedBefore = record.activityFeed.getOf("AP").length;
 
 	makeKind(record, "one");
+	assert.equal(record.activityFeed.getOf("AP").length, feedBefore);
 	sort(record, [{ item: "AP-1", number: 1, kind: 1 }]);
 
 	const kinds = record.log
@@ -938,7 +939,134 @@ test("kind-created and findings-sorted are in no work item's history, and no ent
 	assert.deepEqual(kinds, ["kind-created", "findings-sorted"]);
 	assert.equal(record.workItems.getHistory("AP-1").length, historyBefore);
 	assert.equal(record.workItems.getHistory("AP-3").length, 2);
+	assert.equal(record.activityFeed.getOf("AP").length, feedBefore + 1);
+});
+
+// The feed's line for a sorting (AP-128)
+
+test("a sorting of three findings under two kinds is one entry of the feed, with its counts", () => {
+	const record = recordUnderWay();
+	fault(record, "AP-1");
+	fault(record, "AP-1");
+	rejectedFinding(record, "AP-2");
+	makeKind(record, "one");
+	makeKind(record, "two");
+	record.atMinute(5);
+
+	sort(record, [
+		{ item: "AP-1", number: 1, kind: 1 },
+		{ item: "AP-1", number: 2, kind: 2 },
+		{ item: "AP-2", number: 1, kind: 1 },
+	]);
+
+	const [entry] = record.activityFeed.getOf("AP");
+	assert.deepEqual(
+		{ ...entry, at: entry?.at.toString() },
+		{
+			at: noon.add({ minutes: 5 }).toString(),
+			what: "findings-sorted",
+			session: 1,
+			findingCount: 3,
+			kindCount: 2,
+		},
+	);
+});
+
+test("a sorting of three findings under one kind counts one kind, and one of one counts one", () => {
+	const record = recordUnderWay();
+	fault(record, "AP-1");
+	fault(record, "AP-1");
+	fault(record, "AP-2");
+	fault(record, "AP-2");
+	makeKind(record, "one");
+
+	sort(record, [
+		{ item: "AP-1", number: 1, kind: 1 },
+		{ item: "AP-1", number: 2, kind: 1 },
+		{ item: "AP-2", number: 1, kind: 1 },
+	]);
+	const [three] = record.activityFeed.getOf("AP");
+	assert.deepEqual(withoutTime(three), {
+		what: "findings-sorted",
+		session: 1,
+		findingCount: 3,
+		kindCount: 1,
+	});
+
+	sort(record, [{ item: "AP-2", number: 2, kind: 1 }]);
+	const [one] = record.activityFeed.getOf("AP");
+	assert.deepEqual(withoutTime(one), {
+		what: "findings-sorted",
+		session: 1,
+		findingCount: 1,
+		kindCount: 1,
+	});
+});
+
+// A feed entry without its time, to compare the rest key by key.
+function withoutTime(entry: object | undefined): object {
+	assert.ok(entry !== undefined);
+	const { at: _at, ...rest } = entry as { at: unknown };
+	return rest;
+}
+
+test("the entry counts only the findings that changed kind, as the event has them", () => {
+	const record = recordUnderWay();
+	fault(record, "AP-1");
+	fault(record, "AP-1");
+	makeKind(record, "one");
+	makeKind(record, "two");
+	sort(record, [{ item: "AP-1", number: 1, kind: 1 }]);
+
+	sort(record, [
+		{ item: "AP-1", number: 1, kind: 1 },
+		{ item: "AP-1", number: 2, kind: 2 },
+	]);
+
+	const [entry] = record.activityFeed.getOf("AP");
+	assert.equal(entry?.findingCount, 1);
+	assert.equal(entry?.kindCount, 1);
+});
+
+test("a sorting that changes nothing adds no entry to the feed", () => {
+	const record = recordUnderWay();
+	fault(record, "AP-1");
+	makeKind(record, "one");
+	sort(record, [{ item: "AP-1", number: 1, kind: 1 }]);
+	const feedBefore = record.activityFeed.getOf("AP").length;
+
+	sort(record, [{ item: "AP-1", number: 1, kind: 1 }]);
+
 	assert.equal(record.activityFeed.getOf("AP").length, feedBefore);
+});
+
+test("the sorting's entry is one of the feed's 50, and pushes the oldest out", () => {
+	const record = recordUnderWay();
+	fault(record, "AP-1");
+	makeKind(record, "one");
+	for (let count = 0; count < 60; count++) {
+		record.notes.add({ item: "AP-2", text: `Note ${count}.` }, api);
+	}
+	const oldestBefore = record.activityFeed.getOf("AP").at(-1);
+
+	sort(record, [{ item: "AP-1", number: 1, kind: 1 }]);
+
+	const feed = record.activityFeed.getOf("AP");
+	assert.equal(feed.length, 50);
+	assert.equal(feed[0]?.what, "findings-sorted");
+	assert.equal(feed.at(-1)?.text, "Note 11.");
+	assert.notEqual(feed.at(-1)?.text, oldestBefore?.text);
+});
+
+test("the sorting's entry is of its project alone", () => {
+	const record = recordUnderWay();
+	fault(record, "AP-1");
+	makeKind(record, "one");
+	const otherBefore = record.activityFeed.getOf("XY").length;
+
+	sort(record, [{ item: "AP-1", number: 1, kind: 1 }]);
+
+	assert.equal(record.activityFeed.getOf("XY").length, otherBefore);
 });
 
 test("a finding for later rejected afterwards is sorted, and counts as rejected", () => {

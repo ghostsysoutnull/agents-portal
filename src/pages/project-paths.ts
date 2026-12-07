@@ -39,6 +39,11 @@ export function totalsPath(project: string, days?: string): string {
 	return days === undefined ? path : `${path}?days=${days}`;
 }
 
+// The reading of a project's retrospectives and kinds of fault.
+export function retrospectivesPath(project: string): string {
+	return `${projectPath(project)}/retrospectives`;
+}
+
 // The API's address of a project's switch of Telegram, which a page's button
 // calls. No page has an address of its own for it.
 export function telegramSwitchAddress(project: string): string {

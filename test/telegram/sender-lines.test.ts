@@ -161,6 +161,28 @@ const NOT_SENT: ReadonlyArray<readonly [string, Step, Step]> = [
 				session: 1,
 			}),
 	],
+	[
+		"findings-sorted",
+		async (portal) => {
+			await claimTask(portal);
+			await portal.post("/projects/AP/items/AP-1/finding", {
+				foundBy: "reviewer",
+				text: "A held claim is not refused.",
+				countsAgainst: "main",
+			});
+			await portal.post("/projects/AP/retrospectives", { session: 1 });
+			await portal.post("/projects/AP/retrospectives/kinds", {
+				session: 1,
+				name: "a rule with a gap",
+				belongs: "a rule that leaves a case unsaid",
+			});
+		},
+		(portal) =>
+			portal.post("/projects/AP/retrospectives/sort", {
+				session: 1,
+				findings: [{ item: "AP-1", number: 1, kind: 1 }],
+			}),
+	],
 ];
 
 for (const [what, before, act] of NOT_SENT) {

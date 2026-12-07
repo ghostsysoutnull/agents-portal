@@ -533,6 +533,7 @@ suggestions still watched comes with AP-126, and the lines of `/lead` with AP-12
   retrospectives, the claims and the work items they need. They are read only by the
   three answers below, each once for an answer: never by the Activity page or the
   Project page. The Quality page will pay for it when AP-128 has it read the reading.
+  Since AP-128 it does.
   The tests that count the reads of the Activity and Project answers,
   `test/api/activity-work-reads.test.ts` and `test/api/standings-reads.test.ts`, guard
   it; the reviewer of the code checks that nothing else calls the two.
@@ -1237,6 +1238,210 @@ and of `GET /projects/{project}/briefing`, absent when no suggestion is in effec
   `test/api/retrospectives.test.ts`, `test/api/fault-kinds.test.ts`,
   `test/api/retrospective-due.test.ts`, `test/mcp/retrospective.test.ts`,
   `test/mcp/fault-kinds.test.ts` and `test/mcp/retrospective-lines.test.ts`.
+
+### The Quality page and the feed, first part (AP-128)
+
+Settled on 2026-12-06. AP-128 shows on the Quality page what AP-123 to AP-125 built, and
+gives the feed its line for a sorting. It was built while AP-126 was, so it reads only
+what the reading had then. The suggestions, their table and their lines in the feed,
+and each retrospective's summary, which the reading does not hold yet, come with AP-142,
+the second part, after AP-126: their places are named below. It changes nothing under
+`src/record/` but the feed, and nothing under `src/api/` or `src/mcp/`.
+
+**What the page reads**
+
+- **The Quality page reads `GET /projects/{project}/retrospectives`,** with no
+  `session`, once, after the totals were found. A `days` that is refused and a project
+  that does not exist are answered as before, and the reading is not asked for. Any
+  answer of the reading but 200 is a fault of the portal, as for every page's read.
+- **`QualityPage` gains `retrospectives`,** the reading, of a type of its own in a new
+  file, `src/pages/retrospectives-answer.ts`: `retrospectives`, `kinds`, `unsorted` and
+  `due`, as the address answers them. The page reads no key of an unsorted finding but
+  their count.
+- **The reading is not cut by the period.** It holds everything since the project
+  began, with the period of 7 days, of 30 days or everything alike.
+- **What it may cost:** the address reads the project's events three times, as its code
+  is: for the retrospectives and their claims, for the kinds with the sortings and the
+  findings, and for the due. AP-128 changes none of it. `tools/time-answers.sh` gains
+  the answer `retrospectives`, at `/retrospectives`, after `totals`. Measured with it on
+  2026-12-06, on a copy of this build's record of 26,354 events, the middle of five:
+  `retrospectives` took 0.008 seconds, beside 0.099 seconds for `totals`. AP-128 asks no aim of time of it; AP-132, the Quality page in
+  0.3 seconds, holds the page's aim and now has this answer to count too.
+
+**The section "Retrospectives"**
+
+It is the eighth section of the page, after "Faults by work item" and before "Defects",
+and it is always there. It is the one section that is not a single table: it has two
+tables, a heading of its own for the second, and three lines. In this order:
+
+1. **The heading** "Retrospectives", a heading of the page's sections.
+2. **One line, muted:** "Over everything, whatever the period shown above." It is there
+   for every period, everything included.
+3. **The line of the due,** not muted, one of these four, each ending with a full stop:
+   - Due, from `due`: "A retrospective is due: " and the signs in words, as "Due, and how
+     an agent is told (AP-124)" writes them, then " since retrospective 3" or " since
+     the project began", such as "A retrospective is due: 100 work items were finished
+     and 10 defects got their cause since the project began." The counts are written as
+     the agents' text writes them, with no thousands separated, so that the words are
+     the same in every place: "1204 work items were finished".
+   - Under way and held: the last entry of `retrospectives`, when its `status` is
+     `started` and it has `heldBy`: "Retrospective 4 is under way, held by session 30."
+   - Under way and not held, the same with no `heldBy`: "Retrospective 4 is under way
+     and not held."
+   - Neither: "No retrospective is due."
+
+   Only the last entry can be under way, as "Started, taken over and closed (AP-123)"
+   says. An older one brought back is `started` too, and is not under way: it shows in
+   the table alone. The answer cannot give a `due` while the last entry is `started`.
+   The line names a session as text, with no link: the Session page is not built,
+   AP-22.
+4. **The table of retrospectives,** one row for each entry of `retrospectives`, in its
+   order, the order of their numbers. With none, the line "No retrospective yet.",
+   muted, in place of the table, as every empty section of the page has its line.
+
+   | Column | What it holds |
+   | --- | --- |
+   | Number | `number`, a figure, standing right. |
+   | Work item | `item`, linked to its Item page. The answer has no title, and the title is "Retrospective 3", which the column Number says. |
+   | Started by | "session 12", from `session`, as text. A session that took it over is not here but in Status. |
+   | Started | `startedAt`, as the pages write a time. |
+   | Status | `status` as a mark, as the column Done of "Faults by work item" writes it: "started", "done" or "archived". For "started", a line of its own follows, muted: "held by session 30", from `heldBy`, or "not held" with none. `open` is a case the answer cannot give, since a retrospective's work item is claimed as it is created; the page writes the mark "open", with no line under it. |
+
+   - **A retrospective's number,** in the column and in the lines, is written with no
+     thousands separated, as the agents' text writes it.
+   - AP-142 adds a column Summary, after Status: the first line of the retrospective's
+     closing note.
+5. **AP-142's table of suggestions** stands here, under its own heading.
+6. **The heading "Kinds of fault",** one level below "Retrospectives".
+7. **The table of kinds,** one row for each entry of `kinds`, ordered by `name`, as text
+   is ordered in the answer, one code unit after another: "Reviewer" before
+   "developer". Two kinds of a project do not have the same name. It is the one table of
+   the page that is not in the order of its answer, which gives the kinds by number.
+   With none, the line "No kind of fault yet.", muted, in place of the table.
+
+   | Column | What it holds |
+   | --- | --- |
+   | Kind | `name`. |
+   | What belongs under it | `belongs`. |
+   | Faults caught | `faultsCaught`, a figure. |
+   | Findings rejected | `findingsRejected`, a figure. |
+
+   - **A count of nothing reads "0":** a kind made and not used yet is known, and not
+     missing data.
+   - **The last row is the sums,** when there is at least one row, as the last row of
+     "Faults by work item" is: "All" in Kind, as words; "1 kind" or "12 kinds" in What
+     belongs under it; and the sums of the two counts.
+   - **The counts and the sums have their thousands separated,** as every count of the
+     page.
+8. **One line, not muted, after the table or the line in its place:** "Findings under
+   no kind: 893." The count is the number of `unsorted.findings` and `unsorted.rest`
+   added up, with its thousands separated: "Findings under no kind: 1,204." With 0:
+   "Findings under no kind: none." It counts the faults and the rejected findings
+   alike, as the reading lists them.
+
+- **What is muted:** the line of the period, "No retrospective yet.", "No kind of fault
+  yet." and the line under "started", each as the page's other muted lines are. The
+  line of the due and the line of the findings under no kind are not.
+
+**The feed's line for a sorting**
+
+- **`findings-sorted` becomes an entry of the feed,** `what` `findings-sorted`, with
+  `session`, the session that sorted; `findingCount`, how many entries the event's
+  `findings` has; and `kindCount`, how many kinds those entries name, each counted once.
+  The entry does not carry the event's list. It has no `item`, no `itemTitle` and no
+  place. This takes back, for this kind, "Neither is an entry of the Activity feed" in
+  the block of AP-125; `kind-created` stays out of the feed.
+- **The event is never empty,** since AP-125 adds it only when a finding changes kind,
+  so `findingCount` is 1 or more, and so is `kindCount`. A sorting takes at most 200
+  findings, so neither count reaches a thousand: a case the answer cannot give.
+- **Its sentence on the Activity page** names no work item and has no link: "sorted 1
+  finding into 1 kind of fault", "sorted 3 findings into 1 kind of fault", "sorted 12
+  findings into 3 kinds of fault". Its mark is "change", grey, as "put 3 work items
+  first in the open work" has.
+- **It is in no work item's history,** as before: the event names no `item` and no
+  `cause`.
+- **It is not sent on Telegram:** `src/telegram/project-pass.ts` sends only the kinds it
+  lists, and this one is not added. A test pins it.
+- **It counts among the feed's 50 entries,** as every entry does.
+
+**What else changes, and what does not**
+
+- **The Activity answer's type** gains the entry, in `src/pages/activity-answer.ts`.
+- **[The API](api-and-mcp.md):** the row of `findings-sorted` in the table of the
+  feed's entries; the list of the keys an entry may have gains `findingCount` and
+  `kindCount`; the line on an entry with no `item` names `findings-sorted` among them.
+- **[The pages](pages.md):**
+  - "3. Quality" and "The Quality page, exactly" name eight sections, and say that
+    "Retrospectives" is the one that is not a single table.
+  - "What the feed lists" gains the sorting, and the table of marks its row "change"
+    gains it, since AP-128.
+  - The lines "of which kind a fault was … A finding has no kind." under the Quality
+    page, false since AP-125, say that the kinds are counted over everything in
+    "Retrospectives", since AP-128.
+  - "Nothing is sorted or filtered on the page" and "they stand in the order of the
+    answer" gain the table of kinds as their one exception, since AP-128.
+- **[The records](records.md), "What the answers keep":** a line names
+  `retrospectives` among the answers `tools/time-answers.sh` times, and points here for
+  its figures. Its table of figures stays as it was measured.
+- **The lines of AP-125's block** that say the Quality page reads neither event, and
+  that the feed has no line for a sorting, are changed with AP-142: that block is being
+  changed by AP-126 at the same time. Until then this block holds where they differ.
+- **AP-124's line** "The Quality page will pay for it when AP-128 has it read the
+  reading" holds since AP-128.
+
+**The tests**
+
+- **Most cases come from a real record,** made by the record's calls: a retrospective
+  is started, handed off, finished, archived and brought back, a kind is made and
+  findings are sorted, through the addresses as AP-123 and AP-125 have them.
+  `test/pages/quality-portals.ts` gains these helpers.
+- **The cases of large counts are answers written by hand,** given to the view: over a
+  thousand findings under no kind, and a kind with 1,000 faults caught.
+- **`pageOf` of `test/pages/quality-portals.ts`** builds the page from a hand-written
+  totals answer, and passes the reading of a project with nothing: no retrospective, no
+  kind, no finding under no kind and no `due`.
+- **A test of the reads** counts the paths the pages ask of a stand-in `RestApi`, which
+  the tests do not have yet.
+- **Reading the section** needs a helper that finds a part under its second heading
+  and reads one table at a time: `sectionOf` finds only the page's section headings,
+  and `rowsOf` would read the two tables as one.
+
+**Tests to have**
+
+- Page: the section after "Faults by work item" and before "Defects", for each of the
+  three periods, with the muted line each time.
+- Page: each of the four lines of the due, word for word: due with work items alone,
+  with one defect alone, with two defects alone, and with both; since retrospective 1
+  and since the project began; under way and held; under way and not held, after its
+  session handed off; neither, after a retrospective was closed.
+- Page: an older retrospective brought back while the newest is done: its row reads
+  "started" with its muted line, and the line of the due is not "under way".
+- Page: no retrospective, with its line; one; two, one done and one started; one
+  archived; each column, and the muted line under "started" held and not held.
+- Page: no kind, with its line; one kind with 0 and 0; three kinds made in an order
+  that is not that of their names, shown by name, with "Reviewer" before "developer";
+  the row of sums with "1 kind" and with "3 kinds"; a count of 1,000 by hand.
+- Page: "Findings under no kind: none."; a count under 200; a count above 200, with
+  `rest` above 0; a count above a thousand by hand, with the thousands separated.
+- Page: what is muted, and what is not, as above.
+- Page: a project that does not exist and a `days` that is refused, as before: the
+  reading is not asked for, which the test of the reads sees.
+- Feed: a sorting of three findings under two kinds, of three under one, and of one
+  under one: the entry key by key, and the three sentences word for word with the
+  mark's word.
+- Feed: a sorting that changes nothing adds no event, and so no entry.
+- Feed: the entry is one of the 50, and pushes the oldest out.
+- Feed: the entry is not in a work item's history, and is not sent on Telegram.
+- Older tests that break:
+  - `test/record/fault-kinds.test.ts`, "kind-created and findings-sorted are in no work
+    item's history, and no entry of the feed", which keeps its half on the history and
+    on `kind-created`.
+  - `test/pages/quality-faults-by-item.test.ts`, "the section stands after Finders and
+    before Defects", which reads the last headings of the page.
+  - The tests that build the page with `pageOf`: `quality-tables.test.ts`,
+    `quality-faults-by-item.test.ts`, `quality-trends.test.ts`,
+    `quality-lines.test.ts` and `findings-for-later.test.ts`, through the change to
+    `pageOf` above.
 
 ## Left out
 

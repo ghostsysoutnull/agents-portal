@@ -1,6 +1,7 @@
 import type {
 	EditedField,
 	FeedEntry,
+	FindingsSortedEntry,
 	ItemPlacedDetails,
 	ItemPlacedInEpicDetails,
 	NamedWorkItem,
@@ -11,6 +12,7 @@ import { GroupLinks } from "./group-links.ts";
 import { type Html, html } from "./html.ts";
 import { lengthBetween } from "./length-text.ts";
 import { listText } from "./list-text.ts";
+import { nounText } from "./quality-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
 // The slice or the epic a work item was placed in and the one it left: one of
@@ -97,6 +99,8 @@ export class FeedSentences {
 				return html`${subAgentFinishedText(entry)}`;
 			case "telegram-switched":
 				return html`switched Telegram ${entry.on ? "on" : "off"}`;
+			case "findings-sorted":
+				return html`${sortedText(entry)}`;
 		}
 	}
 
@@ -204,6 +208,14 @@ function namedEnds(
 // Such as "1 work item" or "3 work items".
 function workItemsText(count: number): string {
 	return count === 1 ? "1 work item" : `${count} work items`;
+}
+
+// Such as "sorted 1 finding into 1 kind of fault", or "sorted 12 findings
+// into 3 kinds of fault".
+function sortedText({ findingCount, kindCount }: FindingsSortedEntry): string {
+	const findings = nounText(findingCount, "finding", "findings");
+	const kinds = nounText(kindCount, "kind", "kinds");
+	return `sorted ${findingCount} ${findings} into ${kindCount} ${kinds} of fault`;
 }
 
 // Such as "the reviewer sub-agent ran for 1 min 28 s", or "the reviewer
