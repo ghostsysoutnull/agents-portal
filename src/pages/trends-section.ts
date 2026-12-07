@@ -5,6 +5,7 @@ import { panel } from "./panel.ts";
 import { cell, numberCell } from "./quality-cells.ts";
 import { type Column, row, subHead, tableOf } from "./quality-table.ts";
 import { nounText } from "./quality-text.ts";
+import { timeValue } from "./sort-value.ts";
 import { tokenCountOf } from "./token-count.ts";
 import { countText } from "./tokens-figure.ts";
 import type { WeekAnswer } from "./totals-answer.ts";
@@ -110,12 +111,12 @@ function countKind(
 
 function weekRow(date: string, week: WeekAnswer): Html {
 	return row([
-		cell(date),
-		numberCell(countText(tokenCountOf(week))),
-		numberCell(moneyText(week.costUsd)),
-		numberCell(lengthText(week.workingMs)),
-		numberCell(lengthText(week.waitingMs)),
-		numberCell(countText(week.defectsFound)),
-		numberCell(countText(week.faultsCaught)),
+		cell(date, timeValue(week.startsAt)),
+		numberCell(countText(tokenCountOf(week)), tokenCountOf(week)),
+		numberCell(moneyText(week.costUsd), week.costUsd),
+		numberCell(lengthText(week.workingMs), week.workingMs),
+		numberCell(lengthText(week.waitingMs), week.waitingMs),
+		numberCell(countText(week.defectsFound), week.defectsFound),
+		numberCell(countText(week.faultsCaught), week.faultsCaught),
 	]);
 }

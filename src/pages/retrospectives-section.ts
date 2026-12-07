@@ -17,6 +17,7 @@ import type {
 	RetrospectiveDueAnswer,
 	RetrospectivesAnswer,
 } from "./retrospectives-answer.ts";
+import { idValue, wordValue } from "./sort-value.ts";
 import { suggestionsPart } from "./suggestions-part.ts";
 import type { TimeText } from "./time-text.ts";
 import { workItemLink } from "./work-item-link.ts";
@@ -85,14 +86,24 @@ ${faultKindsPart(kinds, unsorted)}`,
 		summary,
 	}: RetrospectiveAnswer): Html {
 		return row([
-			numberCell(`${number}`),
-			cell(workItemLink(this.#project, item)),
-			cell(`session ${session}`),
-			timeCell(this.#times.clockTime(startedAt)),
-			cell(html`${statusMark(status)}${heldLine(status, heldBy)}`),
-			wideCell(summary === undefined ? "" : (excerptOf(summary) ?? "")),
+			numberCell(`${number}`, number),
+			cell(workItemLink(this.#project, item), idValue(item)),
+			cell(`session ${session}`, session),
+			timeCell(this.#times.clockTime(startedAt), startedAt),
+			cell(
+				html`${statusMark(status)}${heldLine(status, heldBy)}`,
+				wordValue(status),
+			),
+			summaryCell(summary),
 		]);
 	}
+}
+
+function summaryCell(summary?: string): Html {
+	const excerpt = summary === undefined ? undefined : excerptOf(summary);
+	return excerpt === undefined
+		? wideCell("")
+		: wideCell(excerpt, wordValue(excerpt));
 }
 
 // Under "started": who holds it, or that none does.

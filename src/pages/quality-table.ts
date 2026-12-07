@@ -67,3 +67,9 @@ export function row(
 	return html`${openingTag}${cells}</tr>
 `;
 }
+
+// A row such as "All" or "Total", which stays at the bottom when the table is
+// sorted.
+export function bottomRow(cells: readonly Html[]): Html {
+	return row(cells, html`<tr data-bottom>`);
+}

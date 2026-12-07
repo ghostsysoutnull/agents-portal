@@ -2,6 +2,7 @@ import type { WorkItemKind } from "./activity-answer.ts";
 import type { ItemRows } from "./group-work-items-table.ts";
 import { type Html, html } from "./html.ts";
 import type { WorkItemStatus } from "./item-answer.ts";
+import { type SortValue, sortAttribute } from "./sort-value.ts";
 
 // The kind and status pills of the work item tables: kind and status as pills,
 // each with a symbol before its word, and on each row a strip in the colour of
@@ -44,12 +45,12 @@ export function stripRowTag(status: WorkItemStatus): Html {
 	return html`<tr class="row-${STATUS_PILLS[status].colour}">`;
 }
 
-export function kindPillCell(kind: WorkItemKind): Html {
-	return html`<td class="${KIND_COLUMN.name}-cell">${kindPill(kind)}</td>`;
+export function kindPillCell(kind: WorkItemKind, sort?: SortValue): Html {
+	return html`<td class="${KIND_COLUMN.name}-cell"${sortAttribute(sort)}>${kindPill(kind)}</td>`;
 }
 
-export function statusPillCell(status: WorkItemStatus): Html {
-	return html`<td class="${STATUS_COLUMN.name}-cell">${statusPill(status)}</td>`;
+export function statusPillCell(status: WorkItemStatus, sort?: SortValue): Html {
+	return html`<td class="${STATUS_COLUMN.name}-cell"${sortAttribute(sort)}>${statusPill(status)}</td>`;
 }
 
 export function kindPill(kind: WorkItemKind): Html {

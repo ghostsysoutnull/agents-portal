@@ -9,6 +9,7 @@ import type {
 	SuggestionFigureAnswer,
 	SuggestionState,
 } from "./retrospectives-answer.ts";
+import { type SortValue, wordValue } from "./sort-value.ts";
 
 const HEADING = "Suggestions";
 const EMPTY_LINE = "No suggestion yet.";
@@ -55,15 +56,40 @@ function suggestionRow(suggestion: SuggestionAnswer): Html {
 	const { number, text, why, kindName, retrospective, state, commit, figure } =
 		suggestion;
 	return row([
-		numberCell(`${number}`),
-		wideCell(html`${text}${whyLine(why)}`),
-		cell(kindName),
-		cell(`retrospective ${retrospective}`),
-		cell(STATE_WORDS[state]),
-		cell(commit === undefined ? "" : shortCommitId(commit)),
-		cell(figure === undefined ? "" : beforeText(figure.before)),
-		cell(figure === undefined ? "" : afterHtml(figure.after)),
+		numberCell(`${number}`, number),
+		wideCell(html`${text}${whyLine(why)}`, wordValue(text)),
+		cell(kindName, wordValue(kindName)),
+		cell(`retrospective ${retrospective}`, retrospective),
+		cell(STATE_WORDS[state], wordValue(STATE_WORDS[state])),
+		commitCell(commit),
+		cell(
+			figure === undefined ? "" : beforeText(figure.before),
+			figure === undefined ? undefined : rateValue(figure.before),
+		),
+		cell(
+			figure === undefined ? "" : afterHtml(figure.after),
+			figure === undefined ? undefined : rateValue(figure.after),
+		),
 	]);
+}
+
+function commitCell(commit?: string): Html {
+	if (commit === undefined) {
+		return cell("");
+	}
+	const shortId = shortCommitId(commit);
+	return cell(shortId, wordValue(shortId));
+}
+
+// With no work item there is no rate, as the cell says.
+function rateValue({
+	workItems,
+	findings,
+}: {
+	readonly workItems: number;
+	readonly findings: number;
+}): SortValue {
+	return workItems === 0 ? undefined : findings / workItems;
 }
 
 function whyLine(why?: string): Html {

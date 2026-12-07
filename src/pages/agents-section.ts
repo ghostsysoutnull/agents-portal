@@ -5,6 +5,7 @@ import { whoMark } from "./marks.ts";
 import { cell, modelAndEffortCell, numberCell } from "./quality-cells.ts";
 import { row, type SectionPlan, tableSection } from "./quality-table.ts";
 import { wholePercentText } from "./quality-text.ts";
+import { type SortValue, shareValue, wordValue } from "./sort-value.ts";
 import { tokenCountOf } from "./token-count.ts";
 import { countText } from "./tokens-figure.ts";
 import type { AgentRowAnswer } from "./totals-answer.ts";
@@ -34,33 +35,42 @@ export function agentsSection(agents: readonly AgentRowAnswer[]): Html {
 
 function rowOf(agent: AgentRowAnswer): Html {
 	return row([
-		cell(agentMark(agent)),
+		cell(agentMark(agent), wordValue(agentName(agent))),
 		modelAndEffortCell(agent),
-		numberCell(countText(agent.runs)),
-		numberCell(countText(tokenCountOf(agent))),
-		numberCell(moneyText(agent.costUsd)),
-		numberCell(shareText(agent.costShare)),
-		numberCell(lengthText(agent.workingMs)),
-		numberCell(shareText(agent.workingShare)),
+		numberCell(countText(agent.runs), agent.runs),
+		numberCell(countText(tokenCountOf(agent)), tokenCountOf(agent)),
+		numberCell(moneyText(agent.costUsd), agent.costUsd),
+		numberCell(shareText(agent.costShare), shareSort(agent.costShare)),
+		numberCell(lengthText(agent.workingMs), agent.workingMs),
+		numberCell(shareText(agent.workingShare), shareSort(agent.workingShare)),
 	]);
+}
+
+function agentName({ main, subAgentType }: AgentRowAnswer): string {
+	if (main === true) {
+		return MAIN;
+	}
+	return subAgentType ?? SUB_AGENT;
 }
 
 // A type of sub-agent that is called "main" or "sub-agent" says it is one, so
 // that its row is not taken for another's.
-function agentMark({ main, subAgentType }: AgentRowAnswer): Html {
-	if (main === true) {
-		return whoMark(MAIN);
-	}
-	if (subAgentType === undefined) {
-		return whoMark(SUB_AGENT);
-	}
-	const isConfusing = subAgentType === MAIN || subAgentType === SUB_AGENT;
-	const note = isConfusing
+function agentMark(agent: AgentRowAnswer): Html {
+	return html`${whoMark(agentName(agent))}${confusionNote(agent)}`;
+}
+
+function confusionNote({ main, subAgentType }: AgentRowAnswer): Html {
+	const isConfusing =
+		main !== true && (subAgentType === MAIN || subAgentType === SUB_AGENT);
+	return isConfusing
 		? html` <span class="muted">a sub-agent's type</span>`
 		: html``;
-	return html`${whoMark(subAgentType)}${note}`;
 }
 
 function shareText(share?: number): string {
 	return share === undefined ? "" : wholePercentText(share, 1);
+}
+
+function shareSort(share?: number): SortValue {
+	return share === undefined ? undefined : shareValue(share, 1);
 }

@@ -9,6 +9,7 @@ import {
 } from "./quality-cells.ts";
 import { row, type SectionPlan, tableSection } from "./quality-table.ts";
 import { NO_DATA, perItemText } from "./quality-text.ts";
+import { valueUnlessZero, wordValue } from "./sort-value.ts";
 import { tokenCountOf } from "./token-count.ts";
 import { countText } from "./tokens-figure.ts";
 import type { WorkItemRowAnswer } from "./totals-answer.ts";
@@ -36,15 +37,18 @@ export function workKindSection(rows: readonly WorkItemRowAnswer[]): Html {
 }
 
 function rowOf(work: WorkItemRowAnswer): Html {
+	const tokens = valueUnlessZero(tokenCountOf(work));
+	// Money is missing when the tokens are.
+	const money = tokens === undefined ? undefined : work.costUsd;
 	return row([
-		kindPillCell(work.kind),
+		kindPillCell(work.kind, wordValue(work.kind)),
 		modelAndEffortCell(work, mixedCountLine(work.mixedItems)),
-		numberCell(countText(work.itemsDone)),
-		numberCell(tokensText(work)),
-		numberCell(moneyCellText(work)),
-		numberCell(workingTimeText(work)),
-		numberCell(elapsedPerItemText(work)),
-		numberCell(defectsCausedText(work)),
+		numberCell(countText(work.itemsDone), work.itemsDone),
+		numberCell(tokensText(work), tokens),
+		numberCell(moneyCellText(work), money),
+		numberCell(workingTimeText(work), valueUnlessZero(work.workingMs)),
+		numberCell(elapsedPerItemText(work), elapsedPerItemMs(work)),
+		numberCell(defectsCausedText(work), work.defectsCaused),
 	]);
 }
 
@@ -59,7 +63,6 @@ function tokensText(work: WorkItemRowAnswer): Html {
 	return html`${countText(tokens)}${average}`;
 }
 
-// Money is missing when the tokens are.
 function moneyCellText(work: WorkItemRowAnswer): Html {
 	if (tokenCountOf(work) === 0) {
 		return NO_DATA;
@@ -81,11 +84,16 @@ function workingTimeText(work: WorkItemRowAnswer): Html {
 }
 
 // Empty for no work item done, a case the answer cannot give.
-function elapsedPerItemText({
+function elapsedPerItemText(work: WorkItemRowAnswer): string {
+	const elapsedMs = elapsedPerItemMs(work);
+	return elapsedMs === undefined ? "" : lengthText(elapsedMs);
+}
+
+function elapsedPerItemMs({
 	elapsedMs,
 	itemsDone,
-}: WorkItemRowAnswer): string {
-	return itemsDone === 0 ? "" : lengthText(elapsedMs / itemsDone);
+}: WorkItemRowAnswer): number | undefined {
+	return itemsDone === 0 ? undefined : elapsedMs / itemsDone;
 }
 
 function defectsCausedText(work: WorkItemRowAnswer): Html {

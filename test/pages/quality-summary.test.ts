@@ -116,6 +116,6 @@ test("the summary is escaped", () => {
 
 	assert.match(
 		sectionOf(page, HEADING),
-		/<td class="wide">&lt;b&gt;Not bold&lt;\/b&gt; &amp; plain\.<\/td>/,
+		/<td class="wide" data-sort-word="&lt;b&gt;not bold&lt;\/b&gt; &amp; plain\.">&lt;b&gt;Not bold&lt;\/b&gt; &amp; plain\.<\/td>/,
 	);
 });

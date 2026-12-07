@@ -30,7 +30,7 @@ function rowOf(faults: FaultsByRowAnswer): Html {
 	return row([
 		whoCell(faults.countsAgainst),
 		findingSideCell(faults.countsAgainst, faults),
-		numberCell(countText(faults.faultsCaught)),
+		numberCell(countText(faults.faultsCaught), faults.faultsCaught),
 		foundByCell(faults.foundBy),
 	]);
 }

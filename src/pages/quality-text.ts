@@ -22,8 +22,13 @@ export function countedText(count: number, one: string, many: string): string {
 // The part of the whole in whole percent, such as "37%". A part above 0 that
 // rounds to 0 reads "under 1%".
 export function wholePercentText(part: number, whole: number): string {
-	const percent = percentOf(part, whole, WHOLE_PERCENT);
-	return part > 0 && percent === 0 ? UNDER_ONE_PERCENT : `${percent}%`;
+	return isUnderOnePercent(part, whole)
+		? UNDER_ONE_PERCENT
+		: `${percentOf(part, whole, WHOLE_PERCENT)}%`;
+}
+
+export function isUnderOnePercent(part: number, whole: number): boolean {
+	return part > 0 && percentOf(part, whole, WHOLE_PERCENT) === 0;
 }
 
 // With two decimals, both written, such as "1.50%". A part above 0 that

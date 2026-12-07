@@ -300,6 +300,12 @@ td.progress { white-space:nowrap; text-align:left; }
 .switch.on .knob { left:1.2rem; background:var(--link); }
 .switch:hover { filter:brightness(1.25); }
 @keyframes drift { from { background-position:0% 0; } to { background-position:-200% 0; } }
+th.sortable { cursor:pointer; user-select:none; }
+th.sortable:hover { color:var(--link); }
+th.sortable .arrow { margin-left:.25em; color:#5a6678; font-size:.8em; }
+th.sortable:hover .arrow { color:var(--link); }
+th.sorted { color:var(--link); background:#1d2a3a; }
+th.sorted .arrow { color:var(--link); }
 .tg-mark.blue { background:linear-gradient(90deg, #0f2236 0%, #1b3f63 25%, #0f2236 50%, #1b3f63 75%, #0f2236 100%);
   background-size:200% 100%; animation:drift 8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .tg-mark.blue { animation:none; background:#13293f; } }

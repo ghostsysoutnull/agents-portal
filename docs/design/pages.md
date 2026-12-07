@@ -877,7 +877,10 @@ script; without the script, the tables read as before.
   as money, "under 1%" below 1%, an id by its number, a time of today after every date
   before it. The page gives each cell its value; the script does not read the text.
 - **"no data", "unknown" and an empty cell go last,** whichever way the column is
-  sorted.
+  sorted. A work item not done yet sorts in the column Done as later than every time.
+- **A column with nothing to sort by,** such as Found by, whose bar and marks repeat
+  other columns, has no ↕ and no pointer, and a click on it does nothing.
+- **A column's title may wrap** as before; the mark stays with its last word.
 - **A row such as "All" or "Total"** stays at the bottom.
 - **The marks:** every title has a muted ↕; the sorted column's title is lit, in the
   colour of links, with ▲ or ▼. The pointer over a title says "Sort by" and its name.

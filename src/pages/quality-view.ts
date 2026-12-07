@@ -12,6 +12,7 @@ import { qualityLines } from "./quality-lines.ts";
 import { type Period, periodSwitch } from "./quality-period.ts";
 import type { RetrospectivesAnswer } from "./retrospectives-answer.ts";
 import { RetrospectivesSection } from "./retrospectives-section.ts";
+import { sortingScript } from "./sorting-script.ts";
 import { TimeText } from "./time-text.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";
 import { TrendsSection } from "./trends-section.ts";
@@ -53,6 +54,7 @@ export class QualityView {
 		return framedPage({
 			title: `${this.#project.key} Quality`,
 			main: this.#main(),
+			beforeMain: sortingScript(),
 			mainClass: "wide",
 		});
 	}

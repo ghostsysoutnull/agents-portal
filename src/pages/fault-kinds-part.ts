@@ -1,11 +1,18 @@
 import { type Html, html } from "./html.ts";
 import { cell, numberCell, wideCell } from "./quality-cells.ts";
-import { type Column, row, subHead, tableOf } from "./quality-table.ts";
+import {
+	bottomRow,
+	type Column,
+	row,
+	subHead,
+	tableOf,
+} from "./quality-table.ts";
 import { countedText } from "./quality-text.ts";
 import type {
 	FaultKindAnswer,
 	UnsortedAnswer,
 } from "./retrospectives-answer.ts";
+import { wordValue } from "./sort-value.ts";
 import { countText } from "./tokens-figure.ts";
 
 const HEADING = "Kinds of fault";
@@ -51,17 +58,17 @@ function compareNames(one: FaultKindAnswer, other: FaultKindAnswer): number {
 
 function kindRow(kind: FaultKindAnswer): Html {
 	return row([
-		cell(kind.name),
-		wideCell(kind.belongs),
-		numberCell(countText(kind.faultsCaught)),
-		numberCell(countText(kind.findingsRejected)),
+		cell(kind.name, wordValue(kind.name)),
+		wideCell(kind.belongs, wordValue(kind.belongs)),
+		numberCell(countText(kind.faultsCaught), kind.faultsCaught),
+		numberCell(countText(kind.findingsRejected), kind.findingsRejected),
 	]);
 }
 
 function sumsRow(kinds: readonly FaultKindAnswer[]): Html {
 	const faults = kinds.reduce((sum, kind) => sum + kind.faultsCaught, 0);
 	const rejected = kinds.reduce((sum, kind) => sum + kind.findingsRejected, 0);
-	return row([
+	return bottomRow([
 		cell("All"),
 		cell(countedText(kinds.length, "kind", "kinds")),
 		numberCell(countText(faults)),

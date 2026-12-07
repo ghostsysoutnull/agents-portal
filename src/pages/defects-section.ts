@@ -10,6 +10,7 @@ import {
 } from "./quality-cells.ts";
 import { row, type SectionPlan, tableSection } from "./quality-table.ts";
 import { NO_DATA } from "./quality-text.ts";
+import { idValue, valueUnlessZero, wordValue } from "./sort-value.ts";
 import type { TimeText } from "./time-text.ts";
 import type { DefectRowAnswer } from "./totals-answer.ts";
 import { workItemLink } from "./work-item-link.ts";
@@ -53,15 +54,21 @@ export class DefectsSection {
 	#row(defect: DefectRowAnswer): Html {
 		const { time } = defect;
 		const cells = [
-			cell(workItemLink(this.#project, defect.id)),
-			wideCell(defect.title),
-			statusPillCell(defect.status),
-			timeCell(this.#times.clockTime(defect.foundAt)),
-			wideCell(this.#causeText(defect)),
+			cell(workItemLink(this.#project, defect.id), idValue(defect.id)),
+			wideCell(defect.title, wordValue(defect.title)),
+			statusPillCell(defect.status, wordValue(defect.status)),
+			timeCell(this.#times.clockTime(defect.foundAt), defect.foundAt),
+			wideCell(
+				this.#causeText(defect),
+				defect.cause === undefined ? undefined : idValue(defect.cause),
+			),
 			causeModelCell(defect),
-			numberCell(optionalLength(time.livedMs)),
-			numberCell(time.workingMs === 0 ? NO_DATA : lengthText(time.workingMs)),
-			numberCell(optionalLength(time.elapsedMs)),
+			numberCell(optionalLength(time.livedMs), time.livedMs),
+			numberCell(
+				time.workingMs === 0 ? NO_DATA : lengthText(time.workingMs),
+				valueUnlessZero(time.workingMs),
+			),
+			numberCell(optionalLength(time.elapsedMs), time.elapsedMs),
 		];
 		return row(cells, stripRowTag(defect.status));
 	}

@@ -292,7 +292,7 @@ test("a retrospective's row has its number, its work item linked, who started it
 	]);
 	assert.match(
 		section,
-		/<tr><td class="number">1<\/td><td><a href="\/projects\/AP\/items\/AP-3">AP-3<\/a><\/td>/,
+		/<tr><td class="number" data-sort="1">1<\/td><td data-sort="3"><a href="\/projects\/AP\/items\/AP-3">AP-3<\/a><\/td>/,
 	);
 	assert.match(
 		section,

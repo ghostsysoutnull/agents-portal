@@ -88,7 +88,7 @@ test("the kind of a row of work items is a pill", () => {
 
 	assert.ok(
 		page.includes(
-			'<td class="kind-cell"><span class="kind-pill k-defect"><span class="sym">▲</span>defect</span></td>',
+			'<td class="kind-cell" data-sort-word="defect"><span class="kind-pill k-defect"><span class="sym">▲</span>defect</span></td>',
 		),
 	);
 });
@@ -578,7 +578,7 @@ test("the id of a defect and its cause link to their Item pages, and its status 
 		'<a href="/projects/AP/items/AP-2">AP-2</a>',
 		'<a href="/projects/AP/items/AP-1">AP-1</a> T',
 		'<tr class="row-done">',
-		'<td class="status-cell"><span class="status-pill s-done"><span class="sym">✓</span>done</span></td>',
+		'<td class="status-cell" data-sort-word="done"><span class="status-pill s-done"><span class="sym">✓</span>done</span></td>',
 	]) {
 		assert.ok(section.includes(part), part);
 	}

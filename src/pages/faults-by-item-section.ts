@@ -8,12 +8,14 @@ import {
 	wideCell,
 } from "./quality-cells.ts";
 import {
+	bottomRow,
 	type Column,
 	row,
 	type SectionPlan,
 	tableSection,
 } from "./quality-table.ts";
 import { countedText } from "./quality-text.ts";
+import { idValue, LATER_THAN_ANY_TIME, wordValue } from "./sort-value.ts";
 import type { TimeText } from "./time-text.ts";
 import { countText } from "./tokens-figure.ts";
 import type { FaultsByItemRowAnswer } from "./totals-answer.ts";
@@ -66,18 +68,21 @@ export class FaultsByItemSection {
 
 	#row(item: FaultsByItemRowAnswer, names: readonly string[]): Html {
 		return row([
-			cell(workItemLink(this.#project, item.id)),
-			wideCell(html`${item.title}${beforeLine(item.findingsBefore)}`),
+			cell(workItemLink(this.#project, item.id), idValue(item.id)),
+			wideCell(
+				html`${item.title}${beforeLine(item.findingsBefore)}`,
+				wordValue(item.title),
+			),
 			this.#doneCell(item),
-			...names.map((name) => numberCell(countText(faultsAgainst(item, name)))),
-			numberCell(countText(item.findingsRejected)),
+			...names.map((name) => faultsCell(faultsAgainst(item, name))),
+			numberCell(countText(item.findingsRejected), item.findingsRejected),
 		]);
 	}
 
 	#doneCell({ doneAt, status }: FaultsByItemRowAnswer): Html {
 		return doneAt === undefined
-			? statusPillCell(status)
-			: timeCell(this.#times.clockTime(doneAt));
+			? statusPillCell(status, LATER_THAN_ANY_TIME)
+			: timeCell(this.#times.clockTime(doneAt), doneAt);
 	}
 }
 
@@ -88,6 +93,10 @@ function namesIn(items: readonly FaultsByItemRowAnswer[]): string[] {
 	);
 	others.delete(MAIN);
 	return [MAIN, ...[...others].sort()];
+}
+
+function faultsCell(count: number): Html {
+	return numberCell(countText(count), count);
 }
 
 function faultsAgainst(item: FaultsByItemRowAnswer, name: string): number {
@@ -114,11 +123,11 @@ function sumsRow(
 	}
 	const rejected = items.reduce((sum, item) => sum + item.findingsRejected, 0);
 	return [
-		row([
+		bottomRow([
 			cell("All"),
 			cell(countedText(items.length, "work item", "work items")),
 			cell(""),
-			...names.map((name) => numberCell(countText(faultsSum(items, name)))),
+			...names.map((name) => faultsCell(faultsSum(items, name))),
 			numberCell(countText(rejected)),
 		]),
 	];

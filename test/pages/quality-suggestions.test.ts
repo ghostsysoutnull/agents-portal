@@ -216,7 +216,7 @@ test("a work item first claimed after it took effect counts after, with its find
 	);
 	assert.match(
 		suggestionsPartOf(section),
-		/<td>0\.0 on 1 work item<div class="muted">1 finding not sorted yet<\/div><\/td>/,
+		/<td data-sort="0">0\.0 on 1 work item<div class="muted">1 finding not sorted yet<\/div><\/td>/,
 	);
 });
 
@@ -244,7 +244,7 @@ test("a suggestion judged helped by a later retrospective keeps its commit, and 
 	]);
 	assert.match(
 		suggestionsPartOf(section),
-		/<td class="wide">Change a rule\.<div class="muted">Why: The faults of its kind went down\.<\/div><\/td>/,
+		/<td class="wide" data-sort-word="change a rule\.">Change a rule\.<div class="muted">Why: The faults of its kind went down\.<\/div><\/td>/,
 	);
 });
 

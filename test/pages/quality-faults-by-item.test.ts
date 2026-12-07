@@ -128,7 +128,7 @@ test("a started work item has its status as a pill in Done", async () => {
 
 	assert.ok(
 		section.includes(
-			'<td class="status-cell"><span class="status-pill s-started"><span class="sym">◐</span>started</span></td>',
+			`<td class="status-cell" data-sort="${Number.MAX_SAFE_INTEGER}"><span class="status-pill s-started"><span class="sym">◐</span>started</span></td>`,
 		),
 	);
 });
