@@ -14,8 +14,6 @@ const CLOSED_LINES: Readonly<
 > = {
 	"asked-again": ({ session }) => `Closed: session ${session} asked again.`,
 	"handed-off": ({ session }) => `Closed: session ${session} handed off.`,
-	"went-on": ({ session }) =>
-		`Closed: session ${session} went on with other work.`,
 	"found-dead": ({ session }) =>
 		`Closed: session ${session} was found dead. Answer at the terminal.`,
 	"switched-off": ({ project }) =>

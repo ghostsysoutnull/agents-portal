@@ -159,12 +159,12 @@ built, as in part 10.
 A question is open from `ask` until the first of these:
 
 - **It is answered,** on Telegram or with `answered`.
-- **Its session does anything else on the portal:** it asks again, claims, finishes,
-  records a finding, hands off. The session went on, so it has its answer, though the
-  agent did not say which. The script's own asking does not count. Since AP-115, more
-  exactly: anything that adds an event of the session but a sign of life, a measure, a
-  report or git. A read, such as `look_up`, and a write that changes nothing do not
-  close it.
+- **Its session asks again or hands off.** Since AP-133, nothing else the session does
+  closes it: an answer given at the terminal reaches the portal through `answered`, as
+  the /lead skill says since AP-116. So an agent woken by a sub-agent while it waits can
+  record what the sub-agent found, and your answer still reaches it. Until AP-133,
+  anything the session added but a sign of life, a measure, a report or git closed it
+  as `went-on`.
 - **Its session is found dead.** A session that waits is not: its script keeps it
   alive. A session that was closed is, 30 minutes after its script stopped.
 - **The project's switch is turned off.** The message on Telegram says to answer at
@@ -306,18 +306,13 @@ first of these, read in the order of the events:
 - **`handed-off`:** its session's `handoff-recorded`.
 - **`switched-off`:** a `telegram-switched` with `on` false in its project, by anyone,
   the session itself included.
-- **`went-on`:** any other event whose actor is its session, but these, which do not
-  close it:
-  `session-seen`, `tool-call-measured`, `model-request-reported`, `tool-run-reported`,
-  `sub-agent-finished`, `commit-recorded`, `branch-moved`, `push-recorded` and
-  `remote-recorded`. They are signs of life, measures, reports and git, which go on by
-  themselves while a session waits. A kind of event added later closes a question
-  unless it is added to this list: no test can see that, and the reviewer of a work
-  item that adds a kind checks it. A read adds only `session-seen`, and a write that
-  changes nothing adds no event but it, so neither closes a question.
 - **`found-dead`:** its session is found dead, at its last sign of life plus the
   silence limit, as the sessions are. It is checked before each event, at the event's
   time, and at the time of the read: a death at the very time of an event comes first.
+
+**No other event closes it,** since AP-133: a claim, a finish, a finding, a note or a
+defect filed by its session leaves it open, as does a sign of life, a measure, a report
+or git.
 
 A question closed for one reason stays closed. A session that comes back after it was
 found dead does not open it again. Closing adds no event.
@@ -326,7 +321,7 @@ found dead does not open it again. Closing adds no event.
 one, `text`, `options`, `askedAt`, and `state`: `open`, `answered` or `closed`.
 
 - **Answered** adds `answer`, `where` and `answeredAt`.
-- **Closed** adds `closedBecause`, one of the five words above other than `answered`,
+- **Closed** adds `closedBecause`, one of the four words above other than `answered`,
   and `closedAt`: the time of the event that closed it, or for `found-dead` the time
   the session was found dead.
 
@@ -410,8 +405,8 @@ as at the other reads. A project that is not known is 404.
     answer whole, as given, with nothing added after it. With `at the terminal` in
     place of `on Telegram` when it was given there.
   - closed: `Question 4 was closed when session 21 asked again.`, `... when session 21
-    handed off.`, `... when Telegram was turned off for AP.`, `... when session 21 went
-    on with other work.` and `... when session 21 was found dead.`
+    handed off.`, `... when Telegram was turned off for AP.` and `... when session 21
+    was found dead.`
     The line for a handoff is never reached: a session that handed off has ended, and
     its call is refused before. It stays, for the same reason is shown on Telegram.
 - **A session that came back** has the came-back line first, as with every tool.
@@ -461,9 +456,10 @@ turned through the record and the connection given as true or false:
 - The answer's refusals in order: another session's empty answer is refused for the
   session, not for the answer; a bad answer to a question that is not open is refused
   for the answer.
-- Closed by each of the five reasons, with `closedAt`; `went-on` for a claim, a finish,
-  a finding, a note and a defect filed.
-- Not closed by each of the nine kinds that do not close it, nor by another session's
+- Closed by each of the four reasons, `asked-again`, `handed-off`, `switched-off` and
+  `found-dead`, with `closedAt`. Since AP-133, not closed by a claim, a finish, a
+  finding, a note and a defect filed.
+- Not closed by each of the nine kinds that go on by themselves, nor by another session's
   doings, an API caller's or a sign of life, nor by a turn off in another project; a
   turn back on does not open it again; an answered question stays answered whatever
   comes after; an earlier reason wins over a later one.
@@ -620,7 +616,7 @@ Python 3 with its own library alone, as the repository script of AP-65 is.
     after it;
   - closed: one line, `Question 4, "...", was closed when session 21 asked again.`, and
     the same with `handed off`, `Telegram was turned off for AP` in place of `session 21
-    ...`, `went on with other work` and `was found dead`, as the `answered` tool's lines.
+    ...` and `was found dead`, as the `answered` tool's lines.
   - The words in quotes are the question's first line that has a character that is not
     white space, with a `\r` at its end taken off, cut to 60 characters as Python counts
     them, code points, with `…` after the 60th when it is longer. The record counts
@@ -673,12 +669,14 @@ portal's tools, and a part "Asking the human", after "While working", in these w
   never stands for a permission Claude Code asks for, and never answers another
   question.
 - **When it ends with the question closed:** for `Telegram was turned off` or `was found
-  dead`, ask again at the terminal. For `asked again`, `handed off` or `went on with
-  other work`, you went on already: leave it.
-- **When the human answers at the terminal instead,** stop the waiting command, then
-  call `answered` with the question's number and what the human typed. If `answered`
-  says the question was answered already, tell the human that answer, and ask again if
-  the two differ.
+  dead`, ask again at the terminal. For `asked again` or `handed off`, you went on
+  already: leave it.
+- **When the human types anything at the terminal while a question waits,** an answer or
+  not, stop the waiting command, then call `answered` with the question's number and
+  what the human typed. Only that closes the question: what you do on the portal leaves
+  it open, and a tap on Telegram would later wake you with an answer you no longer
+  need. If `answered` says the question was answered already, tell the human that
+  answer, and ask again if the two differ. (The words of AP-133.)
 - **When it ends with nothing printed,** Claude Code stopped it: start it again with the
   same number. When it ends with any other line, a refusal or a bad number, tell the
   human at the terminal what it printed, and do not start it again.
@@ -698,11 +696,12 @@ a few tens, and the record a silence limit:
   with `abc` (the project's 404), a question the project does not have, `abc`, `0`,
   `01` and `1.5`. A field it does not know is ignored.
 - The same number in another project: each project's question alone.
-- A question answered, and one closed as `went-on` and as `found-dead`: answered at
+- A question answered, and one closed as `asked-again` and as `found-dead`: answered at
   once, nothing recorded.
 - An open question answered while held: answered within a second of the answer, with
   the answer; one `session-seen` of its session, at the time the request came.
-- An open question closed while held, by the session's claim and by a turn off.
+- An open question closed while held, by a turn off. Since AP-133, a claim made while
+  it is held does not end the hold.
 - The hold ends with the question open: `state` `open`, and nothing more recorded.
 - Two requests for one question: both answered, two signs of life.
 - A session that waits is not found dead: with a silence limit of 3 minutes, the
@@ -722,7 +721,7 @@ script that hangs; and the stand-in records each call's headers.
 - `.mcp.json` missing, a folder in its place, not JSON, with no such server, with a url
   not ending in `/mcp/{project}`: its line, status 1, no call.
 - Answered on Telegram and at the terminal: the line and the answer, a multi-line answer
-  whole, status 0. Closed for each of the five reasons: its line.
+  whole, status 0. Closed for each of the four reasons: its line.
 - A first line longer than 60 characters: cut, with `…`; a text of several lines: the
   first alone; a first line that is empty: the next; a `\r\n` line end.
 - Open, then answered: two calls, then the lines.
@@ -869,7 +868,7 @@ B. The messages
     to 300 characters with `…` after the 300th when it is longer. The 300 count the
     answer alone. AP-118 records such answers; the change is built here.
   - closed: `Closed: session 21 asked again.`, `Closed: session 21 handed off.`,
-    `Closed: session 21 went on with other work.`, `Closed: session 21 was found dead.
+    `Closed: session 21 was found dead.
     Answer at the terminal.` and `Closed: Telegram was turned off for AP. Answer at the
     terminal.`
 - **Every count here is in UTF-16 units,** as Telegram counts and as a text's length is
@@ -909,7 +908,7 @@ a question on Telegram through the record, as `test/api/question-portal.ts` has.
 - Sent once: the next passes make no call for it.
 - Answered at the terminal: changed once, with its last line and an empty keyboard, to
   the `message_id` it was sent as; then no call. With no options: no `reply_markup` in
-  the edit. Closed for each of the five reasons: its last line. Answered on Telegram,
+  the edit. Closed for each of the four reasons: its last line. Answered on Telegram,
   through the record: its last line; an answer longer than 300, one whose first line is
   empty, and one with spaces around it.
 - Asked again: question 1 changed, then question 2 sent, in that order, in one pass.
@@ -958,3 +957,73 @@ for a change, what a pass costs, and a project passed over; [the API](api-and-mc
 "What the portal logs", the three new lines; [running the portal](../running/running.md),
 what deleting the kept files loses; and the agreed part "On Telegram" of this doc, on
 what is tried again.
+
+### Only an answer, a new question, a handoff, a death or a turn off closes a question (AP-133)
+
+Settled on 2026-12-06, with the human: an answer given at the terminal reaches the
+portal through `answered`, so the portal need not guess from what the session does that
+it has its answer. AP-133 comes before AP-118, so that a tap on Telegram is not refused
+as closed because the agent recorded a sub-agent's findings while it waited.
+
+**The rule.** A question is open from its `question-asked` until the first of:
+`answered`, `asked-again`, `handed-off`, `switched-off` and `found-dead`, as the AP-115
+block says them. `went-on` is gone: no event of the session but its next
+`question-asked` and its `handoff-recorded` closes its question.
+
+- **`closedBecause` is one of four words:** `asked-again`, `handed-off`,
+  `switched-off` and `found-dead`. The record, the REST and MCP answers, the waiting
+  script, the `answered` tool's lines and the last lines of the Telegram message have
+  no `went-on` any more. No event holds the word: a question's state is worked out from
+  the events at each read, so a question closed as `went-on` before the change reads as
+  open, or as closed for a later reason, after it.
+- **The cost:** an agent that has the answer at the terminal and does not call
+  `answered` leaves its question open, on the portal and on your phone, until it asks
+  again, hands off or is found dead. Its waiting command, if it is still running, ends
+  with the answer when you tap: the /lead skill says to stop the waiting command when
+  the human answers at the terminal.
+- **A waiting command left running** keeps its session alive, as AP-116 says, until the
+  question closes or Claude Code ends the session and stops it. Before, the session's
+  next claim or finding closed the question and so ended the command.
+- **Questions closed as `went-on` before the change:** the live record held none on
+  2026-12-06, so none reads as open again.
+- **The /lead skill,** in "Asking the human", both copies:
+  - the line on a closed question becomes: `For \`asked again\` or \`handed off\`, you
+    went on already: leave it.`
+  - the line on the terminal becomes: `**When the human types anything at the terminal
+    while a question waits,** an answer or not, stop the waiting command, then call
+    \`answered\` with the question's number and what the human typed. Only that closes
+    the question: what you do on the portal leaves it open, and a tap on Telegram would
+    later wake you with an answer you no longer need.` The sentences after it, on
+    `answered` saying the question was answered already, stay.
+- **Repositories set up before** keep the old skill and script until they are set up
+  again; the old script's line for `went-on` is never reached.
+
+**The cases the tests have:**
+
+- The lead's, in `test/record/questions.test.ts`: a claim, a finish, a finding, a note
+  and a defect filed by the session leave its question open; after a claim and a
+  finding, an answer at the terminal and one on Telegram are recorded; after a claim,
+  the next question closes it as `asked-again` and a handoff as `handed-off`; after a
+  claim, it is found dead the silence limit after the claim; an answer to a question
+  closed as `asked-again` records nothing and says why; an earlier reason wins over a
+  later one, with a handoff as the later.
+- The developer's, in the record: every kind of event, taken from the list of kinds, of
+  the session, but `question-asked`, `handoff-recorded` and `question-answered`, leaves
+  the question open, so that a kind added later is covered.
+- The developer's, elsewhere, with the tests to change:
+  - `test/api/question-wait.test.ts`, the wait for a question closed by a claim (now
+    `asked-again`) and the one closed while held by a claim (now: a claim while held
+    does not end the hold);
+  - `test/telegram/sender-questions.test.ts`, the last line for `went-on`, which goes,
+    and a question whose session claims stays open, with its buttons;
+  - `test/mcp/questions.test.ts`, the `answered` tool's line for `went-on`, which goes;
+  - `test/templates/wait-for-answer.test.ts`, the list of closings, and the answers
+    written by hand with `went-on`, which take another reason;
+  - `test/templates/lead-skill-files.test.ts` or a test beside it: both copies of the
+    skill have the two lines above word for word, and no `went on with other work`.
+
+**Where the code must change:** `src/record/question-reading.ts` (the closing and
+`KINDS_THAT_DO_NOT_CLOSE`, which goes), `src/record/questions.ts`, `src/mcp/answers.ts`,
+`src/mcp/answered-tool.ts`, `src/telegram/question-last-line.ts`, the waiting script and
+the /lead skill in `templates/skills/lead/` and their copies in `.claude/skills/lead/`,
+and the tests that name `went-on`.

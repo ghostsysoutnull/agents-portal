@@ -24,7 +24,6 @@ const CLOSED_WHEN: Readonly<
 	"handed-off": (session) => `session ${session} handed off`,
 	"switched-off": (_session, project) =>
 		`Telegram was turned off for ${project}`,
-	"went-on": (session) => `session ${session} went on with other work`,
 	"found-dead": (session) => `session ${session} was found dead`,
 };
 

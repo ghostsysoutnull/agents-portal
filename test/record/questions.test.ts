@@ -74,6 +74,18 @@ function ask(
 	return record.questions.ask({ project, session, text, options }, connected);
 }
 
+function handoffOf(session: number) {
+	return {
+		project: "AP",
+		session,
+		done: "Done.",
+		left: "Left.",
+		learned: "Learned.",
+		itemsDone: [],
+		itemsLeft: [],
+	};
+}
+
 type Answering = {
 	readonly given?: string;
 	readonly session?: number;
@@ -826,7 +838,7 @@ test("a turn back on does not open it again", () => {
 	assert.equal(stateOf(record, 1), "closed switched-off");
 });
 
-test("a claim, a finish, a finding, a note and a defect filed by the session close it as went-on", () => {
+test("a claim, a finish, a finding, a note and a defect filed by the session leave it open", () => {
 	const doings: ReadonlyArray<
 		readonly [string, (record: PortalRecord) => void]
 	> = [
@@ -879,81 +891,216 @@ test("a claim, a finish, a finding, a note and a defect filed by the session clo
 		doIt(record);
 
 		const last = record.questions.getAll("AP").at(-1);
-		assert.equal(last?.state, "closed", doing);
-		assert.equal(last?.closedBecause, "went-on", doing);
-		assert.equal(
-			last?.closedAt?.toString(),
-			noon.add({ minutes: 6 }).toString(),
-			doing,
-		);
+		assert.equal(last?.state, "open", doing);
+		assert.equal(last?.closedBecause, undefined, doing);
 	}
 });
 
-test("the nine kinds that go on by themselves leave it open", () => {
+// What a session does while it waits, since AP-133
+
+function claimAndFindingOf(record: PortalRecord): void {
+	record.claims.begin({ item: "AP-1", session: 1 });
+	record.findings.record(
+		{
+			item: "AP-1",
+			foundBy: "reviewer",
+			text: "A fault.",
+			countsAgainst: "main",
+		},
+		{ kind: "session", session: 1 },
+	);
+}
+
+test("after its session's claim and finding, an answer at the terminal is recorded", () => {
+	const { record, atMinute } = recordWithQuestionsOn();
+	ask(record, { options: ["A", "B"] });
+	atMinute(3);
+	claimAndFindingOf(record);
+	atMinute(5);
+
+	const outcome = answer(record, 1, { given: "A" });
+
+	assert.equal(outcome.recorded, true);
+	assert.equal(stateOf(record, 1), "answered");
+	assert.equal(record.questions.get("AP", 1).answer, "A");
+});
+
+test("after its session's claim and finding, an answer on Telegram is recorded", () => {
+	const { record, atMinute } = recordWithQuestionsOn();
+	ask(record, { options: ["A", "B"] });
+	atMinute(3);
+	claimAndFindingOf(record);
+	atMinute(5);
+
+	const outcome = record.questions.answerOnTelegram({
+		project: "AP",
+		question: 1,
+		answer: "B",
+	});
+
+	assert.equal(outcome.recorded, true);
+	assert.equal(stateOf(record, 1), "answered");
+	assert.equal(record.questions.get("AP", 1).where, "telegram");
+});
+
+test("after its session's claim, the next question closes it as asked-again", () => {
+	const { record, atMinute } = recordWithQuestionsOn();
+	ask(record, {});
+	atMinute(2);
+	record.claims.begin({ item: "AP-1", session: 1 });
+	atMinute(4);
+
+	ask(record, {});
+
+	assert.equal(stateOf(record, 1), "closed asked-again");
+	assert.equal(
+		record.questions.get("AP", 1).closedAt?.toString(),
+		noon.add({ minutes: 4 }).toString(),
+	);
+});
+
+test("after its session's claim, a handoff closes it as handed-off", () => {
+	const { record, atMinute } = recordWithQuestionsOn();
+	ask(record, {});
+	atMinute(2);
+	record.claims.begin({ item: "AP-1", session: 1 });
+	atMinute(4);
+
+	record.handoffs.record(handoffOf(1));
+
+	assert.equal(stateOf(record, 1), "closed handed-off");
+});
+
+test("after its session's claim, it is found dead the silence limit after the claim", () => {
+	const { record, atMinute } = recordWithQuestionsOn();
+	ask(record, {});
+	atMinute(10);
+	record.claims.begin({ item: "AP-1", session: 1 });
+
+	atMinute(39);
+	assert.equal(stateOf(record, 1), "open");
+
+	atMinute(41);
+	assert.equal(stateOf(record, 1), "closed found-dead");
+	assert.equal(
+		record.questions.get("AP", 1).closedAt?.toString(),
+		noon.add({ minutes: 40 }).toString(),
+	);
+});
+
+// Every kind of event but the three that close a question or answer it.
+// Typed by the list of kinds, so that a kind added later fails the type check
+// until it is added here.
+type KindThatLeavesOpen = Exclude<
+	EventBody["kind"],
+	"question-asked" | "question-answered" | "handoff-recorded"
+>;
+
+type DetailsOf<Kind extends EventBody["kind"]> = Extract<
+	EventBody,
+	{ kind: Kind }
+>["details"];
+
+const MADE_AT = noon.toString();
+const COMMIT = "a".repeat(40);
+
+const DETAILS_OF_EVERY_KIND_THAT_LEAVES_OPEN: {
+	readonly [Kind in KindThatLeavesOpen]: DetailsOf<Kind>;
+} = {
+	"project-created": { name: "Agents Portal" },
+	"session-started": { agent: "Claude Code" },
+	"session-seen": {},
+	"item-created": {
+		item: "AP-3",
+		kind: "task",
+		title: "A third task",
+		description: "",
+	},
+	"item-claimed": { item: "AP-1" },
+	"item-finished": { item: "AP-1" },
+	"item-edited": { item: "AP-1", title: "The first task, renamed" },
+	"slice-created": { slice: 1, title: "A slice", description: "" },
+	"slice-edited": { slice: 1, title: "A slice, renamed" },
+	"slices-ordered": { slices: [1] },
+	"item-placed": { item: "AP-1", slice: 1 },
+	"epic-created": { epic: 1, title: "An epic", description: "" },
+	"epic-edited": { epic: 1, title: "An epic, renamed" },
+	"item-placed-in-epic": { item: "AP-1", epic: 1 },
+	"cause-recorded": { item: "AP-1", cause: "AP-2" },
+	"item-archived": { item: "AP-2" },
+	"item-restored": { item: "AP-2" },
+	"note-added": { item: "AP-1", text: "A note." },
+	"order-set": { items: ["AP-2", "AP-1"] },
+	"finding-recorded": {
+		item: "AP-1",
+		foundBy: "reviewer",
+		text: "A fault.",
+		countsAgainst: "main",
+	},
+	"finding-rejected": { item: "AP-1", number: 1 },
+	"finding-withdrawn": { item: "AP-1", number: 1 },
+	"model-request-reported": {
+		madeAt: MADE_AT,
+		model: "claude-opus-5-5",
+		inputTokens: 1,
+		outputTokens: 1,
+		cacheReadTokens: 0,
+		cacheCreationTokens: 0,
+		costUsd: 0.01,
+		durationMs: 100,
+	},
+	"tool-run-reported": {
+		madeAt: MADE_AT,
+		tool: "Bash",
+		durationMs: 100,
+		inputBytes: 1,
+		resultBytes: 1,
+	},
+	"sub-agent-finished": {
+		madeAt: MADE_AT,
+		subAgentId: "a1",
+		subAgentType: "developer",
+		model: "claude-sonnet-5-5",
+	},
+	"tool-call-measured": { tool: "ask", inputBytes: 10, resultBytes: 20 },
+	"commit-recorded": {
+		commit: COMMIT,
+		parents: [],
+		message: "AP-1: a commit",
+		author: "A developer",
+		at: MADE_AT,
+		names: ["AP-1"],
+	},
+	"branch-moved": { name: "main", tip: COMMIT },
+	"push-recorded": { commits: [COMMIT], branches: [{ name: "main" }] },
+	"remote-recorded": { remote: "origin" },
+	"telegram-switched": { on: true },
+	"retrospective-started": { retrospective: 1, item: "AP-3" },
+	"kind-created": { kind: 1, name: "A kind", belongs: "The developer" },
+	"findings-sorted": { findings: [{ item: "AP-1", number: 1, kind: 1 }] },
+	"suggestion-made": {
+		suggestion: 1,
+		retrospective: 1,
+		kind: 1,
+		text: "A suggestion.",
+	},
+	"suggestion-state-set": {
+		suggestion: 1,
+		state: "withdrawn",
+		why: "It did not help.",
+	},
+};
+
+test("every other kind of event of its session leaves it open", () => {
 	const { record, atMinute } = recordWithQuestionsOn();
 	ask(record, {});
 	atMinute(1);
-	const madeAt = noon.toString();
-	const bodies: readonly EventBody[] = [
-		{ kind: "session-seen", details: {} },
-		{
-			kind: "tool-call-measured",
-			details: { tool: "ask", inputBytes: 10, resultBytes: 20 },
-		},
-		{
-			kind: "model-request-reported",
-			details: {
-				madeAt,
-				model: "claude-opus-5-5",
-				inputTokens: 1,
-				outputTokens: 1,
-				cacheReadTokens: 0,
-				cacheCreationTokens: 0,
-				costUsd: 0.01,
-				durationMs: 100,
-			},
-		},
-		{
-			kind: "tool-run-reported",
-			details: {
-				madeAt,
-				tool: "Bash",
-				durationMs: 100,
-				inputBytes: 1,
-				resultBytes: 1,
-			},
-		},
-		{
-			kind: "sub-agent-finished",
-			details: {
-				madeAt,
-				subAgentId: "a1",
-				subAgentType: "developer",
-				model: "claude-sonnet-5-5",
-			},
-		},
-		{
-			kind: "commit-recorded",
-			details: {
-				commit: "a".repeat(40),
-				parents: [],
-				message: "AP-1: a commit",
-				author: "A developer",
-				at: madeAt,
-				names: ["AP-1"],
-			},
-		},
-		{ kind: "branch-moved", details: { name: "main", tip: "a".repeat(40) } },
-		{
-			kind: "push-recorded",
-			details: { commits: ["a".repeat(40)], branches: [{ name: "main" }] },
-		},
-		{ kind: "remote-recorded", details: { remote: "origin" } },
-	];
 
-	for (const body of bodies) {
-		addOf(record, 1, body);
-		assert.equal(stateOf(record, 1), "open", body.kind);
+	for (const [kind, details] of Object.entries(
+		DETAILS_OF_EVERY_KIND_THAT_LEAVES_OPEN,
+	)) {
+		addOf(record, 1, { kind, details } as EventBody);
+		assert.equal(stateOf(record, 1), "open", kind);
 	}
 });
 
@@ -971,14 +1118,14 @@ test("another session's doings, and an API caller's, leave it open", () => {
 test("an answer to a question that was closed records nothing, and says why it was closed", () => {
 	const { record } = recordWithQuestionsOn();
 	ask(record, {});
-	record.claims.begin({ item: "AP-1", session: 1 });
+	ask(record, {});
 	const eventsBefore = record.log.getAllEvents().length;
 
 	const outcome = answer(record, 1);
 
 	assert.equal(outcome.recorded, false);
 	assert.equal(outcome.question.state, "closed");
-	assert.equal(outcome.question.closedBecause, "went-on");
+	assert.equal(outcome.question.closedBecause, "asked-again");
 	assert.equal("answer" in outcome.question, false);
 	assert.equal(record.log.getAllEvents().length, eventsBefore);
 });
@@ -1073,9 +1220,7 @@ test("an earlier reason wins over a later one", () => {
 	atMinute(1);
 	record.telegramSwitch.turn({ project: "AP", on: false }, api);
 	atMinute(2);
-	record.claims.begin({ item: "AP-1", session: 1 });
-
-	atMinute(60);
+	record.handoffs.record(handoffOf(1));
 
 	assert.equal(stateOf(record, 1), "closed switched-off");
 });

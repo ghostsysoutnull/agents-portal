@@ -19,7 +19,6 @@ export type ClosedBecause =
 	| "asked-again"
 	| "handed-off"
 	| "switched-off"
-	| "went-on"
 	| "found-dead";
 
 export type QuestionClosing = {

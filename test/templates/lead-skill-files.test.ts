@@ -48,6 +48,31 @@ test("the /lead skill names ask, answered and the waiting command", () => {
 	assert.ok(skill.includes(`\`${WAITING_COMMAND}\``));
 });
 
+// The skill's text with its lines joined, so that a sentence reads whole
+// wherever it is wrapped.
+function joinedLines(path: string): string {
+	return read(path).replaceAll("\n  ", " ");
+}
+
+const CLOSED_QUESTION_LINE =
+	"For `asked again` or `handed off`, you went on already: leave it.";
+
+const TERMINAL_LINE =
+	"**When the human types anything at the terminal while a question waits,** an answer or not, stop the waiting command, then call `answered` with the question's number and what the human typed. Only that closes the question: what you do on the portal leaves it open, and a tap on Telegram would later wake you with an answer you no longer need.";
+
+for (const skill of [
+	"templates/skills/lead/SKILL.md",
+	".claude/skills/lead/SKILL.md",
+]) {
+	test(`${skill} says only an answer through answered closes a question, and leaves the closings it no longer has`, () => {
+		const lines = joinedLines(skill);
+
+		assert.ok(lines.includes(CLOSED_QUESTION_LINE));
+		assert.ok(lines.includes(TERMINAL_LINE));
+		assert.equal(lines.includes("went on with other work"), false);
+	});
+}
+
 // The schema the tool registers, caught by a server that keeps it.
 function retrospectiveSchema(): Record<string, z.ZodType> {
 	let schema: Record<string, z.ZodType> | undefined;
@@ -68,8 +93,7 @@ function retrospectiveSchema(): Record<string, z.ZodType> {
 }
 
 test("the /lead skill sends the agent to /retrospective when one is due, and when one is not held", () => {
-	const skill = read("templates/skills/lead/SKILL.md");
-	const lines = skill.replaceAll("\n  ", " ");
+	const lines = joinedLines("templates/skills/lead/SKILL.md");
 
 	assert.ok(
 		lines.includes(

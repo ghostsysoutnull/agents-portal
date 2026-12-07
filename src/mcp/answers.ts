@@ -223,7 +223,6 @@ export type QuestionAnswer = {
 		| "asked-again"
 		| "handed-off"
 		| "switched-off"
-		| "went-on"
 		| "found-dead";
 };
 

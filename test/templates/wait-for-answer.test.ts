@@ -200,7 +200,6 @@ const CLOSINGS: ReadonlyArray<readonly [string, string]> = [
 	["asked-again", "session 21 asked again"],
 	["handed-off", "session 21 handed off"],
 	["switched-off", "Telegram was turned off for AP"],
-	["went-on", "session 21 went on with other work"],
 	["found-dead", "session 21 was found dead"],
 ];
 
@@ -232,11 +231,11 @@ const FIRST_WORDS: ReadonlyArray<readonly [string, string, string]> = [
 
 for (const [what, text, words] of FIRST_WORDS) {
 	test(`the words in quotes, for ${what}`, async (context) => {
-		const { run } = await runAgainst(context, closedReply("went-on", text));
+		const { run } = await runAgainst(context, closedReply("asked-again", text));
 
 		assert.equal(
 			run.stdout,
-			`Question 4, "${words}", was closed when session 21 went on with other work.\n`,
+			`Question 4, "${words}", was closed when session 21 asked again.\n`,
 		);
 	});
 }
@@ -272,7 +271,11 @@ const NOT_REACHED: ReadonlyArray<readonly [string, Reply]> = [
 	],
 	[
 		"a 200 with a closed question that has no session",
-		withoutField(closedReply("went-on"), "session"),
+		withoutField(closedReply("asked-again"), "session"),
+	],
+	[
+		"a 200 with a question closed for a reason it does not know",
+		closedReply("went-on"),
 	],
 ];
 

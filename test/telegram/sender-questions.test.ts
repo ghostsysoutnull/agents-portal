@@ -133,14 +133,15 @@ test("closed when its session handed off: its last line says so", async (context
 	assert.equal(await changeTextAfter(scene), "Closed: session 1 handed off.");
 });
 
-test("closed when its session went on with other work: its last line says so", async (context) => {
+test("a question whose session claims stays open, and its message keeps its buttons", async (context) => {
 	const scene = await sceneWithQuestionSent(context);
 	await scene.portal.post("/projects/AP/items/AP-2/claim", { session: 1 });
 
-	assert.equal(
-		await changeTextAfter(scene),
-		"Closed: session 1 went on with other work.",
-	);
+	await scene.pass();
+
+	const questions = await scene.portal.get("/projects/AP/questions");
+	assert.equal(questions.body.questions[0].state, "open");
+	assert.deepEqual(scene.methods(), []);
 });
 
 test("closed when its session was found dead: its last line says so", async (context) => {

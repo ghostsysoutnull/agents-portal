@@ -3,23 +3,8 @@ import {
 	type DeathRule,
 	DeathWatch,
 } from "./death-watch.ts";
-import type { EventBody, RecordedEvent } from "./event.ts";
+import type { RecordedEvent } from "./event.ts";
 import type { Question, QuestionClosing } from "./questions.ts";
-
-// The kinds a session adds by itself while it waits, as signs of life,
-// measures, reports and git: they do not close its question. A kind of event
-// added later closes a question unless it is added here.
-const KINDS_THAT_DO_NOT_CLOSE: ReadonlySet<EventBody["kind"]> = new Set([
-	"session-seen",
-	"tool-call-measured",
-	"model-request-reported",
-	"tool-run-reported",
-	"sub-agent-finished",
-	"commit-recorded",
-	"branch-moved",
-	"push-recorded",
-	"remote-recorded",
-]);
 
 type AskedEvent = Extract<RecordedEvent, { kind: "question-asked" }>;
 type AnsweredEvent = Extract<RecordedEvent, { kind: "question-answered" }>;
@@ -62,9 +47,7 @@ class QuestionReading implements DeathListener {
 		} else if (event.kind === "telegram-switched" && !event.details.on) {
 			this.#closeAll({ closedBecause: "switched-off", closedAt: event.at });
 		} else if (event.kind === "handoff-recorded") {
-			this.#closeOfActor(event, "handed-off");
-		} else if (!KINDS_THAT_DO_NOT_CLOSE.has(event.kind)) {
-			this.#closeOfActor(event, "went-on");
+			this.#handOff(event);
 		}
 	}
 
@@ -124,12 +107,12 @@ class QuestionReading implements DeathListener {
 		}
 	}
 
-	#closeOfActor(
-		event: RecordedEvent,
-		closedBecause: QuestionClosing["closedBecause"],
-	): void {
+	#handOff(event: RecordedEvent): void {
 		if (event.actor.kind === "session") {
-			this.#closeOf(event.actor.session, { closedBecause, closedAt: event.at });
+			this.#closeOf(event.actor.session, {
+				closedBecause: "handed-off",
+				closedAt: event.at,
+			});
 		}
 	}
 

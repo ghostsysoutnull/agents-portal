@@ -165,14 +165,14 @@ test("a wait for an answered question is answered at once with it, and nothing i
 	assert.deepEqual(await scene.events(), before);
 });
 
-test("a wait for a question closed as went-on is answered at once with it, and nothing is recorded", async (context) => {
+test("a wait for a question closed as asked-again is answered at once with it, and nothing is recorded", async (context) => {
 	const scene = await withQuestionAsked(context, { questionWait: LONG_WAIT });
-	await scene.portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	await scene.ask(asking);
 	const before = await scene.events();
 
 	const { answer, elapsedMs } = await timed(scene.wait(1));
 
-	assert.equal(answer.body.question.closedBecause, "went-on");
+	assert.equal(answer.body.question.closedBecause, "asked-again");
 	assert.ok(elapsedMs < WELL_WITHIN_THE_HOLD_MS);
 	assert.deepEqual(await scene.events(), before);
 });
@@ -231,16 +231,25 @@ test("a held request records one sign of life of the question's session, at the 
 	);
 });
 
-test("an open question closed while held by its session's claim is answered as went-on", async (context) => {
-	const scene = await withQuestionAsked(context, { questionWait: LONG_WAIT });
-	const waiting = scene.wait(1);
-	await sleep(WHILE_HELD_MS);
+test("a claim by the question's session while held does not end the hold", async (context) => {
+	const scene = await withQuestionAsked(context);
 
-	await scene.portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+	const { answer, elapsedMs } = await timed(
+		(async () => {
+			const waiting = scene.wait(1);
+			await sleep(WHILE_HELD_MS);
+			const claim = await scene.portal.post("/projects/AP/items/AP-1/claim", {
+				session: 1,
+			});
+			assert.equal(claim.status, 200);
+			return waiting;
+		})(),
+	);
 
-	const answer = await waiting;
-	assert.equal(answer.body.question.state, "closed");
-	assert.equal(answer.body.question.closedBecause, "went-on");
+	assert.equal(answer.body.question.state, "open");
+	assert.ok(
+		elapsedMs >= SHORT_WAIT.hold.total("milliseconds") - TIMER_MARGIN_MS,
+	);
 });
 
 test("an open question closed while held by a turn off is answered as switched-off", async (context) => {

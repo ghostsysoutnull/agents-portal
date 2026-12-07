@@ -104,6 +104,18 @@ test("answered records the answer", async (context) => {
 	});
 });
 
+test("answered after its session's claim records the answer", async (context) => {
+	const scene = await withQuestionAsked(context);
+	await scene.portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
+
+	const answer = await answerOne(scene);
+
+	assert.deepEqual(answer, {
+		text: "Recorded the answer to question 1.",
+		isError: false,
+	});
+});
+
 test("answered after an answer on Telegram tells the answer that holds, whole and as given", async (context) => {
 	const scene = await withQuestionAsked(context);
 	scene.answerOnTelegram(1, "A, and\n  quickly. ");
@@ -140,12 +152,6 @@ const CLOSINGS: ReadonlyArray<
 		"Telegram turned off",
 		async (scene) => scene.turnTelegram(false),
 		"Question 1 was closed when Telegram was turned off for AP.",
-	],
-	[
-		"went on with other work",
-		(scene) =>
-			scene.portal.post("/projects/AP/items/AP-1/claim", { session: 1 }),
-		"Question 1 was closed when session 1 went on with other work.",
 	],
 ];
 

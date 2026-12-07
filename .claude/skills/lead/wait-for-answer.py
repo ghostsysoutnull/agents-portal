@@ -60,7 +60,6 @@ CLOSINGS = {
     "asked-again": "session {session} asked again",
     "handed-off": "session {session} handed off",
     "switched-off": "Telegram was turned off for {project}",
-    "went-on": "session {session} went on with other work",
     "found-dead": "session {session} was found dead",
 }
 
