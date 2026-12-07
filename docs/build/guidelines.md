@@ -632,7 +632,7 @@ believed to reach Telegram and a cause believed to be recorded only by `finish`.
 
 Session 33 added no line either: AP-129, the first retrospective, is due to sort these
 findings into kinds. AP-128, the Quality page shows retrospectives and kinds of fault,
-had 23 faults against the lead, and AP-142, its second part, 32. All but 2 were caught
+had 23 faults against the lead, and AP-142, its second part, 31. All but 2 were caught
 before any code. Most were kinds the lists have already: older lines of a doc left as
 they were, cases missing from the list of tests, and test helpers the cases need not
 named. New on AP-142: a rule that leaned on code without reading it, the closing note
