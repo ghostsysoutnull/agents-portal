@@ -300,6 +300,11 @@ just give me what I need now". These rules are the lead's reading of that.
    for contradictions, for rules two developers would build differently, and for missing
    tests. Added on 2026-12-05: on AP-7 a rule of the lead's own was found wrong only
    after the code was built, and on AP-8 and AP-39 this check found the gaps first.
+   With the block, the lead hands the reviewer "The lead's own check" below, each line
+   that applies answered with where the block settles it, and the reviewer checks each
+   answer too. Changed on 2026-12-06 by retrospective 1, AP-145: a rule with a gap was
+   the most common fault, 35 of 117 on the ten newest work items, though the lists name
+   most of them, so the lead was reading past a line.
 4. **The lead writes the brief** and starts one developer.
 5. **The developer writes the code** until `npm test` passes, then reports.
 6. **The lead runs `npm test` itself.** The developer's report is not proof. It reads
@@ -396,9 +401,10 @@ Added on 2026-12-05, with AP-54, at the human's word: the findings are recorded 
 they steer the work. On that day the record had 126 faults against the lead on eight
 work items and 19 against the developer. Nearly all of the lead's were caught before any
 code, and their count did not fall from one work item to the next: each session's lead
-made the same kinds again. These two lists are those kinds. The lead goes through one
-before it hands its rules or its texts to a reviewer. From AP-129 on a retrospective changes them, as "Whether it
-works is read from the record" below says.
+made the same kinds again. These two lists are those kinds. Before it hands its rules or
+its texts to a reviewer, the lead answers each line of one that applies with where its
+block settles it, and hands the answers to the reviewer with the block. From AP-129 on a
+retrospective changes them, as "Whether it works is read from the record" below says.
 
 **Rules, before step 3 above.** For each address or tool:
 
