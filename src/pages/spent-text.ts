@@ -1,7 +1,7 @@
+import { lengthText } from "../length-text.ts";
+import { moneyOf } from "../money-text.ts";
 import type { PricedUsageTotal } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
-import { lengthText } from "./length-text.ts";
-import { moneyOf } from "./money-text.ts";
 
 // Usage and working time, as the answers have them.
 export type Spent = {

@@ -1,8 +1,8 @@
+import { sum } from "../sum.ts";
 import type { RecordedEvent, ToolCallDetails } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Runs, UsageEntry } from "./runs.ts";
 import type { Sessions } from "./sessions.ts";
-import { sum } from "./sum.ts";
 import { tokensOf } from "./usage-totals.ts";
 
 // A fixed ratio: the portal does not count tokens itself.

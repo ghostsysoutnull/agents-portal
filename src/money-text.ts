@@ -1,3 +1,5 @@
+import { sum } from "./sum.ts";
+
 const DOLLARS = new Intl.NumberFormat("en-US", {
 	style: "currency",
 	currency: "USD",
@@ -22,5 +24,5 @@ export function moneyOf(usage: readonly Priced[]): string {
 }
 
 export function costOf(usage: readonly Priced[]): number {
-	return usage.reduce((sum, total) => sum + total.costUsd, 0);
+	return sum(usage.map(({ costUsd }) => costUsd));
 }

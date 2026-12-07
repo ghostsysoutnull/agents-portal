@@ -308,7 +308,7 @@ test("the figure after names its one work item and the findings not sorted yet",
 
 // The reading
 
-test("the reading's text has the suggestions between the kinds and the findings under no kind", async () => {
+test("the reading's text has the suggestions between the kinds and the work since the last retrospective", async () => {
 	const portal = await portalWithKind();
 	await suggest(portal);
 
@@ -323,6 +323,8 @@ test("the reading's text has the suggestions between the kinds and the findings 
 			"- Kind 1, a rule with a gap (0 faults caught, 0 findings rejected): What belongs here.",
 			"Suggestions:",
 			`- Suggestion 1, by retrospective 1, kind 1, made: ${TEXT}`,
+			"Defects with a cause since the project began: none",
+			"Work items finished since the project began: none",
 			"Findings under no kind: none",
 		].join("\n"),
 	);

@@ -14,7 +14,9 @@ read and undo.
 The tool is `retrospective` of the `agents-portal` server. It takes `session` and an
 `action`, with the action's fields. The answer of `start` and of `read` is the reading:
 the retrospective's number and work item, the kinds of fault with their counts, the
-suggestions with their states and figures, and the oldest findings under no kind.
+suggestions with their states and figures, the defects that got a cause and the work
+items finished since the last retrospective, each work item with its cost, working time
+and findings, and the oldest findings under no kind.
 
 ## Before you start
 
@@ -91,7 +93,9 @@ suggestions with their states and figures, and the oldest findings under no kind
 7. **Close** with the tool `finish`, not an action of `retrospective`, and a closing
    note in the usual shape: what changed in how the agents work; under `Done:` the kinds
    made, the findings sorted, and the suggestions judged and made; under `Checked:` the
-   figures you judged by; under `More:` the commits. The note is the retrospective's
+   figures you judged by, and what the work items finished since the last
+   retrospective cost and took, from the first line of that section; under `More:` the
+   commits. The note is the retrospective's
    summary.
 8. **Tell the human in a few lines** what was suggested and changed, and what was judged.
 

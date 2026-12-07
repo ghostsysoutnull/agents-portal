@@ -1,3 +1,4 @@
+import { sum } from "../sum.ts";
 import { compareText } from "./compare-text.ts";
 import { isBefore } from "./is-before.ts";
 import {
@@ -7,7 +8,6 @@ import {
 	workingOf,
 } from "./rework.ts";
 import type { UsageEntry } from "./runs.ts";
-import { sum } from "./sum.ts";
 import { totalsByModelAndEffort } from "./usage-totals.ts";
 
 // The rework of every work item of a project in a period, from the rework

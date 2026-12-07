@@ -1,3 +1,4 @@
+import { sum } from "../sum.ts";
 import { type AgentRow, agentRowsOf } from "./agent-rows.ts";
 import { type DefectRow, defectRowsOf } from "./defect-rows.ts";
 import type { RecordedEvent } from "./event.ts";
@@ -19,7 +20,6 @@ import type { ProjectReadings } from "./project-readings.ts";
 import { projectReworkOf } from "./project-rework.ts";
 import type { Projects } from "./projects.ts";
 import { reworkRunsOf, type WorkItemRework } from "./rework.ts";
-import { sum } from "./sum.ts";
 import { measuredIn, type Overhead, overheadOf } from "./tool-calls.ts";
 import { UsageOnItems } from "./usage-on-items.ts";
 import { totalsByModelAndEffort, type UsageTotal } from "./usage-totals.ts";

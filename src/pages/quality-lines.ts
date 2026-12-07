@@ -1,5 +1,5 @@
+import { lengthText } from "../length-text.ts";
 import { type Html, html } from "./html.ts";
-import { lengthText } from "./length-text.ts";
 import {
 	countedText,
 	percentTwoDecimalsText,

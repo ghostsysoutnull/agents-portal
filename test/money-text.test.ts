@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { moneyText } from "../../src/pages/money-text.ts";
+import { moneyText } from "../src/money-text.ts";
 
 test("money is dollars with two decimals", () => {
 	assert.equal(moneyText(3.5205034), "$3.52");

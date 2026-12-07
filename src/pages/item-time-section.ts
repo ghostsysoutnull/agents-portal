@@ -1,8 +1,8 @@
+import { lengthText } from "../length-text.ts";
 import { ClaimsBar } from "./claims-bar.ts";
 import { ClaimsTable } from "./claims-table.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
-import { lengthText } from "./length-text.ts";
 import { panel } from "./panel.ts";
 import type { TimeText } from "./time-text.ts";
 

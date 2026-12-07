@@ -213,6 +213,32 @@ export type RetrospectiveStartAnswer = RetrospectivesAnswer & {
 	readonly begun: "new" | "taken-over" | "already-held";
 };
 
+export type DefectWithCauseAnswer = {
+	readonly item: string;
+	readonly title: string;
+	readonly cause: string;
+	readonly causeTitle: string;
+};
+
+// The money and the working time are absent when there is no data.
+export type FinishedWorkItemAnswer = {
+	readonly item: string;
+	readonly title: string;
+	readonly kind: string;
+	readonly costUsd?: number;
+	readonly workingMs?: number;
+	readonly faultsCaught: number;
+	readonly findingsRejected: number;
+};
+
+// The number of the retrospective the period starts at is absent when it
+// starts when the project began.
+export type WorkSinceLastAnswer = {
+	readonly retrospective?: number;
+	readonly defects: readonly DefectWithCauseAnswer[];
+	readonly workItems: readonly FinishedWorkItemAnswer[];
+};
+
 export type QuestionAnswer = {
 	readonly number: number;
 	readonly session: number;

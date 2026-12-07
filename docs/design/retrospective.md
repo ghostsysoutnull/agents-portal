@@ -198,8 +198,12 @@ An ordinary session never calls it.
   that got a cause since the last retrospective; and the work items finished since it,
   each with its cost, its working time and its count of findings. Since AP-124 the
   address's answer holds whether one is due and why; the tool's text does not, and the
-  skill reads the due from the briefing and from `finish`.
-- **The Quality page reads the same address.**
+  skill reads the due from the briefing and from `finish`. Since AP-144 the defects and
+  the work items come from an address of their own,
+  `GET /projects/{project}/retrospectives/since-last`, which the tool reads for `start`
+  and `read`.
+- **The Quality page reads the same address,** and since AP-144 not the defects and the
+  work items.
 
 **Five kinds of event:**
 
@@ -1505,7 +1509,8 @@ tool's six actions are AP-123 to AP-126's.
 - **The reading's defects with a cause and work items finished,** promised in "The tool
   and the addresses", are AP-144's: the skill reads what the reading has. Until then
   the skill writes nothing about cost and time, which "What it reads about cost and
-  time goes into its summary" above asks for from AP-144 on.
+  time goes into its summary" above asks for from AP-144 on. Since AP-144 step 7 says
+  so.
 - **Tests:** `test/templates/lead-skill-files.test.ts` pins that the two copies of the
   skill are the same, that both lines of `/lead` are there, and that the skill names
   each action and each field of the tool, both read from the tool's own schema.
@@ -1707,6 +1712,180 @@ differs from the block of AP-128, this block holds.
     hand, which gain `suggestions`.
   - `test/record/retrospectives.test.ts` and `test/api/retrospectives.test.ts` finish
     their retrospectives with no closing note, so they do not break.
+
+### The defects with a cause and the work finished since the last one (AP-144)
+
+Settled on 2026-12-06. The tool's reading gains the two parts "The tool and the
+addresses" promises: the defects that got a cause and the work items finished since the
+last retrospective, each work item with its cost, its working time and its findings. No
+event is added: both are read from the events there are.
+
+**Since when.** The period starts at the start of the newest retrospective that is not
+under way: when one is under way, the one before it; when none is, the newest. With no
+such retrospective, it starts when the project began. It runs to now. Before and after
+go by the log's order, as the signs of "Due, and how an agent is told (AP-124)" are
+counted, so a tie of times changes nothing.
+
+- **So the retrospective under way reads what made it due:** the work since the one
+  before it, and the work finished while it runs, by any session.
+- **With none under way,** a `read` shows what the next one will read.
+- **An archived retrospective is not under way:** the period starts at it when it is the
+  newest. The newest brought back is under way again; an older one brought back is not,
+  as "Started, taken over and closed (AP-123)" says.
+- **A retrospective's own work item is left out of both lists,** the one under way among
+  them, as in the signs. A defect whose cause is a retrospective's work item stays in,
+  as the signs count it.
+
+**The defects with a cause** are the work items with a `cause-recorded` event in the
+period, in the order of those events. A cause is recorded only when a defect is
+finished, by `finish` or by a handoff, and never for `unknown`, so a defect finished
+with its cause unknown is not in the list. Each entry has:
+
+- `item` and `title`: the defect, with its title now.
+- `cause`: the id the event names.
+- `causeTitle`: the title now of the work item that caused it.
+- **A defect edited to another kind after its finish** stays in the list, with the
+  event's cause, as the signs count it: the event stays in the log.
+
+**The work items finished** are those with an `item-finished` event in the period, in
+the order of those events, whether `finish` or a handoff marked them done. A done work
+item cannot be archived, so each is done. Each entry has:
+
+- `item`, `title` and `kind`: the work item, with its title and kind now. `kind` is the
+  work item's kind, as in every list of work items.
+- `costUsd` and `workingMs`: all the money spent on it, sub-agents included, and the
+  working time of the sessions that held it, inside their claims, as the Project page
+  counts a done work item. Both are absent when the work item has no usage, that is
+  when no run has usage on it, as the Item page then writes "no data"; the working time
+  is left out then too, even when the claims would give it some.
+- `faultsCaught` and `findingsRejected`: its findings that count against someone, and
+  those rejected, as the kinds of AP-125 name them. A withdrawn finding and one for
+  later count in neither. Each is `0` when it has none.
+
+**No size is set on either list.** One is due after 10 work items finished or 1 defect
+with a cause, so a list is short when retrospectives keep up. The first on this build
+reads about 100 work items, fewer lines than the 200 findings the same reading lists.
+
+**A REST address of its own,** so that the Quality page, which reads
+`GET /projects/{project}/retrospectives` and shows neither list, does not pay for them:
+
+- `GET /projects/{project}/retrospectives/since-last` answers `retrospective`, the
+  number of the retrospective the period starts at, absent when it starts when the
+  project began; `defects`; and `workItems`. Each list is `[]` when empty. Status 200.
+- **It is a read like every other:** it may name its session as `?session=`, and is
+  then a sign of life of that session, as "A read may name its session in the query" in
+  [the API](api-and-mcp.md) says. Its refusals and their order are those of every read:
+  a session that is not a whole number from 1 is refused with 400, then the sign of
+  life is recorded, with its own refusals, and only then is the project read. An
+  unknown project is refused with 404, with a session named or not.
+- `GET /projects/{project}/retrospectives` and the answers of the six actions do not
+  change, and nor do the Quality page's reads.
+
+**The record.** A class of its own, `WorkSinceLast` in `src/record/work-since-last.ts`,
+with the projects and the project readings, answers
+`getOf(project)` with the same keys; `PortalRecord` gains it as `workSinceLast`. It reads
+the work and the usage from the project readings, as the Project page's totals do, and
+reads the log no more often for many work items than for one: a count that does not
+grow with the record. An unknown project is refused with the projects' own error, and
+nothing is recorded.
+
+**The tool's text.** The reading of `start` and of `read` gains two sections, after the
+suggestions and before the findings under no kind: the defects first, then the work
+items. The tool reads the new address after the action's own, and only for `start` and
+`read`:
+
+- **A refused or failed first call makes no second call,** and its refusal is the
+  answer, as before.
+- **The second call names no session,** so it records no second sign of life. A line
+  that says the session came back comes from the first call alone.
+- **The tool call is measured once,** with one `tool-call-measured`, as every tool
+  call is, whatever number of calls of the API it makes. With N the number of the retrospective the period starts at, "since" is "since
+retrospective N", or "since the project began" when there is none, the words of the
+due line.
+
+- `Defects with a cause since retrospective N:`, then for each a line
+  `- <item>, <title>: caused by <cause>, <causeTitle>.` The defect's title is written
+  as it is; the cause's title ends with a full stop, added only when it has none. With
+  none: `Defects with a cause since retrospective N: none`.
+- `Work items finished since retrospective N, <count> in all: <money>, <time> working, <faults>, <rejected>.`
+  The faults and the rejected are the sums of the whole list's. When some have no data,
+  `, <n> with no data` comes after `<count> in all`, and the money and the time are the
+  sums of the others. When all have no data, `, <n> with no data` is there too, and
+  `<money>, <time> working` reads `no data`, as on a line: `1 in all, 1 with no data: no
+  data, no fault.`
+- Then for each a line `- <item>, <kind>, <money>, <time> working, <faults>, <rejected>: <title>.`
+  With no data, `<money>, <time> working` reads `no data`. The title ends with a full
+  stop, added only when it has none. With none:
+  `Work items finished since retrospective N: none`.
+- `<faults>` is "no fault", "1 fault" or "2 faults". `, <rejected>` is ", 1 rejected"
+  or ", 2 rejected", and left out at `0`, with its comma.
+- `<money>` and `<time>` are written as the pages write them: dollars with two decimals,
+  "under $0.01" below a cent that is not zero, and a length such as 12 s, 4 min, 2 h 5
+  min or 3 d 4 h, cut to whole seconds. One writer each serves the pages and the tool:
+  `src/pages/money-text.ts` and `src/pages/length-text.ts` move whole to `src/`, beside
+  `src/retrospective-words.ts`, which holds words the pages and the tool share. Every
+  import changes with them, and no word changes.
+
+Such as:
+
+```
+Defects with a cause since retrospective 1:
+- AP-143, A test fails now and then: caused by AP-116, An answer wakes the session.
+Work items finished since retrospective 1, 3 in all, 1 with no data: $4.37, 1 h 25 min working, 17 faults, 1 rejected.
+- AP-126, feature, $4.12, 1 h 20 min working, 16 faults, 1 rejected: Suggestions are made and judged.
+- AP-143, defect, no data, 1 fault: A test fails now and then.
+- AP-145, task, $0.25, 5 min working, no fault: A note on the plan.
+```
+
+**The skill.** `/retrospective`, in both copies: its opening paragraph names the two
+lists among what the reading holds, and step 7's `Checked:` also holds what the work
+items finished cost and took, from the first line of that section, as "The choice of
+model and effort stays with the human" asks.
+
+**Measured.** `tools/time-answers.ts` gains the new address, as `since-last` beside
+`retrospectives`. Measured on 2026-12-06 on a copy of this build's record, 29,959
+events: 156 ms for the first call after the start, then about 16 ms; the script's middle
+of five gave 31 ms, beside 88 ms for the reading of `/retrospectives`. For comparison,
+on the running portal the same day the reading answered in 21 ms and the Project page's
+totals in 208 ms.
+
+Tests:
+
+- `test/record/work-since-last.test.ts`, the lead's:
+  - The period: none before; one closed; one under way and none before; one under way
+    with one before; the newest archived; the newest brought back.
+  - Every event at one moment, so that only the log's order places it.
+  - Work finished while one runs, by another session, is in.
+  - A retrospective's work item is left out: an older one brought back and finished
+    while a newer one is under way; a defect it caused stays in.
+  - A defect finished with `unknown` is in the work items and not in the defects.
+  - A defect edited to a task after its finish stays in the defects, with `kind` "task"
+    among the work items.
+  - Work items and a defect marked done by a handoff.
+  - The order of each list, by the events.
+  - Money with a sub-agent's run added; working time inside the claims; both absent
+    when no run reached the work item.
+  - The counts, with a withdrawn and a for-later finding left out.
+  - Another project's work, which is not in.
+  - An unknown project refused, with no event added.
+  - The log read no more often for three work items finished than for one: `readsOf`,
+    as in `test/record/retrospectives-reads.test.ts`.
+  - Helpers the file lacks, copied from `test/record/totals.test.ts`: the record with
+    sessions, `modelRequest` and the sub-agent's fields.
+- The API and the tool's text, the developer's: the address's keys, `[]`, the 404 with
+  and without a session, a sign of life with `?session=`, the 400 for `?session=abc`,
+  and the reading of `/retrospectives` unchanged; a refused `start` with no second call;
+  one `tool-call-measured` for `read`; all with no data on the first line; every line above word for word, "none",
+  "since the project began", "no data", "under $0.01", "no fault", and a title with a
+  full stop already, in the middle and at the end; the six actions, of which only
+  `start` and `read` gain the sections.
+- Older tests that compare the whole text of `start` or `read` gain the two sections:
+  in `test/mcp/retrospective.test.ts` and `test/mcp/suggestions.test.ts`.
+  `test/mcp/fault-kinds.test.ts` compares only the last lines, and stays as it is.
+- `test/pages/money-text.test.ts` moves to `test/money-text.test.ts`, unchanged, and
+  `test/pages/time-text.test.ts` imports `lengthBetween` from its new place.
+- `test/templates/lead-skill-files.test.ts` keeps both copies of the skill the same. The
+  reviewer of the code checks the skill's words and that one writer serves both.
 
 ## Left out
 

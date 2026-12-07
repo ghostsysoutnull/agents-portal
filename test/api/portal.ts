@@ -10,6 +10,7 @@ import {
 	assemblePortal,
 	assembleRecord,
 } from "../../src/main.ts";
+import type { RestApi as ToolsRestApi } from "../../src/mcp/project-api.ts";
 import type { RestApi } from "../../src/pages/pages.ts";
 import type { Clock } from "../../src/record/clock.ts";
 import type { NotReachedTimes } from "../../src/telegram/not-reached-times.ts";
@@ -98,6 +99,14 @@ export class Portal {
 	// The REST API at its address, through the portal's door.
 	restApi(): RestApi {
 		return { request: (path) => this.#app.request(`${ORIGIN}/api${path}`) };
+	}
+
+	// The REST API at its address, through the portal's door, as the MCP
+	// tools call it: with the method, the headers and the body.
+	toolsRestApi(): ToolsRestApi {
+		return {
+			request: (path, init) => this.#app.request(`${ORIGIN}/api${path}`, init),
+		};
 	}
 
 	// A logger that writes to the portal's logged lines, with its clock.

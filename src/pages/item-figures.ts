@@ -1,8 +1,8 @@
+import { moneyOf } from "../money-text.ts";
 import { totalMoneyText } from "./cost-section.ts";
 import { type Html, html } from "./html.ts";
 import type { FindingAnswer, ItemAnswer } from "./item-answer.ts";
 import { elapsedText, workingTimeText } from "./item-time-section.ts";
-import { moneyOf } from "./money-text.ts";
 
 type FiguresOfWorkItem = Pick<
 	ItemAnswer,

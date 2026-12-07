@@ -1,8 +1,8 @@
+import { moneyOf } from "../money-text.ts";
 import type { DeadSession, LiveSession, RunAnswer } from "./activity-answer.ts";
 import { DeadSessionsTable } from "./dead-sessions-table.ts";
 import { type Html, html } from "./html.ts";
 import { sessionEndMark } from "./marks.ts";
-import { moneyOf } from "./money-text.ts";
 import { panel } from "./panel.ts";
 import { PlaceText } from "./place-text.ts";
 import { RunsTable } from "./runs-table.ts";

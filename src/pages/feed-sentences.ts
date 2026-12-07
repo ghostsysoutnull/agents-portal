@@ -1,3 +1,4 @@
+import { lengthBetween } from "../length-text.ts";
 import type {
 	EditedField,
 	FeedEntry,
@@ -12,7 +13,6 @@ import { shortCommitId } from "./commit-text.ts";
 import { EPIC, SLICE } from "./group-kind.ts";
 import { GroupLinks } from "./group-links.ts";
 import { type Html, html } from "./html.ts";
-import { lengthBetween } from "./length-text.ts";
 import { listText } from "./list-text.ts";
 import { nounText } from "./quality-text.ts";
 import { workItemLink } from "./work-item-link.ts";

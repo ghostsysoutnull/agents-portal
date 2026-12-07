@@ -89,6 +89,9 @@ export class RetrospectiveAddresses {
 	addTo(api: Hono<PortalEnv>): void {
 		const retrospectives = "/projects/:project/retrospectives";
 		api.get(retrospectives, (context) => this.#getAll(context));
+		api.get(`${retrospectives}/since-last`, (context) =>
+			this.#getSinceLast(context),
+		);
 		api.post(retrospectives, (context) => this.#start(context));
 		api.post(`${retrospectives}/kinds`, (context) => this.#makeKind(context));
 		api.post(`${retrospectives}/sort`, (context) => this.#sort(context));
@@ -107,6 +110,13 @@ export class RetrospectiveAddresses {
 			...this.#readingOf(project),
 			...(due === undefined ? {} : { due }),
 		});
+	}
+
+	// Apart from the reading, so that the Quality page, which reads the
+	// retrospectives, does not pay for it.
+	#getSinceLast(context: ProjectContext): Response {
+		const project = context.req.param("project");
+		return answer(context, this.#record.workSinceLast.getOf(project));
 	}
 
 	async #start(context: ProjectContext): Promise<Response> {

@@ -1,6 +1,6 @@
+import { lengthText } from "../length-text.ts";
+import { moneyText } from "../money-text.ts";
 import { type Html, html } from "./html.ts";
-import { lengthText } from "./length-text.ts";
-import { moneyText } from "./money-text.ts";
 import { panel } from "./panel.ts";
 import { cell, numberCell } from "./quality-cells.ts";
 import { type Column, row, subHead, tableOf } from "./quality-table.ts";

@@ -27,6 +27,7 @@ import type { Times } from "../record/times.ts";
 import type { ToolCalls } from "../record/tool-calls.ts";
 import type { Totals } from "../record/totals.ts";
 import type { WorkItems } from "../record/work-items.ts";
+import type { WorkSinceLast } from "../record/work-since-last.ts";
 
 // The parts of the record the API calls.
 export type PortalRecord = {
@@ -58,5 +59,6 @@ export type PortalRecord = {
 	readonly search: Search;
 	readonly telegramSwitch: TelegramSwitch;
 	readonly retrospectives: Retrospectives;
+	readonly workSinceLast: WorkSinceLast;
 	readonly questions: Questions;
 };

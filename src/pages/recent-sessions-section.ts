@@ -1,7 +1,7 @@
+import { lengthText } from "../length-text.ts";
+import { moneyOf } from "../money-text.ts";
 import { type Html, html } from "./html.ts";
-import { lengthText } from "./length-text.ts";
 import { sessionEndMark } from "./marks.ts";
-import { moneyOf } from "./money-text.ts";
 import { panel } from "./panel.ts";
 import type { RecentSession, SessionAnswer } from "./project-answer.ts";
 import type { TimeText } from "./time-text.ts";

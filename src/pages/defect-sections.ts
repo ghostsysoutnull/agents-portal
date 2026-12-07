@@ -1,6 +1,6 @@
+import { lengthText } from "../length-text.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer, WholeWorkItem } from "./item-answer.ts";
-import { lengthText } from "./length-text.ts";
 import { panel } from "./panel.ts";
 import { workItemLabel } from "./work-item-label.ts";
 

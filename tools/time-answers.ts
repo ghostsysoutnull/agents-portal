@@ -324,6 +324,7 @@ function answersOf(options: Options, session: string, slice: string): Answer[] {
 		{ name: "work-item", address: `/items/${options.item}` },
 		{ name: "totals", address: "/totals" },
 		{ name: "retrospectives", address: "/retrospectives" },
+		{ name: "since-last", address: "/retrospectives/since-last" },
 		{ name: "session", address: `/sessions/${session}` },
 		{ name: "briefing", address: "/briefing" },
 		{ name: "slice", address: `/slices/${slice}` },

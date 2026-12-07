@@ -1,6 +1,6 @@
-// The words of a due retrospective and of a suggestion's figure, the same on
-// the pages and in the agents' text. Counts are written with no thousands
-// separated.
+// The words of a due retrospective, of the period since the last one and of a
+// suggestion's figure, the same on the pages and in the agents' text. Counts
+// are written with no thousands separated.
 
 // The signs of a due retrospective: only those that hold are there. `since` is
 // the number of the newest retrospective, absent when there is none.
@@ -20,9 +20,15 @@ export function dueSignsText({ finished, causes, since }: DueSigns): string {
 		...(finished === undefined ? [] : [`${finished} work items were finished`]),
 		...(causes === undefined ? [] : [causesText(causes)]),
 	];
-	const mark =
-		since === undefined ? "the project began" : `retrospective ${since}`;
-	return `${signs.join(" and ")} since ${mark}`;
+	return `${signs.join(" and ")} ${sinceText(since)}`;
+}
+
+// Such as "since retrospective 3", or "since the project began" when there
+// is no retrospective to count from.
+export function sinceText(since: number | undefined): string {
+	return since === undefined
+		? "since the project began"
+		: `since retrospective ${since}`;
 }
 
 function causesText(causes: number): string {

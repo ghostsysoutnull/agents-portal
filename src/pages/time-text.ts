@@ -1,5 +1,5 @@
 import { clockTimeOf } from "../clock-time.ts";
-import { lengthBetween } from "./length-text.ts";
+import { lengthBetween } from "../length-text.ts";
 
 // Writes the times of an answer for a human: as clock times of the given time
 // zone, and as how long before the answer they were.

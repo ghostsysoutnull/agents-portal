@@ -1,6 +1,6 @@
 import type { Answer, Portal } from "../api/portal.ts";
 
-const MCP_HEADERS = {
+export const MCP_HEADERS = {
 	"content-type": "application/json",
 	accept: "application/json, text/event-stream",
 };

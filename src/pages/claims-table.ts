@@ -1,6 +1,6 @@
+import { lengthBetween } from "../length-text.ts";
 import { type Html, html } from "./html.ts";
 import type { ClaimAnswer } from "./item-answer.ts";
-import { lengthBetween } from "./length-text.ts";
 import type { TimeText } from "./time-text.ts";
 
 // The claims a work item was held under, oldest first. A claim still held is

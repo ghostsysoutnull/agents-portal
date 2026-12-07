@@ -1,7 +1,7 @@
+import { lengthText } from "../length-text.ts";
+import { moneyOf } from "../money-text.ts";
 import { type Html, html } from "./html.ts";
 import { tile } from "./item-figures.ts";
-import { lengthText } from "./length-text.ts";
-import { moneyOf } from "./money-text.ts";
 import { nounText } from "./quality-text.ts";
 import { countText, tokensFigure } from "./tokens-figure.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";

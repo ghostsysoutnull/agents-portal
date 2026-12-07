@@ -15,45 +15,61 @@ export type RetrospectiveDue = {
 	readonly since?: number;
 };
 
-type SignEvent = Extract<
+// An event of one of the two signs: a work item finished, or a defect that
+// got its cause.
+export type SignEvent = Extract<
 	RecordedEvent,
 	{ kind: "item-finished" | "cause-recorded" }
 >;
 
-// Counts the signs after the mark, by the log's order: the newest
-// retrospective's start, or the project's start when there is none. The work
-// item of any retrospective counts in neither sign. Whether one is under way
-// is for the caller to know.
+// Counts the signs after the mark: the newest retrospective's start, or the
+// project's start when there is none. Whether one is under way is for the
+// caller to know.
 export function findDueIn(
 	events: readonly RecordedEvent[],
 ): RetrospectiveDue | undefined {
-	const starts = events.filter(isRetrospectiveStarted);
-	const mark = starts.at(-1);
-	const counted = eventsAfter(events, mark);
-	const retrospectiveItems = new Set(starts.map(({ details }) => details.item));
+	const mark = events.filter(isRetrospectiveStarted).at(-1);
+	const signEvents = signEventsAfter(events, mark);
 	const signs = {
-		finished: countWorkItems(counted, "item-finished", retrospectiveItems),
-		causes: countWorkItems(counted, "cause-recorded", retrospectiveItems),
+		finished: countWorkItems(signEvents, "item-finished"),
+		causes: countWorkItems(signEvents, "cause-recorded"),
 	};
 	return dueOf(signs, mark?.details.retrospective);
 }
 
+// The events of the signs after a retrospective's start, by the log's order,
+// or all of them when there is no start. The work item of any retrospective
+// counts in neither sign.
+export function signEventsAfter(
+	events: readonly RecordedEvent[],
+	start: RetrospectiveStartedEvent | undefined,
+): SignEvent[] {
+	const retrospectiveItems = new Set(
+		events.filter(isRetrospectiveStarted).map(({ details }) => details.item),
+	);
+	return eventsAfter(events, start)
+		.filter(isSignEvent)
+		.filter(({ details }) => !retrospectiveItems.has(details.item));
+}
+
 function eventsAfter(
 	events: readonly RecordedEvent[],
-	mark: RetrospectiveStartedEvent | undefined,
+	start: RetrospectiveStartedEvent | undefined,
 ): readonly RecordedEvent[] {
-	return mark === undefined ? events : events.slice(events.indexOf(mark) + 1);
+	return start === undefined ? events : events.slice(events.indexOf(start) + 1);
+}
+
+function isSignEvent(event: RecordedEvent): event is SignEvent {
+	return event.kind === "item-finished" || event.kind === "cause-recorded";
 }
 
 function countWorkItems(
-	events: readonly RecordedEvent[],
+	signEvents: readonly SignEvent[],
 	kind: SignEvent["kind"],
-	leftOut: ReadonlySet<string>,
 ): number {
-	const items = events
-		.filter((event): event is SignEvent => event.kind === kind)
-		.map(({ details }) => details.item)
-		.filter((item) => !leftOut.has(item));
+	const items = signEvents
+		.filter((event) => event.kind === kind)
+		.map(({ details }) => details.item);
 	return new Set(items).size;
 }
 

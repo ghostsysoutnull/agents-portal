@@ -38,6 +38,14 @@ export class ProjectApi {
 		return this.#call(path, { method: "GET" });
 	}
 
+	// A read that names no session, so that it is no sign of life: for a
+	// second read in one tool call.
+	async getNamingNoSession<Answer>(
+		pathSegments: readonly string[],
+	): Promise<Answer> {
+		return this.#call(this.#pathOf(pathSegments), { method: "GET" });
+	}
+
 	async post<Answer>(
 		pathSegments: readonly string[],
 		body: object,

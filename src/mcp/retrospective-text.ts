@@ -12,6 +12,7 @@ import type {
 	SortAnswer,
 	UnsortedAnswer,
 	UnsortedFindingAnswer,
+	WorkSinceLastAnswer,
 } from "./answers.ts";
 import { writeSuggestionLines } from "./suggestion-text.ts";
 import {
@@ -21,6 +22,7 @@ import {
 	writeSection,
 } from "./text.ts";
 import { writeHeldStatus } from "./work-item-text.ts";
+import { writeWorkSinceLastLines } from "./work-since-last-text.ts";
 
 const BEGUN_LINES: Record<
 	RetrospectiveStartAnswer["begun"],
@@ -35,14 +37,21 @@ const BEGUN_LINES: Record<
 };
 
 // How the session came to hold its retrospective, then the reading.
-export function writeStart(start: RetrospectiveStartAnswer): string {
+export function writeStart(
+	start: RetrospectiveStartAnswer,
+	sinceLast: WorkSinceLastAnswer,
+): string {
 	const begunLine = BEGUN_LINES[start.begun](start.retrospective);
-	return [begunLine, writeRetrospectives(start)].join("\n");
+	return [begunLine, writeRetrospectives(start, sinceLast)].join("\n");
 }
 
-// The retrospectives, the kinds of fault, the suggestions and the findings
+// The retrospectives, the kinds of fault, the suggestions, the defects with a
+// cause and the work items finished since the last one, and the findings
 // under no kind.
-export function writeRetrospectives(reading: RetrospectivesAnswer): string {
+export function writeRetrospectives(
+	reading: RetrospectivesAnswer,
+	sinceLast: WorkSinceLastAnswer,
+): string {
 	return [
 		...writeSection(
 			"Retrospectives",
@@ -50,6 +59,7 @@ export function writeRetrospectives(reading: RetrospectivesAnswer): string {
 		),
 		...writeKindLines(reading),
 		...writeSuggestionLines(reading),
+		...writeWorkSinceLastLines(sinceLast),
 		...writeUnsortedLines(reading),
 	].join("\n");
 }

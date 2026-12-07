@@ -46,6 +46,7 @@ import { Times } from "./record/times.ts";
 import { ToolCalls } from "./record/tool-calls.ts";
 import { Totals } from "./record/totals.ts";
 import { WorkItems } from "./record/work-items.ts";
+import { WorkSinceLast } from "./record/work-since-last.ts";
 import { readSettings, type Settings } from "./settings.ts";
 import { ConnectionFile } from "./telegram/connection-file.ts";
 import { KeptQuestions } from "./telegram/kept-questions.ts";
@@ -119,6 +120,7 @@ export function assembleRecord(
 			faultKinds,
 			suggestions: new Suggestions(log, faultKinds),
 		}),
+		workSinceLast: new WorkSinceLast(projects, readings),
 		questions: new Questions({
 			log,
 			sessions,

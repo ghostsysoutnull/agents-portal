@@ -6,6 +6,7 @@ import type {
 	RetrospectivesAnswer,
 	SortAnswer,
 	SuggestionWrittenAnswer,
+	WorkSinceLastAnswer,
 } from "./answers.ts";
 import type { ProjectApi } from "./project-api.ts";
 import { RefusalError } from "./refusal-error.ts";
@@ -22,6 +23,8 @@ import type { ToolAnswers } from "./tool-answers.ts";
 const NAME = "retrospective";
 
 const PATH = ["retrospectives"];
+
+const SINCE_LAST_PATH = [...PATH, "since-last"];
 
 // The schema checks only the types. An empty list of findings, or one too
 // long, is the address's to refuse.
@@ -95,13 +98,19 @@ type Action = (api: ProjectApi, call: Call) => Promise<string>;
 const ACTIONS: ReadonlyMap<string, Action> = new Map<string, Action>([
 	[
 		"start",
-		async (api, { session }) =>
-			writeStart(await api.post<RetrospectiveStartAnswer>(PATH, { session })),
+		async (api, { session }) => {
+			const start = await api.post<RetrospectiveStartAnswer>(PATH, {
+				session,
+			});
+			return writeStart(start, await getSinceLast(api));
+		},
 	],
 	[
 		"read",
-		async (api, { session }) =>
-			writeRetrospectives(await api.get<RetrospectivesAnswer>(PATH, session)),
+		async (api, { session }) => {
+			const reading = await api.get<RetrospectivesAnswer>(PATH, session);
+			return writeRetrospectives(reading, await getSinceLast(api));
+		},
 	],
 	[
 		"kind",
@@ -165,6 +174,11 @@ export class RetrospectiveTool implements Tool {
 				),
 		);
 	}
+}
+
+// Read after the action's own call, which was the session's sign of life.
+async function getSinceLast(api: ProjectApi): Promise<WorkSinceLastAnswer> {
+	return api.getNamingNoSession<WorkSinceLastAnswer>(SINCE_LAST_PATH);
 }
 
 // An action that is not known is refused before any call of the API.

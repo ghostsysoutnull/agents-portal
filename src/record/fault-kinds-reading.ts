@@ -39,6 +39,12 @@ export type Unsorted = {
 
 type KindMade = Pick<FaultKind, "number" | "name" | "belongs">;
 
+// The faults caught and the findings rejected among some findings.
+export type FindingCounts = Pick<
+	FaultKind,
+	"faultsCaught" | "findingsRejected"
+>;
+
 // A finding with the kind it is under now, absent when it is under none.
 type FindingWithKind = FindingOfItem & { readonly kind?: number };
 
@@ -61,13 +67,11 @@ export class FaultKindsReading {
 
 	// In the order of their numbers.
 	getKinds(): FaultKind[] {
-		const toSort = this.#findingsToSort();
-		return this.#kinds.map((kind) =>
-			withCounts(
-				kind,
-				toSort.filter((found) => found.kind === kind.number),
-			),
-		);
+		const findings = [...this.#findings.values()];
+		return this.#kinds.map((kind) => ({
+			...kind,
+			...countFindings(findings.filter((found) => found.kind === kind.number)),
+		}));
 	}
 
 	// Oldest first.
@@ -159,11 +163,25 @@ export class FaultKindsReading {
 	}
 
 	#findingsToSort(): FindingWithKind[] {
-		return [...this.#findings.values()].filter(
-			({ finding, isWithdrawn }) =>
-				!isWithdrawn && finding.forLater === undefined,
-		);
+		return [...this.#findings.values()].filter(isToSort);
 	}
+}
+
+// As the kinds count the findings under them: a withdrawn finding and one
+// for later count in neither.
+export function countFindings(
+	findings: readonly FindingOfItem[],
+): FindingCounts {
+	const toSort = findings.filter(isToSort);
+	return {
+		faultsCaught: toSort.filter(({ finding }) => isFault(finding)).length,
+		findingsRejected: toSort.filter(({ finding }) => finding.rejected === true)
+			.length,
+	};
+}
+
+function isToSort({ finding, isWithdrawn }: FindingOfItem): boolean {
+	return !isWithdrawn && finding.forLater === undefined;
 }
 
 function kindMadeIn(event: RecordedEvent): KindMade[] {
@@ -209,18 +227,6 @@ function kindsOfFindingsIn(
 // A finding's work item and number, as one text.
 export function keyOf({ item, number }: FindingNamed): string {
 	return `${item}/${number}`;
-}
-
-function withCounts(
-	kind: KindMade,
-	under: readonly FindingWithKind[],
-): FaultKind {
-	return {
-		...kind,
-		faultsCaught: under.filter(({ finding }) => isFault(finding)).length,
-		findingsRejected: under.filter(({ finding }) => finding.rejected === true)
-			.length,
-	};
 }
 
 function unsortedFindingOf({

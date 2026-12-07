@@ -1,7 +1,7 @@
+import { sum } from "../sum.ts";
 import type { EndedClaim } from "./claim-reading.ts";
 import { groupBy } from "./group-by.ts";
 import { Stretches } from "./stretches.ts";
-import { sum } from "./sum.ts";
 import type { RunWork, WorkAndClaims } from "./work-reading.ts";
 import { stretchesOf } from "./work-reading.ts";
 

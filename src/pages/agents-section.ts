@@ -1,7 +1,7 @@
+import { lengthText } from "../length-text.ts";
+import { moneyText } from "../money-text.ts";
 import { type Html, html } from "./html.ts";
-import { lengthText } from "./length-text.ts";
 import { whoMark } from "./marks.ts";
-import { moneyText } from "./money-text.ts";
 import { cell, modelAndEffortCell, numberCell } from "./quality-cells.ts";
 import { row, type SectionPlan, tableSection } from "./quality-table.ts";
 import { wholePercentText } from "./quality-text.ts";

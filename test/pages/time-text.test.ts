@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { lengthBetween } from "../../src/length-text.ts";
 import { ActivityView } from "../../src/pages/activity-view.ts";
-import { lengthBetween } from "../../src/pages/length-text.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
 
 const asOf = "2026-12-04T12:00:00Z";

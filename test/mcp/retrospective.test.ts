@@ -38,6 +38,8 @@ test("a first start answers that the retrospective started, then the reading", a
 			"- Retrospective 1, AP-3, by session 1: started, held by session 1.",
 			"Kinds of fault: none",
 			"Suggestions: none",
+			"Defects with a cause since the project began: none",
+			"Work items finished since the project began: none",
 			"Findings under no kind: none",
 		].join("\n"),
 	);
@@ -57,6 +59,8 @@ test("a start of one no session holds answers that it is taken over, then the re
 			"- Retrospective 2, AP-4, by session 1: started, held by session 2.",
 			"Kinds of fault: none",
 			"Suggestions: none",
+			"Defects with a cause since retrospective 1: none",
+			"Work items finished since retrospective 1: none",
 			"Findings under no kind: none",
 		].join("\n"),
 	);
@@ -116,6 +120,8 @@ test("a read with no retrospective, no kind and no finding says none of each", a
 			"Retrospectives: none",
 			"Kinds of fault: none",
 			"Suggestions: none",
+			"Defects with a cause since the project began: none",
+			"Work items finished since the project began: none",
 			"Findings under no kind: none",
 		].join("\n"),
 	);
@@ -134,6 +140,8 @@ test("a read lists the retrospectives by number, each with its status", async ()
 			"- Retrospective 2, AP-4, by session 1: started, not held.",
 			"Kinds of fault: none",
 			"Suggestions: none",
+			"Defects with a cause since retrospective 1: none",
+			"Work items finished since retrospective 1: none",
 			"Findings under no kind: none",
 		].join("\n"),
 	);

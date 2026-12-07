@@ -1,9 +1,9 @@
+import { lengthBetween } from "../length-text.ts";
+import { moneyOf } from "../money-text.ts";
 import type { RunAnswer, UsageTotal } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
-import { lengthBetween } from "./length-text.ts";
 import { runningMark, whoMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
-import { moneyOf } from "./money-text.ts";
 import { runName } from "./run-name.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";

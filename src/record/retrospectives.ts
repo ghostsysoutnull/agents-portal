@@ -272,19 +272,20 @@ export class Retrospectives {
 		projectKey: string,
 		events: readonly RecordedEvent[],
 	): RetrospectiveUnderWay | undefined {
-		const newest = this.#getAllIn(projectKey, events).at(-1);
-		if (newest?.status !== "started") {
+		const underWay = findUnderWay(this.#getAllIn(projectKey, events));
+		if (underWay === undefined) {
 			return undefined;
 		}
-		const { number, heldBy } = newest;
+		const { number, heldBy } = underWay;
 		return heldBy === undefined ? { number } : { number, heldBy };
 	}
 }
 
-// Only the newest can be under way.
-function findUnderWay(
-	retrospectives: readonly Retrospective[],
-): Retrospective | undefined {
+// Under way: the newest retrospective, while its work item is started. Only
+// the newest can be. Given in the order of their numbers.
+export function findUnderWay<
+	WithStatus extends { readonly status: WorkItemStatus },
+>(retrospectives: readonly WithStatus[]): WithStatus | undefined {
 	const newest = retrospectives.at(-1);
 	return newest?.status === "started" ? newest : undefined;
 }

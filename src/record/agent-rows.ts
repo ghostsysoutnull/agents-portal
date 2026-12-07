@@ -1,3 +1,4 @@
+import { sum } from "../sum.ts";
 import { compareText } from "./compare-text.ts";
 import { isBefore } from "./is-before.ts";
 import type { ModelAndEffort } from "./model-choice.ts";
@@ -5,7 +6,6 @@ import { chooseModelAndEffort } from "./model-choice.ts";
 import type { RunAsRead } from "./run-reading.ts";
 import type { UsageEntry } from "./runs.ts";
 import { Stretches } from "./stretches.ts";
-import { sum } from "./sum.ts";
 import { addedSpend, type Spend, spendOf } from "./usage-totals.ts";
 import { stretchesSince, type WorkReading } from "./work-reading.ts";
 

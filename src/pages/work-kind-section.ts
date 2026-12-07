@@ -1,6 +1,6 @@
+import { lengthText } from "../length-text.ts";
+import { moneyText } from "../money-text.ts";
 import { type Html, html } from "./html.ts";
-import { lengthText } from "./length-text.ts";
-import { moneyText } from "./money-text.ts";
 import {
 	mixedCountLine,
 	modelAndEffortCell,
