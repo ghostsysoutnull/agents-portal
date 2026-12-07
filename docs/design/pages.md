@@ -861,6 +861,28 @@ Quality page, exactly" has them; only the form changes.
   column Done.
 - **No table is wider than the page,** and an id does not break across lines.
 
+*Sorting the Quality page's tables, since AP-147*
+
+Settled on 2026-12-06, with AP-147, at the human's word, on the sample
+`docs/design/samples/sorting-look.html`. It is the first behaviour of a page that needs a
+script; without the script, the tables read as before.
+
+- **Every table of the Quality page** sorts by any of its columns, with more than one
+  row to sort.
+- **A click on a column's title** sorts by it, a second click reverses the order, and a
+  third goes back to the page's own order. Clicking another column starts again with it.
+- **The first order** is from small to large: a number, money, a length or a share from
+  the least, a time from the earliest, a word from A.
+- **The real value is sorted, not the text shown:** "1 h 16 min" as a length, "$12.64"
+  as money, "under 1%" below 1%, an id by its number, a time of today after every date
+  before it. The page gives each cell its value; the script does not read the text.
+- **"no data", "unknown" and an empty cell go last,** whichever way the column is
+  sorted.
+- **A row such as "All" or "Total"** stays at the bottom.
+- **The marks:** every title has a muted ↕; the sorted column's title is lit, in the
+  colour of links, with ▲ or ▼. The pointer over a title says "Sort by" and its name.
+- **Nothing is kept:** a reload, or another period, shows the page's own order.
+
 *Kind and status pills on other pages, since AP-140*
 
 Settled on 2026-12-06, with AP-140, at the human's word. The pills and the row strip are
