@@ -61,7 +61,7 @@ test("finish of a defect with its cause names the cause", async () => {
 	});
 
 	assert.deepEqual(answer, {
-		text: "AP-3 is done; its cause is AP-1.",
+		text: "AP-3 is done; its cause is AP-1.\nA retrospective is due: 1 defect got its cause since the project began. Run /retrospective before your next work item.",
 		isError: false,
 	});
 });

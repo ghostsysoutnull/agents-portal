@@ -282,7 +282,8 @@ agent look back on the work and change how it works", and in epic 3, Quality.
    ones still watched.
 5. **The skill `/retrospective`,** and the lines in `/lead` that send an agent to it.
 6. **The section "Retrospectives" of the Quality page,** and the feed's lines.
-7. **A check:** the first retrospective is run on this build's own record.
+7. **A check:** the first retrospective is run on this build's own record. It ran as
+   retrospective 1, AP-145, on 2026-12-06; AP-129 turned the lines on after it.
 
 ## The rules in full
 
@@ -602,6 +603,10 @@ build, which turns them on as its first step, so that it runs when the human wat
   is written, for a finish and a briefing where one is due.
 - **AP-129 removes the option,** and the lines are always written. It was AP-127 until
   the human's choice above.
+- **Since AP-129, on 2026-12-06,** the option is gone and the lines are always written.
+  The first retrospective did not run inside AP-129 as planned above: it ran first, as
+  retrospective 1 with its own work item, AP-145, in session 34, and AP-129 then turned
+  the lines on.
 
 **The tool `retrospective`:** its reading's text gains no line for the due in AP-124.
 AP-127, the skill, reads the due from the briefing and from `finish`.
@@ -1491,11 +1496,12 @@ tool's six actions are AP-123 to AP-126's.
   the human, then run `/retrospective` before the next claim when `finish` or the
   briefing says one is due, unless the human says not now; and run it when the briefing says one is under way and
   not held, to take it over.
-- **The lines of `finish` and of the briefing stay off** until AP-129, as the human chose:
+- **The lines of `finish` and of the briefing stay off** until AP-129, which turned them on, as the human chose:
   "Switched off until AP-127" in AP-124's block above. Until then the two lines of
-  `/lead` are never reached on this build's portal.
+  `/lead` were never reached on this build's portal.
 - **The build guidelines:** a retrospective takes over the lead's count by hand, which
-  holds until AP-129 runs the first one.
+  holds until AP-129 runs the first one. The first one ran as retrospective 1, AP-145,
+  and since AP-129 the count by hand is out of the guidelines.
 - **The reading's defects with a cause and work items finished,** promised in "The tool
   and the addresses", are AP-144's: the skill reads what the reading has. Until then
   the skill writes nothing about cost and time, which "What it reads about cost and

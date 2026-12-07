@@ -11,11 +11,6 @@ import { HandoffTool } from "./handoff-tool.ts";
 import { LeadTool } from "./lead-tool.ts";
 import { LookUpTool } from "./look-up-tool.ts";
 import type { RestApi } from "./project-api.ts";
-import {
-	RETROSPECTIVE_LINES_LEFT_OUT,
-	RETROSPECTIVE_LINES_WRITTEN,
-	type RetrospectiveLines,
-} from "./retrospective-lines.ts";
 import { RetrospectiveTool } from "./retrospective-tool.ts";
 import type { Tool } from "./tool.ts";
 import { ToolAnswers } from "./tool-answers.ts";
@@ -38,15 +33,13 @@ const INSTRUCTIONS = [
 export type McpEndpointSetup = {
 	readonly api: RestApi;
 	readonly logger: Logger;
-	// Present, the text of finish and of the briefing tell of a retrospective.
-	readonly retrospectiveLines?: true;
 };
 
-function toolsWith(retrospectiveLines: RetrospectiveLines): readonly Tool[] {
+function buildTools(): readonly Tool[] {
 	return [
-		new LeadTool(retrospectiveLines),
+		new LeadTool(),
 		new ClaimTool(),
-		new FinishTool(retrospectiveLines),
+		new FinishTool(),
 		new DefectTool(),
 		new FindingTool(),
 		new LookUpTool(),
@@ -64,14 +57,10 @@ export class McpEndpoint {
 	readonly #logger: Logger;
 	readonly #tools: readonly Tool[];
 
-	constructor({ api, logger, retrospectiveLines }: McpEndpointSetup) {
+	constructor({ api, logger }: McpEndpointSetup) {
 		this.#api = api;
 		this.#logger = logger;
-		this.#tools = toolsWith(
-			retrospectiveLines === true
-				? RETROSPECTIVE_LINES_WRITTEN
-				: RETROSPECTIVE_LINES_LEFT_OUT,
-		);
+		this.#tools = buildTools();
 	}
 
 	async serve(request: Request, project: string): Promise<Response> {

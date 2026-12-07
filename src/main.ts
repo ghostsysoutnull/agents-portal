@@ -139,9 +139,6 @@ export type AppAssembly = {
 	readonly output: LogOutput;
 	// Nothing is connected, and nothing is sent, when it is left out.
 	readonly telegram?: TelegramAssembly;
-	// Present, the MCP text of finish and of the briefing tell of a
-	// retrospective. The portal's own assembly leaves it out until AP-129.
-	readonly retrospectiveLines?: true;
 	// Left out, it fits the default silence limit.
 	readonly questionWait?: QuestionWait;
 };
@@ -181,7 +178,6 @@ export function assemblePortal({
 	timeZone,
 	output,
 	telegram,
-	retrospectiveLines,
 	questionWait = questionWaitFor(DEFAULT_SILENCE_LIMIT),
 }: AppAssembly): AssembledPortal {
 	const logger = new Logger({ output, clock, timeZone });
@@ -194,8 +190,7 @@ export function assemblePortal({
 		telegram: telegram ?? NOTHING_CONNECTED,
 		notReached,
 		questionWait,
-		buildMcpEndpoint: (api) =>
-			new McpEndpoint({ api, logger, retrospectiveLines }),
+		buildMcpEndpoint: (api) => new McpEndpoint({ api, logger }),
 		buildPages: (api) => new Pages(api, timeZone),
 		buildTelegramTimer: (api) =>
 			telegram === undefined

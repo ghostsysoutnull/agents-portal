@@ -1,10 +1,4 @@
-import type {
-	ClaimAnswer,
-	FinishAnswer,
-	WorkItemAnswer,
-	WorkItemDetail,
-} from "./answers.ts";
-import type { RetrospectiveLines } from "./retrospective-lines.ts";
+import type { ClaimAnswer, WorkItemDetail } from "./answers.ts";
 import {
 	writeFinding,
 	writeItemLine,
@@ -59,21 +53,4 @@ function writeCause({ item, cause }: WorkItemDetail): string {
 		return writeItemLine(cause);
 	}
 	return item.cause ?? "none recorded";
-}
-
-export function writeFinished(
-	{ item, retrospectiveDue }: FinishAnswer,
-	retrospectiveLines: RetrospectiveLines,
-): string {
-	return [
-		writeDone(item),
-		...retrospectiveLines.writeAfterFinish(retrospectiveDue),
-	].join("\n");
-}
-
-function writeDone(item: WorkItemAnswer): string {
-	if (item.kind !== "defect") {
-		return `${item.id} is done.`;
-	}
-	return `${item.id} is done; its cause is ${item.cause ?? "unknown"}.`;
 }

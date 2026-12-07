@@ -12,12 +12,6 @@ import { McpClient } from "./mcp-client.ts";
 const SILENCE_LIMIT_MINUTES = 30;
 const RUN_IT = "Run /retrospective before your next work item.";
 
-// The portal of portalWithTwoSessions, with the lines that tell of a
-// retrospective.
-function portalWithLines(): Promise<Portal> {
-	return portalWithTwoSessions({ retrospectiveLines: true });
-}
-
 // Has session 1 create and claim a work item of the kind, the next of AP.
 async function claimNew(portal: Portal, kind: "task" | "defect") {
 	await portal.post("/projects/AP/items", {
@@ -46,7 +40,7 @@ async function closeRetrospective(portal: Portal): Promise<void> {
 }
 
 test("the finish that makes one due tells so, with the work items finished since the project began", async () => {
-	const portal = await portalWithLines();
+	const portal = await portalWithTwoSessions();
 	await finishNewTasks(portal, 9);
 	await claimNew(portal, "task");
 
@@ -59,7 +53,7 @@ test("the finish that makes one due tells so, with the work items finished since
 });
 
 test("the finish of a defect with its cause tells that 1 defect got its cause", async () => {
-	const portal = await portalWithLines();
+	const portal = await portalWithTwoSessions();
 	await claimNew(portal, "defect");
 
 	const answer = await finish(portal, "AP-1");
@@ -71,7 +65,7 @@ test("the finish of a defect with its cause tells that 1 defect got its cause", 
 });
 
 test("the finish of a second defect with its cause tells that 2 defects got their cause since the retrospective", async () => {
-	const portal = await portalWithLines();
+	const portal = await portalWithTwoSessions();
 	await closeRetrospective(portal);
 	await claimNew(portal, "defect");
 	await finish(portal, "AP-1");
@@ -86,7 +80,7 @@ test("the finish of a second defect with its cause tells that 2 defects got thei
 });
 
 test("when both signs hold, the line of finish names both", async () => {
-	const portal = await portalWithLines();
+	const portal = await portalWithTwoSessions();
 	await closeRetrospective(portal);
 	await finishNewTasks(portal, 9);
 	await claimNew(portal, "defect");
@@ -100,7 +94,7 @@ test("when both signs hold, the line of finish names both", async () => {
 });
 
 test("a finish when none is due has no second line", async () => {
-	const portal = await portalWithLines();
+	const portal = await portalWithTwoSessions();
 	await claimNew(portal, "task");
 
 	const answer = await finish(portal);
@@ -109,7 +103,7 @@ test("a finish when none is due has no second line", async () => {
 });
 
 test("a dead session's line comes before the two lines of finish", async () => {
-	const portal = await portalWithLines();
+	const portal = await portalWithTwoSessions();
 	await finishNewTasks(portal, 9, 2);
 	await claimNew(portal, "task");
 	portal.atMinute(SILENCE_LIMIT_MINUTES);
@@ -127,7 +121,7 @@ test("a dead session's line comes before the two lines of finish", async () => {
 });
 
 test("the briefing says one is due right after the last handoff of none", async () => {
-	const portal = await portalWithLines();
+	const portal = await portalWithTwoSessions();
 	await finishNewTasks(portal, 10);
 
 	const lines = await briefingLines(portal);
@@ -140,7 +134,7 @@ test("the briefing says one is due right after the last handoff of none", async 
 });
 
 test("the briefing names the one under way and its holder right after a handoff", async () => {
-	const portal = await portalWithLines();
+	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/sessions/2/handoff", handoffSections());
 	await portal.post("/projects/AP/retrospectives", { session: 1 });
 
@@ -154,7 +148,7 @@ test("the briefing names the one under way and its holder right after a handoff"
 });
 
 test("the briefing names the one under way that no session holds, and says to go on with it", async () => {
-	const portal = await portalWithLines();
+	const portal = await portalWithTwoSessions();
 	await portal.post("/projects/AP/retrospectives", { session: 1 });
 	await portal.post("/projects/AP/items/AP-1/claim", { session: 1 });
 
@@ -167,7 +161,7 @@ test("the briefing names the one under way that no session holds, and says to go
 });
 
 test("the briefing has no retrospective line when none is due or under way", async () => {
-	const portal = await portalWithLines();
+	const portal = await portalWithTwoSessions();
 	await closeRetrospective(portal);
 
 	const lines = await briefingLines(portal);
@@ -176,21 +170,4 @@ test("the briefing has no retrospective line when none is due or under way", asy
 		lines.some((line) => line.startsWith("Retrospective")),
 		false,
 	);
-});
-
-test("without the option, neither the finish nor the briefing tells that one is due", async () => {
-	const portal = await portalWithTwoSessions();
-	await finishNewTasks(portal, 9);
-	await claimNew(portal, "task");
-
-	const answer = await finish(portal);
-	const lines = await briefingLines(portal);
-
-	assert.equal(answer.text, "AP-12 is done.");
-	assert.equal(
-		lines.some((line) => line.startsWith("Retrospective")),
-		false,
-	);
-	const { body } = await portal.get("/projects/AP/briefing");
-	assert.deepEqual(body.briefing.retrospective, { due: { finished: 10 } });
 });

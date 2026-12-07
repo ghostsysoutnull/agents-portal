@@ -1,18 +1,15 @@
 import type { BriefingAnswer, HandoffAnswer, LeadAnswer } from "./answers.ts";
-import type { RetrospectiveLines } from "./retrospective-lines.ts";
+import { writeRetrospectiveInBriefing } from "./retrospective-text.ts";
 import { writeSuggestionsWatched } from "./suggestion-text.ts";
 import { writeItemLine, writeListUnder, writeSection } from "./text.ts";
 
 // The briefing as the agent reads it, its sections in the order of the
 // session exchange.
-export function writeBriefing(
-	{ session, briefing }: LeadAnswer,
-	retrospectiveLines: RetrospectiveLines,
-): string {
+export function writeBriefing({ session, briefing }: LeadAnswer): string {
 	return [
 		`Session ${session}.`,
 		...writeLastHandoff(briefing.lastHandoff),
-		...retrospectiveLines.writeInBriefing(briefing.retrospective),
+		...writeRetrospectiveInBriefing(briefing.retrospective),
 		...writeSuggestionsWatched(briefing.suggestionsWatched),
 		...writeSection("Dead sessions", briefing.deadSessions.map(writeDead)),
 		...writeSection(

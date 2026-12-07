@@ -403,8 +403,9 @@ work items and 19 against the developer. Nearly all of the lead's were caught be
 code, and their count did not fall from one work item to the next: each session's lead
 made the same kinds again. These two lists are those kinds. Before it hands its rules or
 its texts to a reviewer, the lead answers each line of one that applies with where its
-block settles it, and hands the answers to the reviewer with the block. From AP-129 on a
-retrospective changes them, as "Whether it works is read from the record" below says.
+block settles it, and hands the answers to the reviewer with the block. Since
+retrospective 1, AP-145, a retrospective changes them, as "Whether it works is read from the record, by a
+retrospective" below says.
 
 **Rules, before step 3 above.** For each address or tool:
 
@@ -653,8 +654,8 @@ older lines of a doc left as they were, on both; cases missing from the list of 
 on both; and what the code already does read wrongly, such as a task's creation
 believed to reach Telegram and a cause believed to be recorded only by `finish`.
 
-Session 33 added no line either: AP-129, the first retrospective, is due to sort these
-findings into kinds. AP-128, the Quality page shows retrospectives and kinds of fault,
+Session 33 added no line either: the first retrospective was due to sort these findings
+into kinds, and did so as retrospective 1, AP-145, in session 34. AP-128, the Quality page shows retrospectives and kinds of fault,
 had 23 faults against the lead, and AP-142, its second part, 31. All but 2 were caught
 before any code. Most were kinds the lists have already: older lines of a doc left as
 they were, cases missing from the list of tests, and test helpers the cases need not
@@ -697,17 +698,12 @@ The three before these, the one on names and the one on numbers were added on
 The last three were added on the same day, from the 7 faults on AP-81, this build
 grouped into epics.
 
-**Whether it works is read from the record.** At the end of a session the lead counts,
-for each work item it finished, the faults that count against `main`, and says in the
-handoff's "learned" when the count does not fall. A kind of fault that comes back is
-added to these lists.
-
-**A retrospective takes this over.** Since AP-127, on 2026-12-06, the skill
-`/retrospective` sorts the faults into kinds, judges the changes made before, and changes
-the agents' rules, these two lists among them: they stay, and become what a
-retrospective changes. The count by hand above holds until AP-129 turns on the lines
-that say a retrospective is due, and runs the first one; AP-129 then takes the count by
-hand out of this doc. [The retrospective](../design/retrospective.md) has the rules.
+**Whether it works is read from the record, by a retrospective.** The skill
+`/retrospective` sorts the faults into kinds, judges the changes made before by their
+figures, and changes the agents' rules, these two lists among them. `finish` and the
+briefing say when one is due. The lead no longer counts its faults by hand at the end of
+a session: AP-129 took that count out on 2026-12-06, after retrospective 1, AP-145, ran.
+[The retrospective](../design/retrospective.md) has the rules.
 
 **A reviewer's remark that is true and belongs to later work is not a rejected finding.**
 Rejected means the reviewer was wrong. Since AP-56, on 2026-12-06, the portal has an

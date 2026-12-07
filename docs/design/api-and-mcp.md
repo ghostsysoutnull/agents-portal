@@ -344,8 +344,8 @@ Two skills live in the repository, and since AP-127 a third:
   `retrospective`: start, sort the findings into kinds, judge the suggestions in effect,
   make at most three, put them into effect in commits, and close. Since AP-127 `/lead`
   sends the agent to it when `finish` or the briefing says one is due, unless the human
-  says not now. On this build's portal those lines of `finish` and the briefing stay off
-  until AP-129, so until then no agent is sent. [The retrospective](retrospective.md), "The skill".
+  says not now. Those lines of `finish` and the briefing were off on this build's portal
+  until AP-129 turned them on, on 2026-12-06. [The retrospective](retrospective.md), "The skill".
 
 The item id in commit messages is how a faulty line of code leads back to the work item
 that caused it. The portal does not create or record pull requests in the first version.

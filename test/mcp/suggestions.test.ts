@@ -51,10 +51,8 @@ async function makeKind(portal: Portal, name: string): Promise<void> {
 
 // Session 1 holds retrospective 1, as AP-3, and AP has kind 1, a rule with a
 // gap.
-async function portalWithKind(
-	options: { retrospectiveLines?: true } = {},
-): Promise<Portal> {
-	const portal = await portalWithTwoSessions(options);
+async function portalWithKind(): Promise<Portal> {
+	const portal = await portalWithTwoSessions();
 	await call(portal, { action: "start" });
 	await makeKind(portal, "a rule with a gap");
 	return portal;
@@ -352,18 +350,22 @@ const WATCHED = [
 	`- Suggestion 1, a rule with a gap (no work item before, none after yet): ${TEXT}`,
 ];
 
-test("the briefing lists the suggestions still watched after the last handoff, with the lines switched off", async () => {
+test("the briefing lists the suggestions still watched after the line of the retrospective under way", async () => {
 	const portal = await portalWithKind();
 	await suggest(portal);
 	await putIntoEffect(portal);
 
 	const lines = await briefingLines(portal);
 
-	assert.deepEqual(lines.slice(1, 4), ["Last handoff: none", ...WATCHED]);
+	assert.deepEqual(lines.slice(1, 5), [
+		"Last handoff: none",
+		"Retrospective: retrospective 1 is under way, held by session 1.",
+		...WATCHED,
+	]);
 });
 
 test("the briefing lists the suggestions still watched after the line that one is due", async () => {
-	const portal = await portalWithKind({ retrospectiveLines: true });
+	const portal = await portalWithKind();
 	await suggest(portal);
 	await putIntoEffect(portal);
 	await portal.post("/projects/AP/items/AP-3/finish", { session: 1 });
@@ -379,8 +381,8 @@ test("the briefing lists the suggestions still watched after the line that one i
 	]);
 });
 
-test("the briefing lists the suggestions still watched alone, with the lines switched on and none due", async () => {
-	const portal = await portalWithKind({ retrospectiveLines: true });
+test("the briefing lists the suggestions still watched alone, with none due", async () => {
+	const portal = await portalWithKind();
 	await suggest(portal);
 	await putIntoEffect(portal);
 	await portal.post("/projects/AP/items/AP-3/finish", { session: 1 });
