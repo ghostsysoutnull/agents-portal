@@ -1,3 +1,4 @@
+import { dueSignsText } from "../retrospective-words.ts";
 import type {
 	BriefingRetrospectiveAnswer,
 	FaultKindAnswer,
@@ -88,7 +89,7 @@ export function writeDueAfterFinish(
 		return [];
 	}
 	return [
-		`A retrospective is due: ${writeDueSigns(due)}. Run /retrospective before your next work item.`,
+		`A retrospective is due: ${dueSignsText(due)}. Run /retrospective before your next work item.`,
 	];
 }
 
@@ -101,7 +102,7 @@ export function writeRetrospectiveInBriefing(
 	}
 	const standing =
 		"due" in retrospective
-			? `due. ${writeDueSigns(retrospective.due)}.`
+			? `due. ${dueSignsText(retrospective.due)}.`
 			: writeUnderWay(retrospective.underWay);
 	return [`Retrospective: ${standing}`];
 }
@@ -113,28 +114,6 @@ function writeUnderWay({
 	return heldBy === undefined
 		? `retrospective ${number} is under way and not held. Run /retrospective to go on with it.`
 		: `retrospective ${number} is under way, held by session ${heldBy}.`;
-}
-
-// Such as: 12 work items were finished and 1 defect got its cause since
-// retrospective 3. Only the signs that hold are named.
-function writeDueSigns({
-	finished,
-	causes,
-	since,
-}: RetrospectiveDueAnswer): string {
-	const signs = [
-		...(finished === undefined ? [] : [`${finished} work items were finished`]),
-		...(causes === undefined ? [] : [writeCauses(causes)]),
-	];
-	const mark =
-		since === undefined ? "the project began" : `retrospective ${since}`;
-	return `${signs.join(" and ")} since ${mark}`;
-}
-
-function writeCauses(causes: number): string {
-	return causes === 1
-		? "1 defect got its cause"
-		: `${causes} defects got their cause`;
 }
 
 function writeSortedLine({ sorted, unchanged }: SortAnswer): string {

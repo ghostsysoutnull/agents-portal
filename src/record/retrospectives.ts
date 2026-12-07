@@ -1,5 +1,5 @@
 import type { Claim, Claims } from "./claims.ts";
-import type { NewEvent, RecordedEvent } from "./event.ts";
+import type { Actor, NewEvent, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type {
 	FaultKinds,
@@ -25,7 +25,12 @@ import type {
 	Suggestions,
 } from "./suggestions.ts";
 import type { RecordedSuggestion, Suggestion } from "./suggestions-reading.ts";
-import type { WorkItemStatus, WorkItems } from "./work-items.ts";
+import {
+	namesWorkItem,
+	type WorkItem,
+	type WorkItemStatus,
+	type WorkItems,
+} from "./work-items.ts";
 
 // The same for every retrospective's work item.
 const DESCRIPTION = `An agent reads the project's record and changes how the agents work.
@@ -42,6 +47,9 @@ export type Retrospective = {
 	readonly status: WorkItemStatus;
 	// The session that holds its work item now, absent when none does.
 	readonly heldBy?: number;
+	// The whole closing note of its work item, as recorded, when it is done
+	// and has one.
+	readonly summary?: string;
 };
 
 // How the session that starts came to hold the retrospective.
@@ -111,7 +119,7 @@ export class Retrospectives {
 
 	#begin({ project, session }: NewRetrospectiveStart): RetrospectiveBegun {
 		this.#sessions.requireNotEnded(project, session);
-		const retrospectives = this.getAll(project);
+		const retrospectives = this.#getAllWithoutSummaries(project);
 		const underWay = findUnderWay(retrospectives);
 		if (underWay !== undefined) {
 			return this.#takeOver(underWay, session);
@@ -145,7 +153,7 @@ export class Retrospectives {
 	// Read back from the log, so that its time is the one recorded. A start
 	// always leaves one.
 	#getNewest(project: string): Retrospective {
-		const newest = this.getAll(project).at(-1);
+		const newest = this.#getAllWithoutSummaries(project).at(-1);
 		if (newest === undefined) {
 			throw new Error(`Project ${project} has no retrospective after a start.`);
 		}
@@ -175,7 +183,7 @@ export class Retrospectives {
 	// The project, then the session, then the retrospective.
 	#getHeldBy({ project, session }: Writer): Retrospective {
 		this.#sessions.requireNotEnded(project, session);
-		const underWay = findUnderWay(this.getAll(project));
+		const underWay = findUnderWay(this.#getAllWithoutSummaries(project));
 		if (underWay === undefined) {
 			throw new NoRetrospectiveUnderWayError(project);
 		}
@@ -214,35 +222,33 @@ export class Retrospectives {
 		return this.#suggestions.getWithKindsAndUnsorted(projectKey);
 	}
 
-	// In the order of their numbers.
+	// In the order of their numbers. The summaries come from the same read of
+	// the project's events, not from one read for each retrospective.
 	getAll(projectKey: string): readonly Retrospective[] {
+		const events = this.#log.getEvents(projectKey);
+		return this.#getAllIn(projectKey, events).map((retrospective) =>
+			withSummaryIn(retrospective, events),
+		);
+	}
+
+	// For the checks of a write and the start's own answer, which name no
+	// summary.
+	#getAllWithoutSummaries(projectKey: string): readonly Retrospective[] {
 		return this.#getAllIn(projectKey, this.#log.getEvents(projectKey));
 	}
 
+	// Without their summaries.
 	#getAllIn(
 		projectKey: string,
 		events: readonly RecordedEvent[],
 	): readonly Retrospective[] {
-		const holders = holdersOf(this.#claims.getHeld(projectKey));
+		const standing: Standing = {
+			holders: holdersOf(this.#claims.getHeld(projectKey)),
+			statuses: statusesOf(this.#workItems.getAllWithArchived(projectKey)),
+		};
 		return events
 			.filter(isRetrospectiveStarted)
-			.map((event) => this.#retrospectiveOf(event, holders));
-	}
-
-	#retrospectiveOf(
-		{ details, actor, at }: RetrospectiveStartedEvent,
-		holders: ReadonlyMap<string, number>,
-	): Retrospective {
-		const { item } = details;
-		const heldBy = holders.get(item);
-		return {
-			number: details.retrospective,
-			item,
-			session: actor.session,
-			startedAt: at,
-			status: this.#workItems.get(item).status,
-			...(heldBy === undefined ? {} : { heldBy }),
-		};
+			.map((event) => retrospectiveOf(event, standing));
 	}
 
 	findDue(projectKey: string): RetrospectiveDue | undefined {
@@ -296,6 +302,91 @@ function startedEvent({
 	};
 }
 
+// Where the project's work items stand now: the session that holds each held
+// one, and the status of each, by its id.
+type Standing = {
+	readonly holders: ReadonlyMap<string, number>;
+	readonly statuses: ReadonlyMap<string, WorkItemStatus>;
+};
+
+function retrospectiveOf(
+	{ details, actor, at }: RetrospectiveStartedEvent,
+	{ holders, statuses }: Standing,
+): Retrospective {
+	const { item } = details;
+	const heldBy = holders.get(item);
+	return {
+		number: details.retrospective,
+		item,
+		session: actor.session,
+		startedAt: at,
+		status: getStatus(statuses, item),
+		...(heldBy === undefined ? {} : { heldBy }),
+	};
+}
+
+// A retrospective's work item is created with its start.
+function getStatus(
+	statuses: ReadonlyMap<string, WorkItemStatus>,
+	item: string,
+): WorkItemStatus {
+	const status = statuses.get(item);
+	if (status === undefined) {
+		throw new Error(`The retrospective's work item ${item} is not recorded.`);
+	}
+	return status;
+}
+
+function statusesOf(
+	workItems: readonly WorkItem[],
+): ReadonlyMap<string, WorkItemStatus> {
+	return new Map(workItems.map(({ id, status }) => [id, status]));
+}
+
 function holdersOf(claims: readonly Claim[]): ReadonlyMap<string, number> {
 	return new Map(claims.map(({ item, session }) => [item, session]));
+}
+
+function withSummaryIn(
+	retrospective: Retrospective,
+	events: readonly RecordedEvent[],
+): Retrospective {
+	if (retrospective.status !== "done") {
+		return retrospective;
+	}
+	const history = events.filter((event) =>
+		namesWorkItem(event, retrospective.item),
+	);
+	const summary = findClosingNoteIn(history);
+	return summary === undefined ? retrospective : { ...retrospective, summary };
+}
+
+// The closing note as the Item page finds it: one event back from the last
+// item-finished, and one more over a defect's cause-recorded, which a finish
+// records between its note and itself. The note reached is the closing note
+// when the session that finished added it, by a handoff too.
+function findClosingNoteIn(
+	history: readonly RecordedEvent[],
+): string | undefined {
+	const finishedAt = history.findLastIndex(
+		(event) => event.kind === "item-finished",
+	);
+	const finished = history[finishedAt];
+	if (finished === undefined) {
+		return undefined;
+	}
+	const stepsBack = history[finishedAt - 1]?.kind === "cause-recorded" ? 2 : 1;
+	const reached = history[finishedAt - stepsBack];
+	return reached?.kind === "note-added" &&
+		isSameSession(reached.actor, finished.actor)
+		? reached.details.text
+		: undefined;
+}
+
+function isSameSession(one: Actor, other: Actor): boolean {
+	return (
+		one.kind === "session" &&
+		other.kind === "session" &&
+		one.session === other.session
+	);
 }

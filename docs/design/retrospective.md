@@ -240,7 +240,7 @@ among the templates. It tells the agent to:
 
 | Place | What it shows |
 | --- | --- |
-| Quality page, a new section "Retrospectives", after "Faults by work item" | A line when one is due, and why. Each retrospective: its number, its session, when, and the first line of its summary, with a link to its work item. A table of suggestions, by number: what to change, its kind, its state, the commit, and its figure. A table of kinds of fault, by name: what belongs under it, the faults caught and the findings rejected. One line with how many findings are under no kind. |
+| Quality page, a new section "Retrospectives", after "Faults by work item"; built with AP-128 and AP-142 | A line when one is due, and why. Each retrospective: its number, its session, when, and the excerpt of its summary, with a link to its work item. A table of suggestions, by number: what to change, its kind, its state, the commit, and its figure. A table of kinds of fault, by name: what belongs under it, the faults caught and the findings rejected. One line with how many findings are under no kind. |
 | Activity page | The feed has a line when findings are sorted, and when a suggestion is made, put into effect, judged as helped or withdrawn. The start and the close are the claim and the finish of the work item, which the feed has already. |
 | Telegram | Nothing new. The claim and the finish already reach the chat. |
 | Briefing and `finish` | As "How an agent learns of it" above. |
@@ -367,7 +367,8 @@ after it, and add to the reading.
   the session that started it; `startedAt`, the time of its `retrospective-started`;
   `status`, its work item's status now, `started`, `done` or `archived`; and `heldBy`,
   the session that holds its work item now, absent when none does. A session that took
-  it over is in `heldBy`, never in `session`.
+  it over is in `heldBy`, never in `session`. Since AP-142 also `summary`, the closing
+  note of a done one: "The Quality page and the feed, second part (AP-142)".
 - **AP-124 to AP-126 add keys beside `retrospectives`.** A test that compares a whole
   answer of this address will change with them.
 
@@ -785,7 +786,7 @@ start. The answers of `kind` and `sort` have some of them, as above.
 - **What it may cost:** one read of the project's events for the kinds, the sortings and
   the findings together, never one for each work item or each finding. Only the
   retrospective's addresses read it, and since AP-126 the briefing's two addresses, for
-  the suggestions still watched; AP-128 will have the Quality page read it.
+  the suggestions still watched; since AP-128 the Quality page reads it.
 - **AP-124 adds `due` to `GET`,** and gives the start none, since one is under way after
   it. For the same reason `kind` and `sort` answer no `due`.
 
@@ -799,10 +800,12 @@ start. The answers of `kind` and `sort` have some of them, as above.
 - **Neither is in a work item's history:** neither has `item` or `cause` among its
   details, the two keys a history reads.
 - **Neither is an entry of the Activity feed, nor sends anything on Telegram,** until
-  AP-128, which gives the feed its line for a sorting.
+  AP-128, which gives the feed its line for a sorting. Since AP-128 `findings-sorted` is
+  an entry of the feed and `kind-created` is not; neither is sent on Telegram.
 - **Search, the briefing, the totals, the Quality page and the counts of findings** read
   neither. Since AP-126 the briefing's two addresses read both, for the kind's name and
-  the figure of a suggestion still watched. A finding's own answer, on the Item page and in `look_up`, gains no kind. The
+  the figure of a suggestion still watched, and since AP-128 the Quality page reads the
+  kinds through the reading. A finding's own answer, on the Item page and in `look_up`, gains no kind. The
   reviewer of the code checks it, by searching `src/` for the two kinds.
 
 **The tool `retrospective`**
@@ -944,7 +947,8 @@ start. The answers of `kind` and `sort` have some of them, as above.
 Settled on 2026-12-06. AP-126 lets the session that holds the retrospective make
 suggestions and set their states, adds the suggestions with their figures to the
 reading, and lists the ones still watched in the briefing. The skill that makes and
-judges them is AP-127's, and the Quality page's table of suggestions AP-128's.
+judges them is AP-127's, and the Quality page's table of suggestions AP-128's; since
+the split of AP-128, AP-142's.
 
 **A suggestion**
 
@@ -1107,7 +1111,9 @@ and of `GET /projects/{project}/briefing`, absent when no suggestion is in effec
 
 - **Neither is in a work item's history,** and neither is an entry of the feed or sends
   anything on Telegram until AP-128. Search, the totals and the Quality page read
-  neither. The reviewer of the code checks it, by searching `src/` for the two kinds.
+  neither. Since AP-142 both are entries of the feed, neither is sent on Telegram, and
+  the Quality page reads the suggestions through the reading: "The Quality page and the
+  feed, second part (AP-142)". The reviewer of the code checks it, by searching `src/` for the two kinds.
 
 **The tool `retrospective`**
 
@@ -1259,7 +1265,8 @@ the second part, after AP-126: their places are named below. It changes nothing 
   answer of the reading but 200 is a fault of the portal, as for every page's read.
 - **`QualityPage` gains `retrospectives`,** the reading, of a type of its own in a new
   file, `src/pages/retrospectives-answer.ts`: `retrospectives`, `kinds`, `unsorted` and
-  `due`, as the address answers them. The page reads no key of an unsorted finding but
+  `due`, as the address answers them, and since AP-142 `suggestions` and each
+  retrospective's `summary`. The page reads no key of an unsorted finding but
   their count.
 - **The reading is not cut by the period.** It holds everything since the project
   began, with the period of 7 days, of 30 days or everything alike.
@@ -1275,7 +1282,8 @@ the second part, after AP-126: their places are named below. It changes nothing 
 
 It is the eighth section of the page, after "Faults by work item" and before "Defects",
 and it is always there. It is the one section that is not a single table: it has two
-tables, a heading of its own for the second, and three lines. In this order:
+tables, a heading of its own for the second, and three lines. Since AP-142 it has three
+tables and two headings of their own: "The Quality page and the feed, second part (AP-142)". In this order:
 
 1. **The heading** "Retrospectives", a heading of the page's sections.
 2. **One line, muted:** "Over everything, whatever the period shown above." It is there
@@ -1312,9 +1320,10 @@ tables, a heading of its own for the second, and three lines. In this order:
 
    - **A retrospective's number,** in the column and in the lines, is written with no
      thousands separated, as the agents' text writes it.
-   - AP-142 adds a column Summary, after Status: the first line of the retrospective's
-     closing note.
-5. **AP-142's table of suggestions** stands here, under its own heading.
+   - Since AP-142 a column Summary follows Status: "The Quality page and the feed,
+     second part (AP-142)".
+5. **Since AP-142, the table of suggestions** stands here, under its own heading, as
+   that block says.
 6. **The heading "Kinds of fault",** one level below "Retrospectives".
 7. **The table of kinds,** one row for each entry of `kinds`, ordered by `name`, as text
    is ordered in the answer, one code unit after another: "Reviewer" before
@@ -1387,8 +1396,8 @@ tables, a heading of its own for the second, and three lines. In this order:
   `retrospectives` among the answers `tools/time-answers.sh` times, and points here for
   its figures. Its table of figures stays as it was measured.
 - **The lines of AP-125's block** that say the Quality page reads neither event, and
-  that the feed has no line for a sorting, are changed with AP-142: that block is being
-  changed by AP-126 at the same time. Until then this block holds where they differ.
+  that the feed has no line for a sorting, were changed with AP-142, once AP-126 had
+  changed that block.
 - **AP-124's line** "The Quality page will pay for it when AP-128 has it read the
   reading" holds since AP-128.
 
@@ -1494,6 +1503,204 @@ tool's six actions are AP-123 to AP-126's.
 - **Tests:** `test/templates/lead-skill-files.test.ts` pins that the two copies of the
   skill are the same, that both lines of `/lead` are there, and that the skill names
   each action and each field of the tool, both read from the tool's own schema.
+
+### The Quality page and the feed, second part (AP-142)
+
+Settled on 2026-12-06. AP-142 shows on the Quality page the suggestions that AP-126
+built and each retrospective's summary, gives the feed its lines for suggestions, and
+changes the older lines that AP-128 had to leave while AP-126 was being built. Where it
+differs from the block of AP-128, this block holds.
+
+**Each retrospective's summary, in the reading**
+
+- **A retrospective in the reading gains `summary`:** the whole text of its work item's
+  closing note, as recorded, present only when its `status` is `done` and the work item
+  has a closing note.
+- **The closing note is the one the Item page shows,** by the rule of
+  [the pages](pages.md), "The description and the closing note", applied to the work
+  item's history, the events that `namesWorkItem` of `src/record/work-items.ts` keeps for
+  it: from its last `item-finished`, one event back, and one more when that event is a
+  `cause-recorded`; the event reached gives the closing note when it is a `note-added`
+  of the same session as the `item-finished`.
+  - A retrospective's work item can be edited to a defect, as AP-123 allows, and then
+    its finish records the note, the cause and the finish: the cause is stepped over.
+  - A handoff that marks it done is told by the same rule: a note of the same session
+    right before is its summary, and with none there is no `summary`.
+  - A closing note of whitespace alone is taken by the portal, and is the `summary` as
+    recorded.
+- **`namesWorkItem` is exported** for this, and stays the one rule for which events a
+  work item's history holds. The Item page's own finding of the note, in
+  `src/pages/item-notes.ts`, stays as it is: the pages read nothing of the record's code.
+- **Telegram finds a closing note its own way,** from the feed's next older entry, and
+  does not step over a cause: [Telegram](telegram.md) has its rule, and AP-142 does not
+  change it. For a defect finished with a note and a cause, Telegram sends no note and
+  the summary has it.
+- **It is worked out in `getAll` of the retrospectives alone,** which the reading and
+  the start's answer call. The other readers of the retrospectives, the due, the
+  briefing's line and the checks of a write, do not work it out.
+- **What it may cost:** no read for each retrospective. `getAll` reads the project's
+  events itself once, and the claims and the work items it needs read them on their own,
+  as before; each retrospective's status comes from one map of the work items. A test
+  counts the reads of the log: three done retrospectives cost as many as one.
+- **The tool's reading text stays as it is:** the skill reads a summary on the work
+  item's page.
+
+**The section "Retrospectives", what changes**
+
+- **The section has three tables:** the retrospectives, the suggestions and the kinds,
+  and two headings of their own, "Suggestions" and "Kinds of fault", one level below
+  "Retrospectives".
+- **The table of retrospectives gains a column Summary,** after Status: the excerpt of
+  `summary`, as the feed writes the excerpt of a note, in "Each line of the feed says
+  what it is about", "The words under a sentence": the first line that is not empty,
+  cut as there. The cell is empty when there is no `summary`, and when the `summary` has
+  no excerpt, as one of whitespace alone.
+- **The table of suggestions** stands after the table of retrospectives, or the line in
+  its place, and before the heading "Kinds of fault", under its heading "Suggestions".
+  With none, the line "No suggestion yet.", muted, in place of the table.
+- **One row for each entry of `suggestions`,** in its order, the order of their numbers.
+  The heads, in this order: Number, Suggestion, Kind, Made by, State, Commit, Before,
+  After.
+
+  | Column | What it holds |
+  | --- | --- |
+  | Number | `number`, a figure, standing right, with no thousands separated. |
+  | Suggestion | `text`, as given. When the answer has `why`, a line of its own follows, muted: "Why: " and `why`, as given, as the agents' text writes it. |
+  | Kind | `kindName`, as given. |
+  | Made by | "retrospective 2", from `retrospective`, as text, with no thousands separated. |
+  | State | "made", "in effect", "helped" or "withdrawn", from `state`, as plain words, not a mark. |
+  | Commit | The short id of `commit`, as the pages write one, as text with no link: the reading has no address of the commit's page. Empty with no `commit`. A withdrawn suggestion that was in effect keeps its commit here: it is where its change was made. |
+  | Before | From `figure.before`: the rate, then " on 10 work items", or " on 1 work item" for one; "no work item" when `workItems` is 0. Empty with no `figure`. |
+  | After | From `figure.after`, the same; "none yet" when `workItems` is 0. When `unsorted` is above 0, a line of its own follows, muted: "2 findings not sorted yet", or "1 finding not sorted yet". Empty with no `figure`. |
+
+  - **The rate** is the findings divided by the work items, rounded to one figure after
+    the point, halves up, by the function the agents' text uses, so "2.0" and not "2",
+    and 1 finding on 4 work items reads "0.3". It stands with its count of work items, as
+    every rate of a page does.
+  - **Counts of work items and of findings** have their thousands separated: "on 1,204
+    work items", "1,204 findings not sorted yet".
+  - **`unsorted` above 0 with `after.workItems` 0** is a case the answer cannot give:
+    the findings not sorted are those of the work items after. The page writes "none yet"
+    alone.
+  - **The page judges nothing:** no colour, no mark and no order by a figure.
+- **What is muted:** "No suggestion yet.", the line "Why: …" and the line of findings not
+  sorted yet, each as the page's other muted lines are.
+- **`src/pages/retrospectives-answer.ts` gains `suggestions` and `summary`,** as the
+  reading has them. The reading of nothing in the tests' helpers gains an empty
+  `suggestions`.
+
+**The feed's lines for suggestions**
+
+- **`suggestion-made` becomes an entry of the feed,** `what` `suggestion-made`, with
+  `session`, `suggestion`, the number, and `text`, the suggestion's text, whole. Its
+  sentence: "made suggestion 7". Its second line, under the sentence as a note's is: the
+  excerpt of `text`.
+- **`suggestion-state-set` becomes an entry of the feed,** `what`
+  `suggestion-state-set`, with `session`, `suggestion`, `state`, and `commit` with
+  `in-effect`, or `why` with `helped` and `withdrawn`, each as recorded. Its sentence:
+  - `in-effect`: "put suggestion 7 into effect with commit 1a2b3c4", the short id of
+    `commit`, as text;
+  - `helped`: "judged suggestion 7 as helped";
+  - `withdrawn`: "withdrew suggestion 7".
+
+  With `why`, its second line is "why:", muted, then the excerpt of `why`, not muted, as
+  a finding's second line has "found by reviewer:" muted and then its excerpt. The
+  lead word is "why:" in small letters, as the feed's other leads are; the table and the
+  agents' text write "Why: " at the start of a line of its own.
+- **The numbers of suggestions** are written with no thousands separated, as the agents'
+  text writes them. None of the lines names a work item or has a link. Their mark is
+  "change", grey.
+- **Neither is in a work item's history,** as before: neither names `item` or `cause`.
+- **A suggestion's `commit` is not a commit's entry:** the feed adds a commit's work
+  items, session and address of its page to `commit-recorded` entries alone, so a
+  suggestion put into effect with a commit the portal knows keeps its own keys.
+- **Neither is sent on Telegram:** `src/telegram/project-pass.ts` sends only the kinds it
+  lists, and neither is added. A test pins it.
+- **Both count among the feed's 50 entries,** as every entry does.
+- **`kind-created` and `retrospective-started` stay out of the feed.**
+
+**One wording for the agents' text and the page**
+
+- **A new module, `src/retrospective-words.ts`,** beside `src/clock-time.ts`, which both
+  `src/pages/` and `src/mcp/` import, holds two functions: the signs of a due
+  retrospective in words, from `{ finished?, causes?, since? }`, and the rate of a
+  figure, from a count of findings and one of work items. The copy AP-128 made in
+  `src/pages/retrospectives-section.ts`, and the agents' own in
+  `src/mcp/retrospective-text.ts` and `src/mcp/suggestion-text.ts`, give way to it. The
+  words do not change, and every test of them stays as it is. No test can see that one
+  function is used: the reviewer of the code checks it.
+
+**The older lines this changes**
+
+- **This doc, the block of AP-123:** "A retrospective in an answer has" gains, since
+  AP-142, `summary`.
+- **This doc, the block of AP-125:** "AP-128 will have the Quality page read it" holds
+  since AP-128; the feed's line and the readers of the two events say what holds since
+  AP-128.
+- **This doc, the block of AP-126:** its first lines name the table of suggestions as
+  AP-142's; the readers of its two events say what holds since AP-142.
+- **This doc, the block of AP-128:** the section's tables and headings, the type of the
+  reading, the column Summary and the table of suggestions say since AP-142 and point
+  here; its older lines left to AP-142 are changed.
+- **This doc, "Where it is shown":** the row of the Quality page says it was built with
+  AP-128 and AP-142, and "the first line of its summary" reads "the excerpt of its
+  summary".
+- **[The API](api-and-mcp.md):** two rows in the table of the feed's entries; the list
+  of the keys an entry may have gains `suggestion`, `state` and `why`; the line on an
+  entry with no `item` names the two; the row of `GET /projects/{project}/retrospectives`
+  gains the summary.
+- **[The pages](pages.md):** "What the feed lists" gains the suggestions; the table of
+  marks, its row "change"; "The words under a sentence" gains the two entries, and its
+  "Five kinds of entry" and "the same for all five" become seven.
+
+**The tests**
+
+- **From a real record,** made by the record's calls through the addresses: the
+  summaries, the suggestions made and set, the figures of a few work items, and the
+  feed's entries. `test/pages/quality-portals.ts` gains helpers to suggest and to set a
+  state, and one that reads the rows under "Suggestions" alone.
+- **Written by hand,** given to the view: a rate with a half, counts of a thousand or
+  more, and numbers of a thousand or more.
+- **A count of the reads of the log,** for the summary's cost, which the record's tests
+  do not have yet: a stand-in or a wrapper that counts the calls of `getEvents`.
+
+**Tests to have**
+
+- Record: `summary` for a done retrospective with a closing note, whole; one edited to a
+  defect and finished with a note and a cause; one finished by a handoff right after a
+  note of its session, and one by a handoff with no note; one finished with no closing
+  note; one of whitespace alone; none for one under way and for one archived; the
+  start's answer has it too.
+- Record: `getAll` reads the log as many times with three retrospectives done as with
+  one.
+- Page: the column Summary with its excerpt; empty for one under way; empty for a note
+  of whitespace alone; a note whose first lines are empty gives its first line that is
+  not.
+- Page: the suggestions' heads word for word and in order; no suggestion, with its
+  line; one made, with no figure and empty cells; one in effect with a figure, "2.1 on
+  10 work items" and "0.8 on 5 work items"; "2.0" not "2"; 1 finding on 4 work items,
+  "0.3"; "no work item" before and "none yet" after; "on 1 work item"; the line of
+  findings not sorted yet, for 1 and for 2; one helped with its why; one withdrawn after
+  it was in effect, with its commit and its figure; the cells of Kind and Made by; the
+  order of their numbers; numbers and counts of a thousand or more; what is muted.
+- Page: the table stands after the table of retrospectives and before "Kinds of fault",
+  with no retrospective too.
+- Feed: each of the four sentences word for word, with the mark's word; the second line
+  of a suggestion made, of helped and of withdrawn, with "why:" muted and the excerpt
+  not; none for in effect; the entries key by key; not in a work item's history; not
+  sent on Telegram; among the 50.
+- The words of the due and the figure: the page's and the tool's lines unchanged.
+- Older tests that break:
+  - `test/record/suggestions.test.ts`, which pins that the two events are no entry of the
+    feed.
+  - `test/pages/quality-retrospectives.test.ts`: its test of the heads of the
+    retrospectives, its comparisons of whole rows through `retrospectiveRowsOf`, which
+    gain the column Summary, and that helper, which takes everything before "Kinds of
+    fault".
+  - `test/pages/quality-portals.ts`: its reading of nothing, and the readings written by
+    hand, which gain `suggestions`.
+  - `test/record/retrospectives.test.ts` and `test/api/retrospectives.test.ts` finish
+    their retrospectives with no closing note, so they do not break.
 
 ## Left out
 

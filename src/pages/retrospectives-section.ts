@@ -1,13 +1,22 @@
+import { dueSignsText } from "../retrospective-words.ts";
+import { excerptOf } from "./excerpt.ts";
 import { faultKindsPart } from "./fault-kinds-part.ts";
 import { type Html, html } from "./html.ts";
 import { statusMark } from "./marks.ts";
-import { cell, mutedLine, numberCell, timeCell } from "./quality-cells.ts";
+import {
+	cell,
+	mutedLine,
+	numberCell,
+	timeCell,
+	wideCell,
+} from "./quality-cells.ts";
 import { type Column, row, tableOf } from "./quality-table.ts";
 import type {
 	RetrospectiveAnswer,
 	RetrospectiveDueAnswer,
 	RetrospectivesAnswer,
 } from "./retrospectives-answer.ts";
+import { suggestionsPart } from "./suggestions-part.ts";
 import type { TimeText } from "./time-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
@@ -21,12 +30,14 @@ const COLUMNS: readonly Column[] = [
 	{ name: "Started by" },
 	{ name: "Started" },
 	{ name: "Status" },
+	{ name: "Summary" },
 ];
 
-// The retrospectives of a project and its kinds of fault, over everything
-// whatever the period shown: whether one is due or under way, each
-// retrospective, and the kinds. A number of a retrospective or a count of the
-// due is written as the agents' text writes it, with no thousands separated.
+// The retrospectives of a project, its suggestions and its kinds of fault,
+// over everything whatever the period shown: whether one is due or under way,
+// each retrospective, each suggestion, and the kinds. A number of a
+// retrospective or a count of the due is written as the agents' text writes
+// it, with no thousands separated.
 export class RetrospectivesSection {
 	readonly #project: string;
 	readonly #times: TimeText;
@@ -36,11 +47,18 @@ export class RetrospectivesSection {
 		this.#times = times;
 	}
 
-	render({ retrospectives, kinds, unsorted, due }: RetrospectivesAnswer): Html {
+	render({
+		retrospectives,
+		suggestions,
+		kinds,
+		unsorted,
+		due,
+	}: RetrospectivesAnswer): Html {
 		return html`<h2>${HEADING}</h2>
 <p class="muted">${PERIOD_LINE}</p>
 <p>${dueLine(retrospectives, due)}</p>
 ${this.#table(retrospectives)}
+${suggestionsPart(suggestions)}
 ${faultKindsPart(kinds, unsorted)}`;
 	}
 
@@ -61,6 +79,7 @@ ${faultKindsPart(kinds, unsorted)}`;
 		startedAt,
 		status,
 		heldBy,
+		summary,
 	}: RetrospectiveAnswer): Html {
 		return row([
 			numberCell(`${number}`),
@@ -68,6 +87,7 @@ ${faultKindsPart(kinds, unsorted)}`;
 			cell(`session ${session}`),
 			timeCell(this.#times.clockTime(startedAt)),
 			cell(html`${statusMark(status)}${heldLine(status, heldBy)}`),
+			wideCell(summary === undefined ? "" : (excerptOf(summary) ?? "")),
 		]);
 	}
 }
@@ -101,26 +121,4 @@ function dueLine(
 	return newest.heldBy === undefined
 		? `Retrospective ${newest.number} is under way and not held.`
 		: `Retrospective ${newest.number} is under way, held by session ${newest.heldBy}.`;
-}
-
-// Such as "12 work items were finished and 1 defect got its cause since
-// retrospective 3". Only the signs that hold are named.
-function dueSignsText({
-	finished,
-	causes,
-	since,
-}: RetrospectiveDueAnswer): string {
-	const signs = [
-		...(finished === undefined ? [] : [`${finished} work items were finished`]),
-		...(causes === undefined ? [] : [causesText(causes)]),
-	];
-	const mark =
-		since === undefined ? "the project began" : `retrospective ${since}`;
-	return `${signs.join(" and ")} since ${mark}`;
-}
-
-function causesText(causes: number): string {
-	return causes === 1
-		? "1 defect got its cause"
-		: `${causes} defects got their cause`;
 }

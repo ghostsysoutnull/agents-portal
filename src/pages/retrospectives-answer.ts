@@ -12,6 +12,8 @@ export type RetrospectiveAnswer = {
 	readonly status: WorkItemStatus;
 	// The session that holds its work item now, absent when none does.
 	readonly heldBy?: number;
+	// Its work item's whole closing note, when it is done and has one.
+	readonly summary?: string;
 };
 
 export type FaultKindAnswer = {
@@ -20,6 +22,34 @@ export type FaultKindAnswer = {
 	readonly belongs: string;
 	readonly faultsCaught: number;
 	readonly findingsRejected: number;
+};
+
+export type SuggestionState = "made" | "in-effect" | "helped" | "withdrawn";
+
+// Counts, never a rate: the page divides. The work items after are the ones
+// first claimed since it took effect, and `unsorted` the findings on them under
+// no kind.
+export type SuggestionFigureAnswer = {
+	readonly before: { readonly workItems: number; readonly findings: number };
+	readonly after: {
+		readonly workItems: number;
+		readonly findings: number;
+		readonly unsorted: number;
+	};
+};
+
+// `commit` when it was put into effect, `why` when it was judged helped or
+// withdrawn, and `figure` when it was in effect.
+export type SuggestionAnswer = {
+	readonly number: number;
+	// The number of the retrospective that made it.
+	readonly retrospective: number;
+	readonly kindName: string;
+	readonly text: string;
+	readonly state: SuggestionState;
+	readonly commit?: string;
+	readonly why?: string;
+	readonly figure?: SuggestionFigureAnswer;
 };
 
 // Only the signs that hold are there. `since` is the number of the newest
@@ -40,6 +70,8 @@ export type UnsortedAnswer = {
 export type RetrospectivesAnswer = {
 	readonly retrospectives: readonly RetrospectiveAnswer[];
 	readonly kinds: readonly FaultKindAnswer[];
+	// In the order of their numbers.
+	readonly suggestions: readonly SuggestionAnswer[];
 	readonly unsorted: UnsortedAnswer;
 	// Absent when none is due.
 	readonly due?: RetrospectiveDueAnswer;

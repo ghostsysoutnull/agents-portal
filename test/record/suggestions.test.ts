@@ -1105,7 +1105,7 @@ test("none is watched when every suggestion is made, helped or withdrawn", () =>
 
 // Where the two events are not read
 
-test("suggestion-made and suggestion-state-set are in no work item's history, and no entry of the feed", () => {
+test("suggestion-made and suggestion-state-set are in no work item's history, and each is an entry of the feed", () => {
 	const record = recordUnderWay();
 	const historyBefore = record.workItems.getHistory("AP-1").length;
 	const feedBefore = record.activityFeed.getOf("AP").length;
@@ -1119,5 +1119,5 @@ test("suggestion-made and suggestion-state-set are in no work item's history, an
 		.slice(-2);
 	assert.deepEqual(kinds, ["suggestion-made", "suggestion-state-set"]);
 	assert.equal(record.workItems.getHistory("AP-1").length, historyBefore);
-	assert.equal(record.activityFeed.getOf("AP").length, feedBefore);
+	assert.equal(record.activityFeed.getOf("AP").length, feedBefore + 2);
 });

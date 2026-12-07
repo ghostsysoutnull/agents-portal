@@ -6,7 +6,9 @@ import type {
 	ItemPlacedInEpicDetails,
 	NamedWorkItem,
 	SubAgentFinishedEntry,
+	SuggestionStateSetEntry,
 } from "./activity-answer.ts";
+import { shortCommitId } from "./commit-text.ts";
 import { EPIC, SLICE } from "./group-kind.ts";
 import { GroupLinks } from "./group-links.ts";
 import { type Html, html } from "./html.ts";
@@ -101,6 +103,10 @@ export class FeedSentences {
 				return html`switched Telegram ${entry.on ? "on" : "off"}`;
 			case "findings-sorted":
 				return html`${sortedText(entry)}`;
+			case "suggestion-made":
+				return html`made suggestion ${entry.suggestion}`;
+			case "suggestion-state-set":
+				return html`${stateSetText(entry)}`;
 		}
 	}
 
@@ -216,6 +222,21 @@ function sortedText({ findingCount, kindCount }: FindingsSortedEntry): string {
 	const findings = nounText(findingCount, "finding", "findings");
 	const kinds = nounText(kindCount, "kind", "kinds");
 	return `sorted ${findingCount} ${findings} into ${kindCount} ${kinds} of fault`;
+}
+
+// Such as "put suggestion 7 into effect with commit 1a2b3c4", "judged
+// suggestion 7 as helped" or "withdrew suggestion 7". A suggestion's number
+// has no thousands separated, as the agents' text writes it.
+function stateSetText(entry: SuggestionStateSetEntry): string {
+	const suggestion = `suggestion ${entry.suggestion}`;
+	switch (entry.state) {
+		case "in-effect":
+			return `put ${suggestion} into effect with commit ${shortCommitId(entry.commit)}`;
+		case "helped":
+			return `judged ${suggestion} as helped`;
+		case "withdrawn":
+			return `withdrew ${suggestion}`;
+	}
 }
 
 // Such as "the reviewer sub-agent ran for 1 min 28 s", or "the reviewer

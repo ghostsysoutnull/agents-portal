@@ -203,6 +203,24 @@ export type FindingsSortedEntry = {
 	readonly kindCount: number;
 };
 
+// A suggestion made by a retrospective, with its whole text. It names no
+// work item.
+export type SuggestionMadeEntry = {
+	readonly what: "suggestion-made";
+	readonly suggestion: number;
+	readonly text: string;
+};
+
+// A suggestion's state set: into effect with the commit that put it there,
+// or helped or withdrawn with why. It names no work item.
+export type SuggestionStateSetEntry = {
+	readonly what: "suggestion-state-set";
+	readonly suggestion: number;
+} & (
+	| { readonly state: "in-effect"; readonly commit: string }
+	| { readonly state: "helped" | "withdrawn"; readonly why: string }
+);
+
 // An entry with no session was made by an API caller. The feed's entries of
 // a work item have the slice and the epic it is in now; those of a work
 // item's history have neither.
@@ -231,6 +249,8 @@ export type FeedEntry = {
 	| SubAgentFinishedEntry
 	| TelegramSwitchedEntry
 	| FindingsSortedEntry
+	| SuggestionMadeEntry
+	| SuggestionStateSetEntry
 );
 
 // A commit's session is the one that held a work item it names, not who told

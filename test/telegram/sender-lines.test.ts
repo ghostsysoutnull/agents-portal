@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import { ProjectPass } from "../../src/telegram/project-pass.ts";
-import { handoffSections, noon, type Portal, task } from "../api/portal.ts";
+import {
+	type Answer,
+	handoffSections,
+	noon,
+	type Portal,
+	task,
+} from "../api/portal.ts";
 import {
 	commitId,
 	main,
@@ -140,6 +146,46 @@ test("a session came back: one message with its line", async (context) => {
 	assert.deepEqual(scene.messages(), [silent("AP · session 1 came back")]);
 });
 
+// Session 1 starts a retrospective and makes the kind 1.
+const startWithKind: Step = async (portal) => {
+	await portal.post("/projects/AP/retrospectives", { session: 1 });
+	await portal.post("/projects/AP/retrospectives/kinds", {
+		session: 1,
+		name: "a rule with a gap",
+		belongs: "a rule that leaves a case unsaid",
+	});
+};
+
+const putIntoEffect: Step = (portal) =>
+	portal.post("/projects/AP/retrospectives/suggestions/1/state", {
+		session: 1,
+		state: "in-effect",
+		commit: "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b",
+	});
+
+// Suggestion 1 put into effect by retrospective 1, which session 1 then
+// closes to start retrospective 2, the one that may judge it.
+const suggestionInEffect: Step = async (portal) => {
+	await startWithKind(portal);
+	await suggestOne(portal);
+	await putIntoEffect(portal);
+	const { body } = await portal.get("/projects/AP/retrospectives");
+	await portal.post(
+		`/projects/AP/items/${body.retrospectives[0].item}/finish`,
+		{
+			session: 1,
+		},
+	);
+	await portal.post("/projects/AP/retrospectives", { session: 1 });
+};
+
+const suggestOne: Step = (portal) =>
+	portal.post("/projects/AP/retrospectives/suggestions", {
+		session: 1,
+		text: "The brief says what a missing field gets.",
+		kind: 1,
+	});
+
 const NOT_SENT: ReadonlyArray<readonly [string, Step, Step]> = [
 	[
 		"note-added",
@@ -183,18 +229,53 @@ const NOT_SENT: ReadonlyArray<readonly [string, Step, Step]> = [
 				findings: [{ item: "AP-1", number: 1, kind: 1 }],
 			}),
 	],
+	["suggestion-made", startWithKind, suggestOne],
+	[
+		"suggestion-state-set",
+		async (portal) => {
+			await startWithKind(portal);
+			await suggestOne(portal);
+		},
+		putIntoEffect,
+	],
 ];
 
 for (const [what, before, act] of NOT_SENT) {
 	test(`an entry of ${what} is not sent`, async (context) => {
-		const scene = await sceneAfter(context, before, act);
-		const { body } = await scene.portal.get("/projects/AP/activity");
-		assert.equal(body.feed[0].what, what);
+		const sent = await sentAfterNewest(context, before, act);
 
-		await scene.pass();
-
-		assert.deepEqual(scene.messages(), []);
+		assert.equal(sent.newest.what, what);
+		assert.deepEqual(sent.messages, []);
 	});
+}
+
+for (const state of ["helped", "withdrawn"] as const) {
+	test(`an entry of a suggestion judged ${state} is not sent`, async (context) => {
+		const sent = await sentAfterNewest(context, suggestionInEffect, (portal) =>
+			portal.post("/projects/AP/retrospectives/suggestions/1/state", {
+				session: 1,
+				state,
+				why: "The figure said so.",
+			}),
+		);
+
+		assert.equal(sent.newest.what, "suggestion-state-set");
+		assert.equal(sent.newest.state, state);
+		assert.deepEqual(sent.messages, []);
+	});
+}
+
+// The newest entry of the feed after the act, and the messages a pass sends
+// then.
+async function sentAfterNewest(
+	context: TestContext,
+	before: Step,
+	act: Step,
+): Promise<{ readonly newest: Answer["body"]; readonly messages: unknown }> {
+	const scene = await sceneAfter(context, before, act);
+	const { body } = await scene.portal.get("/projects/AP/activity");
+	await scene.pass();
+	return { newest: body.feed[0], messages: scene.messages() };
 }
 
 // A turn is always at or before the time the switch is on since, so the

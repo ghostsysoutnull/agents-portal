@@ -208,7 +208,9 @@ since when Telegram was not reached, while the last try to send failed.
   pages (AP-58)", has the sentences;
 - findings were sorted into kinds of fault. Added on 2026-12-06, with AP-128:
   [the retrospective](retrospective.md), "The Quality page and the feed, first part
-  (AP-128)", has the sentences.
+  (AP-128)", has the sentences;
+- a suggestion was made, put into effect, judged as helped or withdrawn. Added on
+  2026-12-06, with AP-142: [the retrospective](retrospective.md), "The Quality page and the feed, second part (AP-142)", has the sentences.
 
 Single model requests and tool runs are not listed, so that the feed stays readable. They
 add up in the tokens and the last report of their run. A run's last tool run is shown as
@@ -1312,7 +1314,7 @@ below has what stands in their place.
   | Anything of a session: it took the lead, handed off, was found dead, came back | session | grey |
   | A commit was made, or commits arrived that were already pushed. Added with AP-58. | commit | violet |
   | Commits were pushed. Added with AP-58. | push | violet |
-  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited, and since AP-26 work items put first in the open work, and since AP-27 a work item archived or brought back, and since AP-108 Telegram turned on or off, and since AP-128 findings sorted into kinds of fault | change | grey |
+  | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited, and since AP-26 work items put first in the open work, and since AP-27 a work item archived or brought back, and since AP-108 Telegram turned on or off, and since AP-128 findings sorted into kinds of fault, and since AP-142 a suggestion made or its state set | change | grey |
 
 *Runs*
 
@@ -1372,7 +1374,7 @@ it, and the words of a finding were on another page.
 
 *The words under a sentence*
 
-Five kinds of entry have a second line under their sentence, in the same cell of the
+Five kinds of entry, seven since AP-142, have a second line under their sentence, in the same cell of the
 column "What happened":
 
 | Entry | The second line | It needs |
@@ -1382,11 +1384,13 @@ column "What happened":
 | `finding-rejected` | "found by reviewer:", then the excerpt of `text` | `text`, `foundBy` |
 | `finding-withdrawn` | "found by reviewer:", then the excerpt of `text` | `text`, `foundBy` |
 | `session-handed-off` | the excerpt of `done` | `done` |
+| `suggestion-made` | since AP-142, the excerpt of `text` | `text` |
+| `suggestion-state-set` | since AP-142, with `why`: "why:", muted, then the excerpt of `why`; none with `commit` | `why` |
 
 - **"reviewer" and "main" stand for the entry's `foundBy` and `countsAgainst`,** written
   as they were recorded. They are plain words here, not marks as on the Item page.
 - **The closing note of a work item is a note,** so its line shows its first line too.
-- **The excerpt of a text** is worked out in these steps, the same for all five:
+- **The excerpt of a text** is worked out in these steps, the same for all five, and since AP-142 for all seven:
   1. The text is split into lines at each line feed.
   2. Each line loses the whitespace at both its ends, as JavaScript's `trim` takes it
      away. A carriage return is whitespace.

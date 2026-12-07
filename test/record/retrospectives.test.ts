@@ -387,6 +387,28 @@ test("the reading lists them by number, with the status and the holder of each w
 	]);
 });
 
+test("an archived retrospective has no summary, whatever note its session added", () => {
+	const record = recordWithSessions();
+	record.retrospectives.start({ project: "AP", session: 1 });
+	record.notes.add(
+		{ item: "AP-2", text: "A note." },
+		{
+			kind: "session",
+			session: 1,
+		},
+	);
+	record.claims.begin({ item: "AP-1", session: 1 });
+
+	record.archive.archiveWorkItem("AP-2", api);
+
+	const [retrospective] = record.retrospectives.getAll("AP");
+	assert.equal(retrospective?.status, "archived");
+	assert.equal(
+		retrospective !== undefined && "summary" in retrospective,
+		false,
+	);
+});
+
 test("a retrospective under way that no session holds reads started, with no holder", () => {
 	const record = recordWithSessions();
 	record.retrospectives.start({ project: "AP", session: 1 });

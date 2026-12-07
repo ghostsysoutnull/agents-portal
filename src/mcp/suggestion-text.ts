@@ -1,3 +1,4 @@
+import { rateText } from "../retrospective-words.ts";
 import type {
 	SuggestionAnswer,
 	SuggestionFigureAnswer,
@@ -24,9 +25,6 @@ const STATE_SET_WORDS: Readonly<Record<State, string>> = {
 	helped: "helped",
 	withdrawn: "withdrawn",
 };
-
-// One figure after the point, halves rounded up.
-const TENTHS = 10;
 
 // Such as: Suggestion 7 made, about kind 1, a rule with a gap. Then the
 // suggestions.
@@ -96,7 +94,7 @@ function writeBefore({
 }: SuggestionFigureAnswer["before"]): string {
 	return workItems === 0
 		? "no work item before"
-		: `${writeRate(findings, workItems)} for each work item before`;
+		: `${rateText(findings, workItems)} for each work item before`;
 }
 
 function writeAfter({
@@ -107,13 +105,8 @@ function writeAfter({
 	const part =
 		workItems === 0
 			? ", none after yet"
-			: `, ${writeRate(findings, workItems)} after, on ${writeCount(workItems, "work item", "work items")}`;
+			: `, ${rateText(findings, workItems)} after, on ${writeCount(workItems, "work item", "work items")}`;
 	return unsorted === 0
 		? part
 		: `${part}, ${writeCount(unsorted, "finding", "findings")} not sorted yet`;
-}
-
-// Such as: 2.0, never 2.
-function writeRate(findings: number, workItems: number): string {
-	return (Math.round((findings * TENTHS) / workItems) / TENTHS).toFixed(1);
 }

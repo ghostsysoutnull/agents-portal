@@ -248,6 +248,62 @@ export async function sortFindings(
 	await portal.post(`${RETROSPECTIVES}/sort`, { session, findings });
 }
 
+// The session that holds the retrospective, 1 unless named, makes a
+// suggestion about the kind, 1 unless named.
+export async function suggest(
+	portal: Portal,
+	text: string,
+	{ kind = 1, session = 1 }: { kind?: number; session?: number } = {},
+): Promise<void> {
+	await postAnswered(portal, `${RETROSPECTIVES}/suggestions`, {
+		session,
+		text,
+		kind,
+	});
+}
+
+// A state to set a suggestion to: in effect with its commit, or helped or
+// withdrawn with why, by the session, 1 unless named.
+export type SuggestionStateCall = { readonly session?: number } & (
+	| { readonly state: "in-effect"; readonly commit: string }
+	| { readonly state: "helped" | "withdrawn"; readonly why: string }
+);
+
+export async function setSuggestionState(
+	portal: Portal,
+	suggestion: number,
+	{ session = 1, ...state }: SuggestionStateCall,
+): Promise<void> {
+	await postAnswered(
+		portal,
+		`${RETROSPECTIVES}/suggestions/${suggestion}/state`,
+		{ session, ...state },
+	);
+}
+
+// A post that must be answered with 200, so that no test passes on a write
+// that was refused.
+async function postAnswered(
+	portal: Portal,
+	path: string,
+	body: object,
+): Promise<void> {
+	const { status, body: answer } = await portal.post(path, body);
+	assert.equal(status, 200, JSON.stringify(answer));
+}
+
+// The rows of the table of suggestions alone, from the section Retrospectives.
+export function suggestionRowsOf(section: string): string[][] {
+	return rowsOf(suggestionsPartOf(section));
+}
+
+// The part of the section Retrospectives from the heading "Suggestions" to the
+// heading "Kinds of fault".
+export function suggestionsPartOf(section: string): string {
+	const { from } = partsOf(section, "Suggestions");
+	return partsOf(from, "Kinds of fault").before;
+}
+
 export async function recordFault(portal: Portal, item: string): Promise<void> {
 	await portal.post(`/projects/AP/items/${item}/finding`, {
 		foundBy: "reviewer",
@@ -313,10 +369,11 @@ export const WEEK_OF_NOTHING = {
 };
 
 // The reading of a project with nothing: no retrospective, no kind, no
-// finding under no kind and none due.
+// suggestion, no finding under no kind and none due.
 export const NO_RETROSPECTIVES: RetrospectivesAnswer = {
 	retrospectives: [],
 	kinds: [],
+	suggestions: [],
 	unsorted: { findings: [], rest: 0 },
 };
 

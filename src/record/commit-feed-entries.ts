@@ -56,11 +56,14 @@ export class CommitFeedEntries {
 	}
 
 	// A commit's entry gains its session, its work items or its mark, and its
-	// web address, as they are now. Any other entry is as it was.
+	// web address, as they are now. Any other entry is as it was, a suggestion
+	// put into effect with a commit too.
 	withCommitAsNow(entry: FeedEntry): FeedEntry {
-		const { commit } = entry;
+		const { what, commit } = entry;
 		const named =
-			commit === undefined ? undefined : this.#namingCommits.get(commit);
+			what === "commit-recorded" && commit !== undefined
+				? this.#namingCommits.get(commit)
+				: undefined;
 		if (commit === undefined || named === undefined) {
 			return entry;
 		}

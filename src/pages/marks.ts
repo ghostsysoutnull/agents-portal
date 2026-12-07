@@ -79,6 +79,8 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"push-recorded": { word: "push", colour: "violet" },
 	"telegram-switched": CHANGE,
 	"findings-sorted": CHANGE,
+	"suggestion-made": CHANGE,
+	"suggestion-state-set": CHANGE,
 };
 
 const COMMIT_STATE_MARKS: Readonly<Record<CommitState, Mark>> = {

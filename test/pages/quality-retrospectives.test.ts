@@ -31,6 +31,7 @@ import {
 // and 2, so that its first retrospective's work item is AP-3.
 
 const HEADING = "Retrospectives";
+const SUGGESTIONS_HEADING = "Suggestions";
 const KINDS_HEADING = "Kinds of fault";
 const PERIOD_LINE = "Over everything, whatever the period shown above.";
 
@@ -48,7 +49,7 @@ function dueLineOf(section: string): string {
 }
 
 function retrospectiveRowsOf(section: string): string[][] {
-	return rowsOf(partsOf(section, KINDS_HEADING).before);
+	return rowsOf(partsOf(section, SUGGESTIONS_HEADING).before);
 }
 
 function kindRowsOf(section: string): string[][] {
@@ -271,7 +272,7 @@ test("an older retrospective brought back while the newest is done reads started
 test("with no retrospective the table is the muted line that says so", async () => {
 	const portal = await portalWithTwoSessions();
 
-	const { before } = partsOf(await sectionAt(portal), KINDS_HEADING);
+	const { before } = partsOf(await sectionAt(portal), SUGGESTIONS_HEADING);
 
 	assert.match(before, /<p class="muted">No retrospective yet\.<\/p>/);
 	assert.doesNotMatch(before, /<table>/);
@@ -285,7 +286,7 @@ test("a retrospective's row has its number, its work item linked, who started it
 	const section = await sectionAt(portal);
 
 	assert.deepEqual(retrospectiveRowsOf(section), [
-		["1", "AP-3", "session 1", "12:05:00", "started | held by session 1"],
+		["1", "AP-3", "session 1", "12:05:00", "started | held by session 1", ""],
 	]);
 	assert.match(
 		section,
@@ -301,7 +302,7 @@ test("the table of retrospectives has its heads, the number standing right", asy
 	const portal = await portalWithTwoSessions();
 	await startRetrospective(portal);
 
-	const { before } = partsOf(await sectionAt(portal), KINDS_HEADING);
+	const { before } = partsOf(await sectionAt(portal), SUGGESTIONS_HEADING);
 
 	assert.deepEqual(
 		headsOf(before).map(({ text, standsRight }) => [text, standsRight]),
@@ -311,6 +312,7 @@ test("the table of retrospectives has its heads, the number standing right", asy
 			["Started by", false],
 			["Started", false],
 			["Status", false],
+			["Summary", false],
 		],
 	);
 });
@@ -325,8 +327,8 @@ test("of two retrospectives, one done and one started by another session, each h
 	const section = await sectionAt(portal);
 
 	assert.deepEqual(retrospectiveRowsOf(section), [
-		["1", "AP-3", "session 1", "12:00:00", "done"],
-		["2", "AP-4", "session 2", "12:03:00", "started | held by session 2"],
+		["1", "AP-3", "session 1", "12:00:00", "done", ""],
+		["2", "AP-4", "session 2", "12:03:00", "started | held by session 2", ""],
 	]);
 	assert.match(section, /<span class="mark green">done<\/span><\/td>/);
 });
@@ -339,7 +341,7 @@ test("an archived retrospective has its mark and no line under it", async () => 
 	const section = await sectionAt(portal);
 
 	assert.deepEqual(retrospectiveRowsOf(section), [
-		["1", "AP-3", "session 1", "12:00:00", "archived"],
+		["1", "AP-3", "session 1", "12:00:00", "archived", ""],
 	]);
 	assert.match(section, /<span class="mark grey">archived<\/span><\/td>/);
 	assert.equal(dueLineOf(section), "No retrospective is due.");
@@ -354,7 +356,7 @@ test("a session that took a retrospective over is in its status, and the one tha
 	const section = await sectionAt(portal);
 
 	assert.deepEqual(retrospectiveRowsOf(section), [
-		["1", "AP-3", "session 1", "12:00:00", "started | held by session 2"],
+		["1", "AP-3", "session 1", "12:00:00", "started | held by session 2", ""],
 	]);
 });
 
@@ -378,6 +380,7 @@ test("a retrospective's number of a thousand or more has no thousands separated"
 		"session 1000",
 		"12:00:00",
 		"started | held by session 1001",
+		"",
 	]);
 	assert.equal(
 		dueLineOf(section),
@@ -522,7 +525,7 @@ test("a count of findings under no kind above a thousand has its thousands separ
 
 // What is muted
 
-test("the lines of the period, of no retrospective and of no kind are muted; the due and the findings under no kind are not", async () => {
+test("the lines of the period, of no retrospective, of no suggestion and of no kind are muted; the due and the findings under no kind are not", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const section = await sectionAt(portal);
@@ -536,6 +539,7 @@ test("the lines of the period, of no retrospective and of no kind are muted; the
 	assert.deepEqual(muted, [
 		PERIOD_LINE,
 		"No retrospective yet.",
+		"No suggestion yet.",
 		"No kind of fault yet.",
 	]);
 	assert.deepEqual(plain, [

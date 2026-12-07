@@ -7,6 +7,7 @@ import {
 	type EditableField,
 	type FindingNamed,
 	type RecordedEvent,
+	type SetSuggestionState,
 	TITLE_AND_DESCRIPTION_FIELDS,
 	type WorkItemKind,
 } from "./event.ts";
@@ -54,7 +55,9 @@ export type FeedWhat =
 	| "commits-arrived-pushed"
 	| "push-recorded"
 	| "telegram-switched"
-	| "findings-sorted";
+	| "findings-sorted"
+	| "suggestion-made"
+	| "suggestion-state-set";
 
 // A field that does not apply to an entry is absent.
 export type FeedEntry = {
@@ -77,7 +80,8 @@ export type FeedEntry = {
 	readonly from?: number;
 	readonly epic?: number;
 	readonly changed?: readonly EditableField[];
-	// The whole text of a note or of a finding, as it was recorded.
+	// The whole text of a note, of a finding or of a suggestion, as it was
+	// recorded.
 	readonly text?: string;
 	// What a handoff says was done, whole.
 	readonly done?: string;
@@ -89,6 +93,7 @@ export type FeedEntry = {
 	readonly subAgentType?: string;
 	// When a finished sub-agent started, when its start is known.
 	readonly startedAt?: Temporal.Instant;
+	// A commit's id, or the one that put a suggestion into effect.
 	readonly commit?: string;
 	readonly message?: string;
 	readonly author?: string;
@@ -104,6 +109,11 @@ export type FeedEntry = {
 	// How many findings a sorting put under a kind, and under how many kinds.
 	readonly findingCount?: number;
 	readonly kindCount?: number;
+	// A suggestion's number, the state it was set to, and why it helped or was
+	// withdrawn.
+	readonly suggestion?: number;
+	readonly state?: SetSuggestionState;
+	readonly why?: string;
 };
 
 // How many entries the feed holds at most.
@@ -362,6 +372,10 @@ function entriesOf(
 			return [{ ...sessionEntry(event, event.kind), on: event.details.on }];
 		case "findings-sorted":
 			return [sortingEntry(event)];
+		case "suggestion-made":
+			return [suggestionMadeEntry(event)];
+		case "suggestion-state-set":
+			return [{ ...sessionEntry(event, event.kind), ...event.details }];
 		default:
 			return [];
 	}
@@ -456,6 +470,15 @@ function sortingEntry(
 		findingCount: findings.length,
 		kindCount: new Set(findings.map(({ kind }) => kind)).size,
 	};
+}
+
+// Without the retrospective that made it and its kind, which the feed does
+// not show.
+function suggestionMadeEntry(
+	event: Extract<RecordedEvent, { kind: "suggestion-made" }>,
+): FeedEntry {
+	const { suggestion, text } = event.details;
+	return { ...sessionEntry(event, event.kind), suggestion, text };
 }
 
 // At the time Claude Code made the report, not when it arrived.

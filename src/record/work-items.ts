@@ -340,7 +340,8 @@ const KINDS_NOT_IN_HISTORY: ReadonlySet<EventBody["kind"]> = new Set([
 	"question-asked",
 ]);
 
-function namesWorkItem(event: RecordedEvent, id: string): boolean {
+// The one rule for which events a work item's history holds.
+export function namesWorkItem(event: RecordedEvent, id: string): boolean {
 	const { details } = event;
 	return (
 		!KINDS_NOT_IN_HISTORY.has(event.kind) &&
