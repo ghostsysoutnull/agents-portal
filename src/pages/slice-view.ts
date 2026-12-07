@@ -2,11 +2,12 @@ import type { ProjectIdentity } from "./activity-head.ts";
 import { EPIC, SLICE } from "./group-kind.ts";
 import { GroupPager } from "./group-pager.ts";
 import { GroupView } from "./group-view.ts";
-import { GroupWorkItemsTable, MARKED_ROWS } from "./group-work-items-table.ts";
+import { GroupWorkItemsTable } from "./group-work-items-table.ts";
 import { controlledHead } from "./location-head.ts";
 import type { SliceAnswer, SlicesAnswer } from "./slice-answer.ts";
 import { SLICE_LABELS } from "./text-in-parts.ts";
 import { TimeText } from "./time-text.ts";
+import { PILLED_ROWS } from "./work-item-pills.ts";
 
 // The Slice page: one slice and its work items, as of when it was loaded, made
 // from what its slice address answers, and from the list of the project's
@@ -37,7 +38,7 @@ export function sliceView(
 		table: new GroupWorkItemsTable(
 			project.key,
 			{ kind: EPIC, groups: epics },
-			MARKED_ROWS,
+			PILLED_ROWS,
 		),
 	});
 }

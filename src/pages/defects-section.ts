@@ -1,6 +1,5 @@
 import { type Html, html } from "./html.ts";
 import { lengthText } from "./length-text.ts";
-import { statusMark } from "./marks.ts";
 import {
 	cell,
 	modelAndEffortCell,
@@ -14,6 +13,7 @@ import { NO_DATA } from "./quality-text.ts";
 import type { TimeText } from "./time-text.ts";
 import type { DefectRowAnswer } from "./totals-answer.ts";
 import { workItemLink } from "./work-item-link.ts";
+import { statusPillCell, stripRowTag } from "./work-item-pills.ts";
 
 const PLAN: SectionPlan = {
 	heading: "Defects",
@@ -52,17 +52,18 @@ export class DefectsSection {
 
 	#row(defect: DefectRowAnswer): Html {
 		const { time } = defect;
-		return row([
+		const cells = [
 			cell(workItemLink(this.#project, defect.id)),
 			wideCell(defect.title),
-			cell(statusMark(defect.status)),
+			statusPillCell(defect.status),
 			timeCell(this.#times.clockTime(defect.foundAt)),
 			wideCell(this.#causeText(defect)),
 			causeModelCell(defect),
 			numberCell(optionalLength(time.livedMs)),
 			numberCell(time.workingMs === 0 ? NO_DATA : lengthText(time.workingMs)),
 			numberCell(optionalLength(time.elapsedMs)),
-		]);
+		];
+		return row(cells, stripRowTag(defect.status));
 	}
 
 	// The cause's id, linked, and its title, or "unknown" for none.

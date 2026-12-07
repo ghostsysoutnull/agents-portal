@@ -339,7 +339,7 @@ test("Work items has how many are done after its title", async () => {
 	);
 });
 
-test("the work items are listed in the order of their numbers, each linked, with kind, title and status, the kind and the status as marks", async () => {
+test("the work items are listed in the order of their numbers, each linked, with kind, title and status, the kind and the status as pills and each row a strip", async () => {
 	const portal = await portalWithThreeSlices();
 	await portal.post("/projects/AP/items/AP-2/place", { slice: 2 });
 	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
@@ -349,7 +349,7 @@ test("the work items are listed in the order of their numbers, each linked, with
 
 	assert.match(
 		sectionOf(page, "Work items"),
-		/<tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The first task<\/td><td><span class="mark grey">open<\/span><\/td><td><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The second task<\/td><td><span class="mark amber">started<\/span><\/td><td><\/td><\/tr>/,
+		/<tr class="row-open"><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td class="kind-cell"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span><\/td><td>The first task<\/td><td class="status-cell"><span class="status-pill s-open"><span class="sym">○<\/span>open<\/span><\/td><td><\/td><\/tr>\n<tr class="row-started"><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td class="kind-cell"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span><\/td><td>The second task<\/td><td class="status-cell"><span class="status-pill s-started"><span class="sym">◐<\/span>started<\/span><\/td><td><\/td><\/tr>/,
 	);
 });
 

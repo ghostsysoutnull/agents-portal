@@ -247,7 +247,7 @@ test("a started work item is a row that says which session holds it, or that non
 
 	assert.match(
 		started,
-		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><th>Held by<\/th><th>Slice<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The first task<\/td><td>not held<\/td><td><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The second task<\/td><td>session 1<\/td><td><\/td><\/tr>/,
+		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><th>Held by<\/th><th>Slice<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td class="kind-cell"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span><\/td><td>The first task<\/td><td>not held<\/td><td><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td class="kind-cell"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span><\/td><td>The second task<\/td><td>session 1<\/td><td><\/td><\/tr>/,
 	);
 });
 
@@ -258,7 +258,7 @@ test("the open work items are listed in their order, each linked", async () => {
 
 	assert.match(
 		open,
-		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The first task<\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td>/,
+		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td class="kind-cell"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span><\/td><td>The first task<\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td>/,
 	);
 });
 
@@ -275,7 +275,23 @@ test("the recently done work items come newest first, with when they were marked
 
 	assert.match(
 		done,
-		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><th>Done at<\/th><th>Slice<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td><span class="mark violet">task<\/span><\/td><td>The first task<\/td><td class="time">12:09:00<\/td><td><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td>[^\n]*<td class="time">12:05:00<\/td>/,
+		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><th>Done at<\/th><th>Slice<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td class="kind-cell"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span><\/td><td>The first task<\/td><td class="time">12:09:00<\/td><td><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td>[^\n]*<td class="time">12:05:00<\/td>/,
+	);
+});
+
+test("the tables of work items of the Project page have a kind pill and no row strip", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items/AP-2/claim", { session: 1 });
+
+	const page = await projectPage(portal);
+
+	assert.deepEqual(
+		[
+			sectionOf(page, "Started").includes('<span class="kind-pill k-task">'),
+			sectionOf(page, "Open").includes('<span class="kind-pill k-task">'),
+			page.includes('<tr class="row-'),
+		],
+		[true, true, false],
 	);
 });
 

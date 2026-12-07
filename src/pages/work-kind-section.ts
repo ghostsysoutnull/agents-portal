@@ -1,9 +1,7 @@
 import { type Html, html } from "./html.ts";
 import { lengthText } from "./length-text.ts";
-import { kindMark } from "./marks.ts";
 import { moneyText } from "./money-text.ts";
 import {
-	cell,
 	mixedCountLine,
 	modelAndEffortCell,
 	numberCell,
@@ -14,6 +12,7 @@ import { NO_DATA, perItemText } from "./quality-text.ts";
 import { tokenCountOf } from "./token-count.ts";
 import { countText } from "./tokens-figure.ts";
 import type { WorkItemRowAnswer } from "./totals-answer.ts";
+import { kindPillCell } from "./work-item-pills.ts";
 
 const PLAN: SectionPlan = {
 	heading: "By kind of work, model and effort",
@@ -38,7 +37,7 @@ export function workKindSection(rows: readonly WorkItemRowAnswer[]): Html {
 
 function rowOf(work: WorkItemRowAnswer): Html {
 	return row([
-		cell(kindMark(work.kind)),
+		kindPillCell(work.kind),
 		modelAndEffortCell(work, mixedCountLine(work.mixedItems)),
 		numberCell(countText(work.itemsDone)),
 		numberCell(tokensText(work)),

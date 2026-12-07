@@ -822,6 +822,9 @@ those of "On the Epic page, since AP-137", and its sample shows them.
 - **The Quality page:** the column Kind of "By kind of work" gets kind pills, and the
   column Status of Defects gets status pills, with each row a strip in its status's
   colour.
+- **On the Quality page a pill is as wide as its word,** not of the fixed width of the
+  Epic page, and its strip takes no width: its tables are wide, and the pills must not
+  push them past the page.
 - **Left as they are:** the marks in the Item page's head, until AP-135; the kind beside
   a title on the Activity page, a mark beside text; and every mark that is not a kind or
   a status, such as who found a fault, or a slice's state.

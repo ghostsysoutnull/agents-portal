@@ -195,7 +195,7 @@ test("a work item on the Slice page names its epic, linked, with the epic's titl
 
 	assert.match(
 		sectionOf(text, "Work items"),
-		/AP-1<\/a>.*<td><span class="mark grey">open<\/span><\/td><td><\/td><\/tr>\n.*AP-2<\/a>.*<td><span class="mark grey">open<\/span><\/td><td><a href="\/projects\/AP\/epics\/2" title="The second purpose">epic 2<\/a><\/td><\/tr>/,
+		/AP-1<\/a>.*<span class="status-pill s-open"><span class="sym">○<\/span>open<\/span><\/td><td><\/td><\/tr>\n.*AP-2<\/a>.*<span class="status-pill s-open"><span class="sym">○<\/span>open<\/span><\/td><td><a href="\/projects\/AP\/epics\/2" title="The second purpose">epic 2<\/a><\/td><\/tr>/,
 	);
 });
 

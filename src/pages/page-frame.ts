@@ -226,6 +226,8 @@ a.step:hover { background:#1d222a; color:var(--fg); }
 td.kind-cell, td.status-cell { text-align:center; vertical-align:middle; }
 .kind-pill, .status-pill { display:inline-flex; align-items:center; justify-content:center; gap:.35em;
   width:5.6rem; padding:.12em 0; border-radius:999px; font-size:.8rem; font-weight:600; border:1px solid; }
+.table-scroll .kind-pill, .table-scroll .status-pill { width:auto; padding:.1em .45em; gap:.25em; }
+.table-scroll td.kind-cell, .table-scroll td.status-cell { padding-left:.3em; padding-right:.3em; }
 .kind-pill .sym { font-size:.7rem; }
 .status-pill .sym { font-size:.85rem; }
 .k-feature { color:#6cb6ff; background:rgba(108,182,255,.12); border-color:rgba(108,182,255,.45); }
@@ -235,6 +237,7 @@ td.kind-cell, td.status-cell { text-align:center; vertical-align:middle; }
 .s-started { color:#ffc857; background:rgba(255,200,87,.12); border-color:rgba(255,200,87,.5); }
 .s-open { color:#b4bfcc; background:rgba(180,191,204,.08); border-color:rgba(180,191,204,.35); }
 tr[class^="row-"] td:first-child { border-left:4px solid var(--rowc); }
+.table-scroll tr[class^="row-"] td:first-child { border-left:1px solid #5a6678; box-shadow:inset 4px 0 0 var(--rowc); }
 tr.row-done { --rowc:${GREEN}; } tr.row-started { --rowc:#ffc857; }
 tr.row-open { --rowc:#5a6678; }
 .subject { display:flex; align-items:center; justify-content:space-between; gap:1rem 2rem; flex-wrap:wrap;

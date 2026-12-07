@@ -2,7 +2,6 @@ import type { NumberAndTitle } from "./group-answer.ts";
 import { SLICE } from "./group-kind.ts";
 import { GroupLinks } from "./group-links.ts";
 import { type Html, html } from "./html.ts";
-import { kindMark } from "./marks.ts";
 import { panel } from "./panel.ts";
 import type {
 	DoneItem,
@@ -11,6 +10,7 @@ import type {
 } from "./project-answer.ts";
 import type { TimeText } from "./time-text.ts";
 import { workItemLink } from "./work-item-link.ts";
+import { kindPillCell } from "./work-item-pills.ts";
 
 // What a list section is called, the line it shows when it is empty, and the
 // columns its table has after the id, the kind and the title.
@@ -125,7 +125,7 @@ export class WorkItemLists {
 
 	// Id, kind and title, then the cells of the section.
 	#row({ id, kind, title }: ProjectWorkItem, cells: Html): Html {
-		return html`<tr><td>${workItemLink(this.#project, id)}</td><td>${kindMark(kind)}</td><td>${title}</td>${cells}</tr>
+		return html`<tr><td>${workItemLink(this.#project, id)}</td>${kindPillCell(kind)}<td>${title}</td>${cells}</tr>
 `;
 	}
 

@@ -69,7 +69,7 @@ test("a row of work items done has each column, and the averages under the figur
 
 	assert.deepEqual(rows, [
 		[
-			"feature",
+			"◆feature",
 			"claude-opus-5-5, medium | 2 mixed",
 			"2",
 			"493,826 | 246,913 per item",
@@ -81,10 +81,14 @@ test("a row of work items done has each column, and the averages under the figur
 	]);
 });
 
-test("the kind of a row of work items is a mark", () => {
+test("the kind of a row of work items is a pill", () => {
 	const page = pageOf(emptyAnswer({ rows: [workRow({ kind: "defect" })] }));
 
-	assert.ok(page.includes('<td><span class="mark red">defect</span></td>'));
+	assert.ok(
+		page.includes(
+			'<td class="kind-cell"><span class="kind-pill k-defect"><span class="sym">▲</span>defect</span></td>',
+		),
+	);
 });
 
 test("a row of work items with no report reads no data in four cells and writes its elapsed time and its defects caused", () => {
@@ -104,7 +108,7 @@ test("a row of work items with no report reads no data in four cells and writes 
 
 	assert.deepEqual(rows, [
 		[
-			"task",
+			"■task",
 			"no data",
 			"3",
 			"no data",
@@ -131,7 +135,7 @@ test("money reads no data when the tokens are 0, and a row with no work item don
 
 	assert.deepEqual(rows, [
 		[
-			"feature",
+			"◆feature",
 			"claude-opus-5-5, medium",
 			"0",
 			"100",
@@ -152,7 +156,7 @@ test("the work items done of a project are one row for each kind, model and effo
 
 	assert.deepEqual(rows, [
 		[
-			"defect",
+			"▲defect",
 			"no data",
 			"1",
 			"no data",
@@ -162,7 +166,7 @@ test("the work items done of a project are one row for each kind, model and effo
 			"0 | 0.00 per item",
 		],
 		[
-			"task",
+			"■task",
 			"claude-haiku-5-5, medium",
 			"1",
 			"300 | 300 per item",
@@ -461,7 +465,7 @@ test("a defect that is not done and has no cause has its cause unknown, its mode
 	assert.deepEqual(rows[1], [
 		"AP-4",
 		"The second defect",
-		"open",
+		"○open",
 		"12:14:00",
 		"unknown",
 		"",
@@ -492,7 +496,7 @@ test("a defect done with a cause has the cause, its model, its lived time, its w
 		[
 			"AP-2",
 			"A held claim is not refused",
-			"done",
+			"✓done",
 			"2026-12-03 11:00:00",
 			"AP-1 The first task",
 			"claude-opus-5-5, medium",
@@ -520,7 +524,7 @@ test("the model of a cause that is mixed says so, and one with no model reads no
 	);
 });
 
-test("the id of a defect and its cause link to their Item pages, and its status is a mark", () => {
+test("the id of a defect and its cause link to their Item pages, and its status is a pill and its row has a strip in its colour", () => {
 	const row = defectRow({ status: "done", cause: "AP-1", causeTitle: "T" });
 
 	const section = sectionOf(pageOf(emptyAnswer({ defects: [row] })), "Defects");
@@ -528,7 +532,8 @@ test("the id of a defect and its cause link to their Item pages, and its status 
 	for (const part of [
 		'<a href="/projects/AP/items/AP-2">AP-2</a>',
 		'<a href="/projects/AP/items/AP-1">AP-1</a> T',
-		'<span class="mark green">done</span>',
+		'<tr class="row-done">',
+		'<td class="status-cell"><span class="status-pill s-done"><span class="sym">✓</span>done</span></td>',
 	]) {
 		assert.ok(section.includes(part), part);
 	}
@@ -543,7 +548,7 @@ test("a defect of a project is a row with its cause", async () => {
 		[
 			"AP-3",
 			"The first defect",
-			"done",
+			"✓done",
 			"12:00:00",
 			"AP-1 The first task",
 			"claude-haiku-5-5, medium",

@@ -50,7 +50,10 @@ function headOf({ name, isNumber }: Column): Html {
 		: html`<th>${name}</th>`;
 }
 
-export function row(cells: readonly Html[]): Html {
-	return html`<tr>${cells}</tr>
+export function row(
+	cells: readonly Html[],
+	openingTag: Html = html`<tr>`,
+): Html {
+	return html`${openingTag}${cells}</tr>
 `;
 }
