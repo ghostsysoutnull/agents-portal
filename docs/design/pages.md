@@ -810,6 +810,22 @@ page's control, as "On the Epic page, since AP-137" has it, with "Slice" in plac
 - **Nothing else on the Slice page changes.** Its Work items table keeps its marks until
   AP-140.
 
+*Kind and status pills on other pages, since AP-140*
+
+Settled on 2026-12-06, with AP-140, at the human's word. The pills and the row strip are
+those of "On the Epic page, since AP-137", and its sample shows them.
+
+- **The Slice page's Work items table** gets them as the Epic page's has them: the kind
+  and the status as pills, and each row a strip in its status's colour.
+- **The Project page's tables Started, Open and Recently done** get a kind pill in their
+  column Kind. They have no status column and no strip: each holds one status only.
+- **The Quality page:** the column Kind of "By kind of work" gets kind pills, and the
+  column Status of Defects gets status pills, with each row a strip in its status's
+  colour.
+- **Left as they are:** the marks in the Item page's head, until AP-135; the kind beside
+  a title on the Activity page, a mark beside text; and every mark that is not a kind or
+  a status, such as who found a fault, or a slice's state.
+
 **The Quality page, exactly**
 
 Settled on 2026-12-06, with AP-20. It is the page of "3. Quality" above, built to "The
