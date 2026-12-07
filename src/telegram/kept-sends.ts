@@ -1,5 +1,6 @@
 import type { Logger } from "../logging/logger.ts";
 import { compareTimes } from "../record/is-before.ts";
+import { KeptFileWriting } from "./kept-file-writing.ts";
 import type { KeptProject, SentFile } from "./sent-file.ts";
 
 // How much older the file's last pass of a project may be than the one in
@@ -11,15 +12,17 @@ const QUIET_WRITE_WAIT = Temporal.Duration.from({ minutes: 1 });
 // when it is made.
 export class KeptSends {
 	readonly #file: SentFile;
-	readonly #logger: Logger;
+	readonly #writing: KeptFileWriting;
 	readonly #kept: Map<string, KeptProject>;
 	// The last pass of each project that the file holds.
 	#written: ReadonlyMap<string, Temporal.Instant>;
-	#isWriteFailing = false;
 
 	constructor(file: SentFile, logger: Logger) {
 		this.#file = file;
-		this.#logger = logger;
+		this.#writing = new KeptFileWriting(
+			logger,
+			`What was sent to Telegram could not be kept: ${file.path()}`,
+		);
 		this.#kept = new Map(file.read());
 		this.#written = lastPassesOf(this.#kept);
 	}
@@ -51,29 +54,9 @@ export class KeptSends {
 		);
 	}
 
-	// A failure is logged once, and not again until a write has worked. What
-	// is in memory stays, so nothing is sent twice while the portal runs.
 	#write(): void {
-		if (this.#writeFile()) {
-			this.#isWriteFailing = false;
+		if (this.#writing.write(() => this.#file.write(this.#kept))) {
 			this.#written = lastPassesOf(this.#kept);
-			return;
-		}
-		if (!this.#isWriteFailing) {
-			this.#logger.log(
-				`What was sent to Telegram could not be kept: ${this.#file.path()}`,
-			);
-		}
-		this.#isWriteFailing = true;
-	}
-
-	// Answers whether it was written.
-	#writeFile(): boolean {
-		try {
-			this.#file.write(this.#kept);
-			return true;
-		} catch {
-			return false;
 		}
 	}
 }

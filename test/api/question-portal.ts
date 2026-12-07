@@ -4,6 +4,7 @@ import type { TestContext } from "node:test";
 import type { PortalRecord } from "../../src/api/portal-record.ts";
 import { assembleRecord, type TelegramAssembly } from "../../src/main.ts";
 import { ConnectionFile } from "../../src/telegram/connection-file.ts";
+import { QuestionFile } from "../../src/telegram/question-file.ts";
 import { SentFile } from "../../src/telegram/sent-file.ts";
 import { CHAT } from "../telegram/telegram-portal.ts";
 import { BOT, KEY, TelegramScene } from "../telegram/telegram-scene.ts";
@@ -165,6 +166,7 @@ export class QuestionPortal {
 			connectionFile: new ConnectionFile(this.#scene.connectionFile),
 			apiUrl: NO_TELEGRAM_ADDRESS,
 			sentFile: SentFile.besideRecord(this.#scene.databaseFile),
+			questionFile: QuestionFile.besideRecord(this.#scene.databaseFile),
 			passWait: PASS_WAIT,
 		};
 	}

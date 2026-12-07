@@ -1,6 +1,9 @@
-import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { pathBesideRecord, writeThroughNewFile } from "./file-beside-record.ts";
+import {
+	findJsonAt,
+	pathBesideRecord,
+	writeThroughNewFile,
+} from "./file-beside-record.ts";
 
 const ENDING = ".telegram-sent.json";
 
@@ -47,21 +50,13 @@ export class SentFile {
 	// A file that is not there, or that cannot be read as what is kept, keeps
 	// nothing.
 	read(): KeptProjects {
-		const parsed = FileInput.safeParse(this.#findJson());
+		const parsed = FileInput.safeParse(findJsonAt(this.#path));
 		return parsed.success ? keptOf(parsed.data) : new Map();
 	}
 
 	// Throws what failed, and leaves the file as it was.
 	write(kept: KeptProjects): void {
 		writeThroughNewFile(this.#path, textOf(kept));
-	}
-
-	#findJson(): unknown {
-		try {
-			return JSON.parse(readFileSync(this.#path, "utf8"));
-		} catch {
-			return undefined;
-		}
 	}
 }
 

@@ -1,9 +1,12 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { TestContext } from "node:test";
-import type { TelegramAssembly } from "../../src/main.ts";
+import { assembleRecord, type TelegramAssembly } from "../../src/main.ts";
+import type { TelegramAnswer } from "../../src/record/questions.ts";
 import { ConnectionFile } from "../../src/telegram/connection-file.ts";
+import { QuestionFile } from "../../src/telegram/question-file.ts";
 import { SentFile } from "../../src/telegram/sent-file.ts";
+import type { ChatOfBot } from "../../src/telegram/telegram-chat.ts";
 import { Portal } from "../api/portal.ts";
 import {
 	answered,
@@ -37,6 +40,7 @@ export class TelegramPortal {
 			connectionFile: new ConnectionFile(scene.connectionFile),
 			apiUrl: telegram.url(),
 			sentFile: SentFile.besideRecord(scene.databaseFile),
+			questionFile: QuestionFile.besideRecord(scene.databaseFile),
 			passWait: SHORT_PASS_WAIT,
 		};
 		this.portal = new Portal(this.#database, { telegram: this.#assembly });
@@ -72,17 +76,31 @@ export class TelegramPortal {
 		return new Portal(this.#database, { telegram: this.#assembly });
 	}
 
-	connect(): void {
+	// To the chat and through the bot of the switch's tests, or to those
+	// given.
+	connect({ chat = CHAT, bot = BOT }: Partial<ChatOfBot> = {}): void {
 		new ConnectionFile(this.#scene.connectionFile).write({
 			token: KEY,
-			chat: CHAT,
-			bot: BOT,
+			chat,
+			bot,
 			account: "Anna",
 		});
 	}
 
 	connectionFile(): ConnectionFile {
 		return new ConnectionFile(this.#scene.connectionFile);
+	}
+
+	// The file of what was sent of the questions, beside the record's file.
+	questionFile(): QuestionFile {
+		return QuestionFile.besideRecord(this.#scene.databaseFile);
+	}
+
+	// Through a second record over the portal's database, with its clock, as
+	// no address answers on Telegram yet.
+	answerOnTelegram(given: TelegramAnswer): void {
+		const record = assembleRecord(this.#database, this.portal.clock());
+		record.questions.answerOnTelegram(given);
 	}
 
 	// The file of what was sent, beside the record's file in the folder.

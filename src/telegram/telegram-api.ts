@@ -49,6 +49,29 @@ export type Bot = z.infer<typeof Bot>;
 export type Update = z.infer<typeof Update>;
 export type Sender = NonNullable<NonNullable<Update["message"]>["from"]>;
 
+// A button below a message, and what a tap on it sends back to the portal.
+export type InlineButton = {
+	readonly text: string;
+	readonly callback_data: string;
+};
+
+// The buttons below a message, in rows. An empty list takes them away.
+export type InlineKeyboard = {
+	readonly inline_keyboard: readonly (readonly InlineButton[])[];
+};
+
+// The text of a message, sent as it is, and its buttons when it has them.
+export type MessageBody = {
+	readonly text: string;
+	readonly reply_markup?: InlineKeyboard;
+};
+
+// A message sent before, by its id, and what it becomes.
+export type MessageChange = MessageBody & { readonly message_id: number };
+
+// Telegram numbers a bot's messages from 1.
+const SentMessage = z.object({ message_id: z.number().int().min(1) });
+
 export type UpdatesRequest = {
 	readonly offset?: number;
 	// In whole seconds: how long Telegram holds the call open for an update.
@@ -73,7 +96,7 @@ const Refused = z.object({
 	description: z.string(),
 });
 
-// The three calls to Telegram the portal makes, as one bot.
+// The calls to Telegram the portal makes, as one bot.
 export class TelegramApi {
 	readonly #setup: TelegramApiSetup;
 
@@ -111,6 +134,34 @@ export class TelegramApi {
 		return this.#call({
 			method: "sendMessage",
 			body: { chat_id: chatId, text, disable_notification: true },
+			result: z.unknown(),
+		});
+	}
+
+	// A question rings on the human's phone. The result is the message's id,
+	// undefined when the answer has none.
+	async sendQuestion(
+		chatId: number,
+		body: MessageBody,
+	): Promise<CallEnding<number | undefined>> {
+		const ending = await this.#call({
+			method: "sendMessage",
+			body: { chat_id: chatId, ...body },
+			result: z.unknown(),
+		});
+		return ending.kind === "answered"
+			? { kind: "answered", result: messageIdOf(ending.result) }
+			: ending;
+	}
+
+	// The answer's result is not read. A change makes no sound.
+	editMessageText(
+		chatId: number,
+		change: MessageChange,
+	): Promise<CallEnding<unknown>> {
+		return this.#call({
+			method: "editMessageText",
+			body: { chat_id: chatId, ...change },
 			result: z.unknown(),
 		});
 	}
@@ -179,6 +230,11 @@ async function attempt<Value>(
 	} catch (fault) {
 		return { done: false, fault };
 	}
+}
+
+function messageIdOf(result: unknown): number | undefined {
+	const sent = SentMessage.safeParse(result);
+	return sent.success ? sent.data.message_id : undefined;
 }
 
 function notReached(reason: string): Outcome<never> {

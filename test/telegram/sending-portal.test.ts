@@ -13,6 +13,10 @@ const GIVE_UP_MS = 5_000;
 
 const LEAD_LINE = "AP · session 2 took the lead";
 
+const QUESTION = "Shall I go on?";
+
+const QUESTION_MESSAGE = `AP · session 1 asks\n\n${QUESTION}`;
+
 async function waitForMessage(
 	scene: TelegramPortal,
 	text: string,
@@ -42,6 +46,35 @@ test("once started, what happens arrives at the chat with no pass called by hand
 			token: KEY,
 			method: "sendMessage",
 			body: { chat_id: CHAT, text: LEAD_LINE, disable_notification: true },
+		},
+	]);
+});
+
+test("once started, a question arrives at the chat with its buttons, with no pass called by hand", async (context) => {
+	const scene = await TelegramPortal.start(context);
+	scene.connect();
+	await scene.portal.post("/projects/AP/telegram", { on: true });
+	await scene.portal.post("/projects/AP/questions", {
+		session: 1,
+		text: QUESTION,
+		options: ["A"],
+	});
+
+	scene.portal.telegramTimer().start();
+	await waitForMessage(scene, QUESTION_MESSAGE);
+	scene.portal.telegramTimer().stop();
+
+	assert.deepEqual(scene.telegram.callsOf("sendMessage").slice(1), [
+		{
+			token: KEY,
+			method: "sendMessage",
+			body: {
+				chat_id: CHAT,
+				text: QUESTION_MESSAGE,
+				reply_markup: {
+					inline_keyboard: [[{ text: "A", callback_data: "q:AP:1:0" }]],
+				},
+			},
 		},
 	]);
 });

@@ -216,6 +216,10 @@ running portal uses them yet: the switch does, with AP-108.
 
 **The three calls to Telegram**
 
+Since AP-117 there are four: `editMessageText` too, with a `sendMessage` that carries
+buttons, for the questions: [questions on Telegram](telegram-questions.md), "The question
+reaches your Telegram chat (AP-117)".
+
 Each is `POST {TELEGRAM_API_URL}/bot{token}/{method}` with a JSON body: `getMe`,
 `getUpdates` and `sendMessage`. Each ends in one of three ways:
 
@@ -708,7 +712,9 @@ what it has sent in memory and in a file of its own, outside the record.
 2. **The projects are read anew,** from `GET /projects`, and taken in the order they
    were created. So a project made while the portal runs is taken by the next pass. A
    project whose Activity answer has `telegram.on` false is passed over, and what is
-   kept of it stays.
+   kept of it stays. Since AP-117 such a project's questions still have their messages
+   changed: [questions on Telegram](telegram-questions.md), "The question reaches your
+   Telegram chat (AP-117)".
 3. **The pass's time, for a project,** is the `asOf` of its Activity answer. It is a
    moment later than the time the feed was worked out with, which does no harm.
 4. **Where it starts:** the later of the answer's `telegram.onSince` and the project's
@@ -799,7 +805,9 @@ with "|" between them, each as the answer has it, and empty where the entry has 
   file is, with `telegram-sent.json` in place of `telegram.json`:
   `data/portal.telegram-sent.json`.
 - **It holds one JSON object,** with a key for each project that something was kept
-  for: `floor` and `lastPass`, each a time, and `sent`, the list of keys.
+  for: `floor` and `lastPass`, each a time, and `sent`, the list of keys. What was sent
+  of the questions, since AP-117, is in a file of its own:
+  `data/portal.telegram-questions.json`.
 - **When it is written:** after a call that was answered or refused, and otherwise
   when the `lastPass` it holds for a project is more than one minute older than the
   one in memory. So a quiet project costs one small write a minute, and not one each
@@ -823,10 +831,12 @@ with "|" between them, each as the answer has it, and empty where the entry has 
   the portal's door. So a read that fails is logged once, by the pass.
 - **With `TELEGRAM_API_URL` not set, the real Telegram is called,** and only when a
   project's switch is on and the portal is connected. A second portal has no
-  connection, so its passes end at step 1.
+  connection, so its passes end at step 1. Since AP-117, also to change the message of
+  a question closed by a turn off, while that project's switch is off.
 
 **What it costs the portal.** A pass with no connection reads one small file. A pass
-with a connection reads the Activity answer of every project, which works each
+with a connection reads the Activity answer of every project, and since AP-117 its
+questions too, about 5.5 ms more on the real record, which works each
 project's feed out from its events, every 5 seconds, and writes one small file a
 minute for each project that is on. The read is the one an open Activity page makes.
 AP-33, the portal stays fast as its record grows, is where that is measured. Since AP-33
@@ -929,7 +939,8 @@ since when.
 **A try, and how it ends**
 
 - **A try** is one `sendMessage` for a project: the message of a pass, of AP-107, or
-  the message of a turn of the switch, of AP-108.
+  the message of a turn of the switch, of AP-108. Since AP-117, also the `sendMessage`
+  and the `editMessageText` of a question.
 - **A try ends as not reached** when Telegram was not reached, or refused it with
   `error_code` 429, too many messages. That holds for a pass and for a turn alike.
 - **A try ends as reached** when it was answered, or refused with another code.

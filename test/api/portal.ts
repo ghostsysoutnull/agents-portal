@@ -94,6 +94,11 @@ export class Portal {
 		return this.#notReached;
 	}
 
+	// The clock the portal reads, for a second record over its database.
+	clock(): Clock {
+		return this.#clock;
+	}
+
 	// The REST API at its address, through the portal's door.
 	restApi(): RestApi {
 		return { request: (path) => this.#app.request(`${ORIGIN}/api${path}`) };

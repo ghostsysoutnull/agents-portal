@@ -132,7 +132,8 @@ built, as in part 10.
 - **Only your connected chat and account are heard.** Anything else that writes to the
   bot is ignored and gets no answer.
 - **A question that could not be sent** is tried again every 5 seconds while it is
-  open, however old it is.
+  open, however old it is. Since AP-117: one that Telegram did not reach, or refused
+  with 429; one refused otherwise is logged and not tried again.
 - **Three more calls to Telegram,** beside the three of step 1: reading what was
   written to the bot, answering a tap, and changing a message.
 
@@ -761,3 +762,199 @@ the script and the skill; `.claude/skills/lead/`, the same copies;
 what it takes and answers, the signs of life, the skills and their templates, and
 setting up a repository; the older lines of this doc on what the script prints and on
 the skill.
+
+### The question reaches your Telegram chat (AP-117)
+
+Settled on 2026-12-06. A reviewer checked it on the same day, before any code, and its
+faults are corrected here. The question's message and its changes are sent by the sender
+of AP-107, in its pass every 5 seconds. A tap on a button answers nothing yet: AP-118
+reads from Telegram.
+
+**In each pass, for each project, after its message for what happens**
+
+1. **When the message for what happens was not reached, or refused with 429,** the
+   project's questions are not taken in this pass: Telegram is not reached.
+2. **The project's questions are read,** `GET /projects/{project}/questions`, inside the
+   process, as the Activity answer is, and with no session. A read that fails is the
+   project's pass failing, logged as AP-107 logs it.
+3. **A project whose switch is off** is passed over for what happens, as before, but
+   not for its questions: the changes of step 5 are still made, and nothing new is
+   sent. So a question closed by a turn off has its message changed. With no
+   connection, the pass ends before any project, as before.
+4. **An open question with nothing kept for it in this chat, while the switch is on, is
+   sent:** one `sendMessage` to the connection's chat with `chat_id`, `text`, and
+   `reply_markup` when it has options, and no `disable_notification`, so that it rings.
+   It is sent however old it is.
+5. **A question that is not open, kept as sent in this chat and not changed yet, is
+   changed:** one `editMessageText` with `chat_id`, `message_id`, the `text` of step 4
+   with a blank line and the last line below after it, and, when it has options,
+   `reply_markup` as `{"inline_keyboard": []}`, so that the buttons go. Telegram's docs
+   do not say what an edit with no `reply_markup` does to the buttons, so it is given
+   empty. A question with no options had no buttons, and its edit has no
+   `reply_markup`. An edit makes no sound.
+6. **Every other question gets no call:** not open and never sent in this chat; open
+   and already sent or refused; already changed.
+7. **The questions are taken in the order of their numbers.** So a question closed by
+   the next one, asked again, is changed before the next one is sent. The first call
+   that is not reached, or refused with 429, ends the project's questions for this
+   pass: the next pass tries them again.
+
+**What is kept: a file of its own,** beside the record's, as the connection's file and
+the feed's are, with `telegram-questions.json` in place of `telegram.json`:
+`data/portal.telegram-questions.json`. The feed's file and its rules stay as they were.
+
+- **It holds one JSON object,** with a key for each project, each an object keyed by the
+  question's number as text, each entry with `bot`, the connection's `bot` it went
+  through, `chat`, the chat it went to, and either `message`, Telegram's `message_id`,
+  with `changed` true once its change is made, or `refused` true.
+- **An entry kept for another bot or another chat** than the connection's now counts as
+  nothing kept, and gets no call: an open question is then sent anew, and a closed one
+  is left as it is. A chat alone is not enough: in a private chat, its number is the
+  human's, the same for every bot, and each bot numbers its messages from 1.
+- **Sent and answered:** `message` is kept. The id is read from the answer's `result`,
+  the Message, its `message_id`. An answer with no whole number there counts as
+  refused, with no line in the log. In the file, `changed` is written only when true,
+  and read as true or false; a `message` that is not a whole number from 1, or a
+  question's number that is not, makes the file one that cannot be read as that. A
+  `chat` is any whole number: a group's is below 0.
+- **Sent and refused, other than 429:** `refused` is kept, and the log has `Telegram
+  refused question <n> for <key>: <code> <description>`. It is not sent again: "tried
+  again every 5 seconds" in the agreed design means a question not reached, or refused
+  with 429.
+- **Changed and answered, or refused other than 429:** `changed` becomes true; the entry
+  and its `message` stay, for AP-118 to match a reply to its question. A refused change
+  is logged as `Telegram refused the change of question <n> for <key>: <code>
+  <description>`, which covers Telegram's "message is not modified" too, and is not
+  tried again.
+- **Not reached, or 429, sent or changed:** nothing changes in what is kept, and the
+  next pass tries again.
+- **Each call is a try,** for the times of AP-110 and the lines of AP-111, as a message
+  for what happens is: not reached, or 429, sets the time since when Telegram is not
+  reached and logs `Telegram was not reached for <key>` once; answered or refused takes
+  the time away and logs `Telegram is reached again for <key>` when it was not reached
+  before. The refusal lines are written by `src/telegram/call-failure-lines.ts`, as
+  AP-111 says.
+- **The file is written** after any call of the pass that was answered or refused, as
+  the feed's is, through a file with `.new` added, then renamed. A write that fails is
+  logged once, as `What was sent to Telegram of the questions could not be kept: <the
+  file's path>`, and the pass goes on from memory. It is read once, when the sender
+  starts. A file that is not there, or cannot be read as that, is taken as nothing kept:
+  the open questions are sent again, and the messages of questions closed since are
+  left as they are.
+
+**The text**
+
+```
+AP · session 21 asks, on AP-107 (What happens in a project reaches your Telegram chat)
+
+Which of the two do I build first?
+A. The switch
+B. The messages
+```
+
+- **The first line:** the project's key, ` · session `, the session's number, ` asks`,
+  and, when the question has a work item, `, on `, its id and its title now in round
+  brackets. The title is read from `GET /projects/{project}/items/{item}` at the time of
+  each call, archived or not, and cut to 100 characters with `…` after the 100th when
+  it is longer.
+- **Then a blank line, then the question's text as given.** A text of more than 3,500
+  characters is cut to its first 3,500, or 3,499 when the 3,500th is the first half of
+  a pair, and followed by `…`, a line break, and `The rest of the question is at the
+  terminal.` A text of 3,500 is not cut.
+- **No `parse_mode`:** the text is sent as it is.
+- **The last line of a change,** after a blank line:
+  - answered at the terminal: `Answered at the terminal.`
+  - answered on Telegram: `Answered on Telegram: ` and the answer's first line that has
+    a character that is not white space, with the white space around it taken off, cut
+    to 300 characters with `…` after the 300th when it is longer. The 300 count the
+    answer alone. AP-118 records such answers; the change is built here.
+  - closed: `Closed: session 21 asked again.`, `Closed: session 21 handed off.`,
+    `Closed: session 21 went on with other work.`, `Closed: session 21 was found dead.
+    Answer at the terminal.` and `Closed: Telegram was turned off for AP. Answer at the
+    terminal.`
+- **Every count here is in UTF-16 units,** as Telegram counts and as a text's length is
+  in JavaScript, and a cut never splits a pair.
+- **The longest text fits Telegram's 4,096:** a first line of at most 10 + 11 + 10 + 10
+  + 21 + 2 + 101 + 1 = 166, a blank line, a text of at most 3,500 + 1 + 1 + 44 = 3,546,
+  a blank line, and a last line of at most 23 + 301 = 324: 4,040 with the line breaks.
+
+**The buttons**
+
+- **One row, a button for each option,** in the order given, with the option as its
+  `text`, and `callback_data` as `q:<key>:<number>:<index>`, the option's place from 0:
+  `q:AP:4:1`. The key is ASCII, so that is at most 2 + 10 + 1 + 9 + 1 + 1 = 24 bytes for
+  a number below a thousand million, within Telegram's 64. AP-118 reads it.
+- **8 buttons in one row** is the most a question can have. Telegram's docs give no
+  limit on a row; a keyboard Telegram refuses is a refused question, logged.
+- **A question with no options** has no `reply_markup`.
+
+**The calls to Telegram:** two new ones in `src/telegram/telegram-api.ts`, a
+`sendMessage` with `reply_markup` that reads the answer's `message_id`, for the question
+alone, and `editMessageText`, whose answer's `result` is not read. The `sendMessage` of
+`connect`, of the switch and of the feed stays as it is. Both have the 10 seconds of
+AP-105.
+
+**What it costs:** one more read a pass for each project, of its questions: 5.5 ms on
+the real record, as measured for AP-116, every 5 seconds. A title is read only for a
+call.
+
+**The cases the tests have,** written by the developer. The helpers of `test/telegram/`
+gain: a `message_id` that differs for each call; replies set for each method, or for
+each call in turn; a way to read the edits apart from the messages; and a way to answer
+a question on Telegram through the record, as `test/api/question-portal.ts` has.
+
+- An open question sent, with its text, its buttons and their `callback_data`, and no
+  `disable_notification`; 8 options with places 0 to 7; one with no options has no
+  `reply_markup`; one with no work item has no ", on".
+- Sent once: the next passes make no call for it.
+- Answered at the terminal: changed once, with its last line and an empty keyboard, to
+  the `message_id` it was sent as; then no call. With no options: no `reply_markup` in
+  the edit. Closed for each of the five reasons: its last line. Answered on Telegram,
+  through the record: its last line; an answer longer than 300, one whose first line is
+  empty, and one with spaces around it.
+- Asked again: question 1 changed, then question 2 sent, in that order, in one pass.
+- A message for what happens and a question in one pass: the message first. The
+  message not reached: no call for the question in that pass.
+- Closed by a turn off: the change is made though the switch is off, and nothing new is
+  sent for that project.
+- Closed before it was sent: no call at all.
+- Not reached, then reached: sent at the next pass; a 429 the same. Two questions, the
+  first not reached: no call for the second in that pass. A change not reached, and one
+  refused with 429: tried again at the next pass.
+- The time since when Telegram is not reached, set by a question's call not reached and
+  taken away by one answered, with the two log lines.
+- Refused: kept as refused, logged, not sent again; then closed: no call.
+- A change refused: logged, kept as changed, not tried again.
+- The kept file: written, read back after a restart so that nothing is sent twice; one
+  that is not JSON, and one with an entry of the wrong shape: taken as nothing kept.
+- The chat changed: an open question sent again to the new chat; a closed one sent to
+  the old chat gets no call. The bot changed, the chat the same: the same.
+- A text of 3,500 characters: not cut; of 3,501: cut, with its last line; a pair of
+  halves at the cut; a cut text that is then changed.
+- A title of 101 characters: cut; the title as it is now, after the work item is
+  edited; an archived work item's title.
+- Two projects, each with a question 1: each its own messages and its own entry.
+
+**The check on a second portal,** by the tester: a connection file of the second portal
+written with a chat and a key of its own, and `TELEGRAM_API_URL` at a stand-in of its
+own; the switch turned on; a session asks, and the stand-in gets the message with its
+buttons; the question is answered at the terminal, and the stand-in gets the change
+with no buttons.
+
+**Older tests that break:** none known: no test of `test/telegram/` has a question, and
+the feed's file is as it was.
+
+**Where the code must change:** `src/telegram/telegram-api.ts`, the two calls;
+`src/telegram/telegram-sender.ts`, the step after a project's message; new files beside
+`src/telegram/project-pass.ts` and `src/telegram/sent-file.ts` for a project's
+questions in a pass and their file; `src/telegram/call-failure-lines.ts`, the two
+refusal lines; `src/telegram/kept-sends.ts` and `src/telegram/sending-log.ts`, if the
+tries and the log go through them; `src/main.ts`, the file beside the record; and the
+helpers of `test/telegram/`.
+
+**The other docs,** changed with this work item: [Telegram](telegram.md): the calls to
+Telegram, which become four, a try, the timer that calls Telegram with the switch off
+for a change, what a pass costs, and a project passed over; [the API](api-and-mcp.md),
+"What the portal logs", the three new lines; [running the portal](../running/running.md),
+what deleting the kept files loses; and the agreed part "On Telegram" of this doc, on
+what is tried again.

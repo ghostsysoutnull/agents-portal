@@ -152,7 +152,9 @@ bash tools/telegram.sh disconnect   # forget the bot and the chat
 - **What it has sent** is kept in `data/portal.telegram-sent.json`, so that a restart
   sends nothing twice. It holds no key. Deleting it loses nothing: what happened in
   the last hour is then sent once more, and one message says that some older things
-  were not sent.
+  were not sent. Since AP-117, what was sent of the questions is kept in
+  `data/portal.telegram-questions.json`. Deleting it sends each open question once
+  more, with a sound, and leaves the buttons on the messages of questions closed since.
 - **A second portal has no connection.** The file is named after the record's file, so
   a portal with a data file of its own sends nothing to your Telegram.
 - **No restart is needed.** The portal reads the file when it needs it.

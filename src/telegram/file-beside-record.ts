@@ -1,4 +1,10 @@
-import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+	mkdirSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
 
 const OWNER_ONLY = 0o600;
@@ -11,6 +17,16 @@ export function pathBesideRecord(databaseFile: string, ending: string): string {
 	const lastDot = name.lastIndexOf(".");
 	const stem = lastDot === -1 ? name : name.slice(0, lastDot);
 	return join(dirname(databaseFile), `${stem}${ending}`);
+}
+
+// The file's text read as JSON, undefined when it is not there or cannot be
+// read as JSON.
+export function findJsonAt(path: string): unknown {
+	try {
+		return JSON.parse(readFileSync(path, "utf8"));
+	} catch {
+		return undefined;
+	}
 }
 
 // Written beside the path first, with ".new" added, and then renamed, so that

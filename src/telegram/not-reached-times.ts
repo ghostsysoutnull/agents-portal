@@ -1,5 +1,5 @@
 import type { Clock } from "../record/clock.ts";
-import type { CallEnding } from "./telegram-api.ts";
+import type { CallEnding, Refusal } from "./telegram-api.ts";
 
 // Telegram's refusal for too many messages: the message is tried again.
 const TOO_MANY_REQUESTS = 429;
@@ -40,4 +40,12 @@ export function isReached(ending: CallEnding<unknown>): boolean {
 		ending.kind === "answered" ||
 		(ending.kind === "refused" && ending.errorCode !== TOO_MANY_REQUESTS)
 	);
+}
+
+// A refusal other than for too many messages: Telegram was reached, and the
+// call is not tried again. Undefined for any other ending.
+export function findFinalRefusal(
+	ending: CallEnding<unknown>,
+): Refusal | undefined {
+	return ending.kind === "refused" && isReached(ending) ? ending : undefined;
 }

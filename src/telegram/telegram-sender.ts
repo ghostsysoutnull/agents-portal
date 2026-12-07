@@ -3,9 +3,16 @@ import type { ActivityAnswer } from "../pages/activity-answer.ts";
 import type { RestApi } from "../pages/pages.ts";
 import { activityPath } from "../pages/project-paths.ts";
 import type { Connection } from "./connection.ts";
+import type { KeptQuestions } from "./kept-questions.ts";
 import type { KeptSends } from "./kept-sends.ts";
-import { isReached, type NotReachedTimes } from "./not-reached-times.ts";
+import {
+	findFinalRefusal,
+	isReached,
+	type NotReachedTimes,
+} from "./not-reached-times.ts";
 import { ProjectPass } from "./project-pass.ts";
+import { QuestionPass, type QuestionPassTools } from "./question-pass.ts";
+import { readAnswer } from "./rest-answer.ts";
 import { SendingLog } from "./sending-log.ts";
 import {
 	type CallEnding,
@@ -14,6 +21,7 @@ import {
 } from "./telegram-api.ts";
 import { TelegramChat } from "./telegram-chat.ts";
 import type { TelegramSetup } from "./telegram-setup.ts";
+import { TelegramTries } from "./telegram-tries.ts";
 
 // What GET /projects answers, as the sender reads it: the projects in the
 // order they were created.
@@ -25,32 +33,49 @@ export type TelegramSenderSetup = {
 	readonly api: RestApi;
 	readonly telegram: TelegramSetup;
 	readonly kept: KeptSends;
+	readonly keptQuestions: KeptQuestions;
 	readonly notReached: NotReachedTimes;
 	readonly logger: Logger;
 };
 
+// A project in a pass: its Activity answer, and the chat it is sent to.
+type ProjectInPass = {
+	readonly project: string;
+	readonly answer: ActivityAnswer;
+	readonly chat: TelegramChat;
+};
+
+// The pass of a project's messages for what happens, and the chat they go to.
+type PassOfProject = {
+	readonly project: string;
+	readonly pass: ProjectPass;
+	readonly chat: TelegramChat;
+};
+
 // Sends what happens in each project whose switch is on to the connection's
-// chat. It is a reader of the API, as a page is: it reads the list of
-// projects and the Activity answer of each inside the process.
+// chat, and then the project's questions. It is a reader of the API, as a
+// page is: it reads the list of projects, and the Activity answer and the
+// questions of each, inside the process.
 export class TelegramSender {
 	readonly #api: RestApi;
 	readonly #telegram: TelegramSetup;
 	readonly #kept: KeptSends;
-	readonly #notReached: NotReachedTimes;
 	readonly #log: SendingLog;
+	readonly #tries: TelegramTries;
+	readonly #questionTools: QuestionPassTools;
 
-	constructor({
-		api,
-		telegram,
-		kept,
-		notReached,
-		logger,
-	}: TelegramSenderSetup) {
-		this.#api = api;
-		this.#telegram = telegram;
-		this.#kept = kept;
-		this.#notReached = notReached;
-		this.#log = new SendingLog(logger);
+	constructor(setup: TelegramSenderSetup) {
+		this.#api = setup.api;
+		this.#telegram = setup.telegram;
+		this.#kept = setup.kept;
+		this.#log = new SendingLog(setup.logger);
+		this.#tries = new TelegramTries(setup.notReached, this.#log);
+		this.#questionTools = {
+			api: setup.api,
+			kept: setup.keptQuestions,
+			tries: this.#tries,
+			log: this.#log,
+		};
 	}
 
 	// With no connection nothing more is read, sent or written. A fault in one
@@ -61,19 +86,22 @@ export class TelegramSender {
 			return;
 		}
 		const chat = this.#chatOf(reading.connection);
-		const { projects } = await this.#read<ProjectsAnswer>("/projects");
+		const { projects } = await readAnswer<ProjectsAnswer>(
+			this.#api,
+			"/projects",
+		);
 		for (const { key } of projects) {
 			await this.#passProjectSafely(key, chat);
 		}
 	}
 
-	#chatOf({ token, chat }: Connection): TelegramChat {
-		const bot = new TelegramApi({
+	#chatOf({ token, chat, bot }: Connection): TelegramChat {
+		const api = new TelegramApi({
 			apiUrl: this.#telegram.apiUrl,
 			token,
 			replyWait: TELEGRAM_REPLY_WAIT,
 		});
-		return new TelegramChat(bot, chat);
+		return new TelegramChat(api, { bot, chat });
 	}
 
 	async #passProjectSafely(project: string, chat: TelegramChat): Promise<void> {
@@ -84,15 +112,38 @@ export class TelegramSender {
 		}
 	}
 
-	// A project whose switch is off is passed over, and what is kept of it
-	// stays. Nothing is kept when Telegram is not reached, so that the next
-	// pass finds the same entries new.
+	// The questions are not taken when the message for what happens did not
+	// reach Telegram. A project whose switch is off still has the messages of
+	// its closed questions changed.
 	async #passProject(project: string, chat: TelegramChat): Promise<void> {
-		const answer = await this.#read<ActivityAnswer>(activityPath(project));
+		const answer = await readAnswer<ActivityAnswer>(
+			this.#api,
+			activityPath(project),
+		);
+		const ending = await this.#sendWhatHappened({ project, answer, chat });
+		if (ending !== undefined && !isReached(ending)) {
+			return;
+		}
+		await new QuestionPass({
+			...this.#questionTools,
+			project,
+			chat,
+			isOn: answer.telegram.onSince !== undefined,
+		}).run();
+	}
+
+	// Undefined when no call is made: the switch is off, or there is nothing
+	// to say. A project whose switch is off is passed over, and what is kept
+	// of it stays.
+	async #sendWhatHappened({
+		project,
+		answer,
+		chat,
+	}: ProjectInPass): Promise<CallEnding<unknown> | undefined> {
 		// It has onSince exactly when its switch is on.
 		const { onSince } = answer.telegram;
 		if (onSince === undefined) {
-			return;
+			return undefined;
 		}
 		const pass = new ProjectPass({
 			project,
@@ -100,37 +151,35 @@ export class TelegramSender {
 			onSince: Temporal.Instant.from(onSince),
 			kept: this.#kept.find(project),
 		});
+		return this.#sendPassMessage({ project, pass, chat });
+	}
+
+	// Nothing is kept when Telegram is not reached, so that the next pass
+	// finds the same entries new. A refused message is left out, and the next
+	// ones are still sent.
+	async #sendPassMessage({
+		project,
+		pass,
+		chat,
+	}: PassOfProject): Promise<CallEnding<unknown> | undefined> {
 		const message = pass.findMessage();
 		if (message === undefined) {
 			this.#kept.keepQuietPass(project, pass.keptAfter());
-			return;
+			return undefined;
 		}
 		const ending = await chat.send(message);
-		this.#notReached.noteTry(project, ending);
-		this.#logEnding(project, ending);
+		this.#noteEnding(project, ending);
 		if (isReached(ending)) {
 			this.#kept.keepAfterCall(project, pass.keptAfter());
 		}
+		return ending;
 	}
 
-	// A refused message is left out, and the next ones are still sent.
-	// An answered call is always reached: its kind is looked at for the type.
-	#logEnding(project: string, ending: CallEnding<unknown>): void {
-		if (ending.kind !== "answered" && !isReached(ending)) {
-			this.#log.notReached(project, ending);
-			return;
+	#noteEnding(project: string, ending: CallEnding<unknown>): void {
+		this.#tries.note(project, ending);
+		const refusal = findFinalRefusal(ending);
+		if (refusal !== undefined) {
+			this.#log.refused(project, refusal);
 		}
-		this.#log.reached(project);
-		if (ending.kind === "refused") {
-			this.#log.refused(project, ending);
-		}
-	}
-
-	async #read<Answer>(path: string): Promise<Answer> {
-		const response = await this.#api.request(path);
-		if (!response.ok) {
-			throw new Error(`The REST API answered ${path} with ${response.status}`);
-		}
-		return (await response.json()) as Answer;
 	}
 }

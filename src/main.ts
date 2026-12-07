@@ -48,9 +48,11 @@ import { Totals } from "./record/totals.ts";
 import { WorkItems } from "./record/work-items.ts";
 import { readSettings, type Settings } from "./settings.ts";
 import { ConnectionFile } from "./telegram/connection-file.ts";
+import { KeptQuestions } from "./telegram/kept-questions.ts";
 import { KeptSends } from "./telegram/kept-sends.ts";
 import { NotReachedTimes } from "./telegram/not-reached-times.ts";
 import { PassTimer, TELEGRAM_PASS_WAIT } from "./telegram/pass-timer.ts";
+import { QuestionFile } from "./telegram/question-file.ts";
 import { SentFile } from "./telegram/sent-file.ts";
 import { TelegramSender } from "./telegram/telegram-sender.ts";
 import {
@@ -144,9 +146,11 @@ export type AppAssembly = {
 	readonly questionWait?: QuestionWait;
 };
 
-// What the portal is handed to reach Telegram, and to send what happens.
+// What the portal is handed to reach Telegram, and to send what happens and
+// the questions.
 export type TelegramAssembly = TelegramSetup & {
 	readonly sentFile: SentFile;
+	readonly questionFile: QuestionFile;
 	// How long after a pass of the sender has ended the next one runs.
 	readonly passWait: Temporal.Duration;
 };
@@ -218,6 +222,7 @@ function telegramTimerOf({
 		api,
 		telegram,
 		kept: new KeptSends(telegram.sentFile, logger),
+		keptQuestions: new KeptQuestions(telegram.questionFile, logger),
 		notReached,
 		logger,
 	});
@@ -252,6 +257,7 @@ function start(): void {
 			connectionFile: ConnectionFile.besideRecord(settings.databaseFile),
 			apiUrl: settings.telegramApiUrl,
 			sentFile: SentFile.besideRecord(settings.databaseFile),
+			questionFile: QuestionFile.besideRecord(settings.databaseFile),
 			passWait: TELEGRAM_PASS_WAIT,
 		},
 		questionWait: questionWaitFor(settings.silenceLimit),

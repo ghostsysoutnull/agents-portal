@@ -1470,6 +1470,8 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 | A fault of the portal | the method and address, 500, and the error with where it came from | |
 | A message Telegram refused, since AP-108 | the project, the code and Telegram's words | `14:02:20 Telegram refused the message for AP: 403 Forbidden: bot was blocked by the user` |
 | Telegram not reached, since AP-108 | the project and, since AP-111, why and after how long; for the messages of AP-107 once, until it is reached again | `14:02:20 Telegram was not reached for AP: the connection failed (ECONNREFUSED), after 12 ms`; a pass refused for too many messages reads `Telegram was not reached for AP: refused with 429` |
+| A question Telegram refused, or the change of its message, since AP-117 | the question's number, the project, the code and Telegram's words | `14:02:20 Telegram refused question 4 for AP: 400 Bad Request: ...` and `14:02:20 Telegram refused the change of question 4 for AP: 400 Bad Request: message is not modified` |
+| What was sent of the questions could not be kept, since AP-117 | the file's path, once until a write works | `14:02:20 What was sent to Telegram of the questions could not be kept: data/portal.telegram-questions.json` |
 | Telegram reached again, since AP-107 | the project | `14:03:05 Telegram is reached again for AP` |
 | A fault while sending to Telegram, since AP-107 | the project and the fault's message | `14:02:20 The pass for Telegram failed for AP: ...` |
 | What was sent could not be kept, since AP-107 | the file's path, once until a write works | `14:02:20 What was sent to Telegram could not be kept: data/portal.telegram-sent.json` |

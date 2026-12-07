@@ -1,9 +1,12 @@
 import type { TestContext } from "node:test";
 import type { RestApi } from "../../src/pages/pages.ts";
+import { KeptQuestions } from "../../src/telegram/kept-questions.ts";
 import { KeptSends } from "../../src/telegram/kept-sends.ts";
+import type { QuestionFile } from "../../src/telegram/question-file.ts";
 import type { SentFile } from "../../src/telegram/sent-file.ts";
+import type { ChatOfBot } from "../../src/telegram/telegram-chat.ts";
 import { TelegramSender } from "../../src/telegram/telegram-sender.ts";
-import type { Portal } from "../api/portal.ts";
+import type { Answer, Portal } from "../api/portal.ts";
 import {
 	answered,
 	type StandInTelegram,
@@ -12,10 +15,56 @@ import {
 } from "./stand-in-telegram.ts";
 import { TelegramPortal } from "./telegram-portal.ts";
 
-const SENT = answered({ message_id: 1 });
+// What the stand-in answers, as a test says between passes: first the
+// replies given for each call in turn, then the reply given for the call's
+// method, then the one given for every call, and else that it was sent, with
+// a message_id that differs for each call: 1, 2, 3 and so on.
+class ScriptedReplies {
+	#inTurn: TelegramReply[] = [];
+	#ofMethod = new Map<string, TelegramReply>();
+	#toEveryCall: TelegramReply | undefined;
+	#messagesSent = 0;
 
-// What the stand-in answers now; a test changes it between passes.
-type Replies = { now: TelegramReply };
+	answer({ method }: TelegramCall): TelegramReply {
+		return (
+			this.#inTurn.shift() ??
+			this.#ofMethod.get(method) ??
+			this.#toEveryCall ??
+			this.#sent()
+		);
+	}
+
+	toEveryCall(reply: TelegramReply): void {
+		this.#toEveryCall = reply;
+	}
+
+	toMethod(method: string, reply: TelegramReply): void {
+		this.#ofMethod.set(method, reply);
+	}
+
+	inTurn(replies: readonly TelegramReply[]): void {
+		this.#inTurn = [...replies];
+	}
+
+	asSent(): void {
+		this.#inTurn = [];
+		this.#ofMethod.clear();
+		this.#toEveryCall = undefined;
+	}
+
+	#sent(): TelegramReply {
+		this.#messagesSent += 1;
+		return answered({ message_id: this.#messagesSent });
+	}
+}
+
+// A question as a session asks it: its text, and its options when it has
+// them.
+export type Asking = {
+	readonly session?: number;
+	readonly text: string;
+	readonly options?: readonly string[];
+};
 
 // A connected portal of TelegramPortal, with the projects AP and XY and the
 // session 1 of AP at noon, a stand-in for Telegram that answers as the test
@@ -25,10 +74,13 @@ export class SenderScene {
 	readonly portal: Portal;
 	readonly telegram: StandInTelegram;
 	readonly #telegramPortal: TelegramPortal;
-	readonly #replies: Replies;
+	readonly #replies: ScriptedReplies;
 	#sender: TelegramSender;
 
-	private constructor(telegramPortal: TelegramPortal, replies: Replies) {
+	private constructor(
+		telegramPortal: TelegramPortal,
+		replies: ScriptedReplies,
+	) {
 		this.#telegramPortal = telegramPortal;
 		this.#replies = replies;
 		this.portal = telegramPortal.portal;
@@ -37,34 +89,71 @@ export class SenderScene {
 	}
 
 	static async start(context: TestContext): Promise<SenderScene> {
-		const replies: Replies = { now: SENT };
-		const telegramPortal = await TelegramPortal.start(
-			context,
-			() => replies.now,
+		const replies = new ScriptedReplies();
+		const telegramPortal = await TelegramPortal.start(context, (call) =>
+			replies.answer(call),
 		);
 		telegramPortal.connect();
 		return new SenderScene(telegramPortal, replies);
 	}
 
-	// From now on the stand-in answers so.
+	// From now on the stand-in answers every call so.
 	replyWith(reply: TelegramReply): void {
-		this.#replies.now = reply;
+		this.#replies.toEveryCall(reply);
+	}
+
+	// From now on the stand-in answers every call of the method so.
+	replyToMethodWith(method: string, reply: TelegramReply): void {
+		this.#replies.toMethod(method, reply);
+	}
+
+	// The next calls are answered so, one reply for each call in turn.
+	replyInTurnWith(replies: readonly TelegramReply[]): void {
+		this.#replies.inTurn(replies);
 	}
 
 	replyAsSent(): void {
-		this.#replies.now = SENT;
+		this.#replies.asSent();
 	}
 
 	sentFile(): SentFile {
 		return this.#telegramPortal.sentFile();
 	}
 
+	questionFile(): QuestionFile {
+		return this.#telegramPortal.questionFile();
+	}
+
+	// Session 1 of AP asks, or the session given of the project given.
+	async ask(
+		{ session = 1, ...asked }: Asking,
+		project = "AP",
+	): Promise<Answer> {
+		return this.portal.post(`/projects/${project}/questions`, {
+			session,
+			...asked,
+		});
+	}
+
+	// The answer typed at the terminal, given by session 1 of AP, which
+	// asked.
+	async answerAtTerminal(question: number): Promise<Answer> {
+		return this.portal.post(`/projects/AP/questions/${question}/answer`, {
+			session: 1,
+			answer: "B",
+		});
+	}
+
+	answerOnTelegram(question: number, answer: string): void {
+		this.#telegramPortal.answerOnTelegram({ project: "AP", question, answer });
+	}
+
 	disconnect(): void {
 		this.#telegramPortal.disconnect();
 	}
 
-	connect(): void {
-		this.#telegramPortal.connect();
+	connect(connection?: Partial<ChatOfBot>): void {
+		this.#telegramPortal.connect(connection);
 	}
 
 	writeUnreadableConnection(): void {
@@ -103,6 +192,16 @@ export class SenderScene {
 		return this.messages().map(({ text }) => text);
 	}
 
+	// The changes of messages, apart from the messages sent, oldest first.
+	edits(): readonly TelegramCall["body"][] {
+		return this.telegram.callsOf("editMessageText").map(({ body }) => body);
+	}
+
+	// The methods of the calls, in the order they were made.
+	methods(): readonly string[] {
+		return this.telegram.calls.map(({ method }) => method);
+	}
+
 	forgetCalls(): void {
 		this.telegram.calls.length = 0;
 	}
@@ -121,6 +220,7 @@ export class SenderScene {
 				apiUrl: this.telegram.url(),
 			},
 			kept: new KeptSends(this.sentFile(), logger),
+			keptQuestions: new KeptQuestions(this.questionFile(), logger),
 			notReached: this.portal.notReached(),
 			logger,
 		});
