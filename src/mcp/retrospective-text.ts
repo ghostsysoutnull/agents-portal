@@ -12,7 +12,13 @@ import type {
 	UnsortedAnswer,
 	UnsortedFindingAnswer,
 } from "./answers.ts";
-import { writeOutcomeAndSides, writeSection } from "./text.ts";
+import { writeSuggestionLines } from "./suggestion-text.ts";
+import {
+	withFullStop,
+	writeCount,
+	writeOutcomeAndSides,
+	writeSection,
+} from "./text.ts";
 import { writeHeldStatus } from "./work-item-text.ts";
 
 const BEGUN_LINES: Record<
@@ -33,7 +39,8 @@ export function writeStart(start: RetrospectiveStartAnswer): string {
 	return [begunLine, writeRetrospectives(start)].join("\n");
 }
 
-// The retrospectives, the kinds of fault and the findings under no kind.
+// The retrospectives, the kinds of fault, the suggestions and the findings
+// under no kind.
 export function writeRetrospectives(reading: RetrospectivesAnswer): string {
 	return [
 		...writeSection(
@@ -41,6 +48,7 @@ export function writeRetrospectives(reading: RetrospectivesAnswer): string {
 			reading.retrospectives.map(writeRetrospective),
 		),
 		...writeKindLines(reading),
+		...writeSuggestionLines(reading),
 		...writeUnsortedLines(reading),
 	].join("\n");
 }
@@ -184,12 +192,4 @@ function writeUnsortedHeading(listed: number, rest: number): string {
 function writeUnsortedFinding(finding: UnsortedFindingAnswer): string {
 	const { item, number, text } = finding;
 	return `${item} finding ${number}, ${writeOutcomeAndSides(finding)}: ${text}`;
-}
-
-function writeCount(count: number, one: string, many: string): string {
-	return `${count} ${count === 1 ? one : many}`;
-}
-
-function withFullStop(text: string): string {
-	return text.endsWith(".") ? text : `${text}.`;
 }

@@ -1,11 +1,18 @@
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 import { z } from "zod";
+import { SET_SUGGESTION_STATES } from "../record/event.ts";
 import { MOST_FINDINGS_AT_A_TIME } from "../record/fault-kinds-reading.ts";
+import { UnknownSuggestionError } from "../record/unknown-suggestion-error.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
-import { sessionNumber } from "./fields.ts";
+import { commitId, sessionNumber, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
 import { readBody } from "./input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+
+type SuggestionContext = Context<
+	PortalEnv,
+	"/projects/:project/retrospectives/suggestions/:suggestion/state"
+>;
 
 // Whatever else a body or an entry holds is not read. Only the types are
 // checked here, before the sign of life. What fits a kind is the record's to
@@ -32,8 +39,46 @@ const NewSorting = z.object({
 		.max(MOST_FINDINGS_AT_A_TIME),
 });
 
-// The addresses of a project's retrospectives, and of the kinds of fault they
-// sort findings into.
+const NewSuggestion = z.object({
+	session: sessionNumber,
+	text: z.string(),
+	kind: z.int().positive(),
+});
+
+// In effect takes the commit, helped and withdrawn take why. When two rules
+// are broken, the first is named.
+const NewSuggestionState = z
+	.object({
+		session: sessionNumber,
+		state: z.enum(SET_SUGGESTION_STATES),
+		commit: commitId.optional(),
+		why: z.string().optional(),
+	})
+	.refine(
+		({ state, commit }) => state !== "in-effect" || commit !== undefined,
+		{
+			message: "in-effect takes the commit that put it into effect",
+			path: ["commit"],
+		},
+	)
+	.refine(
+		({ state, commit }) => state === "in-effect" || commit === undefined,
+		{
+			message: "only in-effect takes a commit",
+			path: ["commit"],
+		},
+	)
+	.refine(({ state, why }) => state === "in-effect" || why !== undefined, {
+		message: "helped and withdrawn take why",
+		path: ["why"],
+	})
+	.refine(({ state, why }) => state !== "in-effect" || why === undefined, {
+		message: "in-effect takes no why",
+		path: ["why"],
+	});
+
+// The addresses of a project's retrospectives, of the kinds of fault they
+// sort findings into, and of their suggestions.
 export class RetrospectiveAddresses {
 	readonly #record: PortalRecord;
 
@@ -47,6 +92,12 @@ export class RetrospectiveAddresses {
 		api.post(retrospectives, (context) => this.#start(context));
 		api.post(`${retrospectives}/kinds`, (context) => this.#makeKind(context));
 		api.post(`${retrospectives}/sort`, (context) => this.#sort(context));
+		api.post(`${retrospectives}/suggestions`, (context) =>
+			this.#suggest(context),
+		);
+		api.post(`${retrospectives}/suggestions/:suggestion/state`, (context) =>
+			this.#setState(context),
+		);
 	}
 
 	#getAll(context: ProjectContext): Response {
@@ -97,11 +148,60 @@ export class RetrospectiveAddresses {
 		});
 	}
 
+	async #suggest(context: ProjectContext): Promise<Response> {
+		const project = context.req.param("project");
+		const newSuggestion = await readBody(context, NewSuggestion);
+		recordSignOfLife(context, this.#record.signsOfLife, {
+			project,
+			session: newSuggestion.session,
+		});
+		const { number } = this.#record.retrospectives.suggest({
+			project,
+			...newSuggestion,
+		});
+		return answer(context, this.#suggestionsWith(project, number));
+	}
+
+	// The suggestion in the address is judged after the sign of life and
+	// before the record is called.
+	async #setState(context: SuggestionContext): Promise<Response> {
+		const project = context.req.param("project");
+		const newState = await readBody(context, NewSuggestionState);
+		recordSignOfLife(context, this.#record.signsOfLife, {
+			project,
+			session: newState.session,
+		});
+		const { number } = this.#record.retrospectives.setState({
+			project,
+			suggestion: suggestionNumberIn(context),
+			...newState,
+		});
+		return answer(context, this.#suggestionsWith(project, number));
+	}
+
+	// The suggestion as the reading has it, and every suggestion of the
+	// project.
+	#suggestionsWith(project: string, number: number): object {
+		const suggestions = this.#record.retrospectives.getSuggestions(project);
+		const suggestion = suggestions.find((each) => each.number === number);
+		return { suggestion, suggestions };
+	}
+
 	#readingOf(project: string) {
 		const { retrospectives } = this.#record;
 		return {
 			retrospectives: retrospectives.getAll(project),
-			...retrospectives.getKindsAndUnsorted(project),
+			...retrospectives.getKindsSuggestionsAndUnsorted(project),
 		};
 	}
+}
+
+// A number that is not a whole number from 1 names no suggestion, as one the
+// project does not have, and is quoted as given.
+function suggestionNumberIn(context: SuggestionContext): number {
+	const number = context.req.param("suggestion");
+	if (!WHOLE_NUMBER_FROM_ONE.test(number)) {
+		throw new UnknownSuggestionError(context.req.param("project"), number);
+	}
+	return Number(number);
 }

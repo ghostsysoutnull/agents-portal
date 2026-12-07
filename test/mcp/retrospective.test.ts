@@ -37,6 +37,7 @@ test("a first start answers that the retrospective started, then the reading", a
 			"Retrospectives:",
 			"- Retrospective 1, AP-3, by session 1: started, held by session 1.",
 			"Kinds of fault: none",
+			"Suggestions: none",
 			"Findings under no kind: none",
 		].join("\n"),
 	);
@@ -55,6 +56,7 @@ test("a start of one no session holds answers that it is taken over, then the re
 			"- Retrospective 1, AP-3, by session 1: done.",
 			"- Retrospective 2, AP-4, by session 1: started, held by session 2.",
 			"Kinds of fault: none",
+			"Suggestions: none",
 			"Findings under no kind: none",
 		].join("\n"),
 	);
@@ -113,6 +115,7 @@ test("a read with no retrospective, no kind and no finding says none of each", a
 		[
 			"Retrospectives: none",
 			"Kinds of fault: none",
+			"Suggestions: none",
 			"Findings under no kind: none",
 		].join("\n"),
 	);
@@ -130,6 +133,7 @@ test("a read lists the retrospectives by number, each with its status", async ()
 			"- Retrospective 1, AP-3, by session 1: done.",
 			"- Retrospective 2, AP-4, by session 1: started, not held.",
 			"Kinds of fault: none",
+			"Suggestions: none",
 			"Findings under no kind: none",
 		].join("\n"),
 	);
@@ -144,7 +148,7 @@ test("an action that is not known is refused with the list of actions, and only 
 	assert.equal(answer.isError, true);
 	assert.equal(
 		answer.text,
-		'No action "stop": the actions are start, read, kind and sort.',
+		'No action "stop": the actions are start, read, kind, sort, suggest and state.',
 	);
 	assert.deepEqual((await eventKinds(portal, "AP")).slice(before), [
 		"tool-call-measured",
@@ -161,10 +165,10 @@ test("the tool and its action field are described word for word", async () => {
 	);
 	assert.equal(
 		tool.description,
-		"Start, take over or read a retrospective, make kinds of fault and sort findings into them.",
+		"Start, take over or read a retrospective, make kinds of fault and sort findings into them, and make and judge suggestions.",
 	);
 	assert.equal(
 		tool.inputSchema.properties.action.description,
-		"start, read, kind or sort",
+		"start, read, kind, sort, suggest or state",
 	);
 });

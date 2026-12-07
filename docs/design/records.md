@@ -469,13 +469,16 @@ The retrospective adds a kind, named on 2026-12-06, with AP-123.
 [The retrospective](retrospective.md), "The rules in full", has its rules. The four other
 kinds that design names come with AP-125 and AP-126. AP-125 adds two of them, on
 2026-12-06: [the retrospective](retrospective.md), "Kinds of fault, and findings sorted
-into them (AP-125)". Neither is in a work item's history.
+into them (AP-125)". AP-126 adds the last two: "Suggestions, their states and their figure
+(AP-126)". None of the four is in a work item's history.
 
 | Kind | Added when | Details |
 | --- | --- | --- |
 | `retrospective-started` | a retrospective is started, not when one is taken over | retrospective, its number within the project; item, its work item |
 | `kind-created` | a kind of fault is made; added with AP-125 | kind, its number within the project; name; belongs, what belongs under it |
 | `findings-sorted` | findings change kind; added with AP-125 | findings: a list, each with item, number and kind, only those whose kind changes |
+| `suggestion-made` | a suggestion is made; added with AP-126 | suggestion, its number within the project; retrospective; kind; text |
+| `suggestion-state-set` | a suggestion's state is set; added with AP-126 | suggestion; state, in-effect, helped or withdrawn; commit for in-effect, or why for the two others |
 
 ## What the events describe
 
@@ -498,6 +501,7 @@ into them (AP-125)". Neither is in a work item's history.
 | Remote | A remote of the clone whose address is on GitHub. Added on 2026-12-06, with AP-94. | Its name and its web address. It is one by its name, within its project. |
 | Retrospective | One look back on a project's record, which changes how the agents work. Added on 2026-12-06, with AP-123. | Its number within the project, its work item, the session that started it and when. It is under way while its work item is started, and only the newest can be. |
 | Kind of fault | A name for faults that are alike, made by a retrospective. Added on 2026-12-06, with AP-125. | Its number within the project, its name, and one line that says what belongs under it. A fault or a rejected finding is under one kind, the one its newest sorting gave it, or under none. |
+| Suggestion | One change to how the agents work, made by a retrospective. Added on 2026-12-06, with AP-126. | Its number within the project, the retrospective that made it, one line that says what to change, the kind of fault it is about, its state, made, in effect, helped or withdrawn, the commit that put it into effect, and why it was judged. |
 
 ### Id of a work item
 

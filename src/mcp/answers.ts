@@ -49,6 +49,7 @@ export type BriefingAnswer = {
 	readonly openItems: readonly WorkItemLine[];
 	readonly openItemsNotShown: number;
 	readonly retrospective?: BriefingRetrospectiveAnswer;
+	readonly suggestionsWatched?: readonly SuggestionAnswer[];
 };
 
 // Each count is present only when its sign alone would make one due. Since
@@ -160,7 +161,39 @@ export type UnsortedAnswer = {
 	};
 };
 
+// Counts, never a rate: the text divides.
+export type SuggestionFigureAnswer = {
+	readonly before: { readonly workItems: number; readonly findings: number };
+	readonly after: {
+		readonly workItems: number;
+		readonly findings: number;
+		readonly unsorted: number;
+	};
+};
+
+export type SuggestionAnswer = {
+	readonly number: number;
+	readonly retrospective: number;
+	readonly kind: number;
+	readonly kindName: string;
+	readonly text: string;
+	readonly state: "made" | "in-effect" | "helped" | "withdrawn";
+	readonly commit?: string;
+	readonly why?: string;
+	readonly figure?: SuggestionFigureAnswer;
+};
+
+export type SuggestionsAnswer = {
+	readonly suggestions: readonly SuggestionAnswer[];
+};
+
+// What making a suggestion and setting its state answer.
+export type SuggestionWrittenAnswer = SuggestionsAnswer & {
+	readonly suggestion: SuggestionAnswer;
+};
+
 export type RetrospectivesAnswer = KindsAnswer &
+	SuggestionsAnswer &
 	UnsortedAnswer & {
 		readonly retrospectives: readonly RetrospectiveAnswer[];
 	};

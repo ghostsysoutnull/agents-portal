@@ -1,4 +1,4 @@
-import type { FindingUnderKind, NewEvent } from "./event.ts";
+import type { FindingUnderKind, NewEvent, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import {
 	type FaultKind,
@@ -38,6 +38,12 @@ export type Sorting = {
 export type KindsAndUnsorted = {
 	readonly kinds: readonly FaultKind[];
 	readonly unsorted: Unsorted;
+};
+
+// A project's events, and what they tell of its kinds of fault, from one read.
+export type KindsRead = {
+	readonly events: readonly RecordedEvent[];
+	readonly kinds: FaultKindsReading;
 };
 
 // Makes a project's kinds of fault and sorts its findings into them. Each
@@ -92,14 +98,24 @@ export class FaultKinds {
 	}
 
 	getKindsAndUnsorted(project: string): KindsAndUnsorted {
-		const reading = this.#read(project);
-		return { kinds: reading.getKinds(), unsorted: reading.getUnsorted() };
+		return kindsAndUnsortedIn(this.#read(project));
+	}
+
+	// The events come with the kinds, for a reader that needs more of them in
+	// the same read.
+	read(project: string): KindsRead {
+		this.#projects.get(project);
+		const events = this.#log.getEvents(project);
+		return { events, kinds: new FaultKindsReading(project, events) };
 	}
 
 	#read(project: string): FaultKindsReading {
-		this.#projects.get(project);
-		return new FaultKindsReading(project, this.#log.getEvents(project));
+		return this.read(project).kinds;
 	}
+}
+
+export function kindsAndUnsortedIn(kinds: FaultKindsReading): KindsAndUnsorted {
+	return { kinds: kinds.getKinds(), unsorted: kinds.getUnsorted() };
 }
 
 // The name is judged before what belongs under it.

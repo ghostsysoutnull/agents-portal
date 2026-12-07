@@ -45,6 +45,7 @@ test("a first start is answered with the new retrospective, held by the session,
 		begun: "new",
 		retrospectives: [started],
 		kinds: [],
+		suggestions: [],
 		unsorted: { findings: [], rest: 0 },
 	});
 	assert.deepEqual(await kindsAfter(portal, before), [
@@ -194,6 +195,7 @@ test("the reading of a project with no retrospective has empty lists", async () 
 	assert.deepEqual(answer.body, {
 		retrospectives: [],
 		kinds: [],
+		suggestions: [],
 		unsorted: { findings: [], rest: 0 },
 	});
 });

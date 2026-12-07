@@ -100,9 +100,41 @@ export class FaultKindsReading {
 	// The finding is judged before its kind.
 	requireSortable(entry: FindingUnderKind): void {
 		this.#getToSort(entry);
-		if (!this.#kinds.some((kind) => kind.number === entry.kind)) {
-			throw new UnknownKindError(this.#project, entry.kind);
+		this.requireKind(entry.kind);
+	}
+
+	requireKind(number: number): void {
+		this.#getKind(number);
+	}
+
+	getKindName(number: number): string {
+		return this.#getKind(number).name;
+	}
+
+	#getKind(number: number): KindMade {
+		const kind = this.#kinds.find((made) => made.number === number);
+		if (kind === undefined) {
+			throw new UnknownKindError(this.#project, number);
 		}
+		return kind;
+	}
+
+	// The faults and the rejected findings under the kind on the work items.
+	countUnderKind(kind: number, items: ReadonlySet<string>): number {
+		return this.#countOn(items, (found) => found.kind === kind);
+	}
+
+	countUnsorted(items: ReadonlySet<string>): number {
+		return this.#countOn(items, (found) => found.kind === undefined);
+	}
+
+	#countOn(
+		items: ReadonlySet<string>,
+		isCounted: (found: FindingWithKind) => boolean,
+	): number {
+		return this.#findingsToSort().filter(
+			(found) => items.has(found.item) && isCounted(found),
+		).length;
 	}
 
 	isUnderItsKind(entry: FindingUnderKind): boolean {

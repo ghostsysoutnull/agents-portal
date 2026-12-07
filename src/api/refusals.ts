@@ -23,11 +23,16 @@ import { RetrospectiveNotHeldError } from "../record/retrospective-not-held-erro
 import { SectionTooLongError } from "../record/section-too-long-error.ts";
 import { SessionEndedError } from "../record/session-ended-error.ts";
 import { SliceOrderDoesNotFitError } from "../record/slice-order-does-not-fit-error.ts";
+import { SuggestionDoesNotFitError } from "../record/suggestion-does-not-fit-error.ts";
+import { SuggestionJudgedTooSoonError } from "../record/suggestion-judged-too-soon-error.ts";
+import { SuggestionMoveNotAllowedError } from "../record/suggestion-move-not-allowed-error.ts";
+import { SuggestionsUsedUpError } from "../record/suggestions-used-up-error.ts";
 import { UnknownFindingError } from "../record/unknown-finding-error.ts";
 import { UnknownKindError } from "../record/unknown-kind-error.ts";
 import { UnknownProjectError } from "../record/unknown-project-error.ts";
 import { UnknownQuestionError } from "../record/unknown-question-error.ts";
 import { UnknownSessionError } from "../record/unknown-session-error.ts";
+import { UnknownSuggestionError } from "../record/unknown-suggestion-error.ts";
 import { UnknownTitledThingError } from "../record/unknown-titled-thing-error.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
 import { WorkItemArchivedError } from "../record/work-item-archived-error.ts";
@@ -65,6 +70,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[QuestionDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[KindDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[FindingListedTwiceError, INPUT_DOES_NOT_FIT],
+	[SuggestionDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[HostNotAllowedError, HOST_NOT_ALLOWED],
 	[UnknownProjectError, DOES_NOT_EXIST],
 	[UnknownWorkItemError, DOES_NOT_EXIST],
@@ -73,6 +79,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[UnknownTitledThingError, DOES_NOT_EXIST],
 	[UnknownQuestionError, DOES_NOT_EXIST],
 	[UnknownKindError, DOES_NOT_EXIST],
+	[UnknownSuggestionError, DOES_NOT_EXIST],
 	[WorkItemHeldError, RULE_REFUSES],
 	[WorkItemDoneError, RULE_REFUSES],
 	[WorkItemNotHeldError, RULE_REFUSES],
@@ -91,6 +98,9 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[RetrospectiveNotHeldError, RULE_REFUSES],
 	[KindNameTakenError, RULE_REFUSES],
 	[FindingForLaterNotSortedError, RULE_REFUSES],
+	[SuggestionsUsedUpError, RULE_REFUSES],
+	[SuggestionJudgedTooSoonError, RULE_REFUSES],
+	[SuggestionMoveNotAllowedError, RULE_REFUSES],
 	[NotJsonError, NOT_JSON],
 ];
 

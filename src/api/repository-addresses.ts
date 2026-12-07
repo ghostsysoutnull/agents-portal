@@ -4,17 +4,10 @@ import { branchKey } from "../record/branches.ts";
 import { API_CALLER } from "./actors.ts";
 import { answer } from "./came-back.ts";
 import { commitAnswer } from "./commit-answer.ts";
-import { instant, text } from "./fields.ts";
+import { commitId, instant, text } from "./fields.ts";
 import { readBody } from "./input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
-
-const commitId = z
-	.string()
-	.regex(
-		/^[0-9a-f]{40}$/,
-		"a commit's id is 40 characters, each a digit or a letter from a to f",
-	);
 
 const StateCommit = z.object({
 	id: commitId,

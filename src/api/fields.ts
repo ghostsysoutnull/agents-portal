@@ -55,6 +55,13 @@ export const title = text.regex(
 	"a title is one line: write it without a line break",
 );
 
+export const commitId = z
+	.string()
+	.regex(
+		/^[0-9a-f]{40}$/,
+		"a commit's id is 40 characters, each a digit or a letter from a to f",
+	);
+
 export const instant = z.iso
 	.datetime({ offset: true })
 	.transform((isoText) => Temporal.Instant.from(isoText));

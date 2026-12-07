@@ -87,14 +87,17 @@ export class ProjectAddresses {
 		return answer(context, { session, briefing });
 	}
 
-	// The retrospective is added here, not in the record's briefing, so that
-	// the pages that read the briefing's parts do not pay for it.
+	// The retrospective and the suggestions still watched are added here, not
+	// in the record's briefing, so that the pages that read the briefing's
+	// parts do not pay for them.
 	#getBriefingOf(project: string) {
-		const briefing = this.#record.briefings.get(project);
-		const retrospective = this.#record.retrospectives.findForBriefing(project);
+		const { briefings, retrospectives } = this.#record;
+		const retrospective = retrospectives.findForBriefing(project);
+		const suggestionsWatched = retrospectives.getSuggestionsWatched(project);
 		return {
-			...briefing,
+			...briefings.get(project),
 			...(retrospective === undefined ? {} : { retrospective }),
+			...(suggestionsWatched.length === 0 ? {} : { suggestionsWatched }),
 		};
 	}
 

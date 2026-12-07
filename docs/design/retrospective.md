@@ -107,7 +107,8 @@ cause", or both joined with "and". With no retrospective before, it reads "since
 project began".
 
 **The briefing** gains a section "Retrospective", after the last handoff. It is there
-only when it has something to say:
+only when it has something to say. Since AP-124 and AP-126 its lines word for word are
+in their blocks below; this is how it was first sketched:
 
 ```
 Retrospective: due. 12 work items were finished and 1 defect got its cause since retrospective 3.
@@ -353,7 +354,7 @@ after it, and add to the reading.
   AP-118 and starts a retrospective holds only the retrospective's work item after it.
 - **A start is never refused for not being due.** A human can call the address with
   any session that has not ended, a dead one included: it comes back with the call.
-- **It is answered** with 200 and three keys, five since AP-125 with `kinds` and `unsorted`: `retrospective`, the one the session holds
+- **It is answered** with 200 and three keys, five since AP-125 with `kinds` and `unsorted`, six since AP-126 with `suggestions`: `retrospective`, the one the session holds
   now; `begun`; and `retrospectives`, as the reading below.
 
 **Reading: `read`, and `GET /projects/{project}/retrospectives`**
@@ -408,7 +409,8 @@ after it, and add to the reading.
 - **Search, the briefing, totals and every figure** read it nowhere. No test can show
   that something does not read it; the reviewer of the code checks it, by searching
   `src/` for the kind. AP-124 is the first to read it, for when one is due: since
-  AP-124 the briefing's two addresses, the answer of `finish` and the reading do.
+  AP-124 the briefing's two addresses, the answer of `finish` and the reading do, and since
+  AP-126 the figure of a suggestion, which leaves the retrospectives' work items out.
 
 **The tool `retrospective`**
 
@@ -419,7 +421,8 @@ after it, and add to the reading.
   API, so it adds no sign of life. As for every call of a tool, its sizes are still
   measured: one `tool-call-measured` is added, and nothing else. Its line, for the action
   `stop`, is: `No action "stop": the actions are start and read.` Since AP-125 the list
-  is "start, read, kind and sort", in that block below. A missing `action`, or
+  is "start, read, kind and sort", and since AP-126 "start, read, kind, sort, suggest and
+  state", in those blocks below. A missing `action`, or
   one that is not text, is refused by the tool's input schema, as for every tool.
 - **What `start` answers** is one line, then on the next line, with no blank line
   between, the reading's text. The first line is one of:
@@ -444,7 +447,7 @@ after it, and add to the reading.
   before all of it, as for every tool.
 - **The tool's description** is "Start, take over or read a retrospective.", and
   `action`'s is "start or read". Since AP-125 both name the actions `kind` and `sort`
-  too: "Kinds of fault, and findings sorted into them (AP-125)" below.
+  too, and since AP-126 `suggest` and `state`: their blocks below.
 - **Its place among the tools** is last, after `handoff`.
 - **The lead skill's list of tools stays as it is:** an ordinary session never calls the
   tool. AP-127, the skill `/retrospective`, names it.
@@ -573,7 +576,9 @@ A defect's first line is its own, as before: `AP-97 is done; its cause is AP-80.
 
 **The briefing's section,** right after the last handoff, also when that reads "Last
 handoff: none", and before the dead sessions, one line, and no line at all when the
-briefing has no `retrospective`, not even "Retrospective: none":
+briefing has no `retrospective`, not even "Retrospective: none". Since AP-126 the list of
+suggestions still watched follows it, also when there is no such line: "Suggestions,
+their states and their figure (AP-126)" below:
 
 - Due: `Retrospective: due. 12 work items were finished and 1 defect got its cause since retrospective 3.`
 - Under way and held: `Retrospective: retrospective 4 is under way, held by session 30.`
@@ -775,7 +780,8 @@ start. The answers of `kind` and `sort` have some of them, as above.
   nor its models.
 - **What it may cost:** one read of the project's events for the kinds, the sortings and
   the findings together, never one for each work item or each finding. Only the
-  retrospective's addresses read it; AP-128 will have the Quality page read it.
+  retrospective's addresses read it, and since AP-126 the briefing's two addresses, for
+  the suggestions still watched; AP-128 will have the Quality page read it.
 - **AP-124 adds `due` to `GET`,** and gives the start none, since one is under way after
   it. For the same reason `kind` and `sort` answer no `due`.
 
@@ -791,7 +797,8 @@ start. The answers of `kind` and `sort` have some of them, as above.
 - **Neither is an entry of the Activity feed, nor sends anything on Telegram,** until
   AP-128, which gives the feed its line for a sorting.
 - **Search, the briefing, the totals, the Quality page and the counts of findings** read
-  neither. A finding's own answer, on the Item page and in `look_up`, gains no kind. The
+  neither. Since AP-126 the briefing's two addresses read both, for the kind's name and
+  the figure of a suggestion still watched. A finding's own answer, on the Item page and in `look_up`, gains no kind. The
   reviewer of the code checks it, by searching `src/` for the two kinds.
 
 **The tool `retrospective`**
@@ -814,9 +821,10 @@ start. The answers of `kind` and `sort` have some of them, as above.
   with 400.
 - **`action`'s description** becomes "start, read, kind or sort", and the tool's
   "Start, take over or read a retrospective, make kinds of fault and sort findings into
-  them."
+  them." Since AP-126 both name `suggest` and `state` too, in its block below.
 - **An action that is not known** is answered as before, with the new list:
-  `No action "stop": the actions are start, read, kind and sort.`
+  `No action "stop": the actions are start, read, kind and sort.` Since AP-126 with
+  `suggest` and `state`.
 - **What `kind` answers** is one line, `Kind 4 made: a rule with a gap.`, then the
   section "Kinds of fault" alone. The line is `Kind `, the number, ` made: `, the name,
   and a full stop unless the name ends with one.
@@ -826,7 +834,8 @@ start. The answers of `kind` and `sort` have some of them, as above.
   were under that kind already, by ` 2 were under that kind already.` or
   ` 1 was under that kind already.`
 - **The reading's text** gains two sections after "Retrospectives", for `read` and
-  `start`; `kind` and `sort` write some of them, as above:
+  `start`; `kind` and `sort` write some of them, as above. Since AP-126 the section
+  "Suggestions" stands between the two:
 
   ```
   Retrospectives:
@@ -925,6 +934,309 @@ start. The answers of `kind` and `sort` have some of them, as above.
 - Older tests that break: `test/api/retrospectives.test.ts` and
   `test/mcp/retrospective.test.ts`, which compare whole answers of the reading and the
   line of an unknown action and the tool's description.
+
+### Suggestions, their states and their figure (AP-126)
+
+Settled on 2026-12-06. AP-126 lets the session that holds the retrospective make
+suggestions and set their states, adds the suggestions with their figures to the
+reading, and lists the ones still watched in the briefing. The skill that makes and
+judges them is AP-127's, and the Quality page's table of suggestions AP-128's.
+
+**A suggestion**
+
+- **Its number** is counted within its project, from 1, in the order they were made. It
+  never changes, and no number is used twice. AP and XY can each have a suggestion 1.
+- **It is made by the retrospective under way,** whose number it keeps, whichever session
+  held it then. It belongs to the project: a later retrospective sets its state.
+- **Its `text`,** what to change in how the agents work: text, not empty, at most 500
+  characters, with no line break, judged in that order. The rules of a finding's `text`
+  and of a kind's `belongs`.
+- **Its kind** is one kind of fault of the project, by its number.
+- **Two suggestions may have the same text,** in one retrospective or in two: nothing
+  compares them.
+- **Its state** is one of `made`, `in-effect`, `helped` and `withdrawn`. It is `made` when
+  made.
+- **The moves:** `made` to `in-effect` or to `withdrawn`; `in-effect` to `helped` or to
+  `withdrawn`; `helped` to `withdrawn`. `withdrawn` is the end. Any other move is
+  refused, a move to the state it has already included.
+- **A later retrospective judges it,** as the design agreed: `in-effect` or `helped` to
+  `helped` or to `withdrawn` is refused while the retrospective under way is the one
+  that put it into effect. `made` to `withdrawn` is not a judgement, and the
+  retrospective that made it may do it.
+- **"Still watched"** means in the state `in-effect`.
+
+**Who may write**
+
+- **`suggest` and `state` need a retrospective under way, held by the session that
+  calls,** with the refusals of AP-125, their lines word for word and their order: no
+  retrospective under way, one that no session holds, one that another session holds;
+  a session taken for dead as there. The project, then the session, then the
+  retrospective, then the rest.
+- **A refusal adds no event** but those of the sign of life that came before it.
+
+**Making one: `suggest`, and `POST /projects/{project}/retrospectives/suggestions`**
+
+- **It takes** `session`, a whole number from 1, `text`, text, and `kind`, a whole number
+  from 1, all three needed. A missing one, or one of another type, or a number of 0,
+  below 0 or with a fraction, is refused with 400 before the sign of life. Nothing else
+  is read.
+- **A `text` that breaks the rules** is refused with 400, after the sign of life, with
+  `The suggestion's "text" does not fit: it is empty. Fix it and make the suggestion again.`
+  and the problem worded as for a kind.
+- **A kind the project does not have** is refused with 404, with the line of AP-125,
+  `There is no kind 9 in project AP: make the kind first, or read the retrospective for the kinds.`
+- **The fourth suggestion of one retrospective** is refused with 409:
+  `Retrospective 2 has made 3 suggestions already, the most one retrospective makes.`
+  Every suggestion it made counts, whatever its state now, a withdrawn one included.
+- **Their order:** the text, then the kind, then the count, as a kind's fields come
+  before the name taken in AP-125.
+- **It records** one `suggestion-made`, by the session: `suggestion`, the number,
+  `retrospective`, the number of the one under way, `kind` and `text`, as given.
+- **It is answered** with 200, `suggestion`, the new one as in the reading below, and
+  `suggestions`, every suggestion of the project. Not the retrospectives, the kinds or
+  the findings under no kind.
+
+**Setting its state: `state`, and
+`POST /projects/{project}/retrospectives/suggestions/{suggestion}/state`**
+
+- **It takes** `session`, a whole number from 1, and `state`, one of `in-effect`,
+  `helped` and `withdrawn`, both needed. With `in-effect` it takes `commit` and no `why`;
+  with `helped` or `withdrawn` it takes `why` and no `commit`. All of that is judged
+  before the sign of life, and refused with 400 and the line of input that does not fit,
+  `The input does not fit at "<field>": <problem>. Fix it and call again.`, as at every
+  address. Nothing else is read. The problems that are the portal's own, word for word:
+  - `in-effect` with no `commit`: at `commit`, `in-effect takes the commit that put it into effect`;
+  - `helped` or `withdrawn` with a `commit`: at `commit`, `only in-effect takes a commit`;
+  - `helped` or `withdrawn` with no `why`: at `why`, `helped and withdrawn take why`;
+  - `in-effect` with a `why`: at `why`, `in-effect takes no why`.
+  A missing field, a field of another type and a `state` of `made` or another word get
+  zod's own problem, as at every address. When two apply, the one that comes first in
+  this list is named, after zod's own.
+- **`commit`** is the id of the commit that put the change into effect: 40 characters,
+  each a digit or a letter from a to f, as the repository's address takes it. It is
+  refused with 400 before the sign of life, with that address's problem, word for word:
+  `a commit's id is 40 characters, each a digit or a letter from a to f`. The two
+  addresses share that rule. The portal does
+  not ask whether it knows the commit: the hook of git may report it later.
+- **`why`,** one line that says why it helped or was withdrawn: the rules of `text`,
+  judged after the sign of life, with
+  `The suggestion's "why" does not fit: it is empty. Fix it and set the state again.`
+- **The suggestion in the address that is not a whole number from 1,** such as `abc`,
+  `0` or `007`, is refused by the address with 404, after the sign of life and before the
+  record is called, as a finding's number in its address is:
+  `There is no suggestion abc in project AP: read the retrospective for the suggestions.`,
+  with the text as given. So it comes before a retrospective that is not held.
+- **A suggestion the project does not have** is refused with 404 by the record, after the
+  retrospective is judged, with the same line and its number.
+- **A move that is not allowed** is refused with 409:
+  `Suggestion 7 cannot go from helped to in-effect: made goes to in-effect or withdrawn, in-effect to helped or withdrawn, helped to withdrawn, and withdrawn is the end.`
+  The two states are written as in the answer.
+- **Their order:** the suggestion, then `why`, then a judgement by the retrospective that
+  put it into effect, then the move. The suggestion comes first because the address
+  names it, as a work item named in an address is judged before the body's fields.
+- **A judgement by the retrospective that put it into effect** is refused with 409:
+  `Suggestion 7 was put into effect by retrospective 2, which is under way: a later retrospective judges it.`
+- **Any suggestion of the project** may be set, made by this retrospective or an older
+  one.
+- **It records** one `suggestion-state-set`, by the session: `suggestion`, `state`, and
+  `commit` or `why`, as given.
+- **It is answered** with 200, `suggestion`, as in the reading, and `suggestions`.
+
+**The figure** of a suggestion that was in effect:
+
+- **It took effect** at its `suggestion-state-set` to `in-effect`. "Before" and "after"
+  go by the log's order, as AP-124's mark does.
+- **The work items counted** are those of the project of any kind, a defect included,
+  and any status, but the work items of any retrospective, as AP-124 leaves them out.
+  They are left out first, and the last 10 are taken from the rest.
+- **Before:** the last 10 work items whose `item-finished` comes before it took effect,
+  in the log's order, or all of them when there are fewer. `workItems`, how many, and
+  `findings`, the findings under the suggestion's kind on them now.
+- **After:** the work items whose first `item-claimed` comes after it took effect, and so
+  their `item-finished` too, whatever its state now: "finished since", as the design
+  agreed. The first claim, not the creation: a work item created before and first
+  claimed after is in it. A work item claimed before and finished after is in neither
+  part. `workItems`, `findings` as above, and `unsorted`, the findings to sort on them
+  that are under no kind now.
+- **"Findings under its kind"** are the faults and the rejected findings under it, as the
+  design agreed: a kind can be about reports that were wrong as well as about faults.
+- **It is worked out each time it is read,** from the findings and kinds now: a finding
+  sorted later changes the figure of every suggestion its work item stands in.
+- **A suggestion never in effect,** made and then withdrawn or still made, has no figure.
+
+**The reading** gains `suggestions` beside the keys of AP-123 to AP-125, at `GET` and in
+the answer of the start:
+
+- **Every suggestion of the project,** in the order of their numbers, an empty list
+  when there is none.
+- **Each has** `number`, `retrospective`, `kind`, `text`, `state`; `commit` when it was
+  put into effect; `why` when it was judged helped or withdrawn, the newest; and
+  `figure` when it was in effect, with `before`, `{ workItems, findings }`, and `after`,
+  `{ workItems, findings, unsorted }`. The answer holds counts, never a rate: the text
+  divides.
+- **Each has `kindName`** too, the name of its kind, so that a line can name it.
+- **What it may cost:** the suggestions and their figures join the one read of the
+  project's events that AP-125's kinds and findings make. The reading's other reads,
+  the retrospectives and the due, stay as they are: one more read, never one for each
+  suggestion or work item.
+
+**The briefing** gains `suggestionsWatched` beside `retrospective`, in the answer of `lead`
+and of `GET /projects/{project}/briefing`, absent when no suggestion is in effect:
+
+- **The suggestions in effect,** in the order of their numbers, each with every key it
+  has in the reading.
+- **The two addresses add it,** as AP-124's `retrospective`: the record's `Briefings`
+  stays as it is, and the Activity and Project pages do not pay for it.
+- **What it may cost:** one read of the project's events more, for the briefing's two
+  addresses alone.
+- **Measured on 2026-12-06,** on a copy of this build's record, 25,985 events of AP and
+  no suggestion yet: the read for the briefing took about 5 ms, after a first call of
+  32 ms, and the reading's read of the kinds, the suggestions and the findings under no
+  kind about 5 ms too. With suggestions in effect it reads the same events once.
+
+**The two kinds of event**
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `suggestion-made` | a suggestion is made | suggestion, retrospective, kind, text |
+| `suggestion-state-set` | a suggestion's state is set | suggestion, state, and commit or why |
+
+- **Neither is in a work item's history,** and neither is an entry of the feed or sends
+  anything on Telegram until AP-128. Search, the totals and the Quality page read
+  neither. The reviewer of the code checks it, by searching `src/` for the two kinds.
+
+**The tool `retrospective`**
+
+- **It gains six fields,** all optional, with these descriptions word for word:
+  `text`, "For suggest: what to change in how the agents work, in one sentence on one
+  line."; `kind`, "For suggest: the number of the kind of fault it should bring down.";
+  `suggestion`, "For state: the suggestion's number."; `state`, "For state: in-effect,
+  helped or withdrawn."; `commit`, "For state in-effect: the id of the commit that put it
+  into effect, 40 characters."; and `why`, "For state helped or withdrawn: why, in one
+  line.". `kind` and `suggestion` are whole numbers from 1, the others text. `kind` is a
+  field of its own: AP-125's `findings` holds its kinds inside its entries.
+- **Each action sends its own fields alone:** `suggest` sends `session`, `text` and
+  `kind`; `state` sends `session`, `state`, `commit` and `why`, to the address of the
+  suggestion in `suggestion`. A `state` call with no `suggestion` is refused by the tool
+  itself, before any call of the API, with
+  `The action state needs "suggestion": the number of the suggestion to set.` As for an
+  unknown action, one `tool-call-measured` is added and no sign of life.
+- **`action`'s description** becomes "start, read, kind, sort, suggest or state", and the
+  tool's "Start, take over or read a retrospective, make kinds of fault and sort
+  findings into them, and make and judge suggestions."
+- **An action that is not known:**
+  `No action "stop": the actions are start, read, kind, sort, suggest and state.`
+- **What `suggest` answers:** `Suggestion 7 made, about kind 1, a rule with a gap.`, then
+  the section "Suggestions". The line ends with the kind's name and a full stop unless
+  the name ends with one.
+- **What `state` answers:** `Suggestion 7 is in effect now.`, `Suggestion 7 is helped
+  now.` or `Suggestion 7 is withdrawn now.`, then the section "Suggestions".
+- **The section "Suggestions"** comes after "Kinds of fault" and before "Findings under no
+  kind" in the reading's text, and alone after the line of `suggest` and of `state`.
+  `Suggestions: none` when there is none. Each suggestion is one line, and a second when
+  it has a `why`:
+
+  ```
+  Suggestions:
+  - Suggestion 7, by retrospective 2, kind 1, in effect with commit 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b (2.1 for each work item before, 0.8 after, on 5 work items): The brief says what a missing field gets.
+  - Suggestion 8, by retrospective 2, kind 3, withdrawn (no work item before, none after yet): Each test of a refusal checks the events.
+    Why: The rule was a copy of one the developer has already.
+  ```
+
+  - **The state's words:** `made`, `in effect with commit <id>`, `helped with commit <id>`,
+    `withdrawn`. A withdrawn one that was in effect has no commit in its line, and keeps
+    its figure.
+  - **The figure in brackets,** only when it has one; a made one has no brackets. Before:
+    the findings divided by the work items, rounded to one figure after the point with
+    halves rounded up, as `Math.round(findings * 10 / workItems) / 10` written with one
+    figure after the point, so `2.0` and not `2`; then ` for each work item before`; or
+    `no work item before` when there are none. After: `, ` and the same figure, then ` after, on 5 work items`, with
+    `on 1 work item` for one; or `, none after yet` when there are none. Then, when
+    `unsorted` is more than 0, `, 2 findings not sorted yet`, or `1 finding`.
+  - **The text** ends the line as given.
+  - **The `why`** is the second line, two spaces, `Why: `, and the text as given.
+- **The briefing's text,** after the line of AP-124 when there is one, and in its place
+  when there is none:
+
+  ```
+  Suggestions still watched:
+  - Suggestion 7, a rule with a gap (2.1 for each work item before, 0.8 after, on 5 work items): The brief says what a missing field gets.
+  ```
+
+  The kind's name in place of its number, the figure as in the reading, and no line at
+  all when `suggestionsWatched` is absent. It is written whether AP-124's switch is on
+  or off: the list sends no agent to a skill that does not exist yet.
+
+**The other docs**
+
+- [The records](records.md): the two kinds of event, and the suggestion among the things
+  recorded.
+- [The session exchange](session-exchange.md): the briefing's list of suggestions still
+  watched.
+- [The API](api-and-mcp.md): the tool's two actions, the two addresses, and the
+  briefing's new key.
+- [The texts](texts.md): a suggestion's text and why, as one line each, and the tool's
+  two fields in its table.
+
+**Tests to have**
+
+- Record: suggestions numbered 1, 2, 3 with their `suggestion-made` word for word; the
+  fourth of one retrospective refused, also when one of the three is withdrawn; the next
+  retrospective makes three more, numbered 4 to 6; XY's first is 1.
+- Record: each rule of `text` with its line; an unknown kind and a kind of XY's only;
+  their order: a text that does not fit before an unknown kind, an unknown kind before
+  the fourth.
+- Record: `suggest` and `state` refused with none under way, the newest closed, archived,
+  held by another session and held by none, and by a dead session that held it, with no
+  sign of life before; the order: project, session, retrospective, then the text or the
+  suggestion.
+- Record: a judgement by the retrospective that put it into effect refused, `helped` and
+  `withdrawn` alike; `made` to `withdrawn` by the retrospective that made it allowed.
+- Record: every allowed move, each with its event word for word, across two
+  retrospectives; every move refused,
+  `made` to `helped`, `in-effect` to `in-effect`, `withdrawn` to each, `helped` to
+  `in-effect`; with nothing added.
+- Record: an unknown suggestion; `why` that does not fit, before a move that is refused.
+- Record: a state set on a suggestion of an older retrospective.
+- Record: the figure: before with 12 work items finished before it took effect counts the
+  last 10; with 3, the 3; with none, 0 and 0; a retrospective's work item among the last
+  finished, left out before the 10 are taken; after counts a work item claimed and
+  finished after it took effect, and not one claimed before and finished after; one
+  created before and first claimed after is in after; a rejected finding under the kind
+  counts beside the faults; `unsorted` counts the findings under no kind on the after
+  work items only; a finding sorted later moves the figure; a defect counts.
+- Record: a suggestion withdrawn after it was in effect keeps counting after; one
+  withdrawn from made has no figure.
+- Record: every event of one moment, so that only the log's order tells before from
+  after.
+- Record: the suggestions in the order of their numbers, key by key, with `commit` and
+  `why` present and absent.
+- Record: the suggestions in effect for the briefing, key by key, with their kind's name
+  and figure; none when every suggestion is made, helped or withdrawn.
+- Record: neither event in a work item's history, nor an entry of the feed.
+- API: both addresses, each status above, each 400 before the sign of life (a `state` of
+  `made`, `commit` beside `why`, a `commit` of 39 characters, a `kind` of 0) and each
+  after it; the answers' keys; `suggestions` at `GET` and in the start's answer;
+  `suggestionsWatched` in the briefing of `lead` and of `GET .../briefing`, present and
+  absent; a suggestion in the address that is `abc` or `007`, refused also while the
+  retrospective is not held; each of the four lines of the portal's own on `state`'s
+  fields; a field beside the others not refused; a dead session that held it and comes
+  back with `suggest`, 200 with `cameBack` and `regained` true, and one taken over from
+  since, 409 with `regained` false.
+- MCP: `suggest` and `state` with their whole answers word for word, the three lines of
+  `state`, and `suggest`'s line with a kind's name that ends with a full stop; each
+  wording of the figure, a half rounded up and a whole number as `2.0`; each state's
+  words, a withdrawn one that was in effect with no commit; the second line of `why`;
+  `Suggestions: none`; a dead session's line before the answers of `suggest` and
+  `state`; `suggest` with no `text`, answered with the 400's line; the reading's text with the
+  section in its place; the briefing's list with AP-124's switch off and with it on, after
+  the due line and alone; a `state` with no `suggestion`, refused with no call of the
+  API; the descriptions and the unknown action's line word for word.
+- Older tests that break: those that compare a whole answer of the reading, of the start
+  or of the briefing, and the tool's description and unknown action, in
+  `test/api/retrospectives.test.ts`, `test/api/fault-kinds.test.ts`,
+  `test/api/retrospective-due.test.ts`, `test/mcp/retrospective.test.ts`,
+  `test/mcp/fault-kinds.test.ts` and `test/mcp/retrospective-lines.test.ts`.
 
 ## Left out
 

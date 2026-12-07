@@ -6,6 +6,15 @@ export function writeItemLine({ id, kind, title }: WorkItemLine): string {
 	return `${id} ${kind}: ${title}`;
 }
 
+// Such as: 1 fault caught, or 2 faults caught.
+export function writeCount(count: number, one: string, many: string): string {
+	return `${count} ${count === 1 ? one : many}`;
+}
+
+export function withFullStop(text: string): string {
+	return text.endsWith(".") ? text : `${text}.`;
+}
+
 // A section of lines under a heading, or the heading with "none".
 export function writeSection(
 	heading: string,

@@ -47,7 +47,7 @@ AP-123, and `ask` and `answered` on the same day, with AP-115.
 | `answered` | Records the answer the human typed at the terminal to a question given with `ask`. Added with AP-115. | A one-line confirmation, or the answer that holds, or why the question was closed. |
 | `handoff` | Records done, left and learned, marks the finished items done, and ends the session. | A one-line confirmation. |
 | `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive and since AP-27 bring back, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
-| `retrospective` | Starts or takes over the project's retrospective, or reads them. Since AP-125, also makes a kind of fault and sorts findings into kinds. Takes the name of the action and its fields. Only the skill `/retrospective` calls it. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". | For `start`, the retrospective the session holds and the reading; for `read`, the reading; since AP-125, for `kind` the new kind and for `sort` how many findings changed kind, each with the reading. The reading is the list of retrospectives, and since AP-125 the kinds and the findings under no kind. An unknown action is answered with the list of actions. |
+| `retrospective` | Starts or takes over the project's retrospective, or reads them. Since AP-125, also makes a kind of fault and sorts findings into kinds, and since AP-126 makes a suggestion and sets its state. Takes the name of the action and its fields. Only the skill `/retrospective` calls it. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". | For `start`, the retrospective the session holds and the reading; for `read`, the reading; since AP-125, for `kind` the new kind and for `sort` how many findings changed kind, each with the reading; since AP-126, for `suggest` and `state` the suggestion and the list of suggestions. The reading is the list of retrospectives, since AP-125 the kinds and the findings under no kind, and since AP-126 the suggestions with their figures. An unknown action is answered with the list of actions. |
 
 Every tool other than `lead` takes the session's number.
 
@@ -242,7 +242,8 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 - **The briefing** starts with the session's number. Its sections follow in the order of
   the [session exchange](session-exchange.md), and an empty section says "none". A work
   item is one line: id, kind and title. Since AP-124 the section "Retrospective" is the
-  one exception: with nothing to say it has no line at all.
+  one exception: with nothing to say it has no line at all. Since AP-126 the list of
+  suggestions still watched follows it, and is left out too when there is none.
 - **A part of the last handoff that is empty says "none" too,** on its label's line:
   "Left: none". Empty is a text with no character, or with nothing but white space:
   spaces, tabs, line breaks and the like. Any other text is written under its label, as
@@ -359,7 +360,7 @@ The addresses of slices and of epics follow the rules in
 | --- | --- |
 | `GET /projects` | All projects. |
 | `GET /projects/{project}` | One project, with counts of its items by status. |
-| `GET /projects/{project}/briefing` | The briefing a lead would get, without opening a session. |
+| `GET /projects/{project}/briefing` | The briefing a lead would get, without opening a session. Since AP-124 with `retrospective`, when one is due or under way, and since AP-126 with `suggestionsWatched`, the suggestions in effect. |
 | `GET /projects/{project}/items` | Items, filtered by kind, status and text. The text filter was built on 2026-12-06, with AP-24: "Search" above. |
 | `GET /projects/{project}/items/{item}` | One item: detail, notes, history, cost and time, its cause if it is a defect, and the defects it caused. |
 | `GET /projects/{project}/sessions` | Sessions, live, ended and dead. |
@@ -375,7 +376,7 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/epics/{epic}` | One epic, with its history, since AP-79 its state and its work items, and since AP-80 the time of the answer and the slices its work items are in. Added on 2026-12-05, with AP-78. |
 | `GET /projects/{project}/repository` | Where the portal has each branch, and the commits that are not pushed. Added on 2026-12-05, with AP-63. |
 | `GET /projects/{project}/commits` | Every commit of the project, newest first, with its state. Added on 2026-12-05, with AP-63. |
-| `GET /projects/{project}/retrospectives` | The project's retrospectives, in the order of their numbers, and since AP-124 whether one is due and why. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". Since AP-125, also its kinds of fault with their counts, and the findings under no kind, 200 at a time. |
+| `GET /projects/{project}/retrospectives` | The project's retrospectives, in the order of their numbers, and since AP-124 whether one is due and why. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". Since AP-125, also its kinds of fault with their counts, and the findings under no kind, 200 at a time. Since AP-126, also its suggestions with their states and figures. |
 | `GET /projects/{project}/questions` | Every question of the project, in the order of their numbers, each with its state. Added on 2026-12-06, with AP-115: [questions on Telegram](telegram-questions.md) has its rules. |
 
 ### Writing
@@ -414,6 +415,8 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/retrospectives` | Starts a retrospective, or takes over the one under way, for a session. Added on 2026-12-06, with AP-123. |
 | `POST /projects/{project}/retrospectives/kinds` | Makes a kind of fault, for the session that holds the retrospective. Added on 2026-12-06, with AP-125. |
 | `POST /projects/{project}/retrospectives/sort` | Sorts up to 200 findings into kinds of fault, all or none, for the session that holds the retrospective. Added on 2026-12-06, with AP-125. |
+| `POST /projects/{project}/retrospectives/suggestions` | Makes a suggestion, for the session that holds the retrospective. Added on 2026-12-06, with AP-126. |
+| `POST /projects/{project}/retrospectives/suggestions/{suggestion}/state` | Sets a suggestion's state: in effect with its commit, or helped or withdrawn with why. Added on 2026-12-06, with AP-126. |
 
 ### Settled while building
 
@@ -458,7 +461,8 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 - **An item's history** is the events that name it, as the item or as the cause of a
   defect. Since AP-123, `retrospective-started` is left out: [the records](records.md),
   "The kinds of event". The two kinds of AP-125, `kind-created` and `findings-sorted`,
-  name no item, so no history has them.
+  and the two of AP-126, `suggestion-made` and `suggestion-state-set`, name no item, so
+  no history has them.
 - **A title is one line.** A line break in a title is refused with 400, wherever a title
   is taken: creating a work item, filing a defect, and an edit. Added on 2026-12-05,
   with AP-46.

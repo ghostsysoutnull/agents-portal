@@ -40,6 +40,7 @@ import { SignsOfLife } from "./record/signs-of-life.ts";
 import { DEFAULT_SILENCE_LIMIT, Silence } from "./record/silence.ts";
 import { SliceStandings } from "./record/slice-standings.ts";
 import { Slices } from "./record/slices.ts";
+import { Suggestions } from "./record/suggestions.ts";
 import { TelegramSwitch } from "./record/telegram-switch.ts";
 import { Times } from "./record/times.ts";
 import { ToolCalls } from "./record/tool-calls.ts";
@@ -79,6 +80,7 @@ export function assembleRecord(
 	const signsOfLife = new SignsOfLife(log, sessions, claims);
 	const runs = new Runs(readings);
 	const telegramSwitch = new TelegramSwitch(log, readings);
+	const faultKinds = new FaultKinds(log, projects);
 	return {
 		log,
 		projects,
@@ -112,7 +114,8 @@ export function assembleRecord(
 			workItems,
 			sessions,
 			claims,
-			faultKinds: new FaultKinds(log, projects),
+			faultKinds,
+			suggestions: new Suggestions(log, faultKinds),
 		}),
 		questions: new Questions({
 			log,

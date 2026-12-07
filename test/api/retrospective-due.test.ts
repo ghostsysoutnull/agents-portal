@@ -75,6 +75,7 @@ test("the reading answers the due beside the retrospectives", async () => {
 	assert.deepEqual(body, {
 		retrospectives: [],
 		kinds: [],
+		suggestions: [],
 		unsorted: { findings: [], rest: 0 },
 		due: { finished: 10 },
 	});
@@ -89,6 +90,7 @@ test("the reading answers no due when none is due", async () => {
 	assert.deepEqual(body, {
 		retrospectives: [],
 		kinds: [],
+		suggestions: [],
 		unsorted: { findings: [], rest: 0 },
 	});
 });

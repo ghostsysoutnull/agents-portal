@@ -18,6 +18,13 @@ import {
 	type RetrospectiveStartedEvent,
 } from "./retrospective-started.ts";
 import type { Sessions } from "./sessions.ts";
+import type {
+	KindsSuggestionsAndUnsorted,
+	NewSuggestion,
+	NewSuggestionState,
+	Suggestions,
+} from "./suggestions.ts";
+import type { RecordedSuggestion, Suggestion } from "./suggestions-reading.ts";
 import type { WorkItemStatus, WorkItems } from "./work-items.ts";
 
 // The same for every retrospective's work item.
@@ -63,21 +70,23 @@ export type RetrospectiveCollaborators = {
 	readonly sessions: Sessions;
 	readonly claims: Claims;
 	readonly faultKinds: FaultKinds;
+	readonly suggestions: Suggestions;
 };
 
 // The session that writes, and its project.
-type Writer = Pick<NewFaultKind, "project" | "session">;
+type Writer = { readonly project: string; readonly session: number };
 
 // A project's retrospectives. A start begins a new one, or hands the one under
 // way to the session that starts. Under way is the newest, while its work item
 // is started. Only the session that holds the one under way makes kinds of
-// fault and sorts findings into them.
+// fault, sorts findings into them, makes suggestions and sets their states.
 export class Retrospectives {
 	readonly #log: EventLog;
 	readonly #workItems: WorkItems;
 	readonly #sessions: Sessions;
 	readonly #claims: Claims;
 	readonly #faultKinds: FaultKinds;
+	readonly #suggestions: Suggestions;
 
 	constructor({
 		log,
@@ -85,12 +94,14 @@ export class Retrospectives {
 		sessions,
 		claims,
 		faultKinds,
+		suggestions,
 	}: RetrospectiveCollaborators) {
 		this.#log = log;
 		this.#workItems = workItems;
 		this.#sessions = sessions;
 		this.#claims = claims;
 		this.#faultKinds = faultKinds;
+		this.#suggestions = suggestions;
 	}
 
 	start(call: NewRetrospectiveStart): RetrospectiveStart {
@@ -142,17 +153,27 @@ export class Retrospectives {
 	}
 
 	makeKind(newKind: NewFaultKind): FaultKind {
-		this.#requireHeld(newKind);
+		this.#getHeldBy(newKind);
 		return this.#faultKinds.make(newKind);
 	}
 
 	sort(sorting: NewSorting): Sorting {
-		this.#requireHeld(sorting);
+		this.#getHeldBy(sorting);
 		return this.#faultKinds.sort(sorting);
 	}
 
+	suggest(newSuggestion: NewSuggestion): RecordedSuggestion {
+		const { number } = this.#getHeldBy(newSuggestion);
+		return this.#suggestions.make(newSuggestion, number);
+	}
+
+	setState(newState: NewSuggestionState): RecordedSuggestion {
+		const { number } = this.#getHeldBy(newState);
+		return this.#suggestions.setState(newState, number);
+	}
+
 	// The project, then the session, then the retrospective.
-	#requireHeld({ project, session }: Writer): void {
+	#getHeldBy({ project, session }: Writer): Retrospective {
 		this.#sessions.requireNotEnded(project, session);
 		const underWay = findUnderWay(this.getAll(project));
 		if (underWay === undefined) {
@@ -161,6 +182,7 @@ export class Retrospectives {
 		if (underWay.heldBy !== session) {
 			throw new RetrospectiveNotHeldError(session, underWay);
 		}
+		return underWay;
 	}
 
 	getKinds(projectKey: string): readonly FaultKind[] {
@@ -173,6 +195,23 @@ export class Retrospectives {
 
 	getKindsAndUnsorted(projectKey: string): KindsAndUnsorted {
 		return this.#faultKinds.getKindsAndUnsorted(projectKey);
+	}
+
+	// In the order of their numbers.
+	getSuggestions(projectKey: string): readonly Suggestion[] {
+		return this.#suggestions.getAll(projectKey);
+	}
+
+	// Those in effect, not judged yet.
+	getSuggestionsWatched(projectKey: string): readonly Suggestion[] {
+		return this.#suggestions.getWatched(projectKey);
+	}
+
+	// From one read of the project's events.
+	getKindsSuggestionsAndUnsorted(
+		projectKey: string,
+	): KindsSuggestionsAndUnsorted {
+		return this.#suggestions.getWithKindsAndUnsorted(projectKey);
 	}
 
 	// In the order of their numbers.

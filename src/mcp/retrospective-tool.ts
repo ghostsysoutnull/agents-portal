@@ -5,6 +5,7 @@ import type {
 	RetrospectiveStartAnswer,
 	RetrospectivesAnswer,
 	SortAnswer,
+	SuggestionWrittenAnswer,
 } from "./answers.ts";
 import type { ProjectApi } from "./project-api.ts";
 import { RefusalError } from "./refusal-error.ts";
@@ -14,6 +15,7 @@ import {
 	writeSorting,
 	writeStart,
 } from "./retrospective-text.ts";
+import { writeStateSet, writeSuggestionMade } from "./suggestion-text.ts";
 import { sessionField, type Tool } from "./tool.ts";
 import type { ToolAnswers } from "./tool-answers.ts";
 
@@ -25,7 +27,7 @@ const PATH = ["retrospectives"];
 // long, is the address's to refuse.
 const INPUT_SHAPE = {
 	session: sessionField,
-	action: z.string().describe("start, read, kind or sort"),
+	action: z.string().describe("start, read, kind, sort, suggest or state"),
 	name: z
 		.string()
 		.optional()
@@ -50,6 +52,38 @@ const INPUT_SHAPE = {
 		.describe(
 			"For sort: up to 200 findings, each with its work item, its number and its kind.",
 		),
+	text: z
+		.string()
+		.optional()
+		.describe(
+			"For suggest: what to change in how the agents work, in one sentence on one line.",
+		),
+	kind: z
+		.int()
+		.positive()
+		.optional()
+		.describe(
+			"For suggest: the number of the kind of fault it should bring down.",
+		),
+	suggestion: z
+		.int()
+		.positive()
+		.optional()
+		.describe("For state: the suggestion's number."),
+	state: z
+		.string()
+		.optional()
+		.describe("For state: in-effect, helped or withdrawn."),
+	commit: z
+		.string()
+		.optional()
+		.describe(
+			"For state in-effect: the id of the commit that put it into effect, 40 characters.",
+		),
+	why: z
+		.string()
+		.optional()
+		.describe("For state helped or withdrawn: why, in one line."),
 };
 
 type Call = z.infer<z.ZodObject<typeof INPUT_SHAPE>>;
@@ -87,6 +121,32 @@ const ACTIONS: ReadonlyMap<string, Action> = new Map<string, Action>([
 				await api.post<SortAnswer>([...PATH, "sort"], { session, findings }),
 			),
 	],
+	[
+		"suggest",
+		async (api, { session, text, kind }) =>
+			writeSuggestionMade(
+				await api.post<SuggestionWrittenAnswer>([...PATH, "suggestions"], {
+					session,
+					text,
+					kind,
+				}),
+			),
+	],
+	[
+		"state",
+		async (api, { session, suggestion, state, commit, why }) =>
+			writeStateSet(
+				await api.post<SuggestionWrittenAnswer>(
+					[
+						...PATH,
+						"suggestions",
+						String(requireSuggestion(suggestion)),
+						"state",
+					],
+					{ session, state, commit, why },
+				),
+			),
+	],
 ]);
 
 export class RetrospectiveTool implements Tool {
@@ -95,7 +155,7 @@ export class RetrospectiveTool implements Tool {
 			NAME,
 			{
 				description:
-					"Start, take over or read a retrospective, make kinds of fault and sort findings into them.",
+					"Start, take over or read a retrospective, make kinds of fault and sort findings into them, and make and judge suggestions.",
 				inputSchema: INPUT_SHAPE,
 			},
 			(call) =>
@@ -116,6 +176,18 @@ function actionNamed(name: string): Action {
 		});
 	}
 	return action;
+}
+
+// The suggestion is named in the address, so a call without it is refused
+// before any call of the API.
+function requireSuggestion(suggestion: number | undefined): number {
+	if (suggestion === undefined) {
+		throw new RefusalError({
+			refusal:
+				'The action state needs "suggestion": the number of the suggestion to set.',
+		});
+	}
+	return suggestion;
 }
 
 // Such as: start, read, kind and sort.

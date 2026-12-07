@@ -212,6 +212,14 @@ export type EventBody =
 			readonly details: { readonly findings: readonly FindingUnderKind[] };
 	  }
 	| {
+			readonly kind: "suggestion-made";
+			readonly details: SuggestionMadeDetails;
+	  }
+	| {
+			readonly kind: "suggestion-state-set";
+			readonly details: SuggestionStateSetDetails;
+	  }
+	| {
 			readonly kind: "question-asked";
 			readonly details: QuestionAskedDetails;
 	  }
@@ -232,6 +240,36 @@ export type KindCreatedDetails = {
 	readonly kind: number;
 	readonly name: string;
 	readonly belongs: string;
+};
+
+// A suggestion is named by its number within its project. The retrospective
+// is the one under way when it was made, and the kind the kind of fault it is
+// about.
+export type SuggestionMadeDetails = {
+	readonly suggestion: number;
+	readonly retrospective: number;
+	readonly kind: number;
+	readonly text: string;
+};
+
+// The states a suggestion is set to after it is made.
+export const SET_SUGGESTION_STATES = [
+	"in-effect",
+	"helped",
+	"withdrawn",
+] as const;
+
+export type SetSuggestionState = (typeof SET_SUGGESTION_STATES)[number];
+
+export type SuggestionState = "made" | SetSuggestionState;
+
+// In effect takes the commit that put it into effect; helped and withdrawn
+// take why.
+export type SuggestionStateSetDetails = {
+	readonly suggestion: number;
+	readonly state: SetSuggestionState;
+	readonly commit?: string;
+	readonly why?: string;
 };
 
 // A question is named by its number within its project. The work item is the
