@@ -422,8 +422,10 @@ run from the top of the repository.
 
 The sample is [samples/session-names-look.html](samples/session-names-look.html): five
 real pages of 2026-12-08, stacked in one file, with each name written in. The human
-agreed it on 2026-12-08. Spacing and colours are the sample's. Its amber on a name is
-the sample's own mark, to find the names, and is not built.
+agreed it on 2026-12-08. Spacing and colours are the sample's. Its amber on a name was
+meant as the sample's own mark, to find the names, and was not built with AP-181. The
+human had taken it for the look, and it is the look since AP-196: "The name is amber"
+below.
 
 **How a page writes a session**
 
@@ -436,6 +438,24 @@ the sample's own mark, to find the names, and is not built.
   never `"`: "What fits a name" above.
 - **A name stays on one line,** as in the sample. The table "Now" is the one place
   where it may break, since its panel is half a page wide.
+- **The name is amber,** the amber of the pages' marks, and the number keeps the colour
+  it had: the link's blue, or the head's white on the Session page. The quotation marks
+  are amber with the name. Nothing else of the name changes: where the place is bold,
+  the name is bold too, and the link's underline runs under both. Changed on 2026-12-08,
+  with AP-196, a session's name reads in the same bold and colour as its number: as
+  AP-181 built it, the number and the name read as one blue block. The human chose
+  amber among five looks on the sample
+  [samples/session-name-apart-look.html](samples/session-name-apart-look.html), its
+  look A.
+- **The question dialog keeps one colour on each of its lines.** Its four lines that
+  write a session are sentences in the dialog's own colours, grey for its head and
+  green for what it says after an answer, and its script writes each as plain text. The
+  name there reads in the line's colour, between its quotation marks. The sample of
+  AP-196 did not show the dialog.
+- **In a sentence on a naming, only the name is amber.** The words `Named itself` and
+  the time read as the paragraph does, and the sentence breaks between words as any
+  text; the name in it stays on one line. Changed with AP-196 too: as AP-181 built it,
+  the whole sentence was marked as a name.
 
 **The places that write the name**
 

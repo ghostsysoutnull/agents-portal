@@ -251,7 +251,7 @@ test("the tables of Now write each live and each dead session with its name, and
 	);
 	assert.ok(now.includes(DEAD_SESSION_3));
 	assert.ok(page.includes("table.live .s-name { white-space:normal; }"));
-	assert.ok(page.includes(".s-name { white-space:nowrap; }"));
+	assert.ok(page.includes(".s-name { color:#ffc857; white-space:nowrap; }"));
 });
 
 function escapedForRegExp(text: string): string {
@@ -389,7 +389,7 @@ test("the Session page says each naming in a sentence, oldest first, after how t
 
 	assert.ok(
 		page.includes(
-			`, 0 s ago. <span class="s-name">Named itself &quot;${OLDER_NAME}&quot; at <span class="time">12:00:00</span>.</span> <span class="s-name">Named itself ${WRITTEN_NAME} at <span class="time">12:01:00</span>.</span></p>`,
+			`, 0 s ago. Named itself <span class="s-name">&quot;${OLDER_NAME}&quot;</span> at <span class="time">12:00:00</span>. Named itself <span class="s-name">${WRITTEN_NAME}</span> at <span class="time">12:01:00</span>.</p>`,
 		),
 	);
 });

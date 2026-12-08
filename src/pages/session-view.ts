@@ -82,12 +82,12 @@ ${this.#handoff()}`;
 		return html`<p>Started at ${this.#clock(session.startedAt)}. ${this.#lastSeen()}${this.#namings()}</p>${held}`;
 	}
 
-	// Such as "Named itself "session names" at 09:02:44.", oldest first. A
-	// sentence stays on one line, as a name does.
+	// Such as "Named itself "session names" at 09:02:44.", oldest first. Only
+	// the name stays on one line, and is amber.
 	#namings(): Html[] {
 		return this.#answer.namings.map(
 			({ name, at }) =>
-				html` <span class="s-name">Named itself ${`"${name}"`} at ${this.#clock(at)}.</span>`,
+				html` Named itself <span class="s-name">${`"${name}"`}</span> at ${this.#clock(at)}.`,
 		);
 	}
 
