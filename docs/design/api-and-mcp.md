@@ -1996,7 +1996,10 @@ says where the agent reads the guide, what it does step by step, and what it doe
 what a repository already has.
 
 1. The agent reads the setup guide.
-2. It creates the project with `POST /projects`.
+2. It creates the project with `POST /projects`, when the portal does not have it.
+   Since AP-197 it first writes the MCP registration of step 3, and only then creates
+   the project, so that a registration Claude Code refuses leaves no project behind:
+   [the setup guide](setup-guide.md), "What the guide tells the agent", has the order.
 3. It writes the MCP registration and the two skills into the repository, three since
    AP-127. Since AP-116,
    also the waiting script beside the `/lead` skill, `wait-for-answer.py`, and

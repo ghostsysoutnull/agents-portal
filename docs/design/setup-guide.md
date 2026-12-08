@@ -8,7 +8,9 @@ stops only where they clash. A reviewer checked the rules the same day, before a
 code, and three were changed: the registration's address, telemetry that goes
 elsewhere, and what step 1 checks. Built the same day, with AP-28: the address and the
 guide's text. A tester's trial with real sessions added one rule: what a setup that
-stopped half way leaves, and how it is taken up again.
+stopped half way leaves, and how it is taken up again. Changed the same day, with
+AP-197: the registration is written before the project is created, so that a refused
+registration leaves nothing behind, and the guide says that you must be at the session.
 
 How an agent puts a new repository on the portal. [The API and the tools](api-and-mcp.md),
 "Setting up a repository", lists what setting up writes. This part says where the agent
@@ -19,6 +21,12 @@ reads how, what it does step by step, and what it does with what is already ther
 You say one line to an agent in the repository, in Claude Code:
 
 > Run `curl -s http://127.0.0.1:4270/setup` and follow it.
+
+You stay at the session while it works: Claude Code asks you before the agent writes
+`.mcp.json`, the file that gives the repository's agents the portal's tools, and before
+it writes under `.claude/`. With nobody to answer, Claude Code refuses the first
+write, and the agent leaves nothing behind. "The check" below has what was seen of
+sessions with nobody at them.
 
 The agent sets the repository up and tells you what it did. Three steps stay with you,
 as before, and the agent names the ones that are still open:
@@ -81,15 +89,21 @@ write nothing.
 1. **Check the place.** It is at the top of a git clone, and `python3` is 3.9 or
    newer: the two scripts of `/lead` and the repository script need it. When either
    fails, the agent stops, writes nothing and says which. Git's version is not checked
-   here: the repository script checks it in step 6, and the sessions work without that
+   here: the repository script checks it in step 7, and the sessions work without that
    script.
 2. **Find the project.**
    - **Set up before:** `.mcp.json` has a server `agents-portal` whose address is this
      portal's and ends in `/mcp/{key}`. The project is `{key}`, and the agent sets the
      repository up again: it brings the skills and the scripts to those of the portal
      that runs, and adds the settings that are missing. It reads
-     `GET /api/projects/{key}` first: a project the portal does not have is a clash,
-     and so is a key in your request that is not `{key}`.
+     `GET /api/projects/{key}` first. When the portal does not have that project, it
+     asks whether the registration is from a setup of this repository that stopped
+     half way: on a yes it asks for the project's name, when it has none, and creates
+     the project in step 5; on a no it is a clash. When the portal has the project and
+     the repository has no `/lead` skill, the setup never ended, and another
+     repository may have taken the key since: the agent says the project's name and
+     asks whether it is this repository's, and a no is a clash. A key in your request
+     that is not `{key}` is a clash too.
    - **New:** `.mcp.json` is not there, or has no server `agents-portal`. The agent
      takes the key and the name from your request. What you did not give, it proposes
      from the repository's name, and asks you once. A key is 2 to 10 capital letters
@@ -97,23 +111,34 @@ write nothing.
      is why the agent does not choose it alone. It reads `GET /api/projects` first,
      and proposes no key that is taken. When the key you gave is taken, it asks
      whether that project is this repository's, from a setup that stopped half way: on
-     a yes it goes on and creates nothing, on a no it asks for another key.
+     a yes it goes on and creates no project, on a no it asks for another key.
    - **This portal's address** is `http://127.0.0.1:` or `http://localhost:` and its
      port: the portal answers both.
 3. **Look for clashes,** as "What is already there" below says. On one clash or more
    the agent stops, writes nothing, creates no project, and tells you each clash.
-4. **Create the project,** when it is new: `POST /api/projects` with the key and the
-   name. When the portal refuses, because the key was taken in the meantime, the agent
-   stops and tells you: nothing is written yet.
-5. **Write the files:** the MCP registration first, then the settings and the three
-   skills with the two scripts of `/lead`. When a write is refused or fails, the agent
-   stops and tells you what is written and what is not. With the registration there,
-   asking again finds the repository set up before, and brings the rest. Without it,
-   asking again meets the taken key of step 2.
-6. **Install the repository script:** `python3 {folder}/templates/repository-script.py
+4. **Write the registration,** in `.mcp.json`, when it is not there yet. It is the
+   first thing written, before the project is created, and it is the write Claude Code
+   guards most. When it is refused, the agent stops, creates no project, writes no
+   other file, and goes around the refusal by no other way: nothing is left behind, on
+   the portal or in the repository. Until AP-197 the project was created first, and a
+   refused registration left a project and skills that reached no portal.
+5. **Create the project,** when the portal does not have it: `POST /api/projects` with
+   the key and the name. When the portal refuses, the key was taken since step 2,
+   and the project of that key is another repository's. The agent tells you, asks for
+   another key, writes it into the registration in place of the first, and creates
+   that project. With no other key, or with that write refused, it takes its server
+   out of `.mcp.json` again when it can, and tells you whether the file still names
+   the other repository's project. A setup that stopped between steps 4 and 5 leaves
+   the key held by the registration alone, not by the portal: that is what step 2's
+   question about the project's name is for.
+6. **Write the other files:** the settings and the three skills with the two scripts
+   of `/lead`. When a write is refused or fails, the agent stops, writes nothing more
+   and tells you what is written and what is not. Asking again finds the registration
+   and brings the rest.
+7. **Install the repository script:** `python3 {folder}/templates/repository-script.py
    install`. When it refuses, the agent tells you its line and goes on: the sessions
    work without it, and the portal shows no commits of this repository.
-7. **Tell the human:** the project's key and the address of its page, each file written
+8. **Tell the human:** the project's key and the address of its page, each file written
    or changed, what the repository script said, and the steps of yours that are open.
    Telemetry is looked at here, as "What you do" says. The agent also says so when
    `.gitignore` keeps a file it wrote out of git, and when
@@ -129,7 +154,7 @@ portal's own name that says another thing.
 
 | What | Not there | There, and the same | A clash |
 | --- | --- | --- | --- |
-| `.mcp.json` | The agent writes it. | The other servers stay. | A server `agents-portal` that is not of the type `http`, or whose address is not this portal's with `/mcp/{key}` at its end, or names a project this portal does not have. A file that is not JSON. |
+| `.mcp.json` | The agent writes it. | The other servers stay. | A server `agents-portal` that is not of the type `http`, or whose address is not this portal's with `/mcp/{key}` at its end, or names a project this portal does not have and you did not say to create. A file that is not JSON. |
 | `.claude/settings.json` | The agent writes it. | The other keys and entries stay, and the agent adds the entries that are missing. | `CLAUDE_CODE_DISABLE_TERMINAL_TITLE` with another value. A file that is not JSON, or whose `env` is not an object, or whose `permissions.allow` is not a list. |
 | A skill, `lead`, `handoff` or `retrospective` | The agent copies it. | Nothing is written. | A skill of that name that is not the portal's, or with no description. A command of that name in `.claude/commands/` or in a folder under it. |
 
@@ -187,6 +212,16 @@ with the line above and nothing else.
   before some of the commands. With no human to answer, each was a refusal, 3 in a
   run, and the setup stopped. How many prompts a human meets was not counted: AP-29
   counts them.
+- **The check is not made with no human.** Of three runs on 2026-12-08 with nobody at
+  the session and the write of `.mcp.json` allowed in advance by its path, the first,
+  in the trial above, set the repository up, and how it wrote the file was not looked
+  at. The other two, with AP-29, were refused that write as a sensitive file, and left
+  a project and skills that reached no portal, which AP-197 mended. The guard is the
+  human's to answer, so the human makes the check at a terminal.
+- **A refused registration leaves nothing,** since AP-197: seen twice on 2026-12-08,
+  with nobody at the session and no write allowed. The session tried the registration
+  before any project, was refused, and stopped: no project on the portal, no file in
+  the repository, and no other way tried.
 
 ## The work items
 

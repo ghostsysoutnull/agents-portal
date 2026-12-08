@@ -7,9 +7,12 @@ in order. This guide came from the portal at `{portal}`, whose folder on this ma
 
 Steps 1 to 3 write nothing. Check everything first.
 
-Claude Code asks the human before you write `.mcp.json` or a file under `.claude/`, and
-before some commands. That is expected: wait for the answer. When a write or a command
-is refused, stop there and tell the human what is written and what is not.
+A human must be at this session. Claude Code asks the human before you write
+`.mcp.json` or a file under `.claude/`, and before some commands. That is expected:
+wait for the answer. When a write or a command is refused, stop there, write nothing
+more, go around the refusal by no other way, and tell the human what is written and
+what is not. With nobody to answer, Claude Code refuses the first write, and you leave
+nothing behind.
 
 ## 1. Check the place
 
@@ -26,15 +29,22 @@ Read `.mcp.json`, when there is one.
 - **It has a server `agents-portal`** whose `url` is `{portal}/mcp/` and a key, such as
   `{portal}/mcp/AB`. `http://localhost:` with the same port is this portal too. The
   repository was set up before, and the project is that key. Run
-  `curl -s {portal}/api/projects/THE-KEY`: an answer with `refusal` is a clash, for
-  step 3.
+  `curl -s {portal}/api/projects/THE-KEY`.
+  - **The answer has `refusal`:** the portal does not have that project. Ask whether
+    the registration is from a setup of this repository that stopped half way. On a
+    yes, ask for the project's name when you have none, and create it in step 5. On a
+    no, it is a clash, for step 3.
+  - **The portal has the project, and `.claude/skills/lead` is not there:** the setup
+    never ended, and the key may have been taken by another repository since. Say the
+    project's name, from the answer, and ask whether that project is this
+    repository's. On a no, it is a clash, for step 3.
 - **It is not there, or has no server `agents-portal`.** The project is new. Take its
   key and its name from the human's request. Propose what the human did not give, from
   the repository's name, and ask once: the key is in every work item's id for good. A
   key is 2 to 10 capital letters and digits and starts with a letter. Run
   `curl -s {portal}/api/projects` first, and propose no key that is taken.
   - **The key the human gave is taken.** Ask whether that project is this repository's,
-    from a setup that stopped half way. On a yes, go on and leave step 4 out. On a no,
+    from a setup that stopped half way. On a yes, go on and leave step 5 out. On a no,
     ask for another key.
 - **Anything else,** such as a file that is not JSON or a server `agents-portal` with
   another address: a clash, for step 3.
@@ -47,7 +57,8 @@ for every one of these:
 - `.mcp.json` is not JSON.
 - `.mcp.json` has a server `agents-portal` whose `type` is not `http`, or whose `url`
   is not this portal's address with `/mcp/` and a key at its end, or names a project
-  this portal does not have.
+  this portal does not have and the human did not say to create.
+- `.mcp.json` names a project that the human said is not this repository's.
 - The human's request names a key, and `.mcp.json` names another.
 - `.claude/settings.json` is not JSON, or its `env` is not an object, or its
   `permissions.allow` is not a list.
@@ -62,25 +73,14 @@ for every one of these:
 On one clash or more: stop, write nothing, create no project, and tell the human each
 file and what you found in it. Mend none yourself.
 
-## 4. Create the project
+## 4. Write the registration
 
-Only when it is new. Send the key and the name as JSON, with a name that holds a quote
-written as JSON asks:
+It is the first thing written, before the project is created: when this write is
+refused, nothing is left behind, on the portal or in the repository. Leave this step
+out when `.mcp.json` has the server already.
 
-```
-curl -s -X POST {portal}/api/projects -H 'content-type: application/json' -d '{"key":"THE-KEY","name":"The name"}'
-```
-
-When the answer has `refusal`, stop and tell the human what it says. Nothing is written
-yet.
-
-## 5. Write the files
-
-Keep everything that is there and is not the portal's. Write `.mcp.json` first: once it
-is there, a setup that stops later is taken up again by asking again.
-
-**`.mcp.json`:** under `mcpServers`, the server `agents-portal`, with the project's key
-in place of `THE-KEY`. Other servers stay.
+In `.mcp.json`, under `mcpServers`, write the server `agents-portal`, with the
+project's key in place of `THE-KEY`. Other servers stay.
 
 ```json
 {
@@ -93,6 +93,31 @@ in place of `THE-KEY`. Other servers stay.
 }
 ```
 
+When the write is refused, stop here: create no project and write no other file. Tell
+the human that Claude Code refused the registration, and that a human must be at the
+session to allow it.
+
+## 5. Create the project
+
+Only when the portal does not have it. Send the key and the name as JSON, with a name
+that holds a quote written as JSON asks:
+
+```
+curl -s -X POST {portal}/api/projects -H 'content-type: application/json' -d '{"key":"THE-KEY","name":"The name"}'
+```
+
+When the answer has `refusal`, the key was taken since step 2, and the project of that
+key is another repository's. Tell the human what the answer says, and ask for another
+key. Write the new key into the registration in place of the first, and create that
+project. When you get no other key, or the write is refused, take the server
+`agents-portal` out of `.mcp.json` again when you can, and stop: tell the human whether
+`.mcp.json` still names the other repository's project.
+
+## 6. Write the other files
+
+Keep everything that is there and is not the portal's. When a write is refused, stop
+there: asking again finds the registration and brings the rest.
+
 **`.claude/settings.json`:** read `"{folder}/templates/settings.json"`. Add each key
 of its `env` and each entry of its `permissions.allow` that is missing. Take nothing
 out.
@@ -100,9 +125,9 @@ out.
 **The three skills:** for `lead`, `handoff` and `retrospective`, copy each file of
 `"{folder}/templates/skills/NAME/"` to `.claude/skills/NAME/`, over an older one of the
 portal's. Other files in those folders stay. Note which files differed before: you name
-them in step 7.
+them in step 8.
 
-## 6. Install the repository script
+## 7. Install the repository script
 
 It tells the portal of this clone's commits and pushes.
 
@@ -110,11 +135,11 @@ It tells the portal of this clone's commits and pushes.
 python3 "{folder}/templates/repository-script.py" install
 ```
 
-It prints one line. When the line starts with `Refused`, keep it for step 7 and go on:
+It prints one line. When the line starts with `Refused`, keep it for step 8 and go on:
 the sessions work without the script, and the portal shows no commits of this
 repository.
 
-## 7. Tell the human
+## 8. Tell the human
 
 Commit nothing: the files are the human's to commit. Add no line to `CLAUDE.md`. Say,
 in a few lines:
