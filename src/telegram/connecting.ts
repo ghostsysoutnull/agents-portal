@@ -12,8 +12,8 @@ import { ConnectionFile } from "./connection-file.ts";
 import { ConnectionFileError } from "./connection-file-error.ts";
 import type { Conversation } from "./conversation.ts";
 import { type ExitStatus, FAILED, SUCCEEDED } from "./exit-status.ts";
-import { type HumanChat, MessageWait } from "./message-wait.ts";
-import { TelegramApi } from "./telegram-api.ts";
+import { type FoundChat, MessageWait } from "./message-wait.ts";
+import { READ_UPDATES, TelegramApi } from "./telegram-api.ts";
 
 // The command gives 2 minutes, 20 seconds and 10 seconds. A test gives
 // shorter ones, so that it does not wait.
@@ -34,6 +34,8 @@ const FIRST_MESSAGE = "The Agents Portal is connected.";
 
 const WHERE_THE_SWITCH_IS =
 	"Turn Telegram on for a project at the top of its Activity page.";
+
+const CONNECTED_ALREADY = "To connect again, run disconnect first.";
 
 // What follows the last update written before connect started: the newest
 // update alone is asked for.
@@ -63,14 +65,16 @@ class Connecting {
 	}
 
 	async run(): Promise<ExitStatus> {
-		if (!(await this.#mayGoOn())) {
-			this.#setup.conversation.say("Nothing was changed.");
-			return SUCCEEDED;
+		const connected = this.#findConnection();
+		if (connected !== undefined) {
+			this.#sayConnectedAlready(connected);
+			return FAILED;
 		}
 		const token = await this.#askKey();
 		const api = this.#apiFor(token);
 		const bot = await this.#checkKey(api);
 		const chat = await this.#waitForTheHuman(api, bot);
+		await dropWhatWasRead(api, chat.readPoint);
 		resultOf(
 			await api.sendMessage(chat.chatId, FIRST_MESSAGE),
 			SENDING_FAILURES,
@@ -96,17 +100,20 @@ class Connecting {
 		}
 	}
 
-	// A file that cannot be read is not asked about.
-	async #mayGoOn(): Promise<boolean> {
+	// A file that cannot be read counts as no connection: connect goes on.
+	#findConnection(): Connection | undefined {
 		const reading = this.#file.read();
-		if (reading.kind !== "connected") {
-			return true;
-		}
+		return reading.kind === "connected" ? reading.connection : undefined;
+	}
+
+	// Telegram allows one reader for a bot, and the portal reads it while it
+	// is connected. Nothing is changed.
+	#sayConnectedAlready(connected: Connection): void {
 		const { conversation } = this.#setup;
 		conversation.say(
-			`The portal is connected to ${connectionText(reading.connection)}.`,
+			`The portal is connected to ${connectionText(connected)}.`,
 		);
-		return conversation.isYes("Replace it? [y/N] ");
+		conversation.fail(CONNECTED_ALREADY);
 	}
 
 	async #askKey(): Promise<string> {
@@ -132,7 +139,7 @@ class Connecting {
 		return username;
 	}
 
-	async #waitForTheHuman(api: TelegramApi, bot: string): Promise<HumanChat> {
+	async #waitForTheHuman(api: TelegramApi, bot: string): Promise<FoundChat> {
 		const offset = await this.#offsetAfterEarlierMessages(api);
 		const { conversation, clock, waits } = this.#setup;
 		conversation.say(
@@ -159,4 +166,20 @@ class Connecting {
 		const newest = resultOf(ending, UPDATES_FAILURES).at(-1);
 		return newest === undefined ? undefined : newest.update_id + 1;
 	}
+}
+
+// Telegram drops what connect read, the human's own message among them, so
+// that the portal's reader does not take that message as the answer to an
+// open question. The kinds the reader reads are given, so that a tap made
+// before its first call is kept.
+async function dropWhatWasRead(
+	api: TelegramApi,
+	readPoint: number,
+): Promise<void> {
+	const request = {
+		offset: readPoint,
+		timeout: 0,
+		allowed_updates: READ_UPDATES,
+	};
+	resultOf(await api.getUpdates(request), UPDATES_FAILURES);
 }

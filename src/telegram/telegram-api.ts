@@ -45,7 +45,37 @@ const Update = z.object({
 		.optional(),
 });
 
+// A tap on a button below a message: who tapped, and what the button
+// carries, when it carries anything.
+const Tap = z.object({
+	id: z.string(),
+	from: z.object({ id: z.number().int() }),
+	data: z.string().optional(),
+});
+
+// A message written to the bot, in whole seconds since 1970 for its date, and
+// with no text when it is a picture, a voice message or a file.
+const TypedMessage = z.object({
+	message_id: z.number().int(),
+	date: z.number().int(),
+	chat: z.object({ id: z.number().int() }),
+	text: z.string().optional(),
+	reply_to_message: z.object({ message_id: z.number().int() }).optional(),
+});
+
+// An update as the reader reads it: each entry on its own, so that a message
+// or a tap of an unknown shape is passed over and the others are still read.
+// Only an entry with no whole update_id makes the answer unreadable.
+const ReadUpdate = z.object({
+	update_id: z.number().int(),
+	message: TypedMessage.optional().catch(undefined),
+	callback_query: Tap.optional().catch(undefined),
+});
+
 export type Bot = z.infer<typeof Bot>;
+export type ReadUpdate = z.infer<typeof ReadUpdate>;
+export type Tap = NonNullable<ReadUpdate["callback_query"]>;
+export type TypedMessage = NonNullable<ReadUpdate["message"]>;
 export type Update = z.infer<typeof Update>;
 export type Sender = NonNullable<NonNullable<Update["message"]>["from"]>;
 
@@ -71,6 +101,18 @@ export type MessageChange = MessageBody & { readonly message_id: number };
 
 // Telegram numbers a bot's messages from 1.
 const SentMessage = z.object({ message_id: z.number().int().min(1) });
+
+// What the bot answers a tap: with no text the phone only stops showing the
+// tap as loading; with a text it shows it for a moment.
+export type TapAnswer = {
+	readonly callback_query_id: string;
+	readonly text?: string;
+};
+
+// The kinds of update the reader reads. Telegram keeps the last list a call
+// gave, and keeps no update of another kind, so every call that may come
+// last before the reader's gives it.
+export const READ_UPDATES: readonly string[] = ["message", "callback_query"];
 
 export type UpdatesRequest = {
 	readonly offset?: number;
@@ -114,6 +156,30 @@ export class TelegramApi {
 			body: request,
 			result: z.array(Update),
 			heldFor: Temporal.Duration.from({ seconds: request.timeout }),
+		});
+	}
+
+	// For the reader: held open for up to the request's timeout, and ended at
+	// once by the signal.
+	readUpdates(
+		request: UpdatesRequest,
+		signal: AbortSignal,
+	): Promise<CallEnding<ReadUpdate[]>> {
+		return this.#call({
+			method: "getUpdates",
+			body: request,
+			result: z.array(ReadUpdate),
+			heldFor: Temporal.Duration.from({ seconds: request.timeout }),
+			signal,
+		});
+	}
+
+	// The answer's result is not read.
+	answerCallbackQuery(answer: TapAnswer): Promise<CallEnding<unknown>> {
+		return this.#call({
+			method: "answerCallbackQuery",
+			body: answer,
+			result: z.unknown(),
 		});
 	}
 
@@ -197,15 +263,17 @@ export class TelegramApi {
 	}
 
 	#post(
-		{ method, body }: Call<unknown>,
+		{ method, body, signal }: Call<unknown>,
 		limit: Temporal.Duration,
 	): Promise<Response> {
 		const { apiUrl, token } = this.#setup;
+		const timeout = AbortSignal.timeout(limit.total("milliseconds"));
 		return fetch(`${apiUrl}/bot${token}/${method}`, {
 			method: "POST",
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify(body),
-			signal: AbortSignal.timeout(limit.total("milliseconds")),
+			signal:
+				signal === undefined ? timeout : AbortSignal.any([timeout, signal]),
 		});
 	}
 }
@@ -215,6 +283,8 @@ type Call<Result> = {
 	readonly body: object;
 	readonly result: z.ZodType<Result>;
 	readonly heldFor?: Temporal.Duration;
+	// Ends the call before its limit, from outside.
+	readonly signal?: AbortSignal;
 };
 
 // What a step of a call gave, or the fault it threw.

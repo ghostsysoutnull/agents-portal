@@ -1,8 +1,11 @@
 import type { TestContext } from "node:test";
+import type { PortalRecord } from "../../src/api/portal-record.ts";
 import type { RestApi } from "../../src/pages/pages.ts";
+import type { ConnectionFile } from "../../src/telegram/connection-file.ts";
 import { KeptQuestions } from "../../src/telegram/kept-questions.ts";
 import { KeptSends } from "../../src/telegram/kept-sends.ts";
 import type { QuestionFile } from "../../src/telegram/question-file.ts";
+import type { ReadPointFile } from "../../src/telegram/read-point-file.ts";
 import type { SentFile } from "../../src/telegram/sent-file.ts";
 import type { ChatOfBot } from "../../src/telegram/telegram-chat.ts";
 import { TelegramSender } from "../../src/telegram/telegram-sender.ts";
@@ -10,28 +13,39 @@ import type { Answer, Portal } from "../api/portal.ts";
 import {
 	answered,
 	type StandInTelegram,
+	type TelegramAnswering,
 	type TelegramCall,
 	type TelegramReply,
 } from "./stand-in-telegram.ts";
 import { TelegramPortal } from "./telegram-portal.ts";
 
-// What the stand-in answers, as a test says between passes: first the
-// replies given for each call in turn, then the reply given for the call's
-// method, then the one given for every call, and else that it was sent, with
-// a message_id that differs for each call: 1, 2, 3 and so on.
+// What the stand-in answers, as a test says between passes: getUpdates as the
+// reading is given, then the replies given for each call in turn, then the
+// reply given for the call's method, then the one given for every call, and
+// else that it was sent, with a message_id that differs for each call: 1, 2,
+// 3 and so on.
 class ScriptedReplies {
+	#reading: TelegramAnswering | undefined;
 	#inTurn: TelegramReply[] = [];
 	#ofMethod = new Map<string, TelegramReply>();
 	#toEveryCall: TelegramReply | undefined;
 	#messagesSent = 0;
 
-	answer({ method }: TelegramCall): TelegramReply {
+	answer(call: TelegramCall): TelegramReply | Promise<TelegramReply> {
+		if (call.method === "getUpdates" && this.#reading !== undefined) {
+			return this.#reading(call);
+		}
 		return (
 			this.#inTurn.shift() ??
-			this.#ofMethod.get(method) ??
+			this.#ofMethod.get(call.method) ??
 			this.#toEveryCall ??
 			this.#sent()
 		);
+	}
+
+	// Stays when the other replies are set back to sent.
+	toReading(reading: TelegramAnswering): void {
+		this.#reading = reading;
 	}
 
 	toEveryCall(reply: TelegramReply): void {
@@ -75,6 +89,7 @@ export class SenderScene {
 	readonly telegram: StandInTelegram;
 	readonly #telegramPortal: TelegramPortal;
 	readonly #replies: ScriptedReplies;
+	#keptQuestions: KeptQuestions;
 	#sender: TelegramSender;
 
 	private constructor(
@@ -85,6 +100,7 @@ export class SenderScene {
 		this.#replies = replies;
 		this.portal = telegramPortal.portal;
 		this.telegram = telegramPortal.telegram;
+		this.#keptQuestions = this.#newKeptQuestions();
 		this.#sender = this.#newSender(this.portal.restApi());
 	}
 
@@ -100,6 +116,12 @@ export class SenderScene {
 	// From now on the stand-in answers every call so.
 	replyWith(reply: TelegramReply): void {
 		this.#replies.toEveryCall(reply);
+	}
+
+	// From now on the stand-in answers every getUpdates so, whatever else it
+	// is told.
+	readWith(reading: TelegramAnswering): void {
+		this.#replies.toReading(reading);
 	}
 
 	// From now on the stand-in answers every call of the method so.
@@ -180,7 +202,26 @@ export class SenderScene {
 	// hand the sender an API of its own, such as one that fails. The times
 	// since when Telegram is not reached stay the portal's.
 	makeSenderAnew(api = this.portal.restApi()): void {
+		this.#keptQuestions = this.#newKeptQuestions();
 		this.#sender = this.#newSender(api);
+	}
+
+	// What the sender keeps of the questions, which a reader shares.
+	keptQuestions(): KeptQuestions {
+		return this.#keptQuestions;
+	}
+
+	// A second record over the portal's database, with its clock.
+	record(): PortalRecord {
+		return this.#telegramPortal.record();
+	}
+
+	readPointFile(): ReadPointFile {
+		return this.#telegramPortal.readPointFile();
+	}
+
+	connectionFile(): ConnectionFile {
+		return this.#telegramPortal.connectionFile();
 	}
 
 	// The messages sent since the calls were last forgotten, oldest first.
@@ -211,16 +252,20 @@ export class SenderScene {
 		return this.portal.loggedLines().map((line) => line.replace(/^\S+ /, ""));
 	}
 
+	#newKeptQuestions(): KeptQuestions {
+		return new KeptQuestions(this.questionFile(), this.portal.logger());
+	}
+
 	#newSender(api: RestApi): TelegramSender {
 		const logger = this.portal.logger();
 		return new TelegramSender({
 			api,
 			telegram: {
-				connectionFile: this.#telegramPortal.connectionFile(),
+				connectionFile: this.connectionFile(),
 				apiUrl: this.telegram.url(),
 			},
 			kept: new KeptSends(this.sentFile(), logger),
-			keptQuestions: new KeptQuestions(this.questionFile(), logger),
+			keptQuestions: this.#keptQuestions,
 			notReached: this.portal.notReached(),
 			logger,
 		});

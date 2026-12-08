@@ -47,14 +47,15 @@ export type ProjectPages = {
 	serveRetrospective(project: string, number: string): Promise<Response>;
 };
 
-// The sending of what happens to Telegram, which runs on its own once the
-// portal listens.
+// The sending to Telegram and the reading from it, which run on their own
+// once the portal listens.
 export type TelegramTimer = {
 	start(): void;
 	stop(): void;
 };
 
-// The portal's app, and its sending to Telegram, which is not started yet.
+// The portal's app, and its sending to and reading from Telegram, which are
+// not started yet.
 export type BuiltPortal = {
 	readonly app: Hono<PortalEnv>;
 	readonly telegramTimer: TelegramTimer;
@@ -76,7 +77,9 @@ export type AppSetup = {
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
 	// The pages read the REST API inside the process too.
 	readonly buildPages: (api: Hono<PortalEnv>) => ProjectPages;
-	// The sender to Telegram reads the REST API inside the process too.
+	// The sender to Telegram reads the REST API inside the process too. The
+	// reader from Telegram reaches the record directly: no address writes an
+	// answer from Telegram.
 	readonly buildTelegramTimer: (api: Hono<PortalEnv>) => TelegramTimer;
 };
 

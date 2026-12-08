@@ -11,6 +11,7 @@ import {
 import {
 	ANNA,
 	groupMessage,
+	isDropping,
 	KEY,
 	privateMessage,
 	SHORT_WAITS,
@@ -34,8 +35,12 @@ async function startTelegram(answer: TelegramAnswering): Promise<string> {
 	return telegram.url();
 }
 
+// The calls of the wait: neither the one that leaves out what was written
+// before, nor the one that drops what was read once the human said yes.
 function waitingCalls() {
-	return (telegram?.callsOf("getUpdates") ?? []).slice(1);
+	return (telegram?.callsOf("getUpdates") ?? []).filter(
+		({ body }) => body.timeout !== 0,
+	);
 }
 
 function accountInFile(): string | undefined {
@@ -192,7 +197,7 @@ function answerWaiting(
 ): TelegramAnswering {
 	const before = telegramOf({});
 	return (call) =>
-		call.method === "getUpdates" && call.body.offset !== -1
+		call.method === "getUpdates" && call.body.offset !== -1 && !isDropping(call)
 			? waiting()
 			: before(call);
 }

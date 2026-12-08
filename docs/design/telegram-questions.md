@@ -148,14 +148,15 @@ built, as in part 10.
   runs only while the portal is connected and at least one project's switch is on.
   With every switch off the portal reads nothing from Telegram.
 - **Nothing is handled twice.** The portal keeps the number of the last thing it
-  handled, beside the record with what was sent. After a restart, what it handled
-  before is dropped without a word.
+  handled, in a file of its own beside the record, `data/portal.telegram-read.json`,
+  since AP-118. After a restart, what it handled before is dropped without a word.
 - **Telegram keeps what was not read for 24 hours.** A tap or a reply made while the
   portal was down for longer is lost, and the question stays open.
 - **Telegram allows one reader for a bot.** So `connect`, which reads too, changes:
   with a connection in place it no longer offers to replace it. It says to run
   `disconnect` first. After `disconnect` the portal's last call can stay open for up
-  to 50 seconds, and `connect` waits for it to end.
+  to 50 seconds; since AP-118 `connect` does not wait for it: its first call ends the
+  portal's at once, as the AP-118 block says.
 - **Another program that reads the same bot** makes Telegram refuse the portal's call.
   The portal logs that once and tries again every 5 seconds.
 
@@ -1122,3 +1123,218 @@ skill when they are set up again.
 **Where the code must change:** `src/mcp/ask-tool.ts`, the skill in
 `templates/skills/lead/SKILL.md` and its copy in `.claude/skills/lead/SKILL.md`, and the
 tests above.
+
+### A tap or a reply on Telegram answers the question (AP-118)
+
+Settled on 2026-12-07. The portal reads what the human writes to the bot, and a tap on a
+button or a typed message answers a question through `Questions.answerOnTelegram`, which
+AP-115 built and nothing called until now. The answer then wakes the session as AP-116
+built, and the sender changes the question's message as AP-117 built: this work item
+adds neither.
+
+**What Telegram does when two programs read one bot,** tried on 2026-12-07 with the real
+bot: a second `getUpdates` while the first is held open ends the first at once with
+`409 Conflict: terminated by other getUpdates request; make sure that only one bot
+instance is running`, and the second goes on. So `connect`'s first call ends a call the
+portal still holds after `disconnect`, and `connect` does not wait: the line "connect
+waits for it to end" in "Reading from Telegram" above is replaced by that.
+
+**The reader:** a loop of its own in the portal's process, beside the sender's pass,
+started and stopped with it. It is not part of the pass, since its call is held for up
+to 50 seconds and the pass runs every 5. Each round:
+
+1. **The connection file is read.** Not connected, or a file that cannot be read: no
+   call, and the next round 5 seconds later.
+2. **The switch is read from the record,** `TelegramSwitch.isOn` for each project of
+   `Projects.getAll`. No project's switch on: no call, and the next round 5 seconds
+   later.
+3. **One `getUpdates`,** with `timeout` 50, `allowed_updates` `["message",
+   "callback_query"]`, and `offset` the kept number plus 1 when a number is kept for the
+   connection's bot and was handled less than 6 days ago, none otherwise. Telegram's
+   docs say that after a week with no update the next `update_id` is chosen at random,
+   so an older number could be higher than it and drop it; by then every update handled
+   was dropped by the calls after it. The call's limit is 50 seconds plus the 10 of
+   AP-105.
+4. **Answered:** each update is handled in the order given, and its `update_id` is kept
+   once it is handled, before the next. The next round starts at once. A stand-in
+   Telegram of a test holds the call open, or the loop has no pause.
+5. **Refused, or not reached:** the connection file is read again. When it is no longer
+   connected, or names another bot, nothing is logged and a run of failures stays as it
+   was: a `disconnect` and a `connect` ended the call. Otherwise the failure is logged,
+   as below, and the next round is 5 seconds later.
+
+**A round goes by the connection it read at step 1,** for its call, for handling each
+update, for the bot's replies and for the bot the number is kept under, though the file
+changes meanwhile. After a `disconnect` alone, what the call still open gives is handled
+through that connection: an answer then is the human's, and is recorded.
+
+The 5 seconds run on the process's own timers, not on the portal's clock, as the pass's
+do. A stop ends a held call at once, through a signal that `TelegramApi` passes to
+`fetch` beside its limit; the call it ends is not logged, and no round starts after it.
+
+**An update is read alone.** The answer's `result` is read as a list, and each entry on
+its own, so that one entry of an unknown shape does not stop the others. An entry with
+no whole `update_id` makes the whole answer one that cannot be read, which is a call not
+reached, as today: the reader cannot pass over what it cannot number. An entry with an
+`update_id` and neither a `message` nor a `callback_query` of the shapes below is passed
+over with no call, and counts as handled.
+
+**Only the connected chat is heard.** The connection's `chat` is the number of a private
+chat, which is the human's own account number. A `message` counts only when its
+`chat.id` is that number, and a `callback_query` only when its `from.id` is. Anything
+else gets no call and counts as handled.
+
+**A tap,** a `callback_query` with `id` and `from.id`, and `data` or none:
+
+- **Its `data` is read** with `^q:([A-Z][A-Z0-9]{1,9}):([1-9][0-9]{0,8}):([0-7])$`: the
+  project's key, as `src/api/fields.ts` allows it, the question's number and the
+  option's place. It must not pass `q:AP:0:1`, `q:AP:01:1`, `q:ap:1:1`, `q:AP:1:8`,
+  `q:AP:1:1:1`, `q:AP:1:` or `x:AP:1:1`.
+- **It answers with nothing to show** when the question is open and the answer is
+  recorded: `answerCallbackQuery` with `callback_query_id` alone, so that the phone stops
+  showing the tap as loading. The message changes at the next pass.
+- **It answers with the question's last line** when the question is not open, or was
+  answered a moment before so that nothing is recorded: `answerCallbackQuery` with
+  `text`, the line `lastLineOf` gives, such as `Answered at the terminal.` or `Closed:
+  session 21 handed off.` Telegram shows it on the phone for a moment. Telegram takes at
+  most 200 characters there, so a longer line is cut to its first 199, or 198 when the
+  199th is the first half of a pair, and followed by `…`, as `utf16-cut.ts` cuts; the
+  longest, `Answered on Telegram: ` and an answer of 300, is 323.
+- **It answers with `This button answers no question.`** when `data` is missing or does
+  not pass, the project is not known, the question is not known, or the place is past
+  the question's last option.
+
+**A typed message,** a `message` with `message_id`, `date` and `text`:
+
+- **A text that starts with `/`** gets no call: it is for the menu, step 3.
+- **A text with no character that is not white space,** and a message with no `text`,
+  such as a picture, a voice message or a file, get no call.
+- **A reply to a question's message:** when `reply_to_message.message_id` is the
+  message kept for a question, in this chat and through this bot, in the file of
+  AP-117, it is that question.
+- **A reply to another message,** such as one for what happens or one of the bot's
+  own: the bot says `Reply to the message of the question you answer.` and nothing is
+  recorded. The agreed design names a reply to a question's message and a message that
+  is no reply; a reply to another message was not meant for a question.
+- **A message that is no reply:** the open questions of every project that were asked
+  before the message are counted: asked before its `date`, Telegram's time in whole
+  seconds, plus 1 second, since the record's time is finer. So a message written before
+  a question was asked, read later after a restart or while every switch was off, never
+  answers it. With exactly one, it is that one. With none, the bot says `No question is
+  open.` With several, it says `<n> questions are open. Reply to the message of the one
+  you answer.`, with the count as a figure. A question whose message was refused, or
+  has not reached the chat yet, is counted too, though it cannot be replied to: it is
+  answered at the terminal.
+- **The question open:** the text is the answer, as typed, with nothing taken off. When
+  the record refuses it for its length, the bot says the refusal's own line, `The answer
+  is 2,345 characters long and the limit is 2,000: shorten it.` The question's state is
+  read first, so that a long reply to a closed question gets its last line. When it is
+  recorded, the bot says nothing: the question's message changes at the next pass.
+- **The question not open,** or answered a moment before: the bot says its
+  `lastLineOf`.
+- **What the bot says** is one `sendMessage` to the chat with `disable_notification`, as
+  `sendMessageSilently` sends it, with no `reply_markup`.
+
+**The calls that answer a tap or a message** are made once. One that is not reached or
+is refused is logged, `Telegram did not take the reply to update <update_id>: <what>`,
+and not made again: the update counts as handled. They are not tries for the times of
+AP-110 and the lines of AP-111, which are a project's; the reader is no project's.
+`<what>` is `not reached, <reason>`, with the reason in the fixed words of
+`not-reached-reason.ts`, or `refused, <code> <description>`.
+
+**Failures of the reading,** logged once for a run of them: `Reading from Telegram
+failed: <what>`, with `<what>` as above, at the first call that fails after one that
+was answered, or at the first call of the portal. Then nothing until a call is
+answered, which logs `Reading from Telegram works again.` A `409` from another program
+that reads the bot is such a failure, with Telegram's description in it. Since each try
+of the portal ends the other program's call, the two lines can follow each other while
+that program runs: that is accepted.
+
+**A round that throws,** such as on a fault of the record, logs `A round of reading
+from Telegram failed: <message>` and the next round is 5 seconds later, as a pass of the
+sender that throws is logged. It is logged at each such round: the update that threw is
+not kept, so it is handled again, and the updates after it wait until the fault clears.
+Added after the review of the code: the rules said nothing of it.
+
+**What is kept: a file of its own,** beside the record, `data/portal.telegram-read.json`,
+one JSON object `{"bot": "<bot>", "update": <update_id>, "at": "<instant>"}`: the bot,
+the last update handled through it, and when, by the portal's clock, as an ISO instant. It is written after each update handled, through a file with `.new`
+added, then renamed, as `kept-file-writing.ts` does. A write that fails logs `What was
+read from Telegram could not be kept: <the file's path>` once, and the reader goes on
+from memory. It is read once, when the reader starts. A file that is not there, that
+cannot be read as that object, whose `update` is not a whole number from 0, or whose
+`at` is not an instant, counts as nothing kept. A number kept for another bot counts as nothing kept too: each bot
+numbers its updates on its own.
+
+- **With nothing kept** the first call has no `offset`: Telegram gives what it holds,
+  up to 24 hours old. A tap on a question answered since gets its last line, which is
+  harmless, and a typed message answers no question asked after it. A tap made so long
+  ago may make `answerCallbackQuery` refused as too old, which is logged as a reply
+  Telegram did not take. After a restart, the kept number makes Telegram drop what was
+  handled.
+
+**`connect` changes in two ways:**
+
+- **With a connection in place,** it no longer asks `Replace it? [y/N]`. It says `The
+  portal is connected to <connection>.` as today, then `To connect again, run
+  disconnect first.`, changes nothing, and ends as failed. A connection file that cannot
+  be read is not asked about, as today.
+- **Before its first message,** once the human said yes, it makes one more
+  `getUpdates` with `offset` the read point it reached, `timeout` 0 and
+  `allowed_updates` `["message", "callback_query"]`, so that Telegram drops what it read, the human's own message among them. Without it, the reader of an
+  open question would take that message, such as `hi`, as its answer. A failure of it
+  fails `connect` as its other calls of `getUpdates` do, and nothing is written. Its
+  `allowed_updates` matter: Telegram keeps the last ones a call gave, and keeps no update
+  of another kind, so without them a tap made before the reader's first call would be
+  lost. Added after the review of the code.
+
+**What it costs:** with a switch on, one round every 50 seconds when nothing is written
+to the bot, each reading the connection file and every project's switch. With every
+switch off, or with no connection, the same read every 5 seconds and no call. A typed
+message that is no reply reads every project's questions once. Measured on a copy of the
+real record on 2026-12-07: the projects and their switches in 1.2 ms, every project's
+open questions in 9.2 ms, the middle of seven.
+
+**The reader reaches the record directly,** as `Questions`, `TelegramSwitch` and
+`Projects`, which `src/api/app.ts` and `src/main.ts` hand it: the sender reads through
+the API, but an answer must be written, and no address writes one from Telegram. So an
+answer on Telegram has no line in the log of the API's calls.
+
+**The calls to Telegram:** `getUpdates` reads each entry alone for the reader, and
+`connect` reads it as today; `answerCallbackQuery` is new, with the 10 seconds of
+AP-105, and its answer's `result` is not read. The kept questions gain a way to find
+the question of a message, by bot, chat and `message_id`.
+
+**The check on a second portal,** by the tester, with a stand-in Telegram of its own
+that holds `getUpdates` open and gives the updates the tester puts in:
+
+- A session asks a lettered question; a tap on its second button comes in from the
+  chat: the waiting command prints the answer, the session goes on with it, the tap is
+  answered with no `text`, and the stand-in gets the change `Answered on Telegram: B`.
+- A typed reply to a question's message answers it; a plain message with one question
+  open answers it; with none open the bot says so.
+- A tap from another account gets no call.
+- The portal restarted after a tap: the stand-in gives the same update again with no
+  `offset`, and the second portal asks with the kept `offset`, so nothing is handled
+  twice.
+- `connect` with a connection in place says to disconnect first.
+
+**Older tests that break:** the cases of `test/telegram/connect.test.ts` that answer
+`Replace it?`. The tests that start the real timer with a connection and a switch on,
+`test/telegram/sending-portal.test.ts` and `test/api/telegram-not-reached.test.ts`, now
+start the reader too, which calls `getUpdates` on their stand-ins: those must hold it
+open, or answer it as not reached.
+
+**Where the code must change:** `src/telegram/telegram-api.ts`; a new reader beside
+`src/telegram/telegram-sender.ts`, with its file beside `src/telegram/question-file.ts`;
+`src/telegram/kept-questions.ts`; `src/telegram/connecting.ts`; `src/api/app.ts` and
+`src/main.ts`, to start the reader with the sender and share the kept questions; and the
+helpers of `test/telegram/`.
+
+**The other docs,** changed with this work item: "Reading from Telegram" above, the line
+on `connect` waiting and the one that keeps the number "beside the record with what was
+sent", now a file of its own; [Telegram](telegram.md), the calls to Telegram, `connect` with
+a connection in place, and its step "When a connection is replaced", which can no longer
+happen; [the API](api-and-mcp.md), "What the portal logs", the five new
+lines; and [running the portal](../running/running.md), `connect` with a connection in
+place and what deleting the kept file of the reader loses.

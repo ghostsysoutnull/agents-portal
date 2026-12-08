@@ -1492,6 +1492,11 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 | Telegram reached again, since AP-107 | the project | `14:03:05 Telegram is reached again for AP` |
 | A fault while sending to Telegram, since AP-107 | the project and the fault's message | `14:02:20 The pass for Telegram failed for AP: ...` |
 | What was sent could not be kept, since AP-107 | the file's path, once until a write works | `14:02:20 What was sent to Telegram could not be kept: data/portal.telegram-sent.json` |
+| Reading from Telegram failed, since AP-118 | how the reader's call failed: not reached and why, or refused with the code and Telegram's words; once for a run of failures, and not when a `disconnect` ended the call | `14:02:20 Reading from Telegram failed: not reached, the connection failed (ECONNREFUSED)` and `14:02:20 Reading from Telegram failed: refused, 409 Conflict: terminated by other getUpdates request; make sure that only one bot instance is running` |
+| Reading from Telegram works again, since AP-118 | nothing more, at the first call answered after a run of failures | `14:03:05 Reading from Telegram works again.` |
+| A reply to a tap or a message that Telegram did not take, since AP-118 | the update's number and how the call failed; it is not made again | `14:02:20 Telegram did not take the reply to update 5: refused, 400 Bad Request: query is too old` |
+| What was read could not be kept, since AP-118 | the file's path, once until a write works | `14:02:20 What was read from Telegram could not be kept: data/portal.telegram-read.json` |
+| A round of reading from Telegram that throws, since AP-118 | the fault's message, at each such round; the next round comes 5 seconds later | `14:02:20 A round of reading from Telegram failed: ...` |
 
 - **A read that is answered is not logged,** a page included. The Activity page asks
   every 5 seconds.

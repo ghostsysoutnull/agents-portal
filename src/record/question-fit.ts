@@ -8,7 +8,7 @@ const OPTIONS_LIMIT = 8;
 const OPTION_LIMIT = 10;
 const ANSWER_LIMIT = 2_000;
 
-const HAS_NON_WHITE_SPACE = /\S/;
+export const HAS_NON_WHITE_SPACE = /\S/;
 const HAS_LINE_BREAK = /[\r\n]/;
 
 export type QuestionAsked = {
@@ -83,6 +83,6 @@ function requireNoOptionTwice(options: readonly string[]): void {
 }
 
 // With a comma between the thousands, such as 10,001.
-function counted(count: number): string {
+export function counted(count: number): string {
 	return count.toLocaleString("en-US");
 }

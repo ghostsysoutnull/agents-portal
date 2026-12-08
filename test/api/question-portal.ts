@@ -5,6 +5,7 @@ import type { PortalRecord } from "../../src/api/portal-record.ts";
 import { assembleRecord, type TelegramAssembly } from "../../src/main.ts";
 import { ConnectionFile } from "../../src/telegram/connection-file.ts";
 import { QuestionFile } from "../../src/telegram/question-file.ts";
+import { ReadPointFile } from "../../src/telegram/read-point-file.ts";
 import { SentFile } from "../../src/telegram/sent-file.ts";
 import { CHAT } from "../telegram/telegram-portal.ts";
 import { BOT, KEY, TelegramScene } from "../telegram/telegram-scene.ts";
@@ -19,10 +20,11 @@ import {
 const API_CALLER = { kind: "api" } as const;
 
 // Never used: no test here turns the switch through its address, and the
-// sending to Telegram is not started.
+// sending to and the reading from Telegram are not started.
 const NO_TELEGRAM_ADDRESS = "";
 
-const PASS_WAIT = Temporal.Duration.from({ seconds: 5 });
+// Between the sender's passes, and the reader's rounds.
+const TELEGRAM_WAIT = Temporal.Duration.from({ seconds: 5 });
 
 export type WaitCall = RequestInit & { readonly project?: string };
 
@@ -167,7 +169,9 @@ export class QuestionPortal {
 			apiUrl: NO_TELEGRAM_ADDRESS,
 			sentFile: SentFile.besideRecord(this.#scene.databaseFile),
 			questionFile: QuestionFile.besideRecord(this.#scene.databaseFile),
-			passWait: PASS_WAIT,
+			readPointFile: ReadPointFile.besideRecord(this.#scene.databaseFile),
+			passWait: TELEGRAM_WAIT,
+			roundWait: TELEGRAM_WAIT,
 		};
 	}
 

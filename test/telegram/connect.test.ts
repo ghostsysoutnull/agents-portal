@@ -17,6 +17,7 @@ import {
 } from "./stand-in-telegram.ts";
 import {
 	BOT,
+	isDropping,
 	KEY,
 	privateMessage,
 	TelegramScene,
@@ -102,62 +103,117 @@ test("connect calls Telegram with the key it was given", async () => {
 	assert.ok(telegram?.calls.every((call) => call.token === KEY));
 });
 
-for (const answer of ["n", ""]) {
-	test(`already connected, the answer "${answer}" leaves the same bytes`, async () => {
-		const older = writeOlder();
+test("already connected, connect says to disconnect first and ends with status 1", async () => {
+	writeOlder();
 
-		const status = await scene.connect(
-			await startTelegram(withAnnasMessage()),
-			[answer],
-		);
+	const status = await scene.connect(await startTelegram(withAnnasMessage()), [
+		KEY,
+		"y",
+	]);
 
-		assert.equal(status, 0);
-		assert.equal(
-			scene.text(),
-			"The portal is connected to @older_bot, in the chat with Old Account.\nReplace it? [y/N] Nothing was changed.\n",
-		);
-		assert.equal(readFileSync(scene.connectionFile, "utf8"), older);
-	});
-}
+	assert.equal(status, 1);
+	assert.equal(
+		scene.textOf("output"),
+		"The portal is connected to @older_bot, in the chat with Old Account.\n",
+	);
+	assert.equal(
+		scene.textOf("error"),
+		"To connect again, run disconnect first.\n",
+	);
+});
 
-for (const answer of ["y", "Y"]) {
-	test(`already connected, the answer "${answer}" replaces the file`, async () => {
-		writeOlder();
+test("already connected, connect asks nothing, calls nothing and leaves the same bytes", async () => {
+	const older = writeOlder();
 
-		await scene.connect(await startTelegram(withAnnasMessage()), [
-			answer,
+	await scene.connect(await startTelegram(withAnnasMessage()), [KEY, "y"]);
+
+	assert.doesNotMatch(scene.text(), /\?/);
+	assert.deepEqual(telegram?.calls, []);
+	assert.equal(readFileSync(scene.connectionFile, "utf8"), older);
+});
+
+test("once the human said yes, connect drops what it read, and then sends its first message", async () => {
+	await scene.connect(await startTelegram(withAnnasMessage()), [KEY, "y"]);
+
+	assert.deepEqual(
+		telegram?.calls.slice(-2).map(({ method, body }) => ({ method, body })),
+		[
+			{
+				method: "getUpdates",
+				body: {
+					offset: 2,
+					timeout: 0,
+					allowed_updates: ["message", "callback_query"],
+				},
+			},
+			{
+				method: "sendMessage",
+				body: { chat_id: 1001, text: "The Agents Portal is connected." },
+			},
+		],
+	);
+});
+
+test("the drop call asks for messages and taps, so that Telegram keeps a tap made before the reader's first call", async () => {
+	await scene.connect(await startTelegram(withAnnasMessage()), [KEY, "y"]);
+
+	const dropping = telegram?.calls.filter(isDropping) ?? [];
+	assert.deepEqual(
+		dropping.map(({ body }) => body.allowed_updates),
+		[["message", "callback_query"]],
+	);
+});
+
+test("a yes to the first of two messages in one answer drops both", async () => {
+	const url = await startTelegram(
+		telegramOf({ waiting: [answered([privateMessage(1), privateMessage(2)])] }),
+	);
+
+	await scene.connect(url, [KEY, "y"]);
+
+	assert.deepEqual(droppedFrom(), [3]);
+});
+
+test("a no and then a yes to a message of a later answer drops what was read up to it", async () => {
+	const url = await startTelegram(
+		telegramOf({
+			waiting: [answered([privateMessage(4)]), answered([privateMessage(9)])],
+		}),
+	);
+
+	await scene.connect(url, [KEY, "n", "y"]);
+
+	assert.deepEqual(droppedFrom(), [10]);
+});
+
+test("with no yes, nothing is dropped", async () => {
+	const url = await startTelegram(withAnnasMessage());
+
+	await scene.connect(url, [KEY, "n"]);
+
+	assert.deepEqual(droppedFrom(), []);
+});
+
+for (const [name, dropping] of [
+	["refused", refused(500, "Internal Server Error")],
+	["not reached", "not json"],
+] as const) {
+	test(`the drop ${name}: no first message is sent`, async () => {
+		await scene.connect(await startTelegram(withAnnasMessage({ dropping })), [
 			KEY,
 			"y",
 		]);
 
-		const reading = new ConnectionFile(scene.connectionFile).read();
-		assert.equal(reading.kind === "connected" && reading.connection.token, KEY);
+		assert.deepEqual(telegram?.callsOf("sendMessage"), []);
 	});
 }
 
-test("already connected, a yes and then a key Telegram does not know leave the same bytes", async () => {
-	const older = writeOlder();
-
-	await scene.connect(
-		await startTelegram(telegramOf({ me: refused(401, "Unauthorized") })),
-		["y", KEY],
-	);
-
-	assert.equal(readFileSync(scene.connectionFile, "utf8"), older);
-});
-
-test("already connected, a yes and then a refused message leave the same bytes", async () => {
-	const older = writeOlder();
-
-	await scene.connect(
-		await startTelegram(
-			withAnnasMessage({ sending: refused(403, "Forbidden: bot was blocked") }),
-		),
-		["y", KEY, "y"],
-	);
-
-	assert.equal(readFileSync(scene.connectionFile, "utf8"), older);
-});
+// The offset of each call that dropped what connect read.
+function droppedFrom(): number[] {
+	return (telegram?.calls ?? [])
+		.filter(isDropping)
+		.map(({ body }) => body.offset);
+}
 
 test("a file that cannot be read is not asked about, and is replaced", async () => {
 	writeFileSync(scene.connectionFile, "not json");
@@ -301,6 +357,33 @@ const ENDINGS: readonly Ending[] = [
 		answers: [KEY],
 		telegram: {},
 		line: "No message came in 2 minutes. Nothing was changed.",
+	},
+	{
+		name: "409 when what was read is dropped",
+		answers: [KEY, "y"],
+		telegram: {
+			waiting: [answered([privateMessage(1)])],
+			dropping: refused(409, "Conflict: terminated by other getUpdates"),
+		},
+		line: "Another program is reading this bot's messages. Nothing was changed.",
+	},
+	{
+		name: "another code when what was read is dropped",
+		answers: [KEY, "y"],
+		telegram: {
+			waiting: [answered([privateMessage(1)])],
+			dropping: refused(500, "Internal Server Error"),
+		},
+		line: "Telegram refused: Internal Server Error. Nothing was changed.",
+	},
+	{
+		name: "not reached when what was read is dropped",
+		answers: [KEY, "y"],
+		telegram: {
+			waiting: [answered([privateMessage(1)])],
+			dropping: "not json",
+		},
+		line: "Telegram could not be reached. Nothing was changed.",
 	},
 	{
 		name: "a refused message",

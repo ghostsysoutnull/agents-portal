@@ -4,9 +4,9 @@ import { KeptFileWriting } from "./kept-file-writing.ts";
 import type { KeptQuestion, QuestionFile } from "./question-file.ts";
 import type { ChatOfBot } from "./telegram-chat.ts";
 
-// What was sent to Telegram of each question, in memory, which a pass goes
-// by, and in the file, which a restart goes on from. The file is read once,
-// when it is made.
+// What was sent to Telegram of each question, in memory, which a pass and
+// the reader go by, and in the file, which a restart goes on from. The file
+// is read once, when it is made, so the sender and the reader share one.
 export class KeptQuestions {
 	readonly #file: QuestionFile;
 	readonly #writing: KeptFileWriting;
@@ -36,6 +36,27 @@ export class KeptQuestions {
 	): KeptQuestion | undefined {
 		const kept = this.#kept.get(project)?.get(question);
 		return kept?.bot === bot && kept.chat === chat ? kept : undefined;
+	}
+
+	// The question whose message this is, in the chat and through the bot,
+	// whether its message was changed since or not.
+	findByMessage(
+		{ bot, chat }: ChatOfBot,
+		message: number,
+	): ProjectQuestion | undefined {
+		for (const [project, questions] of this.#kept) {
+			for (const [question, kept] of questions) {
+				const isIt =
+					kept.bot === bot &&
+					kept.chat === chat &&
+					"message" in kept &&
+					kept.message === message;
+				if (isIt) {
+					return { project, question };
+				}
+			}
+		}
+		return undefined;
 	}
 
 	// After a call that Telegram answered or refused: the file is written.

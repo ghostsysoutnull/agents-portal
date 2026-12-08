@@ -218,7 +218,10 @@ running portal uses them yet: the switch does, with AP-108.
 
 Since AP-117 there are four: `editMessageText` too, with a `sendMessage` that carries
 buttons, for the questions: [questions on Telegram](telegram-questions.md), "The question
-reaches your Telegram chat (AP-117)".
+reaches your Telegram chat (AP-117)". Since AP-118 there are five: `answerCallbackQuery`
+too, and the running portal calls `getUpdates` to read the answers, each entry of its
+answer read alone, with a call held for 50 seconds that a stop of the portal ends at
+once: the same doc, "A tap or a reply on Telegram answers the question (AP-118)".
 
 Each is `POST {TELEGRAM_API_URL}/bot{token}/{method}` with a JSON body: `getMe`,
 `getUpdates` and `sendMessage`. Each ends in one of three ways:
@@ -265,9 +268,11 @@ It goes through these steps in order. A step that ends the command names its sta
 same bytes.
 
 1. **Already connected?** When the file gives a connection, it prints `The portal is
-   connected to @<bot>, in the chat with <account>.` and asks `Replace it? [y/N] `. On
-   "yes" it goes on. On "no" it prints `Nothing was changed.` and ends with status 0. A
-   file that cannot be read is not asked about: it goes on.
+   connected to @<bot>, in the chat with <account>.`, then `To connect again, run
+   disconnect first.` on the error output, changes nothing, and ends with status 1.
+   Telegram allows one reader for a bot, and the portal reads it while it is connected.
+   A file that cannot be read is not asked about: it goes on. Until AP-118 it asked
+   `Replace it? [y/N] ` instead.
 2. **The key.** It asks `The bot's key: ` and reads one line. At a terminal the line is
    not shown while it is typed. Spaces and line ends around it are taken off, because a
    pasted key often has them. When nothing is left: `No key was given. Nothing was
@@ -306,15 +311,19 @@ same bytes.
    "yes" it goes on, and the updates left in that answer are dropped. On "no" it prints
    `Left out.`, the 2 minutes start anew, and it goes on with the next update of the
    answer, or waits again as in step 5 without printing that step's line again.
-7. **The first message.** It calls `sendMessage` with `chat_id` as the `id` of the
-   message's `chat`, and `text` as `The Agents Portal is connected.` Refused: `The
-   message could not be sent: <description>. Nothing was changed.`, status 1. Not
-   reached: `The message could not be sent: Telegram could not be reached. Nothing was
-   changed.`, status 1.
+7. **The first message.** Since AP-118, before it, one more `getUpdates` with `offset`
+   past the last update of the answer the human said yes to, and `timeout` 0, so that
+   Telegram drops what `connect` read, the human's own message among them. It fails as
+   the calls of step 4 do, and nothing is written. Then it calls `sendMessage` with
+   `chat_id` as the `id` of the message's `chat`, and `text` as `The Agents Portal is
+   connected.` Refused: `The message could not be sent: <description>. Nothing was
+   changed.`, status 1. Not reached: `The message could not be sent: Telegram could not
+   be reached. Nothing was changed.`, status 1.
 8. **The file is written,** with the key, that chat's `id`, the bot's `username` and
    the account. It prints `Connected to @<bot>, in the chat with <account>.` and ends
-   with status 0. When a connection is replaced, the older file stays as it was until
-   this step. When the file cannot be written: `The connection could not be kept:
+   with status 0. Until AP-118 a connection could be replaced, and the older file stayed
+   as it was until this step; since AP-118 `connect` ends at step 1 when one is in
+   place. When the file cannot be written: `The connection could not be kept:
    <the file's path> cannot be written. Nothing was changed.`, status 1. The chat has
    the first message by then, and the file is as it was.
 
@@ -376,7 +385,9 @@ call.
 - `connect`, already connected: "no" and an empty answer each leave the same bytes;
   `y` and `Y` each replace the file at step 8; "yes" and then a key that Telegram does
   not know leaves the same bytes; "yes" and then a refused `sendMessage` leaves the
-  same bytes; a file that cannot be read is not asked about and is replaced.
+  same bytes; a file that cannot be read is not asked about and is replaced. AP-118
+  replaced the cases of a connection in place with its refusal, `To connect again, run
+  disconnect first.`
 - `connect`, each ending of steps 2 to 7, each with no file afterwards: no key; a key
   of spaces alone; `getMe` refused with 401, with 404 and with 429; `getMe` not
   reached; 409 at step 4; another code at step 4; step 4 not reached; refused while

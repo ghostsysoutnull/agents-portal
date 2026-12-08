@@ -51,11 +51,15 @@ import { WorkSinceLast } from "./record/work-since-last.ts";
 import { readSettings, type Settings } from "./settings.ts";
 import { ConnectionFile } from "./telegram/connection-file.ts";
 import { KeptQuestions } from "./telegram/kept-questions.ts";
+import { KeptReadPoint } from "./telegram/kept-read-point.ts";
 import { KeptSends } from "./telegram/kept-sends.ts";
 import { NotReachedTimes } from "./telegram/not-reached-times.ts";
 import { PassTimer, TELEGRAM_PASS_WAIT } from "./telegram/pass-timer.ts";
 import { QuestionFile } from "./telegram/question-file.ts";
+import { ReadPointFile } from "./telegram/read-point-file.ts";
+import { ReaderLoop, TELEGRAM_ROUND_WAIT } from "./telegram/reader-loop.ts";
 import { SentFile } from "./telegram/sent-file.ts";
+import { TelegramReader } from "./telegram/telegram-reader.ts";
 import { TelegramSender } from "./telegram/telegram-sender.ts";
 import {
 	NOTHING_CONNECTED,
@@ -152,17 +156,21 @@ export type AppAssembly = {
 	readonly questionWait?: QuestionWait;
 };
 
-// What the portal is handed to reach Telegram, and to send what happens and
-// the questions.
+// What the portal is handed to reach Telegram, to send what happens and the
+// questions, and to read the answers.
 export type TelegramAssembly = TelegramSetup & {
 	readonly sentFile: SentFile;
 	readonly questionFile: QuestionFile;
+	readonly readPointFile: ReadPointFile;
 	// How long after a pass of the sender has ended the next one runs.
 	readonly passWait: Temporal.Duration;
+	// How long after a round of the reader that made no call, or failed, the
+	// next one runs.
+	readonly roundWait: Temporal.Duration;
 };
 
-// For a portal handed no Telegram: it never sends.
-const NO_SENDING: TelegramTimer = {
+// For a portal handed no Telegram: it never sends and never reads.
+const NO_TELEGRAM_TIMER: TelegramTimer = {
 	start: () => undefined,
 	stop: () => undefined,
 };
@@ -203,30 +211,57 @@ export function assemblePortal({
 		buildPages: (api) => new Pages(api, timeZone),
 		buildTelegramTimer: (api) =>
 			telegram === undefined
-				? NO_SENDING
-				: telegramTimerOf({ api, telegram, notReached, logger }),
+				? NO_TELEGRAM_TIMER
+				: telegramTimerOf({
+						api,
+						record,
+						clock,
+						telegram,
+						notReached,
+						logger,
+					}),
 	});
 	return { ...built, notReached };
 }
 
-type SenderAssembly = {
+type TelegramTimerAssembly = {
 	readonly api: Hono<PortalEnv>;
+	readonly record: PortalRecord;
+	readonly clock: Clock;
 	readonly telegram: TelegramAssembly;
 	readonly notReached: NotReachedTimes;
 	readonly logger: Logger;
 };
 
-function telegramTimerOf({
-	api,
-	telegram,
-	notReached,
-	logger,
-}: SenderAssembly): TelegramTimer {
+// The sender's passes and the reader's rounds, started and stopped together.
+// They share what is kept of the questions: the reader matches a reply to
+// the message the sender sent.
+function telegramTimerOf(assembly: TelegramTimerAssembly): TelegramTimer {
+	const { telegram, logger } = assembly;
+	const keptQuestions = new KeptQuestions(telegram.questionFile, logger);
+	const passTimer = senderTimerOf(assembly, keptQuestions);
+	const readerLoop = readerLoopOf(assembly, keptQuestions);
+	return {
+		start: () => {
+			passTimer.start();
+			readerLoop.start();
+		},
+		stop: () => {
+			passTimer.stop();
+			readerLoop.stop();
+		},
+	};
+}
+
+function senderTimerOf(
+	{ api, telegram, notReached, logger }: TelegramTimerAssembly,
+	keptQuestions: KeptQuestions,
+): PassTimer {
 	const sender = new TelegramSender({
 		api,
 		telegram,
 		kept: new KeptSends(telegram.sentFile, logger),
-		keptQuestions: new KeptQuestions(telegram.questionFile, logger),
+		keptQuestions,
 		notReached,
 		logger,
 	});
@@ -235,6 +270,24 @@ function telegramTimerOf({
 		wait: telegram.passWait,
 		logger,
 	});
+}
+
+function readerLoopOf(
+	{ record, clock, telegram, logger }: TelegramTimerAssembly,
+	keptQuestions: KeptQuestions,
+): ReaderLoop {
+	const reader = new TelegramReader({
+		telegram,
+		record,
+		keptQuestions,
+		keptReadPoint: new KeptReadPoint({
+			file: telegram.readPointFile,
+			clock,
+			logger,
+		}),
+		logger,
+	});
+	return new ReaderLoop({ reader, wait: telegram.roundWait, logger });
 }
 
 // The one place that prints the portal's log lines.
@@ -262,7 +315,9 @@ function start(): void {
 			apiUrl: settings.telegramApiUrl,
 			sentFile: SentFile.besideRecord(settings.databaseFile),
 			questionFile: QuestionFile.besideRecord(settings.databaseFile),
+			readPointFile: ReadPointFile.besideRecord(settings.databaseFile),
 			passWait: TELEGRAM_PASS_WAIT,
+			roundWait: TELEGRAM_ROUND_WAIT,
 		},
 		questionWait: questionWaitFor(settings.silenceLimit),
 	});

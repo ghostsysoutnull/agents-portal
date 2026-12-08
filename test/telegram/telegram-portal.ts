@@ -1,10 +1,12 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { TestContext } from "node:test";
+import type { PortalRecord } from "../../src/api/portal-record.ts";
 import { assembleRecord, type TelegramAssembly } from "../../src/main.ts";
 import type { TelegramAnswer } from "../../src/record/questions.ts";
 import { ConnectionFile } from "../../src/telegram/connection-file.ts";
 import { QuestionFile } from "../../src/telegram/question-file.ts";
+import { ReadPointFile } from "../../src/telegram/read-point-file.ts";
 import { SentFile } from "../../src/telegram/sent-file.ts";
 import type { ChatOfBot } from "../../src/telegram/telegram-chat.ts";
 import { Portal } from "../api/portal.ts";
@@ -12,6 +14,8 @@ import {
 	answered,
 	StandInTelegram,
 	type TelegramAnswering,
+	type TelegramCall,
+	type TelegramReply,
 } from "./stand-in-telegram.ts";
 import { BOT, KEY, TelegramScene } from "./telegram-scene.ts";
 
@@ -19,8 +23,15 @@ export const CHAT = 4242;
 
 const SENT = answered({ message_id: 1 });
 
-// In place of the 5 seconds between passes of the sender.
-const SHORT_PASS_WAIT = Temporal.Duration.from({ milliseconds: 5 });
+// The reader's call is held open, as Telegram holds it while nothing is
+// written to the bot; every other call is answered as sent.
+function holdReadingAndSend({ method }: TelegramCall): TelegramReply {
+	return method === "getUpdates" ? "never" : SENT;
+}
+
+// In place of the 5 seconds between passes of the sender, and between rounds
+// of the reader.
+const SHORT_WAIT = Temporal.Duration.from({ milliseconds: 5 });
 
 // A portal handed a connection's file in a folder of its own and a stand-in
 // for Telegram, with the projects AP and XY and the session 1 of AP, opened
@@ -41,14 +52,16 @@ export class TelegramPortal {
 			apiUrl: telegram.url(),
 			sentFile: SentFile.besideRecord(scene.databaseFile),
 			questionFile: QuestionFile.besideRecord(scene.databaseFile),
-			passWait: SHORT_PASS_WAIT,
+			readPointFile: ReadPointFile.besideRecord(scene.databaseFile),
+			passWait: SHORT_WAIT,
+			roundWait: SHORT_WAIT,
 		};
 		this.portal = new Portal(this.#database, { telegram: this.#assembly });
 	}
 
 	static async start(
 		context: TestContext,
-		answer: TelegramAnswering = () => SENT,
+		answer: TelegramAnswering = holdReadingAndSend,
 	): Promise<TelegramPortal> {
 		const telegram = await StandInTelegram.start(answer);
 		const scene = new TelegramScene();
@@ -96,11 +109,20 @@ export class TelegramPortal {
 		return QuestionFile.besideRecord(this.#scene.databaseFile);
 	}
 
-	// Through a second record over the portal's database, with its clock, as
-	// no address answers on Telegram yet.
+	// A second record over the portal's database, with its clock, for what
+	// no address does, as the reader does it.
+	record(): PortalRecord {
+		return assembleRecord(this.#database, this.portal.clock());
+	}
+
+	// Through a second record, as no address answers on Telegram.
 	answerOnTelegram(given: TelegramAnswer): void {
-		const record = assembleRecord(this.#database, this.portal.clock());
-		record.questions.answerOnTelegram(given);
+		this.record().questions.answerOnTelegram(given);
+	}
+
+	// The file of what the reader handled, beside the record's file.
+	readPointFile(): ReadPointFile {
+		return ReadPointFile.besideRecord(this.#scene.databaseFile);
 	}
 
 	// The file of what was sent, beside the record's file in the folder.

@@ -1,4 +1,4 @@
-import type { ClosedBecause } from "../record/questions.ts";
+import type { ClosedBecause, Question } from "../record/questions.ts";
 import type { SettledQuestion } from "./question-answer.ts";
 import { cutAfter } from "./utf16-cut.ts";
 
@@ -32,6 +32,31 @@ export function lastLineOf(project: string, question: SettledQuestion): string {
 	return question.where === "terminal"
 		? "Answered at the terminal."
 		: `Answered on Telegram: ${quotedAnswer(question.answer)}`;
+}
+
+// The last line of a question as the record reads it, for the reader, which
+// reaches the record directly. Throws for an open question, which has none.
+export function lastLineOfRecorded(
+	project: string,
+	question: Question,
+): string {
+	return lastLineOf(project, settledOf(question));
+}
+
+function settledOf({
+	state,
+	answer,
+	where,
+	closedBecause,
+	...asked
+}: Question): SettledQuestion {
+	if (state === "answered" && answer !== undefined && where !== undefined) {
+		return { ...asked, state, answer, where };
+	}
+	if (state === "closed" && closedBecause !== undefined) {
+		return { ...asked, state, closedBecause };
+	}
+	throw new Error(`Question ${asked.number} is open: it has no last line.`);
 }
 
 // The answer's first line with a character that is not white space, with the

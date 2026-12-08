@@ -139,6 +139,9 @@ bash tools/telegram.sh connect
   whether the account it saw is you.
 - On "y", your chat gets "The Agents Portal is connected."
 - It waits 2 minutes for your message. After that it ends, and you run it again.
+- With a connection in place it changes nothing and says to run `disconnect` first:
+  Telegram lets one program read a bot, and the portal reads it while it is connected.
+  Since AP-118.
 - Then turn Telegram on for a project with the button at the top of its Activity page.
   Until then nothing more is sent.
 
@@ -155,6 +158,11 @@ bash tools/telegram.sh disconnect   # forget the bot and the chat
   were not sent. Since AP-117, what was sent of the questions is kept in
   `data/portal.telegram-questions.json`. Deleting it sends each open question once
   more, with a sound, and leaves the buttons on the messages of questions closed since.
+  Since AP-118, the number of the last thing the portal read from your bot is kept in
+  `data/portal.telegram-read.json`. Deleting it makes the portal read again what
+  Telegram still holds, up to 24 hours of it: a tap on a question answered since gets
+  its last line, a message answers no question asked after it, and nothing is answered
+  twice, though the bot may say again what it said.
 - **A second portal has no connection.** The file is named after the record's file, so
   a portal with a data file of its own sends nothing to your Telegram.
 - **No restart is needed.** The portal reads the file when it needs it.

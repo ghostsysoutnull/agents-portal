@@ -10,6 +10,10 @@ export type HumanChat = {
 	readonly account: string;
 };
 
+// The chat the human said is theirs, and the offset past every update read
+// by then, the human's message among them.
+export type FoundChat = HumanChat & { readonly readPoint: number };
+
 export type MessageWaitSetup = {
 	readonly api: TelegramApi;
 	readonly conversation: Conversation;
@@ -32,15 +36,16 @@ export class MessageWait {
 		this.#offset = offset;
 	}
 
-	async getHumanChat(): Promise<HumanChat> {
+	async getHumanChat(): Promise<FoundChat> {
 		this.#startAnew();
 		for (;;) {
 			if (this.#isOver()) {
 				throw new ConnectFailedError("No message came in 2 minutes.");
 			}
 			const chat = await this.#findHumanChatIn(await this.#nextUpdates());
-			if (chat !== undefined) {
-				return chat;
+			// The offset is past the answer the chat was found in.
+			if (chat !== undefined && this.#offset !== undefined) {
+				return { ...chat, readPoint: this.#offset };
 			}
 		}
 	}
@@ -79,6 +84,7 @@ export class MessageWait {
 		return Math.ceil(shorter.total("seconds"));
 	}
 
+	// The updates left in the answer once the human said yes are dropped.
 	async #findHumanChatIn(updates: Update[]): Promise<HumanChat | undefined> {
 		for (const update of updates) {
 			const chat = humanChatOf(update);

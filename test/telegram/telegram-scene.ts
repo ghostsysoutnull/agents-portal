@@ -8,6 +8,7 @@ import type { ExitStatus } from "../../src/telegram/exit-status.ts";
 import {
 	answered,
 	type TelegramAnswering,
+	type TelegramCall,
 	type TelegramReply,
 } from "./stand-in-telegram.ts";
 
@@ -143,6 +144,9 @@ export type TelegramScript = {
 	readonly earlier?: TelegramReply;
 	// The answers to the calls of the wait, in order, and then no update.
 	readonly waiting?: readonly TelegramReply[];
+	// The answer to the call that drops what connect read, once the human
+	// said yes.
+	readonly dropping?: TelegramReply;
 	readonly sending?: TelegramReply;
 };
 
@@ -163,9 +167,18 @@ export function telegramOf(script: TelegramScript): TelegramAnswering {
 		if (call.body.offset === -1) {
 			return script.earlier ?? answered([]);
 		}
+		if (isDropping(call)) {
+			return script.dropping ?? answered([]);
+		}
 		const reply = waiting.shift() ?? answered([]);
 		return fromOffset(withEarlier(earlier, reply), call.body.offset);
 	};
+}
+
+// The call that drops what connect read is the one with an offset past it
+// and no wait: no call of the wait asks for none.
+export function isDropping({ method, body }: TelegramCall): boolean {
+	return method === "getUpdates" && body.offset !== -1 && body.timeout === 0;
 }
 
 type UpdateLike = { readonly update_id: number };
