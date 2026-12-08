@@ -161,7 +161,7 @@ for (const where of ["done", "left", "learned"] as const) {
 		const section = searchSectionOf(await searchPage(portal, "zebra"));
 
 		assert.deepEqual(rowsOf(section), [
-			`<tr><td>handoff of session 1, at <span class="time">12:00:00</span></td><td>${where}</td><td>- A zebra in AP-1.</td></tr>`,
+			`<tr><td>handoff of <a href="/projects/AP/sessions/1">session 1</a>, at <span class="time">12:00:00</span></td><td>${where}</td><td>- A zebra in AP-1.</td></tr>`,
 		]);
 	});
 }

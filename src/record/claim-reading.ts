@@ -127,15 +127,16 @@ export class ClaimReading {
 		return this.getByWorkItem().get(item) ?? [];
 	}
 
+	// Ended or still held, oldest first, by when they began.
+	getOfSession(session: number): readonly ClaimOfWorkItem[] {
+		return this.#oldestFirst().filter((claim) => claim.session === session);
+	}
+
 	// Each work item's claims, ended or still held, oldest first by when they
 	// began, by the work item's id.
 	getByWorkItem(): ReadonlyMap<string, readonly ClaimOfWorkItem[]> {
-		const claims: ClaimOfWorkItem[] = [...this.#ended, ...this.getHeld()];
 		const byWorkItem = new Map<string, ClaimOfWorkItem[]>();
-		const oldestFirst = claims.sort((one, other) =>
-			compareTimes(one.beganAt, other.beganAt),
-		);
-		for (const claim of oldestFirst) {
+		for (const claim of this.#oldestFirst()) {
 			const ofWorkItem = byWorkItem.get(claim.item);
 			if (ofWorkItem === undefined) {
 				byWorkItem.set(claim.item, [claim]);
@@ -150,6 +151,13 @@ export class ClaimReading {
 	getAllUpTo(time: Temporal.Instant): readonly EndedClaim[] {
 		const held = this.getHeld().map((claim) => ({ ...claim, endedAt: time }));
 		return [...this.#ended, ...held];
+	}
+
+	#oldestFirst(): ClaimOfWorkItem[] {
+		const claims: ClaimOfWorkItem[] = [...this.#ended, ...this.getHeld()];
+		return claims.sort((one, other) =>
+			compareTimes(one.beganAt, other.beganAt),
+		);
 	}
 
 	#showSignOfLife(event: RecordedEvent): void {

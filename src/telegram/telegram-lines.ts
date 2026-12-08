@@ -43,8 +43,9 @@ export class TelegramLines {
 
 	// Where the page shows nobody, as for a push, the line has nobody.
 	#firstLineOf(entry: ActivityEntry): string {
-		const { who, sentence } = this.#feedLines.write(entry);
-		const said = plainTextOf(sentence);
+		const line = this.#feedLines.write(entry);
+		const who = plainTextOf(line.who);
+		const said = plainTextOf(line.sentence);
 		return who === ""
 			? `${this.#project} · ${said}`
 			: `${this.#project} · ${who} ${said}`;

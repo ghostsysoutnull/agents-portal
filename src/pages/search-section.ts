@@ -6,6 +6,7 @@ import type {
 	SearchAnswer,
 	WorkItemMatch,
 } from "./search-answer.ts";
+import { sessionLink } from "./session-link.ts";
 import type { TimeText } from "./time-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
@@ -44,7 +45,7 @@ export class SearchSection {
 	}
 
 	#handoffRow({ session, at, where, line }: HandoffMatch): Html {
-		const found = html`handoff of session ${session}, at <span class="time">${this.#times.clockTime(at)}</span>`;
+		const found = html`handoff of ${sessionLink(this.#project, session)}, at <span class="time">${this.#times.clockTime(at)}</span>`;
 		return row(found, where, line);
 	}
 }

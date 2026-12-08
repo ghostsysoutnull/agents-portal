@@ -82,7 +82,7 @@ test("a started work item in a slice has its slice in its row, linked, with the 
 
 	assert.match(
 		sectionOf(text, "Started"),
-		/<td>session 1<\/td><td><a href="\/projects\/AP\/slices\/2" title="You see the second thing">slice 2<\/a><\/td><\/tr>/,
+		/<td><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td><a href="\/projects\/AP\/slices\/2" title="You see the second thing">slice 2<\/a><\/td><\/tr>/,
 	);
 });
 
@@ -108,7 +108,7 @@ test("a work item in no slice has its slice cell empty", async () => {
 
 	assert.match(
 		sectionOf(text, "Started"),
-		/<td>session 1<\/td><td><\/td><\/tr>/,
+		/<td><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td><\/td><\/tr>/,
 	);
 });
 

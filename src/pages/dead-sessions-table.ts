@@ -1,6 +1,7 @@
 import type { DeadSession, WorkItemAnswer } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { kindMark } from "./marks.ts";
+import { sessionLink } from "./session-link.ts";
 import type { TimeText } from "./time-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
@@ -23,7 +24,7 @@ export class DeadSessionsTable {
 	}
 
 	#row({ session, item, lastSignOfLife }: DeadSession): Html {
-		return html`<tr><td>${session}</td><td>${this.#held(item)}</td><td class="time">${this.#times.clockTime(lastSignOfLife)}, ${this.#times.ago(lastSignOfLife)}</td></tr>
+		return html`<tr><td>${sessionLink(this.#project, session, String(session))}</td><td>${this.#held(item)}</td><td class="time">${this.#times.clockTime(lastSignOfLife)}, ${this.#times.ago(lastSignOfLife)}</td></tr>
 `;
 	}
 

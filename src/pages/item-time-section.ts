@@ -13,9 +13,11 @@ type TimeOfWorkItem = Pick<ItemAnswer, "time" | "runs">;
 // not the same as none.
 export class ItemTimeSection {
 	readonly #times: TimeText;
+	readonly #project: string;
 
-	constructor(times: TimeText) {
+	constructor(times: TimeText, project: string) {
 		this.#times = times;
+		this.#project = project;
 	}
 
 	render(answer: ItemAnswer): Html {
@@ -25,7 +27,7 @@ export class ItemTimeSection {
 		return panel(
 			html`Time`,
 			html`${timeLine(answer)}
-${new ClaimsBar(this.#times).render(answer)}${new ClaimsTable(this.#times).render(answer.claims)}`,
+${new ClaimsBar(this.#times).render(answer)}${new ClaimsTable(this.#times, this.#project).render(answer.claims)}`,
 		);
 	}
 }

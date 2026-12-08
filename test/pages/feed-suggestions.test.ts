@@ -101,7 +101,10 @@ test("a suggestion's line has the mark change, grey, names no work item and has 
 	const feed = render([made, putIntoEffect, judged("helped", "It helped.")]);
 
 	assert.equal([...feed.matchAll(/<span class="mark grey">change/g)].length, 3);
-	assert.doesNotMatch(feed, /<a /);
+	assert.doesNotMatch(
+		feed.replace(/<a href="\/projects\/AP\/sessions\/\d+">[^<]*<\/a>/g, ""),
+		/<a /,
+	);
 });
 
 test("a suggestion's number of a thousand or more has no thousands separated", () => {

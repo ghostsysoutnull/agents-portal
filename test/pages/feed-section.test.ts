@@ -16,7 +16,7 @@ function feedSection(): FeedSection {
 function sentenceOf(entry: FeedEntry): string {
 	const feed = feedSection().render([entry]);
 	const sentence =
-		/<td class="who">[^<]*<\/td><td><span class="mark [a-z]+">[a-z-]+<\/span> (.*)<\/td><\/tr>/.exec(
+		/<td class="who">.*?<\/td><td><span class="mark [a-z]+">[a-z-]+<\/span> (.*)<\/td><\/tr>/.exec(
 			feed.toString(),
 		);
 	return (sentence?.[1] ?? "").replace(/<[^>]*>/g, "");

@@ -235,14 +235,13 @@ test("the titles of the work item, its slice and its epic are escaped", () => {
 	);
 });
 
-test("a held work item reads its session, not linked, and for how long", () => {
+test("a held work item reads its session, linked to its page, and for how long", () => {
 	const section = render({ started: [startedItem()] });
 
 	assert.match(
 		section,
-		/<td class="who">session 19<div class="said muted">for 14 min<\/div><\/td>/,
+		/<td class="who"><a href="\/projects\/AP\/sessions\/19">session 19<\/a><div class="said muted">for 14 min<\/div><\/td>/,
 	);
-	assert.doesNotMatch(section, /<a [^>]*>session 19/);
 });
 
 test("a work item no session holds reads not held", () => {
@@ -386,7 +385,7 @@ test("a holder that is no live session has none at work", () => {
 test("a claim by a session reads how long ago, who, its mark and the sentence without the work item", () => {
 	assert.equal(
 		lastCellOf(CLAIMED),
-		'<td><span class="time">3 min ago</span> <span class="muted">·</span> session 19 <span class="mark amber">claimed</span> claimed</td>',
+		'<td><span class="time">3 min ago</span> <span class="muted">·</span> <a href="/projects/AP/sessions/19">session 19</a> <span class="mark amber">claimed</span> claimed</td>',
 	);
 });
 

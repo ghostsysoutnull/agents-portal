@@ -11,9 +11,11 @@ import type { TimeText } from "./time-text.ts";
 // oldest first. A message is text: an id in it is no link.
 export class CommitsSection {
 	readonly #times: TimeText;
+	readonly #project: string;
 
-	constructor(times: TimeText) {
+	constructor(times: TimeText, project: string) {
 		this.#times = times;
+		this.#project = project;
 	}
 
 	render(commits: readonly CommitAnswer[]): Html {
@@ -32,7 +34,7 @@ export class CommitsSection {
 
 	#row(commit: CommitAnswer): Html {
 		const branch = commit.branch === undefined ? "" : branchText(commit.branch);
-		return html`<tr><td class="time">${this.#times.clockTime(commit.at)}</td><td>${commitIdLink(commit)}</td><td>${branch}</td><td>${commit.message}</td><td>${commitWhoText(commit)}</td><td>${commitStateMark(commit.state)}</td></tr>
+		return html`<tr><td class="time">${this.#times.clockTime(commit.at)}</td><td>${commitIdLink(commit)}</td><td>${branch}</td><td>${commit.message}</td><td>${commitWhoText(this.#project, commit)}</td><td>${commitStateMark(commit.state)}</td></tr>
 `;
 	}
 }

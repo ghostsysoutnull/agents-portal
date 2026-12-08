@@ -115,7 +115,7 @@ test("a live session is a row: its agent, the work item it holds and for how lon
 
 	assert.match(
 		now,
-		/<tr><td>2<\/td><td>Claude Code<\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="number">4 min<\/td><td class="time">12:02:00, 4 min ago<\/td><\/tr>/,
+		/<tr><td><a href="\/projects\/AP\/sessions\/2">2<\/a><\/td><td>Claude Code<\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="number">4 min<\/td><td class="time">12:02:00, 4 min ago<\/td><\/tr>/,
 	);
 });
 
@@ -126,7 +126,7 @@ test("the live sessions come oldest first, and one that holds nothing says so", 
 
 	assert.match(
 		now,
-		/<tr><td>1<\/td><td>Claude Code<\/td><td><span class="muted">nothing<\/span><\/td><td class="number"><\/td>[\s\S]*<tr><td>2<\/td><td>Claude Code<\/td><td><span class="muted">nothing<\/span><\/td>/,
+		/<tr><td><a href="\/projects\/AP\/sessions\/1">1<\/a><\/td><td>Claude Code<\/td><td><span class="muted">nothing<\/span><\/td><td class="number"><\/td>[\s\S]*<tr><td><a href="\/projects\/AP\/sessions\/2">2<\/a><\/td><td>Claude Code<\/td><td><span class="muted">nothing<\/span><\/td>/,
 	);
 });
 
@@ -140,7 +140,7 @@ test("the sessions found dead are below the live ones, with the work item they h
 
 	assert.match(
 		now,
-		/<tr><td>3<\/td>[\s\S]*<h3>Found dead since the last handoff<\/h3>[\s\S]*<td>1<\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>[\s\S]*<td>2<\/td><td>none<\/td>/,
+		/<tr><td><a href="\/projects\/AP\/sessions\/3">3<\/a><\/td>[\s\S]*<h3>Found dead since the last handoff<\/h3>[\s\S]*<td><a href="\/projects\/AP\/sessions\/1">1<\/a><\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>[\s\S]*<td><a href="\/projects\/AP\/sessions\/2">2<\/a><\/td><td>none<\/td>/,
 	);
 });
 
@@ -153,7 +153,7 @@ test("the last handoff is a card: its session, handed off at and the time as a c
 
 	assert.match(
 		handoff,
-		/<div class="session-head"><span class="name">Session 2<\/span><span class="muted">handed off at<\/span> <span class="clock time">12<span class="colon">:<\/span>05<span class="colon">:<\/span>00<\/span><\/div>\n<div class="handoff-body">\n<details>\n<summary>Done<\/summary>\n[\s\S]*<\/details>\n<h3>Left<\/h3>\n<p class="text">What is left\.<\/p>\n[\s\S]*<details>\n<summary>Learned<\/summary>/,
+		/<div class="session-head"><span class="name"><a href="\/projects\/AP\/sessions\/2">Session 2<\/a><\/span><span class="muted">handed off at<\/span> <span class="clock time">12<span class="colon">:<\/span>05<span class="colon">:<\/span>00<\/span><\/div>\n<div class="handoff-body">\n<details>\n<summary>Done<\/summary>\n[\s\S]*<\/details>\n<h3>Left<\/h3>\n<p class="text">What is left\.<\/p>\n[\s\S]*<details>\n<summary>Learned<\/summary>/,
 	);
 });
 
@@ -170,7 +170,10 @@ test("a line of the last handoff that starts with a dash is an entry of a list, 
 		handoff,
 		/<summary>Done \(2\)<\/summary>\n<p class="text">Built AP-1\.<\/p>\n<ul><li>Tested it\.<\/li>\n<li>Wrote it down\.<\/li>\n<\/ul>/,
 	);
-	assert.doesNotMatch(handoff, /<a /);
+	assert.doesNotMatch(
+		handoff.replace(/<a href="\/projects\/AP\/sessions\/\d+">[^<]*<\/a>/g, ""),
+		/<a /,
+	);
 });
 
 test("the fold of Learned counts its entries", async () => {
@@ -247,7 +250,7 @@ test("a started work item is a row that says which session holds it, or that non
 
 	assert.match(
 		started,
-		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><th>Held by<\/th><th>Slice<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td class="kind-cell"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span><\/td><td>The first task<\/td><td>not held<\/td><td><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td class="kind-cell"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span><\/td><td>The second task<\/td><td>session 1<\/td><td><\/td><\/tr>/,
+		/<thead><tr><th>Id<\/th><th>Kind<\/th><th>Title<\/th><th>Held by<\/th><th>Slice<\/th><\/tr><\/thead>\n<tbody><tr><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/td><td class="kind-cell"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span><\/td><td>The first task<\/td><td>not held<\/td><td><\/td><\/tr>\n<tr><td><a href="\/projects\/AP\/items\/AP-2">AP-2<\/a><\/td><td class="kind-cell"><span class="kind-pill k-task"><span class="sym">■<\/span>task<\/span><\/td><td>The second task<\/td><td><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td><\/td><\/tr>/,
 	);
 });
 
@@ -304,7 +307,7 @@ test("the recent sessions come newest first, each with how it ended as a mark", 
 
 	assert.match(
 		sessions,
-		/<tr><td>2<\/td><td>Claude Code<\/td><td class="time">12:00:00<\/td><td><span class="mark green">live<\/span><\/td>[\s\S]*<tr><td>1<\/td><td>Claude Code<\/td><td class="time">12:00:00<\/td><td><span class="mark grey">handed off<\/span> at 12:05:00<\/td>/,
+		/<tr><td><a href="\/projects\/AP\/sessions\/2">2<\/a><\/td><td>Claude Code<\/td><td class="time">12:00:00<\/td><td><span class="mark green">live<\/span><\/td>[\s\S]*<tr><td><a href="\/projects\/AP\/sessions\/1">1<\/a><\/td><td>Claude Code<\/td><td class="time">12:00:00<\/td><td><span class="mark grey">handed off<\/span> at 12:05:00<\/td>/,
 	);
 });
 

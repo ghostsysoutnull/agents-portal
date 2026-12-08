@@ -18,6 +18,7 @@ import type {
 	RetrospectiveDueAnswer,
 	RetrospectivesAnswer,
 } from "./retrospectives-answer.ts";
+import { sessionLink } from "./session-link.ts";
 import { idValue, wordValue } from "./sort-value.ts";
 import { suggestionsPart } from "./suggestions-part.ts";
 import type { TimeText } from "./time-text.ts";
@@ -60,7 +61,7 @@ export class RetrospectivesSection {
 		return panel(
 			html`${HEADING}`,
 			html`<p class="muted">${PERIOD_LINE}</p>
-<p>${dueLine(retrospectives, due)}</p>
+<p>${dueLine(this.#project, retrospectives, due)}</p>
 ${this.#table(retrospectives)}
 ${suggestionsPart(suggestions, this.#project)}
 ${faultKindsPart(kinds, unsorted)}`,
@@ -89,10 +90,10 @@ ${faultKindsPart(kinds, unsorted)}`,
 		return row([
 			numberCell(retrospectiveLink(this.#project, number), number),
 			cell(workItemLink(this.#project, item), idValue(item)),
-			cell(`session ${session}`, session),
+			cell(sessionLink(this.#project, session), session),
 			timeCell(this.#times.clockTime(startedAt), startedAt),
 			cell(
-				html`${statusMark(status)}${heldLine(status, heldBy)}`,
+				html`${statusMark(status)}${heldLine(this.#project, status, heldBy)}`,
 				wordValue(status),
 			),
 			summaryCell(summary),
@@ -109,23 +110,30 @@ function summaryCell(summary?: string): Html {
 
 // Under "started": who holds it, or that none does.
 export function heldLine(
+	project: string,
 	status: RetrospectiveAnswer["status"],
 	heldBy?: number,
 ): Html {
 	if (status !== "started") {
 		return html``;
 	}
-	return mutedLine(
-		heldBy === undefined ? "not held" : `held by session ${heldBy}`,
-	);
+	return mutedLine(heldByText(project, heldBy));
+}
+
+// Such as "held by session 2", or "not held".
+function heldByText(project: string, heldBy?: number): Html | string {
+	return heldBy === undefined
+		? "not held"
+		: html`held by ${sessionLink(project, heldBy)}`;
 }
 
 // Due, the newest under way, or neither. Only the newest can be under way: an
 // older one brought back is started too, and shows in the table alone.
 function dueLine(
+	project: string,
 	retrospectives: readonly RetrospectiveAnswer[],
 	due?: RetrospectiveDueAnswer,
-): string {
+): Html | string {
 	if (due !== undefined) {
 		return `A retrospective is due: ${dueSignsText(due)}.`;
 	}
@@ -135,5 +143,5 @@ function dueLine(
 	}
 	return newest.heldBy === undefined
 		? `Retrospective ${newest.number} is under way and not held.`
-		: `Retrospective ${newest.number} is under way, held by session ${newest.heldBy}.`;
+		: html`Retrospective ${newest.number} is under way, held by ${sessionLink(project, newest.heldBy)}.`;
 }

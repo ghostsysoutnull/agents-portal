@@ -59,7 +59,7 @@ export function mixedCountLine(count: number): Html {
 	return count === 0 ? html`` : mutedLine(`${count} mixed`);
 }
 
-export function mutedLine(text: string): Html {
+export function mutedLine(text: Html | string): Html {
 	return html`<div class="muted">${text}</div>`;
 }
 

@@ -55,22 +55,41 @@ export class SessionAddresses {
 	#get(context: SessionContext): Response {
 		const project = context.req.param("project");
 		const session = this.#record.sessions.get(project, sessionIn(context));
-		const claim = this.#record.claims
-			.getHeld(project)
-			.find((held) => held.session === session.number);
 		const handoff = this.#findHandoff(project, session.number);
 		const runs = this.#record.runs.getOf(project, session.number);
 		return answer(context, {
+			asOf: this.#record.log.now(),
 			session,
 			runs: runs.map(runOfSessionAnswer),
 			unassigned: unassignedAnswer(runs),
+			claims: this.#claimsOf(project, session.number),
 			time: this.#record.times.getOfSession(project, session.number),
 			overhead: this.#record.toolCalls.getOverheadOf(project, session.number),
-			...(claim === undefined
-				? {}
-				: { item: this.#record.workItems.get(claim.item) }),
+			...this.#heldItemOf(project, session.number),
 			...(handoff === undefined ? {} : { handoff }),
 		});
+	}
+
+	// The work item the session holds now, when it holds one.
+	#heldItemOf(project: string, session: number) {
+		const claim = this.#record.claims
+			.getHeld(project)
+			.find((held) => held.session === session);
+		return claim === undefined
+			? {}
+			: { item: this.#record.workItems.get(claim.item) };
+	}
+
+	// Each claim with the title its work item has now.
+	#claimsOf(project: string, session: number) {
+		return this.#record.claims
+			.getOfSession(project, session)
+			.map(({ item, beganAt, endedAt }) => ({
+				item,
+				title: this.#record.workItems.get(item).title,
+				beganAt,
+				...(endedAt === undefined ? {} : { endedAt }),
+			}));
 	}
 
 	async #handOff(context: SessionContext): Promise<Response> {

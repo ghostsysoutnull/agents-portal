@@ -6,6 +6,7 @@ import { sessionEndMark } from "./marks.ts";
 import { panel } from "./panel.ts";
 import { PlaceText } from "./place-text.ts";
 import { RunsTable } from "./runs-table.ts";
+import { sessionLink } from "./session-link.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
 import { workItemLabel } from "./work-item-label.ts";
@@ -56,7 +57,7 @@ ${this.#deadSessionsTable.render(sessions)}`;
 	#liveSession(live: LiveSession): Html {
 		const { session, runs } = live;
 		return html`<div class="session">
-<div class="session-head"><span class="name">Session ${session.number}</span><span class="muted">${session.agent}</span>${sessionEndMark("live")}</div>
+<div class="session-head"><span class="name">${sessionLink(this.#project, session.number, `Session ${session.number}`)}</span><span class="muted">${session.agent}</span>${sessionEndMark("live")}</div>
 <div class="session-holds">${this.#held(live)}</div>
 <div class="session-figures">${this.#figures(live)}</div>
 ${this.#runsTable.render(session.number, runs)}

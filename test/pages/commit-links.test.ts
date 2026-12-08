@@ -40,7 +40,7 @@ function inFeed(web: string | undefined): string {
 }
 
 function inCommitsSection(web: string | undefined): string {
-	return new CommitsSection(new TimeText("UTC", at))
+	return new CommitsSection(new TimeText("UTC", at), "AP")
 		.render([{ ...commit, ...(web === undefined ? {} : { web }) }])
 		.toString();
 }

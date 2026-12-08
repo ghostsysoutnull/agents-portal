@@ -245,7 +245,7 @@ test("each note is a card: its clock time and who added it, muted, then its text
 
 	assert.match(
 		page,
-		/<section class="card note"><p class="muted byline"><span class="time">12:00:00<\/span>, session 1<\/p>\n<p class="first-block">One\.<br>Two\.<\/p>\n<\/section>\n<section class="card note"><p class="muted byline"><span class="time">12:00:00<\/span>, an API caller<\/p>\n<p class="first-block">Three\.<\/p>\n<\/section>/,
+		/<section class="card note"><p class="muted byline"><span class="time">12:00:00<\/span>, <a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/p>\n<p class="first-block">One\.<br>Two\.<\/p>\n<\/section>\n<section class="card note"><p class="muted byline"><span class="time">12:00:00<\/span>, an API caller<\/p>\n<p class="first-block">Three\.<\/p>\n<\/section>/,
 	);
 });
 
@@ -323,7 +323,7 @@ test("a claim still held reads still held, counted to the time of the answer", a
 
 	assert.match(
 		page,
-		/<tr><td>session 1<\/td><td class="time">12:05:00<\/td><td>still held<\/td><td class="time">12 min<\/td><\/tr>/,
+		/<tr><td><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td class="time">12:05:00<\/td><td>still held<\/td><td class="time">12 min<\/td><\/tr>/,
 	);
 });
 
@@ -337,7 +337,7 @@ test("an ended claim shows from when, to when, and for how long", async () => {
 
 	assert.match(
 		page,
-		/<tr><td>session 1<\/td><td class="time">12:00:00<\/td><td class="time">12:04:00<\/td><td class="time">4 min<\/td><\/tr>/,
+		/<tr><td><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td class="time">12:00:00<\/td><td class="time">12:04:00<\/td><td class="time">4 min<\/td><\/tr>/,
 	);
 });
 
@@ -404,7 +404,7 @@ test("the history tells each event as the feed does, oldest first, leaving the w
 
 	assert.match(
 		page,
-		/<td>session 2<\/td><td>filed the defect<\/td>[\s\S]*<td>session 2<\/td><td>claimed<\/td>[\s\S]*<td>session 2<\/td><td>recorded <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> as the cause<\/td>[\s\S]*<td>session 2<\/td><td>finished<\/td>/,
+		/<td><a href="\/projects\/AP\/sessions\/2">session 2<\/a><\/td><td>filed the defect<\/td>[\s\S]*<td><a href="\/projects\/AP\/sessions\/2">session 2<\/a><\/td><td>claimed<\/td>[\s\S]*<td><a href="\/projects\/AP\/sessions\/2">session 2<\/a><\/td><td>recorded <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> as the cause<\/td>[\s\S]*<td><a href="\/projects\/AP\/sessions\/2">session 2<\/a><\/td><td>finished<\/td>/,
 	);
 });
 
@@ -457,7 +457,7 @@ test("the history tells each edit by what it changed, without the work item and 
 	const history = page.slice(page.indexOf("<h2>History</h2>"));
 	assert.match(
 		history,
-		/<td>session 1<\/td><td>changed the description<\/td>[\s\S]*<td>an API caller<\/td><td>changed the title and the kind<\/td>[\s\S]*<td>an API caller<\/td><td>changed the title, the description and the kind<\/td>/,
+		/<td><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td>changed the description<\/td>[\s\S]*<td>an API caller<\/td><td>changed the title and the kind<\/td>[\s\S]*<td>an API caller<\/td><td>changed the title, the description and the kind<\/td>/,
 	);
 	assert.doesNotMatch(history, /Said once|Retitled|Again/);
 });
@@ -487,7 +487,7 @@ test("a line of the history has its time, who, and the sentence", async () => {
 
 	assert.match(
 		page,
-		/<tr><td class="time">12:30:00<\/td><td>session 2<\/td><td>filed the defect<\/td><\/tr>/,
+		/<tr><td class="time">12:30:00<\/td><td><a href="\/projects\/AP\/sessions\/2">session 2<\/a><\/td><td>filed the defect<\/td><\/tr>/,
 	);
 });
 
@@ -502,7 +502,10 @@ test("the history does not repeat the text of a finding", async () => {
 	const page = await itemPage(portal);
 
 	const history = page.slice(page.indexOf("<h2>History</h2>"));
-	assert.match(history, /<td>session 1<\/td><td>recorded a finding<\/td>/);
+	assert.match(
+		history,
+		/<td><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td>recorded a finding<\/td>/,
+	);
 	assert.doesNotMatch(history, /Said only once/);
 });
 
@@ -571,7 +574,7 @@ test("the closing note is a panel headed Closing note with a green edge, its clo
 
 	assert.match(
 		page,
-		/<section class="panel closing"><h2>Closing note<\/h2><div class="panel-body">\n<p class="muted byline"><span class="time">12:04:00<\/span>, session 1<\/p>\n<p class="first-block">It works now\.<\/p>\n<div class="part"><div class="part-label">Done<\/div>\n<ul><li>One thing\.<\/li>\n<\/ul>\n<\/div>\n\n<\/div><\/section>/,
+		/<section class="panel closing"><h2>Closing note<\/h2><div class="panel-body">\n<p class="muted byline"><span class="time">12:04:00<\/span>, <a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/p>\n<p class="first-block">It works now\.<\/p>\n<div class="part"><div class="part-label">Done<\/div>\n<ul><li>One thing\.<\/li>\n<\/ul>\n<\/div>\n\n<\/div><\/section>/,
 	);
 });
 

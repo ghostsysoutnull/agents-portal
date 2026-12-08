@@ -35,7 +35,7 @@ function run(
 
 // The cells of Share, in the order of the runs.
 function sharesOf(runs: RunOnWorkItem[]): string[] {
-	const section = costSection({ runs, claims: [] }).toString();
+	const section = costSection("AP", { runs, claims: [] }).toString();
 	return [...section.matchAll(/<td class="share">(.*?)<\/td>/g)].map(
 		([, share]) => share ?? "",
 	);

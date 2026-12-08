@@ -2,21 +2,23 @@ import type { LiveSession } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { LastHappenedCell } from "./last-happened-cell.ts";
 import { RunsAtWorkCell } from "./runs-at-work-cell.ts";
+import { sessionLink } from "./session-link.ts";
 import type { TimeText } from "./time-text.ts";
-import { sessionText } from "./who-text.ts";
 import type { StartedWorkItem } from "./work-answer.ts";
 import { WorkItemCell } from "./work-item-cell.ts";
 
 // The work items under way, one row each, in the answer's order: the work
 // item, who holds it, the runs at work on it now and the last thing that
-// happened to it. The session is not linked: sessions have no page yet.
+// happened to it. The session is linked to its page.
 export class UnderWayTable {
 	readonly #times: TimeText;
+	readonly #project: string;
 	readonly #workItemCell: WorkItemCell;
 	readonly #lastHappenedCell: LastHappenedCell;
 
 	constructor(times: TimeText, project: string) {
 		this.#times = times;
+		this.#project = project;
 		this.#workItemCell = new WorkItemCell(project);
 		this.#lastHappenedCell = new LastHappenedCell(times, project);
 	}
@@ -42,6 +44,6 @@ export class UnderWayTable {
 		if (heldBy === undefined || heldSince === undefined) {
 			return html`<td class="who"><span class="muted">not held</span></td>`;
 		}
-		return html`<td class="who">${sessionText(heldBy)}<div class="said muted">for ${this.#times.elapsedSince(heldSince)}</div></td>`;
+		return html`<td class="who">${sessionLink(this.#project, heldBy)}<div class="said muted">for ${this.#times.elapsedSince(heldSince)}</div></td>`;
 	}
 }

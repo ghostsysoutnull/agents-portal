@@ -111,7 +111,7 @@ test("the head has its work item linked, the session, the start and the status",
 
 	assert.match(
 		text,
-		/Work item <a href="\/projects\/AP\/items\/AP-3">AP-3<\/a>, started by session 1 at <span class="time">12:00:00<\/span>\./,
+		/Work item <a href="\/projects\/AP\/items\/AP-3">AP-3<\/a>, started by <a href="\/projects\/AP\/sessions\/1">session 1<\/a> at <span class="time">12:00:00<\/span>\./,
 	);
 	assert.match(text, /started<\/span>/);
 });
@@ -439,7 +439,7 @@ test("the head writes the status as the Quality page does, with who holds it", a
 
 	assert.match(
 		text,
-		/<div class="subject-state"><span class="mark amber">started<\/span><div class="muted">held by session 1<\/div><\/div>/,
+		/<div class="subject-state"><span class="mark amber">started<\/span><div class="muted">held by <a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/div><\/div>/,
 	);
 });
 

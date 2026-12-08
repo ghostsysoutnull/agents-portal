@@ -4,6 +4,7 @@ import { type Html, html } from "./html.ts";
 import { sessionEndMark } from "./marks.ts";
 import { panel } from "./panel.ts";
 import type { RecentSession, SessionAnswer } from "./project-answer.ts";
+import { sessionLink } from "./session-link.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
 
@@ -13,9 +14,11 @@ const NO_DATA = html`<td class="muted" colspan="3">no data</td>`;
 // working time.
 export class RecentSessionsSection {
 	readonly #times: TimeText;
+	readonly #project: string;
 
-	constructor(times: TimeText) {
+	constructor(times: TimeText, project: string) {
 		this.#times = times;
+		this.#project = project;
 	}
 
 	render(sessions: readonly RecentSession[]): Html {
@@ -36,7 +39,7 @@ export class RecentSessionsSection {
 
 	#row(recent: RecentSession): Html {
 		const { session } = recent;
-		return html`<tr><td>${session.number}</td><td>${session.agent}</td><td class="time">${this.#times.clockTime(session.startedAt)}</td><td>${this.#ending(session)}</td>${spend(recent)}</tr>
+		return html`<tr><td>${sessionLink(this.#project, session.number, String(session.number))}</td><td>${session.agent}</td><td class="time">${this.#times.clockTime(session.startedAt)}</td><td>${this.#ending(session)}</td>${spend(recent)}</tr>
 `;
 	}
 

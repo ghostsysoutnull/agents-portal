@@ -56,7 +56,7 @@ ${this.renderTable(history)}`;
 	}
 
 	#row(event: GroupHistoryEvent): Html {
-		return html`<tr><td class="time">${this.#times.clockTime(event.at)}</td><td>${whoText(event.actor)}</td><td>${this.#sentence(event)}</td></tr>
+		return html`<tr><td class="time">${this.#times.clockTime(event.at)}</td><td>${whoText(this.#project, event.actor)}</td><td>${this.#sentence(event)}</td></tr>
 `;
 	}
 

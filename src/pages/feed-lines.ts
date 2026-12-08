@@ -18,6 +18,9 @@ export class FeedLines {
 		if (isRepositoryEntry(entry)) {
 			return repositoryLineOf(entry, this.#project);
 		}
-		return { who: entryWhoText(entry), sentence: this.#sentences.write(entry) };
+		return {
+			who: entryWhoText(this.#project, entry),
+			sentence: this.#sentences.write(entry),
+		};
 	}
 }

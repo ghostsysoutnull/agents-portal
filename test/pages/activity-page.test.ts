@@ -99,7 +99,7 @@ test("a live session shows the work item it holds, linked to its Item page, and 
 
 	assert.match(
 		page,
-		/<span class="name">Session 1<\/span><span class="muted">Claude Code<\/span><span class="mark green">live<\/span>/,
+		/<span class="name"><a href="\/projects\/AP\/sessions\/1">Session 1<\/a><\/span><span class="muted">Claude Code<\/span><span class="mark green">live<\/span>/,
 	);
 	assert.match(
 		page,
@@ -147,7 +147,7 @@ test("a dead session is listed as found dead, not as live", async () => {
 	assert.match(page, /No session is live\./);
 	assert.match(
 		page,
-		/<section class="panel"><h2>Sessions<\/h2>[\s\S]*<h3>Found dead since the last handoff<\/h3>[\s\S]*<td>1<\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>/,
+		/<section class="panel"><h2>Sessions<\/h2>[\s\S]*<h3>Found dead since the last handoff<\/h3>[\s\S]*<td><a href="\/projects\/AP\/sessions\/1">1<\/a><\/td><td><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="mark violet">task<\/span> The first task<\/td><td class="time">12:00:00, 40 min ago<\/td>/,
 	);
 });
 
@@ -158,7 +158,7 @@ test("the feed shows each thing that happened as a sentence, newest first, with 
 
 	assert.match(
 		page,
-		/<td class="who">session 1<\/td><td><span class="mark amber">claimed<\/span> claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>[\s\S]*<td class="who">session 1<\/td><td><span class="mark grey">session<\/span> took the lead<\/td>[\s\S]*<td class="who">an API caller<\/td><td><span class="mark grey">change<\/span> created <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>/,
+		/<td class="who"><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td><span class="mark amber">claimed<\/span> claimed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>[\s\S]*<td class="who"><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td><span class="mark grey">session<\/span> took the lead<\/td>[\s\S]*<td class="who">an API caller<\/td><td><span class="mark grey">change<\/span> created <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span><\/td>/,
 	);
 });
 
@@ -174,7 +174,7 @@ test("the feed tells an edit by what it changed, and names its work item, linked
 
 	assert.match(
 		page,
-		/<tr class="strip-[a-z]+"><td class="time">12:00:00<\/td><td class="who">session 1<\/td><td><span class="mark grey">change<\/span> changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
+		/<tr class="strip-[a-z]+"><td class="time">12:00:00<\/td><td class="who"><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td><span class="mark grey">change<\/span> changed the title and the kind of <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(A clearer title\)<\/span><\/td>/,
 	);
 });
 
@@ -339,7 +339,7 @@ test("the feed shows commits and pushes, each a line, and leaves out no entry", 
 
 	assert.match(
 		page,
-		/<td class="who"><\/td><td><span class="mark violet">push<\/span> 1 commit was pushed to origin\/main<\/td><\/tr>\n<tr class="strip-[a-z]+"><td class="time">12:00:00<\/td><td class="who">session 1<\/td><td><span class="mark violet">commit<\/span> committed 0000000 on main: <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a>: a change<\/td><\/tr>\n<tr class="strip-[a-z]+"><td class="time">12:00:00<\/td><td class="who"><\/td><td><span class="mark violet">commit<\/span> 1 commit arrived that was already pushed<\/td>/,
+		/<td class="who"><\/td><td><span class="mark violet">push<\/span> 1 commit was pushed to origin\/main<\/td><\/tr>\n<tr class="strip-[a-z]+"><td class="time">12:00:00<\/td><td class="who"><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td><span class="mark violet">commit<\/span> committed 0000000 on main: <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a>: a change<\/td><\/tr>\n<tr class="strip-[a-z]+"><td class="time">12:00:00<\/td><td class="who"><\/td><td><span class="mark violet">commit<\/span> 1 commit arrived that was already pushed<\/td>/,
 	);
 	assert.equal(
 		page.match(/<tr class="strip-[a-z]+"><td class="time">/g)?.length,

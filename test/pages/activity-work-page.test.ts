@@ -86,7 +86,7 @@ test("a real answer makes the section with its row, its fold and its line", asyn
 	);
 	assert.match(
 		page,
-		/<tr><td><strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="mark violet">task<\/span> The first<div class="said muted"><a href="\/projects\/AP\/slices\/1">slice 1<\/a>, You watch the work<\/div><\/td><td class="who">session 1<div class="said muted">for 2 min<\/div><\/td><td class="who"><div><span class="mark violet">main<\/span> no data<\/div><div><span class="mark blue">developer<\/span> running for 1 min, last report 1 min ago<\/div><\/td><td><span class="time">2 min ago<\/span> <span class="muted">·<\/span> session 1 <span class="mark amber">claimed<\/span> claimed<\/td><\/tr>/,
+		/<tr><td><strong><a href="\/projects\/AP\/items\/AP-1">AP-1<\/a><\/strong> <span class="mark violet">task<\/span> The first<div class="said muted"><a href="\/projects\/AP\/slices\/1">slice 1<\/a>, You watch the work<\/div><\/td><td class="who"><a href="\/projects\/AP\/sessions\/1">session 1<\/a><div class="said muted">for 2 min<\/div><\/td><td class="who"><div><span class="mark violet">main<\/span> no data<\/div><div><span class="mark blue">developer<\/span> running for 1 min, last report 1 min ago<\/div><\/td><td><span class="time">2 min ago<\/span> <span class="muted">·<\/span> <a href="\/projects\/AP\/sessions\/1">session 1<\/a> <span class="mark amber">claimed<\/span> claimed<\/td><\/tr>/,
 	);
 	assert.match(
 		page,

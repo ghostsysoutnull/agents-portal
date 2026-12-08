@@ -19,6 +19,7 @@ import {
 	retrospectivePath,
 	retrospectivesPath,
 	searchPath,
+	sessionPath,
 	slicePath,
 	slicesPath,
 	totalsPath,
@@ -30,6 +31,8 @@ import type { RetrospectiveDetailAnswer } from "./retrospective-detail-answer.ts
 import { RetrospectiveView } from "./retrospective-view.ts";
 import type { RetrospectivesAnswer } from "./retrospectives-answer.ts";
 import type { SearchAnswer } from "./search-answer.ts";
+import type { SessionDetailAnswer } from "./session-answer.ts";
+import { SessionView } from "./session-view.ts";
 import type { SliceAnswer, SlicesAnswer } from "./slice-answer.ts";
 import { sliceView } from "./slice-view.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";
@@ -55,6 +58,13 @@ type OneThingPage = {
 	readonly renderUnknown: () => Html;
 };
 
+// How the page of a thing with a number is made, and where its answer is.
+type NumberedPage = {
+	readonly thing: string;
+	readonly pathOf: (project: string, number: string) => string;
+	readonly render: OneThingPage["render"];
+};
+
 const FOUND = 200;
 const NOT_FOUND = 404;
 const BAD_REQUEST = 400;
@@ -62,8 +72,13 @@ const BAD_REQUEST = 400;
 // The API's own rule for a search text that has a word.
 const HAS_A_WORD = /\S/;
 
-// The API's own rule for a retrospective's number.
+// The API's own rule for the number of a thing: a whole number from 1 that
+// a number can hold exactly.
 const WHOLE_NUMBER_FROM_ONE = /^[1-9][0-9]*$/;
+
+function isNumberOfAThing(text: string): boolean {
+	return WHOLE_NUMBER_FROM_ONE.test(text) && Number.isSafeInteger(Number(text));
+}
 
 // The portal's pages, each made from what its REST address answers.
 export class Pages {
@@ -160,28 +175,55 @@ export class Pages {
 		return read.body as RetrospectivesAnswer;
 	}
 
-	// The number is the address's, as text. One that is no whole number from 1
-	// names no retrospective, and the API is not asked for it.
+	// The number is the address's, as text.
 	async serveRetrospective(project: string, number: string): Promise<Response> {
-		const unknown = () =>
-			unknownInProjectPage(project, {
-				thing: "retrospective",
-				line: `Project ${project} has no retrospective ${number}.`,
-			});
-		if (!WHOLE_NUMBER_FROM_ONE.test(number)) {
-			const read = await this.#read(projectPath(project));
-			const page = read.found
-				? unknown()
-				: unknownProjectPage(read.body.refusal);
-			return pageResponse(page, NOT_FOUND);
-		}
-		return this.#serveOneThing(retrospectivePath(project, number), {
+		return this.#serveNumbered(project, number, {
+			thing: "retrospective",
+			pathOf: retrospectivePath,
 			render: async (body) => {
 				const identity = await this.#getIdentity(project);
 				const answer = body as RetrospectiveDetailAnswer;
 				return new RetrospectiveView(identity, answer, this.#timeZone).render();
 			},
-			renderUnknown: unknown,
+		});
+	}
+
+	// The number is the address's, as text.
+	async serveSession(project: string, number: string): Promise<Response> {
+		return this.#serveNumbered(project, number, {
+			thing: "session",
+			pathOf: sessionPath,
+			render: async (body) => {
+				const identity = await this.#getIdentity(project);
+				const answer = body as SessionDetailAnswer;
+				return new SessionView(identity, answer, this.#timeZone).render();
+			},
+		});
+	}
+
+	// A number that is no whole number from 1 names no thing, and the API is not
+	// asked for it: it would refuse the number with 400, which #read takes for a
+	// fault of the portal.
+	async #serveNumbered(
+		project: string,
+		number: string,
+		{ thing, pathOf, render }: NumberedPage,
+	): Promise<Response> {
+		const renderUnknown = () =>
+			unknownInProjectPage(project, {
+				thing,
+				line: `Project ${project} has no ${thing} ${number}.`,
+			});
+		if (!isNumberOfAThing(number)) {
+			const read = await this.#read(projectPath(project));
+			const page = read.found
+				? renderUnknown()
+				: unknownProjectPage(read.body.refusal);
+			return pageResponse(page, NOT_FOUND);
+		}
+		return this.#serveOneThing(pathOf(project, number), {
+			render,
+			renderUnknown,
 		});
 	}
 

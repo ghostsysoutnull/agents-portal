@@ -45,6 +45,7 @@ export type ProjectPages = {
 	serveSlice(project: string, slice: string): Promise<Response>;
 	serveEpic(project: string, epic: string): Promise<Response>;
 	serveRetrospective(project: string, number: string): Promise<Response>;
+	serveSession(project: string, number: string): Promise<Response>;
 };
 
 // The sending to Telegram and the reading from it, which run on their own
@@ -136,6 +137,12 @@ export function buildApp({
 		pages.serveRetrospective(
 			context.req.param("project"),
 			context.req.param("retrospective"),
+		),
+	);
+	app.get("/projects/:project/sessions/:session", (context) =>
+		pages.serveSession(
+			context.req.param("project"),
+			context.req.param("session"),
 		),
 	);
 	app.notFound(answerNoAddress);

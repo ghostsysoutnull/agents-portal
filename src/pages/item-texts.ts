@@ -12,10 +12,12 @@ import type { TimeText } from "./time-text.ts";
 // description has no panel and reads "No description.".
 export class ItemTexts {
 	readonly #times: TimeText;
+	readonly #project: string;
 	readonly #look: TextLook;
 
-	constructor(times: TimeText, look: TextLook) {
+	constructor(times: TimeText, project: string, look: TextLook) {
 		this.#times = times;
+		this.#project = project;
 		this.#look = look;
 	}
 
@@ -31,7 +33,7 @@ export class ItemTexts {
 	#closingPanel(note: NoteAnswer): Html {
 		return panel(
 			html`Closing note`,
-			html`${noteByline(this.#times, note)}
+			html`${noteByline(this.#times, this.#project, note)}
 ${textInParts(note.text, this.#look)}`,
 			"closing",
 		);

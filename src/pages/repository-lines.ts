@@ -11,13 +11,13 @@ import { messageWithLinks } from "./message-links.ts";
 
 // What a line of the feed says: who did it, and what happened.
 export type FeedLine = {
-	readonly who: string;
+	readonly who: Html;
 	readonly sentence: Html;
 };
 
 // Git does not say who pushed. The commits that arrived pushed are counted
 // together, and the answer gives no author for them.
-const NO_WHO = "";
+const NO_WHO = html``;
 
 // The line of a commit or of a push. In a commit's message, the ids of the
 // work items it names are links.
@@ -28,7 +28,7 @@ export function repositoryLineOf(
 	switch (entry.what) {
 		case "commit-recorded":
 			return {
-				who: commitWhoText(entry),
+				who: commitWhoText(project, entry),
 				sentence: commitSentence(entry, project),
 			};
 		case "commits-arrived-pushed":

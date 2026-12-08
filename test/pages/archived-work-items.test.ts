@@ -59,7 +59,10 @@ test("no list of the Project page names an archived work item", async () => {
 
 	const page = await pageOf(portal, "/projects/AP");
 
-	assert.match(page, /<td>The third task<\/td><td>session 1<\/td>/);
+	assert.match(
+		page,
+		/<td>The third task<\/td><td><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td>/,
+	);
 	assert.doesNotMatch(page, /AP-1\b|AP-2\b/);
 	assert.match(
 		page,

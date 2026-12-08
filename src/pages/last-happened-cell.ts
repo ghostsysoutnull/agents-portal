@@ -21,6 +21,6 @@ export class LastHappenedCell {
 
 	write({ id, last }: StartedWorkItem): Html {
 		const sentences = new FeedSentences(this.#project, id);
-		return html`<td><span class="time">${this.#times.ago(last.at)}</span> <span class="muted">·</span> ${entryWhoText(last)} ${whatHappenedMark(last.what)} ${sentences.write(last)}${saidLineOf(last)}</td>`;
+		return html`<td><span class="time">${this.#times.ago(last.at)}</span> <span class="muted">·</span> ${entryWhoText(this.#project, last)} ${whatHappenedMark(last.what)} ${sentences.write(last)}${saidLineOf(last)}</td>`;
 	}
 }

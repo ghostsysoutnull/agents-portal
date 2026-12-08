@@ -17,7 +17,7 @@ import { bodyRowsOf } from "./table-rows.ts";
 const PROJECT = { key: "AP", name: "Agents Portal" };
 
 function sectionOf(commits: readonly CommitAnswer[]): string {
-	return new CommitsSection(new TimeText("UTC", noon))
+	return new CommitsSection(new TimeText("UTC", noon), "AP")
 		.render(commits)
 		.toString();
 }
@@ -112,7 +112,10 @@ test("a commit made on another day than the page was loaded has its date before 
 test("the short id and the message are no links, and the message is text", () => {
 	const section = sectionOf([{ ...commit, message: "<b> AP-1" }]);
 
-	assert.doesNotMatch(section, /<a /);
+	assert.doesNotMatch(
+		section.replace(/<a href="\/projects\/AP\/sessions\/\d+">[^<]*<\/a>/g, ""),
+		/<a /,
+	);
 	assert.match(section, /<td>&lt;b&gt; AP-1<\/td>/);
 });
 

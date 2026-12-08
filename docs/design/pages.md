@@ -249,6 +249,57 @@ Everything about one session.
 - the portal's own share of the session's tokens (estimate);
 - stretches with no data.
 
+**The Session page (AP-22)**
+
+Settled on 2026-12-07. It is built in the look of the Activity and Project pages: the
+compact head, sections in panels and the clocks of `docs/design/samples/activity-look.html`.
+"Stretches with no data" is left out: no answer says where the reports stop, and AP-9,
+time without reports reads "no data", has it.
+
+- **The address it reads:** `GET /projects/{project}/sessions/{session}`, which gains
+  `claims`: every claim the session made, in the order they began, each with the work
+  item's id and title now, when it began, and when it ended, absent while it is held. A
+  claim ends as on the Item page's claims, `getOfWorkItem` of `src/record/claims.ts`:
+  the same rule, read for one session. The other fields stay as they are. No other
+  reader of the answer changes: the MCP tools `finish` and `finding` read `item` alone.
+- **The page** is at `/projects/{project}/sessions/{n}`, headed "Session n", with the
+  time it was loaded. A session the project does not have, or a number that is not a
+  whole number from 1, gets the page that says there is no such session, with 404, as
+  the Slice page does for a slice. The address answers 400 for a number that is not
+  one, so the page judges the number before it asks.
+- **The head:** its agent; when it started; how it stands, as the Project page marks a
+  session: live, found dead, or ended. A live session has its last sign of life, a dead
+  one when it was last seen, an ended one when it handed off. The work item it holds
+  now, linked, when it holds one. A dead session holds none, as its claim lapsed: its
+  last claim is in "Work items held", ended.
+- **"Work items held":** one row for each claim, oldest first: the work item, linked,
+  with its title, when the claim began, when it ended or "still held", and how long it
+  lasted. With none: "It held no work item."
+- **"Runs":** the main agent and each sub-agent, as the Activity page's runs table shows
+  a live session's, finished runs included, with one more column: each run's working
+  time, from `workingMs`. A run gets its finish only from a handoff
+  (`src/record/run-reading.ts`), so a run of a session found dead that has no finish
+  shows "stopped" and the session's last sign of life, never the running mark.
+- **"Cost and time":** its working time and its waiting; the tokens, money and working
+  time on no work item, from `unassigned` and `time`; and the portal's own share of its
+  tokens, from `overhead`. Money and the portal's share are marked as estimates. When
+  no run of the session has a report, its times and its tokens on no work item read
+  "no data", never 0, and so does the portal's share when the session has no tokens.
+- **"Handoff":** its done, left and learned, as the Project page shows the last
+  handoff. With none: "No handoff yet." while it is live, and "No handoff: it was found
+  dead." for a dead one.
+  A path in it is not linked to GitHub, as on the Project page since AP-138: the session's
+  answer has no repository address.
+- **Every session named on a page links to its page,** by the rule "Everything links"
+  above, wherever a page writes a session's number: among them the feed and the
+  histories; the Activity page's live sessions, its sessions found dead and its work
+  under way; the Project page's live sessions, sessions found dead, Started list, recent
+  sessions and last handoff; the Item page's claims, notes, cost table and commits;
+  the Quality page's retrospectives; the
+  Retrospective page's head; and the search's handoffs. An API caller stays plain text.
+  A `title` of a bar's mark stays text. Telegram's messages do not change.
+
+
 ### 6. Activity
 
 Agreed on 2026-12-05.

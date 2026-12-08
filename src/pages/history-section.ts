@@ -9,7 +9,7 @@ import { entryWhoText, whoText } from "./who-text.ts";
 // One line of the history: when, who, and what happened as the feed tells it.
 type HistoryLine = {
 	readonly at: string;
-	readonly who: string;
+	readonly who: Html;
 	readonly entry: FeedEntry;
 };
 
@@ -37,10 +37,12 @@ export type HistoryItem = HistoryEvent | FeedEntry;
 // one row.
 export class HistorySection {
 	readonly #times: TimeText;
+	readonly #project: string;
 	readonly #sentences: FeedSentences;
 
 	constructor(times: TimeText, project: string, item: string) {
 		this.#times = times;
+		this.#project = project;
 		this.#sentences = new FeedSentences(project, item);
 	}
 
@@ -49,7 +51,7 @@ export class HistorySection {
 			html`History`,
 			html`<table class="narrow">
 <thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead>
-<tbody>${runsOf(linesOf(history)).map((run) => this.#row(run))}</tbody>
+<tbody>${runsOf(linesOf(this.#project, history)).map((run) => this.#row(run))}</tbody>
 </table>`,
 		);
 	}
@@ -78,13 +80,16 @@ export class HistorySection {
 	}
 }
 
-function linesOf(history: readonly HistoryItem[]): HistoryLine[] {
+function linesOf(
+	project: string,
+	history: readonly HistoryItem[],
+): HistoryLine[] {
 	return history.flatMap((item) =>
 		"what" in item
-			? [{ at: item.at, who: entryWhoText(item), entry: item }]
+			? [{ at: item.at, who: entryWhoText(project, item), entry: item }]
 			: feedEntriesOf(item).map((entry) => ({
 					at: item.at,
-					who: whoText(item.actor),
+					who: whoText(project, item.actor),
 					entry,
 				})),
 	);
@@ -108,7 +113,7 @@ function foldsInto(line: HistoryLine, [first]: HistoryRun): boolean {
 	return (
 		FOLDED_SENTENCES.has(line.entry.what) &&
 		line.entry.what === first.entry.what &&
-		line.who === first.who
+		line.who.toString() === first.who.toString()
 	);
 }
 

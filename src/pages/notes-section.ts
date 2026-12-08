@@ -10,10 +10,12 @@ import { whoText } from "./who-text.ts";
 // parts.
 export class NotesSection {
 	readonly #times: TimeText;
+	readonly #project: string;
 	readonly #look: TextLook;
 
-	constructor(times: TimeText, look: TextLook) {
+	constructor(times: TimeText, project: string, look: TextLook) {
 		this.#times = times;
+		this.#project = project;
 		this.#look = look;
 	}
 
@@ -26,13 +28,17 @@ export class NotesSection {
 	}
 
 	#card(note: NoteAnswer): Html {
-		return html`<section class="card note">${noteByline(this.#times, note)}
+		return html`<section class="card note">${noteByline(this.#times, this.#project, note)}
 ${textInParts(note.text, this.#look)}</section>
 `;
 	}
 }
 
 // The clock time of a note and who added it.
-export function noteByline(times: TimeText, { at, actor }: NoteAnswer): Html {
-	return html`<p class="muted byline"><span class="time">${times.clockTime(at)}</span>, ${whoText(actor)}</p>`;
+export function noteByline(
+	times: TimeText,
+	project: string,
+	{ at, actor }: NoteAnswer,
+): Html {
+	return html`<p class="muted byline"><span class="time">${times.clockTime(at)}</span>, ${whoText(project, actor)}</p>`;
 }

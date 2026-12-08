@@ -113,6 +113,16 @@ export class Claims {
 		return this.#read(projectKeyOf(item)).getOfWorkItem(item);
 	}
 
+	// Oldest first, by when they began: the same rule as getOfWorkItem.
+	getOfSession(
+		projectKey: string,
+		session: number,
+	): readonly ClaimOfWorkItem[] {
+		// Reading the work items is what refuses a project that does not exist.
+		this.#workItems.getAll(projectKey);
+		return this.#read(projectKey).getOfSession(session);
+	}
+
 	// The claims that ended because their session fell silent, for the sessions
 	// that have not shown a sign of life since.
 	getLapsed(projectKey: string): readonly LapsedClaim[] {

@@ -1,5 +1,6 @@
 import type { BranchAnswer } from "./commit-answer.ts";
-import { sessionText } from "./who-text.ts";
+import { type Html, html } from "./html.ts";
+import { sessionLink } from "./session-link.ts";
 
 // As git writes a commit's id when it shortens it.
 const SHORT_ID_LENGTH = 7;
@@ -14,12 +15,13 @@ export function branchText({ name, remote }: BranchAnswer): string {
 	return remote === undefined ? name : `${remote}/${name}`;
 }
 
-// Such as "session 13", or its author's name when no session made it.
-export function commitWhoText(commit: {
-	readonly session?: number;
-	readonly author: string;
-}): string {
+// Such as "session 13", linked to its page, or its author's name when no
+// session made it.
+export function commitWhoText(
+	project: string,
+	commit: { readonly session?: number; readonly author: string },
+): Html {
 	return commit.session === undefined
-		? commit.author
-		: sessionText(commit.session);
+		? html`${commit.author}`
+		: sessionLink(project, commit.session);
 }

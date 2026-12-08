@@ -11,7 +11,7 @@ const asOf = "2026-12-04T14:00:00Z";
 const startedAt = "2026-12-04T12:00:00Z";
 
 function rowOf(recent: Partial<RecentSession>): string {
-	const section = new RecentSessionsSection(new TimeText("UTC", asOf));
+	const section = new RecentSessionsSection(new TimeText("UTC", asOf), "AP");
 	return section.render([{ ...reportedSession, ...recent }]).toString();
 }
 
@@ -87,7 +87,7 @@ test("a live session reads live as a mark", () => {
 
 test("a session with no last report reads no data, even with usage", () => {
 	const { lastReportAt: _lastReportAt, ...unreported } = reportedSession;
-	const section = new RecentSessionsSection(new TimeText("UTC", asOf));
+	const section = new RecentSessionsSection(new TimeText("UTC", asOf), "AP");
 
 	const row = section.render([unreported]).toString();
 

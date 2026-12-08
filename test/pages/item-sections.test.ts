@@ -119,16 +119,16 @@ test("rework reads its tokens, money and working time", () => {
 });
 
 test("a run of a work item has its name as a mark, its session, model and effort, tokens, money, share and working time", () => {
-	const page = costSection({ runs: [run({})], claims: [] }).toString();
+	const page = costSection("AP", { runs: [run({})], claims: [] }).toString();
 
 	assert.match(
 		page,
-		/<tr><td><span class="mark violet">main<\/span><\/td><td>6<\/td><td><div>claude-opus-5-5, medium<\/div><\/td><td class="number"><div><span title="[^"]*">1,000<\/span><\/div><\/td><td class="number"><div>\$1\.50<\/div><\/td><td class="share">.*?100%<\/td><td class="number">1 min<\/td><\/tr>/,
+		/<tr><td><span class="mark violet">main<\/span><\/td><td><a href="\/projects\/AP\/sessions\/6">6<\/a><\/td><td><div>claude-opus-5-5, medium<\/div><\/td><td class="number"><div><span title="[^"]*">1,000<\/span><\/div><\/td><td class="number"><div>\$1\.50<\/div><\/td><td class="share">.*?100%<\/td><td class="number">1 min<\/td><\/tr>/,
 	);
 });
 
 test("the columns of Cost are Run, Session, Model and effort, Tokens, Money, Share and Working time", () => {
-	const page = costSection({ runs: [run({})], claims: [] }).toString();
+	const page = costSection("AP", { runs: [run({})], claims: [] }).toString();
 
 	assert.match(
 		page,
@@ -137,7 +137,7 @@ test("the columns of Cost are Run, Session, Model and effort, Tokens, Money, Sha
 });
 
 test("a sub-agent's run is marked by its type, or sub-agent while it is not known", () => {
-	const page = costSection({
+	const page = costSection("AP", {
 		runs: [
 			run({ subAgentId: "a1", subAgentType: "reviewer" }),
 			run({ subAgentId: "a2" }),
@@ -147,12 +147,12 @@ test("a sub-agent's run is marked by its type, or sub-agent while it is not know
 
 	assert.match(
 		page,
-		/<td><span class="mark amber">reviewer<\/span><\/td><td>6<\/td>[\s\S]*<td><span class="mark grey">sub-agent<\/span><\/td><td>6<\/td>/,
+		/<td><span class="mark amber">reviewer<\/span><\/td><td><a href="\/projects\/AP\/sessions\/6">6<\/a><\/td>[\s\S]*<td><span class="mark grey">sub-agent<\/span><\/td><td><a href="\/projects\/AP\/sessions\/6">6<\/a><\/td>/,
 	);
 });
 
 test("a run that used several models has a line for each, with its own tokens and money", () => {
-	const page = costSection({
+	const page = costSection("AP", {
 		runs: [
 			run({
 				usage: [
@@ -171,7 +171,7 @@ test("a run that used several models has a line for each, with its own tokens an
 });
 
 test("the last row of Cost is the total of tokens and money, without share and working time", () => {
-	const page = costSection({
+	const page = costSection("AP", {
 		runs: [run({}), run({ subAgentId: "a1" })],
 		claims: [],
 	}).toString();
@@ -183,13 +183,13 @@ test("the last row of Cost is the total of tokens and money, without share and w
 });
 
 test("the money of Cost is headed as an estimate", () => {
-	const page = costSection({ runs: [run({})], claims: [] }).toString();
+	const page = costSection("AP", { runs: [run({})], claims: [] }).toString();
 
 	assert.match(page, /<th class="number">Money \(estimate\)<\/th>/);
 });
 
 test("the time of a work item with runs is its working time, waiting and elapsed time, written as lengths", () => {
-	const page = new ItemTimeSection(new TimeText("UTC", at))
+	const page = new ItemTimeSection(new TimeText("UTC", at), "AP")
 		.render(
 			itemAnswer({
 				time: { workingMs: 821_288, waitingMs: 2_337, elapsedMs: 90_061_473 },
@@ -330,7 +330,7 @@ test("the history of a work item has no mark for what happened and no heading of
 function timeSectionOf(
 	answer: Parameters<ItemTimeSection["render"]>[0],
 ): string {
-	return new ItemTimeSection(new TimeText("UTC", answer.asOf))
+	return new ItemTimeSection(new TimeText("UTC", answer.asOf), "AP")
 		.render(answer)
 		.toString();
 }

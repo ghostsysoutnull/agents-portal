@@ -107,7 +107,14 @@ test("a commit's line starts with the violet mark commit", () => {
 });
 
 test("a commit's short id and its message with no work items are no links", () => {
-	assert.doesNotMatch(feedOf([commit]), /<a /);
+	// The session that made the commit is linked, as everywhere.
+	assert.doesNotMatch(
+		feedOf([commit]).replace(
+			/<a href="\/projects\/AP\/sessions\/\d+">[^<]*<\/a>/g,
+			"",
+		),
+		/<a /,
+	);
 });
 
 test("a commit's message is shown as text, an id and a < in it as they are", () => {

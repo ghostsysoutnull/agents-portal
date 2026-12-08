@@ -8,6 +8,7 @@ import type {
 	ProjectWorkItem,
 	StartedItem,
 } from "./project-answer.ts";
+import { sessionLink } from "./session-link.ts";
 import type { TimeText } from "./time-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 import { kindPillCell } from "./work-item-pills.ts";
@@ -64,7 +65,7 @@ export class WorkItemLists {
 			items.map((item) =>
 				this.#row(
 					item,
-					html`<td>${heldText(item)}</td><td>${this.#sliceOf(item)}</td>`,
+					html`<td>${this.#heldText(item)}</td><td>${this.#sliceOf(item)}</td>`,
 				),
 			),
 		);
@@ -129,15 +130,18 @@ export class WorkItemLists {
 `;
 	}
 
+	// Such as "session 4", linked to its page, or "not held".
+	#heldText({ heldBy }: StartedItem): Html | string {
+		return heldBy === undefined
+			? "not held"
+			: sessionLink(this.#project, heldBy);
+	}
+
 	// "slice 3", linked with its title under the pointer, or empty for a work
 	// item in no slice.
 	#sliceOf({ slice }: ProjectWorkItem): Html | string {
 		return this.#sliceLinks.cellOf(slice, this.#slices);
 	}
-}
-
-function heldText({ heldBy }: StartedItem): string {
-	return heldBy === undefined ? "not held" : `session ${heldBy}`;
 }
 
 // Such as "4 work items", or "1 work item".

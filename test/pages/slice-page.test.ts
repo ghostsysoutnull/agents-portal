@@ -362,7 +362,7 @@ test("the history has the time, who and what happened, oldest first", async () =
 
 	assert.match(
 		sectionOf(page, "History"),
-		/<tr><td class="time">12:00:00<\/td><td>an API caller<\/td><td>created the slice<\/td><\/tr>\n<tr><td class="time">12:05:00<\/td><td>session 1<\/td><td>changed the title to "New"<\/td><\/tr>/,
+		/<tr><td class="time">12:00:00<\/td><td>an API caller<\/td><td>created the slice<\/td><\/tr>\n<tr><td class="time">12:05:00<\/td><td><a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/td><td>changed the title to "New"<\/td><\/tr>/,
 	);
 });
 

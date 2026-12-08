@@ -50,7 +50,7 @@ export class ProjectView {
 ${this.#search === undefined ? html`` : new SearchSection(this.#times, key).render(this.#searchText, this.#search)}
 <div class="two">
 ${new NowSection(this.#times, key).render(answer.sessions, answer.deadSessions)}
-${new LastHandoffSection(this.#times, pathLinksTo(answer.repositoryWeb)).render(answer.lastHandoff)}
+${new LastHandoffSection(this.#times, key, pathLinksTo(answer.repositoryWeb)).render(answer.lastHandoff)}
 </div>
 <div class="two">
 ${new GroupsSection(SLICES, key).render(answer.slices)}
@@ -59,6 +59,6 @@ ${new GroupsSection(EPICS, key).render(answer.epics)}
 ${lists.renderStarted(answer.startedItems)}
 ${lists.renderOpen(answer.openItems)}
 ${lists.renderRecentlyDone(answer.recentlyDone)}
-${new RecentSessionsSection(this.#times).render(answer.recentSessions)}`;
+${new RecentSessionsSection(this.#times, key).render(answer.recentSessions)}`;
 	}
 }

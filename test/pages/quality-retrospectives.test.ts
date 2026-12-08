@@ -25,6 +25,7 @@ import {
 	sectionOf,
 	sortFindings,
 	startRetrospective,
+	textOf,
 } from "./quality-portals.ts";
 
 // The portal of each test has AP's tasks AP-1 and AP-2 and its sessions 1
@@ -42,9 +43,11 @@ async function sectionAt(portal: Portal, query = ""): Promise<string> {
 // The line of the due, which follows the muted line of the period and is not
 // muted itself.
 function dueLineOf(section: string): string {
-	return captured(
-		/<p class="muted">Over everything, whatever the period shown above\.<\/p>\n<p>([^<]*)<\/p>/,
-		section,
+	return textOf(
+		captured(
+			/<p class="muted">Over everything, whatever the period shown above\.<\/p>\n<p>(.*)<\/p>/,
+			section,
+		),
 	);
 }
 
@@ -296,7 +299,7 @@ test("a retrospective's row has its number, its work item linked, who started it
 	);
 	assert.match(
 		section,
-		/<span class="mark amber">started<\/span><div class="muted">held by session 1<\/div>/,
+		/<span class="mark amber">started<\/span><div class="muted">held by <a href="\/projects\/AP\/sessions\/1">session 1<\/a><\/div>/,
 	);
 });
 

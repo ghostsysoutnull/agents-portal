@@ -59,15 +59,15 @@ export class ItemView {
 		return html`${this.#head()}
 ${this.#subject()}${this.#retrospectiveLine()}
 ${itemFigures(answer)}
-${new ItemTexts(times, look).render(answer.item.description, notes.closing)}
+${new ItemTexts(times, this.#identity.key, look).render(answer.item.description, notes.closing)}
 <div class="two">
-${new NotesSection(times, look).render(notes.listed)}${new FindingsSection(times, this.#identity.key, links).render(answer.findings, answer.rework)}
+${new NotesSection(times, this.#identity.key, look).render(notes.listed)}${new FindingsSection(times, this.#identity.key, links).render(answer.findings, answer.rework)}
 </div>
-${new ItemTimeSection(times).render(answer)}
-${costSection(answer)}
+${new ItemTimeSection(times, this.#identity.key).render(answer)}
+${costSection(this.#identity.key, answer)}
 ${defectSections.renderCause(answer)}
 ${defectSections.renderDefectsCaused(answer.defectsCaused)}
-${new CommitsSection(times).render(answer.commits)}
+${new CommitsSection(times, this.#identity.key).render(answer.commits)}
 ${history.render(answer.history)}`;
 	}
 

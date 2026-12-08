@@ -57,3 +57,8 @@ export function retrospectivePath(
 export function telegramSwitchAddress(project: string): string {
 	return `/api${projectPath(project)}/telegram`;
 }
+
+// The Session page, and the address it is made from.
+export function sessionPath(project: string, session: number | string): string {
+	return `${projectPath(project)}/sessions/${encodeURIComponent(session)}`;
+}
