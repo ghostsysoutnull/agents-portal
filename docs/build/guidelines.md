@@ -534,13 +534,32 @@ item to the next:
 
 ## Review
 
-Each work item is reviewed before it is committed, as step 7 above says. Then, at the end
-of each slice, before the human sees it:
+Each work item is reviewed before it is committed, as step 7 above says. Then each slice
+ends with a work item that checks it as a whole, before the human sees it. Added on
+2026-12-07, with AP-152: of this build's first 25 defects, 16 were seen only on the real
+portal or by the review of a whole slice, which the check of one work item cannot see.
+[The review of the whole record](../retrospective/whole-record-review.md), part 2, has
+them.
 
-1. The lead starts a fresh reviewer with the slice's commits and the design docs. It does
-   not pass its own opinion of the code.
-2. The lead checks each finding before acting on it.
-3. A fault in a done work item is a defect. It is filed on the portal with `defect`,
+- **When a slice reads "to be checked",** the lead claims a new task for it, with the
+  title "The slice <its name> is checked as a whole". It is not placed in the slice, so
+  the slice still reads "to be checked" while it is done.
+- **One session checks a slice.** A session that finds the task held by another takes
+  other work.
+
+The task's steps:
+
+1. **The review.** The lead starts a fresh reviewer with the slice's commits and the
+   design docs. It does not pass its own opinion of the code.
+2. **The run on the real record.** The lead starts a tester with the entries of the
+   slice's `Done when:`, what it expects to see for each, and the commits. The tester
+   runs them on a copy of the real record, with the real clock, as "A slice on the real
+   record" in `.claude/agents/tester.md` says.
+3. **The lead checks each finding** of both before acting on it.
+4. **A fault in a done work item is a defect.** It is filed on the portal with `defect`,
    or claimed as a new work item of kind defect when it is fixed at once. Its cause, the
    work item that introduced the fault, is named at its finish. It is fixed before the
-   slice is shown.
+   slice is shown, and the task is claimed again after it.
+5. **The slice is closed,** as "Checking and closing a slice" in
+   [epics and slices](../design/epics-and-slices.md) says, with what the tester saw for
+   each entry. Then the task is finished.

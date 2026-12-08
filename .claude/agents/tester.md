@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Checks one work item of the Agents Portal build on a second portal with real Claude Code sessions, and reports what it saw against what the lead expected. Use it after the reviewer, for a work item whose "done" can be seen on a running portal.
+description: Checks one work item of the Agents Portal build on a second portal with real Claude Code sessions, or one whole slice on a copy of the real record with the real clock, and reports what it saw against what the lead expected. Use it after the reviewer, for a work item whose "done" can be seen on a running portal, and at the end of each slice.
 model: sonnet
 ---
 
@@ -55,6 +55,40 @@ session's.
 Keep the sessions small and on Haiku. The JSON that Claude Code prints has its own
 figures for the session, under `modelUsage`; for a resumed session they include the
 turns before.
+
+## A slice on the real record
+
+At the end of a slice, the lead asks you to run the slice's code on a copy of the real
+record. The check of one work item runs on a small new record, and its tests stop the
+clock: most of this build's defects got through that way.
+
+1. **Copy the record without writing to it.** The real record is `data/portal.sqlite`
+   in the main folder, the first line of `git worktree list`. With nvm loaded:
+   `node -e 'const {DatabaseSync}=require("node:sqlite"); const d=new DatabaseSync(process.argv[1],{readOnly:true}); d.exec("VACUUM INTO '"'"'"+process.argv[2]+"'"'"'"); d.close()' <main folder>/data/portal.sqlite <scratchpad>/record.sqlite`.
+   It is safe while the real portal runs. Do not use `cp`: a copy made during a write can
+   be broken.
+2. **Copy nothing else.** The files beside the record, `portal.telegram*.json`, connect
+   the portal to the human's Telegram. Without them, the second portal sends nothing.
+3. **Start the second portal on the copy, with the real clock:** as above, with
+   `DATABASE_FILE=<scratchpad>/record.sqlite` and `TELEGRAM_API_URL=http://127.0.0.1:9`,
+   and without `tools/fixed-clock.ts`. When the slice has to do with silent or dead
+   sessions, add `SILENCE_LIMIT_MINUTES=2`, so the 30 minutes are seen in 2.
+
+Then, besides each entry the lead gave you:
+
+- **The real clock:** read each figure or line of the slice that depends on the time
+  now, such as an age, a "since" or a session found dead, then read it again a few
+  minutes later. Say what moved and whether it moved as it should.
+- **A restart:** save the slice's answers, stop the second portal by its process id,
+  start it again on the same copy, and compare the answers byte for byte. Give the time
+  from the start to its first answer.
+- **The real size:** give the time of each page and answer of the slice. Name the
+  slowest.
+- **The real data:** look at the slice's pages with the record's own work items,
+  sessions and texts, including events written by older code than the slice's. Say what
+  shows wrong, empty or missing.
+
+Remove the copy when you are done.
 
 ## What to report
 

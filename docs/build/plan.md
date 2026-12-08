@@ -207,4 +207,7 @@ running portal, on this build's own commits.
   cost and time reach an item, how a defect reaches its cause.
 - **Real use:** each slice ends with the portal used on this repository, and the result
   shown to the human.
+- **The slice as a whole:** each slice ends with a work item that reviews its commits and
+  runs it on a copy of the real record, with the real clock. "Review" in the
+  [build guidelines](guidelines.md) has the steps. Added on 2026-12-07, with AP-152.
 - **Failures are reported as they are,** with the output.
