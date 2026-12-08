@@ -485,7 +485,10 @@ has the figures. A session adds no line here; a retrospective changes the list.
   doc included: the lead searches the docs for each address, key, count and section the
   block names.
 - **A page's block is held against "Rules for every page"** in
-  [the pages](../design/pages.md), after a real answer is read on the running portal.
+  [the pages](../design/pages.md), after a real answer is read on the running portal,
+  and against the sample the human agreed, in its saved form and not a later trial of
+  it. Widened on 2026-12-08 by retrospective 8, AP-189: three of the six newest
+  contradictions were between a block and the agreed sample of the timeline.
 - **What the human chose is not added to in silence.** A column or a row that the choice
   did not name is said in the block, with the reason.
 
