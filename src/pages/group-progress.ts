@@ -1,8 +1,10 @@
 import type { GroupCounts } from "./group-answer.ts";
 import { type Html, html } from "./html.ts";
+import { countText } from "./tokens-figure.ts";
 
 const PERCENT = 100;
 const NO_WORK_ITEMS = "no work items";
+const NO_WORK_ITEMS_YET = "no work items yet";
 
 // How far a slice or an epic is, such as "2 of 5 work items done", or "no work
 // items".
@@ -12,7 +14,7 @@ export function progressText(counts: GroupCounts): string {
 		return NO_WORK_ITEMS;
 	}
 	const workItems = total === 1 ? "work item" : "work items";
-	return `${counts.done} of ${total} ${workItems} done`;
+	return `${countText(counts.done)} of ${countText(total)} ${workItems} done`;
 }
 
 // The share of work items done that ends each step of the bar's green, from the
@@ -25,11 +27,21 @@ const STEP_LIMITS = [FIRST_STEP_END, SECOND_STEP_END, THIRD_STEP_END];
 // How far a slice or an epic is in a table's cell, such as "4 of 5", with a
 // bar that holds its share, such as "80%", or "no work items".
 export function progressCell(counts: GroupCounts): Html {
+	return progressCellOr(counts, NO_WORK_ITEMS);
+}
+
+// How far a project is in its row of the Projects page, as a slice is in its
+// cell, or "no work items yet".
+export function projectProgressCell(counts: GroupCounts): Html {
+	return progressCellOr(counts, NO_WORK_ITEMS_YET);
+}
+
+function progressCellOr(counts: GroupCounts, noneText: string): Html {
 	const total = totalOf(counts);
 	if (total === 0) {
-		return html`<span class="muted">${NO_WORK_ITEMS}</span>`;
+		return html`<span class="muted">${noneText}</span>`;
 	}
-	return html`${progressBar(counts)}<span class="count-of">${counts.done} of ${total}</span>`;
+	return html`${progressBar(counts)}<span class="count-of">${countText(counts.done)} of ${countText(total)}</span>`;
 }
 
 // The bar alone, with its share inside, such as "80%". Its counts have work

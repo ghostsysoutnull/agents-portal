@@ -373,6 +373,7 @@ The addresses of slices and of epics follow the rules in
 | Address | What it returns |
 | --- | --- |
 | `GET /projects` | All projects. |
+| `GET /standings` | Every project with where it stands: its work items counted by status, its open defects, its live sessions and its last handoff, and the time of the answer. Added on 2026-12-08, with AP-18: [the pages](pages.md), "1. Projects", has what it answers. |
 | `GET /projects/{project}` | One project, with counts of its items by status. |
 | `GET /projects/{project}/briefing` | The briefing a lead would get, without opening a session. Since AP-124 with `retrospective`, when one is due or under way, and since AP-126 with `suggestionsWatched`, the suggestions in effect. |
 | `GET /projects/{project}/items` | Items, filtered by kind, status and text. The text filter was built on 2026-12-06, with AP-24: "Search" above. |
@@ -1677,7 +1678,8 @@ slice is a work item of its own. Archiving a project is a work item of its own t
   `time`, `defectWorkingMs` included, and `defectsWorkedOn`, which counts by time
   worked. Its usage is not "unassigned".
 - **Figures that are not built yet are settled when they are built:** the sums of a
-  slice and of an epic, the Projects page, and the Quality page. The findings of an
+  slice and of an epic, the Projects page, and the Quality page. The Projects page was
+  built on 2026-12-08, with AP-18, and shows no usage and no time. The findings of an
   archived work item stay findings, and are counted as such. Since AP-37, two of the
   Quality page's lists are settled: "The `totals` address: agents and defects (AP-37)"
   above. Since AP-44, its figures of findings and of rework are settled too, and they

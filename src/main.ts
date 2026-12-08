@@ -368,7 +368,7 @@ export function startedLine({
 	databaseFile,
 	silenceLimit,
 }: Settings): string {
-	const listens = `The portal listens on ${portalAddressOf(port)}/api, /mcp/{project}, /v1/logs and the pages at /projects/{project}, /projects/{project}/activity, /projects/{project}/items/{item}, /projects/{project}/slices/{slice} and /projects/{project}/epics/{epic}`;
+	const listens = `The portal listens on ${portalAddressOf(port)}/api, /mcp/{project}, /v1/logs, /setup and the pages at /, /projects/{project}, /projects/{project}/activity, /projects/{project}/items/{item}, /projects/{project}/slices/{slice} and /projects/{project}/epics/{epic}`;
 	const silence =
 		Temporal.Duration.compare(silenceLimit, DEFAULT_SILENCE_LIMIT) !== 0
 			? `, silence limit ${silenceLimit.total("minutes")} minutes`

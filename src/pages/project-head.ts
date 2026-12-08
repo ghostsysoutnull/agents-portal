@@ -1,9 +1,9 @@
 import { asOfClock } from "./as-of-clock.ts";
 import { commitsNotPushedLine } from "./commits-not-pushed-line.ts";
 import { type Html, html } from "./html.ts";
-import { statusFigure } from "./marks.ts";
+import { progressFigures, statusFigure } from "./marks.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
-import { activityPath, totalsPath } from "./project-paths.ts";
+import { activityAndQualityLinks } from "./project-page-links.ts";
 import { searchForm } from "./search-form.ts";
 import type { TimeText } from "./time-text.ts";
 
@@ -32,8 +32,8 @@ export class ProjectHead {
 		return html`<header class="page-head project-head">
 <div class="title">
 <h1>${name} <span class="key">${key}</span></h1>
-<div class="figures mini">${statusFigure("open", counts.open)}${statusFigure("started", counts.started)}${statusFigure("done", counts.done)}${archivedFigure(counts.archived)}</div>
-<div class="links"><a href="${activityPath(key)}">Activity</a> <span class="muted">·</span> <a href="${totalsPath(key)}">Quality</a></div>
+<div class="figures mini">${progressFigures(counts)}${archivedFigure(counts.archived)}</div>
+<div class="links">${activityAndQualityLinks(key)}</div>
 <div class="muted small">${commitsNotPushedLine(commitsNotPushed)}</div>
 </div>
 <div class="status">

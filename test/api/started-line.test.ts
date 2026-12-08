@@ -21,3 +21,14 @@ test("the line the portal prints when it starts ends its pages with the Epic pag
 		/\/projects\/\{project\}\/items\/\{item\}, \/projects\/\{project\}\/slices\/\{slice\} and \/projects\/\{project\}\/epics\/\{epic\},/,
 	);
 });
+
+test("the line the portal prints when it starts names the setup guide's address and the Projects page's first", () => {
+	const line = startedLine(
+		readSettings({ DATABASE_FILE: "/tmp/check/portal.sqlite" }),
+	);
+
+	assert.match(
+		line,
+		/, \/v1\/logs, \/setup and the pages at \/, \/projects\/\{project\}, /,
+	);
+});

@@ -29,6 +29,7 @@ import { recordSignOfLifeOnReads } from "./session-reads.ts";
 import { SetupAddress } from "./setup-address.ts";
 import type { SetupGuide } from "./setup-guide.ts";
 import { SliceAddresses } from "./slice-addresses.ts";
+import { StandingsAddress } from "./standings-address.ts";
 import { TelegramAddress } from "./telegram-address.ts";
 import { TelemetryAddress } from "./telemetry-address.ts";
 import { TimelineAddress } from "./timeline-address.ts";
@@ -43,6 +44,7 @@ export type McpEndpoint = {
 
 // The portal's pages, each served as a whole HTML document.
 export type ProjectPages = {
+	serveProjects(): Promise<Response>;
 	serveProject(project: string, search?: string): Promise<Response>;
 	serveActivity(
 		project: string,
@@ -124,6 +126,7 @@ export function buildApp({
 	app.all("/mcp/:project", answerMcpMethodNotAllowed);
 	new TelemetryAddress(record, reportLines).addTo(app);
 	new SetupAddress(setupGuide).addTo(app);
+	app.get("/", () => pages.serveProjects());
 	app.get("/projects/:project", (context) =>
 		pages.serveProject(
 			context.req.param("project"),
@@ -191,6 +194,7 @@ function buildApi({
 	new SliceAddresses(record).addTo(api);
 	new EpicAddresses(record).addTo(api);
 	new SessionAddresses(record).addTo(api);
+	new StandingsAddress(record).addTo(api);
 	new ActivityAddress({
 		record,
 		connectionFile: telegram.connectionFile,

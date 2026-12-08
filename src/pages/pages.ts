@@ -26,6 +26,7 @@ import {
 	totalsPath,
 } from "./project-paths.ts";
 import { ProjectView } from "./project-view.ts";
+import { ProjectsView } from "./projects-view.ts";
 import { findPeriod } from "./quality-period.ts";
 import { QualityView } from "./quality-view.ts";
 import type { RetrospectiveDetailAnswer } from "./retrospective-detail-answer.ts";
@@ -36,6 +37,7 @@ import type { SessionDetailAnswer } from "./session-answer.ts";
 import { SessionView } from "./session-view.ts";
 import type { SliceAnswer, SlicesAnswer } from "./slice-answer.ts";
 import { sliceView } from "./slice-view.ts";
+import type { StandingsAnswer } from "./standings-answer.ts";
 import type { TimelineAnswer } from "./timeline-answer.ts";
 import { timelineChoiceOf } from "./timeline-choice.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";
@@ -68,6 +70,8 @@ type NumberedPage = {
 	readonly render: OneThingPage["render"];
 };
 
+const STANDINGS_PATH = "/standings";
+
 const FOUND = 200;
 const NOT_FOUND = 404;
 const BAD_REQUEST = 400;
@@ -92,6 +96,15 @@ export class Pages {
 	constructor(api: RestApi, timeZone: string) {
 		this.#api = api;
 		this.#timeZone = timeZone;
+	}
+
+	// Every project, the portal's first page.
+	async serveProjects(): Promise<Response> {
+		const answer = (await this.#readFound(STANDINGS_PATH)) as StandingsAnswer;
+		return pageResponse(
+			new ProjectsView(answer, this.#timeZone).render(),
+			FOUND,
+		);
 	}
 
 	// The search is the address's `search`, as given. Without a word in it the
@@ -142,20 +155,13 @@ export class Pages {
 		return pageResponse(view.render(), FOUND);
 	}
 
-	// The project is known by now, so its timeline is found: any other answer
-	// is a fault of the portal.
+	// The project is known by now, so its timeline is found.
 	async #readTimeline(
 		project: string,
 		minutes: string,
 	): Promise<TimelineAnswer> {
 		const path = timelinePath(project, minutes);
-		const read = await this.#read(path);
-		if (!read.found) {
-			throw new Error(
-				`The REST API answered ${path} with ${NOT_FOUND}: ${read.body.refusal}`,
-			);
-		}
-		return read.body as TimelineAnswer;
+		return (await this.#readFound(path)) as TimelineAnswer;
 	}
 
 	// The Activity page's head names the project, which only the list of
@@ -194,17 +200,10 @@ export class Pages {
 		return pageResponse(view.render(), FOUND);
 	}
 
-	// The project is known by now, so its retrospectives are found: any other
-	// answer is a fault of the portal.
+	// The project is known by now, so its retrospectives are found.
 	async #readRetrospectives(project: string): Promise<RetrospectivesAnswer> {
 		const path = retrospectivesPath(project);
-		const read = await this.#read(path);
-		if (!read.found) {
-			throw new Error(
-				`The REST API answered ${path} with ${NOT_FOUND}: ${read.body.refusal}`,
-			);
-		}
-		return read.body as RetrospectivesAnswer;
+		return (await this.#readFound(path)) as RetrospectivesAnswer;
 	}
 
 	// The number is the address's, as text.
@@ -329,6 +328,18 @@ export class Pages {
 			return pageResponse(page, NOT_FOUND);
 		}
 		return pageResponse(await render(read.body), FOUND);
+	}
+
+	// For an address that is always found: any other answer is a fault of the
+	// portal.
+	async #readFound(path: string): Promise<unknown> {
+		const read = await this.#read(path);
+		if (!read.found) {
+			throw new Error(
+				`The REST API answered ${path} with ${NOT_FOUND}: ${read.body.refusal}`,
+			);
+		}
+		return read.body;
 	}
 
 	// Any answer but found and not found is a fault of the portal.

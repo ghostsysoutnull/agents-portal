@@ -125,7 +125,58 @@ The list of projects. For each one:
 - live sessions;
 - when the last handoff was.
 
-Archived projects are listed apart, below the others.
+Archived projects are listed apart, below the others. They come with AP-98, a project
+can be archived and brought back: until then the portal cannot archive a project, and
+the page lists none.
+
+Built on 2026-12-08, with AP-18, from a sample the human agreed that day:
+[the sample](samples/projects-look.html). The sample has the look. What it cannot show:
+
+- **The address is `/`,** the portal's first page.
+- **The page reads `GET /standings`,** a new address of the API: every project with
+  where it stands. `GET /projects` stays as it is, each project with its key and name
+  alone: Telegram's timer reads it every 5 seconds, every page of a project but the
+  Project page reads it for the project's name, the restart's check and
+  `tools/time-answers.ts` ask it, and the setup guide reads it for the keys that are
+  taken.
+- **`GET /standings` answers `asOf` and `projects`,** the projects in the order they
+  were created. Each has:
+  - `key` and `name`;
+  - `counts`, with `open`, `started` and `done`: the project's work items by status,
+    the archived ones left out;
+  - `openDefects`: how many of its defects are open or started;
+  - `liveSessions`: how many of its sessions are live, the ones the Project page's
+    "Now" lists;
+  - `lastHandoff`, when the project has one: the `session` that made it and `at`, when.
+- **The head** reads "Projects", and beside it how many: "2 projects on this portal.",
+  or "1 project on this portal.". With none it reads nothing beside it.
+- **Two things were added to the list above, and the human agreed them on the
+  sample:** a bar of the work done, and under each project's name links to its
+  Activity page and its Quality page.
+- **A row's cells:**
+
+  | Cell | What it reads |
+  | --- | --- |
+  | Project | The name, linked to the Project page, and the key. Under them "Activity" and "Quality", each linked to that page of the project. |
+  | Work items | Three figures, as the Project page's head has them: "28 open", "7 started", "155 done". A project with none reads "0 open", "0 started", "0 done". |
+  | Done | The bar of the Project page's slices and epics, with the share of open, started and done work items that is done, rounded down, and "155 of 190" beside it. With no work item: "no work items yet", muted, and no bar. |
+  | Open defects | The count, red when it is above 0, and a muted "0". |
+  | Live sessions | The count, green, linked to the project's Activity page. With none: "none", muted, and no link. |
+  | Last handoff | "session 52", linked to that session's page, then when: the time as the Project page's "Last sign of life" writes it, such as "11:07:29, 47 min ago", with the date before it when it was not today. With none: "no handoff yet", muted. |
+
+- **A project whose work items are all archived** reads as one with none.
+- **With no project,** the panel has no table and reads "No project yet.".
+- **The page's title,** in the browser's tab, is "Agents Portal".
+- **It does not update itself.** It says when it was loaded, as every page but the
+  Activity page does.
+- **What it costs:** for each project, a read of its work items, of its sessions and
+  of its handoffs, and nothing of its claims, slices, epics, commits or recent work.
+  Measured on a copy of the real record on 2026-12-08, of 45,017 entries: about 0.013
+  seconds, against 0.051 for the Project page's answer.
+- **Left out:** a link back to this page from the other pages. They link to their
+  project, and the list is reached at `/`. A session's name beside "session 52" comes
+  with AP-181, the pages write a session with its name. The link to the Telegram page
+  comes with AP-168, the Telegram page.
 
 ### 2. Project
 

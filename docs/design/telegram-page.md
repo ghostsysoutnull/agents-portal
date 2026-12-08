@@ -177,10 +177,10 @@ These are not sent to Telegram as lines: the question itself is.
 
 ## The Telegram page
 
-- **One page for the whole portal,** at `/telegram`. It is the first page that is not
-  a page of one project.
-- **Reached from** the Telegram line of every Activity page, and from the Projects page
-  when that is built.
+- **One page for the whole portal,** at `/telegram`. Like the Projects page, built on
+  2026-12-08 with AP-18, it is not a page of one project.
+- **Reached from** the Telegram line of every Activity page, and from the Projects page:
+  the work item that builds this page adds that link.
 - **As of loading,** like every page but the Activity page. It says when it was loaded.
   After a turn of a switch it loads again.
 

@@ -1,9 +1,10 @@
 import type { ActivityEntry, WorkItemKind } from "./activity-answer.ts";
 import type { CommitState } from "./commit-answer.ts";
-import type { GroupState } from "./group-answer.ts";
+import type { GroupCounts, GroupState } from "./group-answer.ts";
 import { Html, html } from "./html.ts";
 import type { WorkItemStatus } from "./item-answer.ts";
 import type { SessionAnswer } from "./project-answer.ts";
+import { countText } from "./tokens-figure.ts";
 
 // The marks of the pages: a word in a small rounded box, in the colour of what
 // it says. The page's styles give each colour its value.
@@ -175,7 +176,12 @@ export function whoColour(name: string): MarkColour {
 // A count of work items of one status, as a large number over the status, in
 // its colour.
 export function statusFigure(status: WorkItemStatus, count: number): Html {
-	return html`<div class="figure ${STATUS_COLOURS[status]}"><span class="figure-number">${count}</span> ${status}</div>`;
+	return html`<div class="figure ${STATUS_COLOURS[status]}"><span class="figure-number">${countText(count)}</span> ${status}</div>`;
+}
+
+// The counts of open, started and done work items, side by side.
+export function progressFigures({ open, started, done }: GroupCounts): Html {
+	return html`${statusFigure("open", open)}${statusFigure("started", started)}${statusFigure("done", done)}`;
 }
 
 function markOf({ word, colour }: Mark, pointerText?: string): Html {

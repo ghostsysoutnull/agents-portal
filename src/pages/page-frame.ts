@@ -332,7 +332,10 @@ dialog.q-dialog::backdrop { background:rgba(0,0,0,.6); }
 .q-choice.q-all { margin-top:1em; border:1px dashed #ffc857; background:#211b0c; color:#ffe2a0; font-weight:600; }
 .q-choice.q-all::before { content:"★ "; color:#ffc857; }
 .q-choice.q-all:hover { background:#2e2611; }
-${TIMELINE_STYLES}`);
+${TIMELINE_STYLES}
+.projects td { vertical-align:middle; }
+.projects .figures.mini { margin:0; }
+`);
 
 export type PageParts = {
 	readonly title: string;

@@ -122,9 +122,10 @@ async function main(): Promise<void> {
 			running,
 		);
 		const [portal] = running.portals as [ChildProcess];
-		const base = baseOf(port, options.project);
-		const lastEventBase = baseOf(lastEventPort, options.project);
-		const slice = await firstSlice(base);
+		const base = apiOf(port);
+		const lastEventBase = apiOf(lastEventPort);
+		const projectBase = `${base}${projectPath(options.project)}`;
+		const slice = await firstSlice(projectBase);
 		const recorder = options.isNewReportWanted
 			? new ReportRecorder(copy, lastEventAt)
 			: undefined;
@@ -132,6 +133,7 @@ async function main(): Promise<void> {
 		await report({
 			base,
 			lastEventBase,
+			firstAddress: `${projectBase}/activity`,
 			answers,
 			options,
 			running: portal,
@@ -142,8 +144,12 @@ async function main(): Promise<void> {
 	}
 }
 
-function baseOf(port: number, project: string): string {
-	return `http://127.0.0.1:${port}/api/projects/${project}`;
+function apiOf(port: number): string {
+	return `http://127.0.0.1:${port}/api`;
+}
+
+function projectPath(project: string): string {
+	return `/projects/${project}`;
 }
 
 // Ctrl-C and a kill stop the portal and remove the copy before the exit.
@@ -356,24 +362,32 @@ async function firstSlice(base: string): Promise<string> {
 }
 
 function answersOf(options: Options, session: string, slice: string): Answer[] {
+	const project = projectPath(options.project);
 	return [
-		{ name: "activity", address: "/activity" },
-		{ name: "project", address: "" },
-		{ name: "work-item", address: `/items/${options.item}` },
-		{ name: "totals", address: "/totals" },
-		{ name: "retrospectives", address: "/retrospectives" },
-		{ name: "since-last", address: "/retrospectives/since-last" },
-		{ name: "retrospective", address: "/retrospectives/1" },
-		{ name: "session", address: `/sessions/${session}` },
-		{ name: "briefing", address: "/briefing" },
-		{ name: "slice", address: `/slices/${slice}` },
-		{ name: "timeline", address: "/timeline?minutes=30", isAtLastEvent: true },
+		{ name: "standings", address: "/standings" },
+		{ name: "activity", address: `${project}/activity` },
+		{ name: "project", address: project },
+		{ name: "work-item", address: `${project}/items/${options.item}` },
+		{ name: "totals", address: `${project}/totals` },
+		{ name: "retrospectives", address: `${project}/retrospectives` },
+		{ name: "since-last", address: `${project}/retrospectives/since-last` },
+		{ name: "retrospective", address: `${project}/retrospectives/1` },
+		{ name: "session", address: `${project}/sessions/${session}` },
+		{ name: "briefing", address: `${project}/briefing` },
+		{ name: "slice", address: `${project}/slices/${slice}` },
+		{
+			name: "timeline",
+			address: `${project}/timeline?minutes=30`,
+			isAtLastEvent: true,
+		},
 	];
 }
 
 type Asking = {
 	readonly base: string;
 	readonly lastEventBase: string;
+	// The address asked first after the start.
+	readonly firstAddress: string;
 	readonly answers: readonly Answer[];
 	readonly options: Options;
 	readonly running: ChildProcess;
@@ -381,9 +395,9 @@ type Asking = {
 };
 
 async function report(asking: Asking): Promise<void> {
-	const { base, answers, options, running } = asking;
+	const { firstAddress, answers, options, running } = asking;
 	const afterStart = memoryOf(running);
-	const first = await timeOnce(`${base}/activity`);
+	const first = await timeOnce(firstAddress);
 	console.log(`first answer after start (activity): ${seconds(first.ms)}`);
 	const afterFirst = memoryOf(running);
 	if (options.saveDir !== undefined) {
