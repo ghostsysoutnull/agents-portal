@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
 import type { Portal } from "../api/portal.ts";
+import { whatHappened } from "./message-text.ts";
 import { SenderScene } from "./sender-scene.ts";
 import { refused } from "./stand-in-telegram.ts";
 import { KEY } from "./telegram-scene.ts";
@@ -61,7 +62,9 @@ test("not reached: nothing is kept, and the next pass, reached, sends the same l
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), ["AP · session 2 took the lead"]);
+	assert.deepEqual(scene.sentTexts(), [
+		whatHappened("Session 2\n👋 took the lead"),
+	]);
 });
 
 test("not reached three times: the log has its line once, and once that it is reached again", async (context) => {
@@ -134,7 +137,9 @@ test("refused: the log has its line, the entries are not sent again, and the nex
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), ["AP · session 3 took the lead"]);
+	assert.deepEqual(scene.sentTexts(), [
+		whatHappened("Session 3\n👋 took the lead"),
+	]);
 	assert.deepEqual(telegramLines(scene), [
 		"Telegram refused the message for AP: 400 Bad Request: chat not found",
 	]);
@@ -151,7 +156,9 @@ test("refused for too many messages: as not reached, and the next pass sends the
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), ["AP · session 2 took the lead"]);
+	assert.deepEqual(scene.sentTexts(), [
+		whatHappened("Session 2\n👋 took the lead"),
+	]);
 	assert.deepEqual(telegramLines(scene), [
 		"Telegram was not reached for AP: refused with 429",
 		"Telegram is reached again for AP",

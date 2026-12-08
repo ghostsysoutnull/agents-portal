@@ -115,3 +115,62 @@ background, so space comes from blank lines and a box from a block of code.
 
 More: the samples were sent by a script in the session's scratch folder, not kept; the
 look is the one written above.
+
+## The rules for AP-193
+
+AP-193 builds the look above. It is a change of look: the messages say what they said,
+and only how they look changes, so the samples are the look and these rules say only
+what the samples cannot show. "A change of look only" in
+[the build guidelines](../build/guidelines.md) has the steps.
+
+**Every message**
+
+- **The styles are sent as entities,** with offsets and lengths in UTF-16 units, never
+  as HTML or Markdown. A message that changes, `editMessageText`, sends its entities too.
+- **No entity runs past the text's end,** also when a text is cut to fit its length.
+- **The words do not change.** Each line says what the feed says, as before: only marks,
+  styles, blank lines and the order of the lines are new.
+
+**What happened**
+
+- **The first line is the project, in bold:** its key and name, such as
+  `AP · Agents Portal`, as the switch's message names them. Then a blank line.
+- **A session's lines stand under a line with its number, in bold,** such as
+  `Session 56`. That line comes again each time the session changes from the line
+  before, so the lines stay in the order they happened. A line with nobody, such as a
+  push, has no such line above it. The session's name joins its number with AP-182.
+- **Each line starts with a mark for its kind:** 👋 took the lead, 🏁 handed off, ⚠️
+  found dead, ↩️ came back, ▶️ claimed, ✅ finished, 🐞 filed a defect, ⬆️ pushed. The
+  "who" that the line started with is in the session's line above it instead.
+- **A work item's id is in monospace,** where the line names one.
+- **A finish's closing note and a handoff's "done"** stand on the next line in a quote
+  that opens on a tap, as before cut to their first words. The three spaces before them
+  go.
+- **A blank line stands between entries** and before each session's line.
+- **The line that says some things were not sent** comes last, in italic.
+
+**A question**
+
+- **The first line is bold:** `AP · session 56 asks, on AP-192 (title)`, with the id in
+  monospace.
+- **Option lines and numbered lines are told as the Activity page tells them:** an
+  option line matches `^\s*[A-Z]\.\s`, a numbered line `^\s*[0-9]+\.\s`
+  ([the Telegram page](telegram-page.md)).
+- **Each option line is a block of code of its own,** a grey box, one under the other.
+  A numbered line is bold. Every other line is as typed.
+- **A question with no options recorded, or whose text has no option line,** is plain
+  text under its bold first line.
+- **The button of each option whose line holds ⭐ is green** (`style` set to `success`).
+  When no option line holds ⭐, the Z button is green, if there is one. The other
+  buttons have no colour.
+- **The line that says how a question was settled is in italic.**
+- **A question cut to fit** keeps its styles up to the cut, and the line that says the
+  rest is at the terminal is in italic.
+
+**The one-liners**
+
+- **"Telegram is on for AP, Agents Portal."** and its twin "Telegram is off for …" have
+  the project's key and name in bold. The other one-liners, and the bot's answers to a
+  typed reply, do not change.
+- **A work item's id in monospace inside a bold line** is taken by Telegram, which shows
+  the id in monospace alone: tried on the real bot on 2026-12-08.

@@ -1,4 +1,13 @@
+import {
+	cutFormatted,
+	type FormattedText,
+	joined,
+	plain,
+	styled,
+	withStyleOver,
+} from "./formatted-text.ts";
 import type { AskedQuestion } from "./question-answer.ts";
+import { QuestionText } from "./question-text.ts";
 import type {
 	InlineButton,
 	MessageBody,
@@ -13,6 +22,10 @@ const LONGEST_TITLE = 100;
 const LONGEST_TEXT = 3500;
 
 const REST_AT_TERMINAL = "The rest of the question is at the terminal.";
+
+const PARAGRAPH_BREAK = "\n\n";
+
+const GREEN = { style: "success" } as const;
 
 // Taken away by a change.
 const NO_BUTTONS = { inline_keyboard: [] };
@@ -33,48 +46,82 @@ export type QuestionChange = {
 	readonly lastLine: string;
 };
 
-// The message on Telegram of a question: a first line that says who asks,
-// the question's text, and a button for each option. Sent as it is, with no
-// parse mode.
+// The message on Telegram of a question: a first line, in bold, that says who
+// asks, the question's text with its option lines in blocks of code and its
+// numbered lines in bold, and a button for each option, green for the one
+// preferred. The line that says what became of the question is in italic.
+// Sent as entities, so that nothing the asker wrote is escaped.
 export class QuestionMessage {
 	readonly #project: string;
 	readonly #question: AskedQuestion;
 	readonly #item: NamedItem | undefined;
+	readonly #text: QuestionText;
 
 	constructor({ project, question, item }: QuestionMessageSetup) {
 		this.#project = project;
 		this.#question = question;
 		this.#item = item;
+		this.#text = new QuestionText(question.text, question.options);
 	}
 
 	// A question with no options has no buttons.
 	toSend(): MessageBody {
-		const text = this.#text();
+		const { text, entities } = this.#whole();
 		return this.#question.options.length === 0
-			? { text }
-			: { text, reply_markup: { inline_keyboard: [this.#buttons()] } };
+			? { text, entities }
+			: {
+					text,
+					entities,
+					reply_markup: { inline_keyboard: [this.#buttons()] },
+				};
 	}
 
 	// Telegram's docs do not say what a change with no buttons given does to
 	// them, so they are given empty, when there were any.
 	toChange({ message, lastLine }: QuestionChange): MessageChange {
-		const text = `${this.#text()}\n\n${lastLine}`;
+		const { text, entities } = joined(
+			[this.#whole(), styled("italic", lastLine)],
+			PARAGRAPH_BREAK,
+		);
 		return this.#question.options.length === 0
-			? { message_id: message, text }
-			: { message_id: message, text, reply_markup: NO_BUTTONS };
+			? { message_id: message, text, entities }
+			: { message_id: message, text, entities, reply_markup: NO_BUTTONS };
 	}
 
-	#text(): string {
-		return `${this.#firstLine()}\n\n${cutQuestionText(this.#question.text)}`;
+	#whole(): FormattedText {
+		return joined([this.#firstLine(), this.#body()], PARAGRAPH_BREAK);
 	}
 
-	#firstLine(): string {
+	// Such as "AP · session 56 asks, on AP-192 (title)", the id in monospace.
+	#firstLine(): FormattedText {
 		const asks = `${this.#project} · session ${this.#question.session} asks`;
-		if (this.#item === undefined) {
-			return asks;
+		const line =
+			this.#item === undefined
+				? plain(asks)
+				: joined(
+						[
+							plain(`${asks}, on `),
+							styled("code", this.#item.id),
+							plain(` (${cutAfter(this.#item.title, LONGEST_TITLE)})`),
+						],
+						"",
+					);
+		return withStyleOver(line, {
+			type: "bold",
+			offset: 0,
+			length: line.text.length,
+		});
+	}
+
+	#body(): FormattedText {
+		const text = this.#text.styled();
+		if (text.text.length <= LONGEST_TEXT) {
+			return text;
 		}
-		const { id, title } = this.#item;
-		return `${asks}, on ${id} (${cutAfter(title, LONGEST_TITLE)})`;
+		return joined(
+			[cutFormatted(text, LONGEST_TEXT), styled("italic", REST_AT_TERMINAL)],
+			"\n",
+		);
 	}
 
 	// A tap sends back "q:<key>:<number>:<index>", the option's place from 0.
@@ -83,12 +130,7 @@ export class QuestionMessage {
 		return options.map((option, index) => ({
 			text: option,
 			callback_data: `q:${this.#project}:${number}:${index}`,
+			...(this.#text.isPreferred(option) ? GREEN : {}),
 		}));
 	}
-}
-
-function cutQuestionText(text: string): string {
-	return text.length <= LONGEST_TEXT
-		? text
-		: `${cutAfter(text, LONGEST_TEXT)}\n${REST_AT_TERMINAL}`;
 }

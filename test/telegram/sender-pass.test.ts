@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { MORE_HAPPENED_LINE } from "../../src/telegram/project-pass.ts";
+import { MORE_HAPPENED_LINE } from "../../src/telegram/what-happened-text.ts";
 import { type Portal, task } from "../api/portal.ts";
 import {
 	commitId,
@@ -10,6 +10,7 @@ import {
 	sendState,
 	stateCommit,
 } from "../api/repository-states.ts";
+import { whatHappened, whatHappenedIn } from "./message-text.ts";
 import { SenderScene } from "./sender-scene.ts";
 import { CHAT } from "./telegram-portal.ts";
 
@@ -26,9 +27,9 @@ async function leads(portal: Portal, count: number): Promise<void> {
 	}
 }
 
-// What a session's lead reads, such as "AP · session 2 took the lead".
-function tookLead(session: number, project = "AP"): string {
-	return `${project} · session ${session} took the lead`;
+// What a session's lead reads, such as "Session 2\n👋 took the lead".
+function tookLead(session: number): string {
+	return `Session ${session}\n👋 took the lead`;
 }
 
 test("with no connection nothing is sent, and no file is written", async (context) => {
@@ -79,7 +80,7 @@ test("what happened before the turn on is not sent, and neither is an entry at e
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), [tookLead(4)]);
+	assert.deepEqual(scene.sentTexts(), [whatHappened(tookLead(4))]);
 });
 
 test("a first pass with few entries says nothing of more having happened", async (context) => {
@@ -90,7 +91,7 @@ test("a first pass with few entries says nothing of more having happened", async
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), [`${tookLead(2)}\n${tookLead(3)}`]);
+	assert.deepEqual(scene.sentTexts(), [whatHappened(tookLead(2), tookLead(3))]);
 });
 
 test("a claim, a finish with its closing note and a push in one pass are one silent message, in order", async (context) => {
@@ -114,12 +115,11 @@ test("a claim, a finish with its closing note and a push in one pass are one sil
 	assert.deepEqual(scene.messages(), [
 		{
 			chat_id: CHAT,
-			text: [
-				"AP · session 1 claimed AP-1 (The first task)",
-				"AP · session 1 finished AP-1 (The first task)",
-				"   The task is done.",
-				"AP · 1 commit was pushed to origin/main",
-			].join("\n"),
+			text: whatHappened(
+				"Session 1\n▶️ claimed AP-1 (The first task)",
+				"✅ finished AP-1 (The first task)\nThe task is done.",
+				"⬆️ 1 commit was pushed to origin/main",
+			),
 			disable_notification: true,
 		},
 	]);
@@ -137,7 +137,7 @@ test("a session found dead rings, with another entry in the same message", async
 	assert.deepEqual(scene.messages(), [
 		{
 			chat_id: CHAT,
-			text: `${tookLead(2)}\nAP · session 1 was found dead`,
+			text: whatHappened(tookLead(2), "Session 1\n⚠️ was found dead"),
 		},
 	]);
 });
@@ -169,7 +169,7 @@ test("a sender made anew over the same file sends nothing twice", async (context
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), [tookLead(3)]);
+	assert.deepEqual(scene.sentTexts(), [whatHappened(tookLead(3))]);
 });
 
 test("two entries of one time and kind for different work items are both sent", async (context) => {
@@ -185,7 +185,10 @@ test("two entries of one time and kind for different work items are both sent", 
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		"AP · session 1 claimed AP-1 (The first task)\nAP · session 2 claimed AP-2 (The second task)",
+		whatHappened(
+			"Session 1\n▶️ claimed AP-1 (The first task)",
+			"Session 2\n▶️ claimed AP-2 (The second task)",
+		),
 	]);
 });
 
@@ -198,8 +201,10 @@ async function fileDefectInXY(portal: Portal): Promise<void> {
 	});
 }
 
-const DEFECT_IN_XY =
-	"XY · an API caller filed the defect XY-1 (The switch forgets its turn)";
+const DEFECT_IN_XY = whatHappenedIn(
+	"XY",
+	"An API caller\n🐞 filed the defect XY-1 (The switch forgets its turn)",
+);
 
 test("an entry an hour old or more is late: one line says more happened, the message rings, and it is never sent", async (context) => {
 	const scene = await SenderScene.start(context);
@@ -213,12 +218,16 @@ test("an entry an hour old or more is late: one line says more happened, the mes
 	await scene.pass();
 
 	assert.deepEqual(scene.messages(), [
-		{ chat_id: CHAT, text: MORE_HAPPENED_LINE },
+		{ chat_id: CHAT, text: whatHappenedIn("XY", MORE_HAPPENED_LINE) },
 	]);
 });
 
 const AGES: ReadonlyArray<readonly [string, Temporal.DurationLike, string]> = [
-	["exactly one hour old is late", { minutes: 61 }, MORE_HAPPENED_LINE],
+	[
+		"exactly one hour old is late",
+		{ minutes: 61 },
+		whatHappenedIn("XY", MORE_HAPPENED_LINE),
+	],
 	[
 		"one second less than an hour old is fresh",
 		{ minutes: 60, seconds: 59 },
@@ -240,7 +249,7 @@ for (const [what, passAt, text] of AGES) {
 	});
 }
 
-test("more than 50 entries since the last pass: the first line says more happened", async (context) => {
+test("more than 50 entries since the last pass: the last line says more happened", async (context) => {
 	const scene = await SenderScene.start(context);
 	await scene.turnOn();
 	scene.portal.atMinute(1);
@@ -251,10 +260,10 @@ test("more than 50 entries since the last pass: the first line says more happene
 	await scene.pass();
 
 	const [message] = scene.messages();
-	const lines = message.text.split("\n");
-	assert.equal(lines[0], MORE_HAPPENED_LINE);
-	assert.deepEqual(lines.slice(1, 3), [tookLead(3), tookLead(4)]);
-	assert.equal(lines.at(-1), tookLead(52));
+	const blocks = message.text.split("\n\n");
+	assert.equal(blocks.at(-1), MORE_HAPPENED_LINE);
+	assert.deepEqual(blocks.slice(1, 3), [tookLead(3), tookLead(4)]);
+	assert.equal(blocks.at(-2), tookLead(52));
 	assert.equal(message.disable_notification, undefined);
 });
 
@@ -273,53 +282,69 @@ test("50 entries since the last pass, all of kinds not sent, the oldest after it
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), [MORE_HAPPENED_LINE]);
+	assert.deepEqual(scene.sentTexts(), [whatHappened(MORE_HAPPENED_LINE)]);
 });
 
-// Fourteen sessions each claim a task of their own at minute 1: thirteen
-// lines are cut to 300 characters, and the last line has the length given.
-async function fourteenClaims(
-	scene: SenderScene,
-	lastLineLength: number,
-): Promise<readonly string[]> {
-	await leads(scene.portal, 13);
-	const lines: string[] = [];
-	for (let session = 1; session <= 14; session++) {
-		const before = `AP · session ${session} claimed AP-${session} (`;
-		const title =
-			session < 14
-				? "t".repeat(400)
-				: "t".repeat(lastLineLength - before.length - 1);
-		await scene.portal.post("/projects/AP/items", task(title));
-		lines.push(
-			session < 14
+// A session's block for a claim of its work item: its line, then the claim.
+function claimBlock(session: number, sentence: string): string {
+	return `Session ${session}\n▶️ ${sentence}`;
+}
+
+// The blocks of thirteen sessions that each claim a task of their own:
+// twelve sentences are cut to 300 characters, and the last has a title of
+// the length given.
+function claimBlocks(lastTitleLength: number): readonly string[] {
+	return Array.from({ length: 13 }, (_, index) => {
+		const session = index + 1;
+		const before = `claimed AP-${session} (`;
+		const sentence =
+			session < 13
 				? `${before}${"t".repeat(299 - before.length)}…`
-				: `${before}${title})`,
-		);
+				: `${before}${"t".repeat(lastTitleLength)})`;
+		return claimBlock(session, sentence);
+	});
+}
+
+// The title the last of the thirteen claims needs for the message to be so
+// long.
+function lastTitleLengthFor(messageLength: number): number {
+	return messageLength - whatHappened(...claimBlocks(0)).length;
+}
+
+// Thirteen sessions each claim a task of their own at minute 1. The blocks
+// are what the message has for each.
+async function thirteenClaims(
+	scene: SenderScene,
+	lastTitleLength: number,
+): Promise<readonly string[]> {
+	await leads(scene.portal, 12);
+	for (let session = 1; session <= 13; session++) {
+		const title = session < 13 ? "t".repeat(400) : "t".repeat(lastTitleLength);
+		await scene.portal.post("/projects/AP/items", task(title));
 	}
 	await scene.turnOn();
 	scene.portal.atMinute(1);
-	for (let session = 1; session <= 14; session++) {
+	for (let session = 1; session <= 13; session++) {
 		await scene.portal.post(`/projects/AP/items/AP-${session}/claim`, {
 			session,
 		});
 	}
-	return lines;
+	return claimBlocks(lastTitleLength);
 }
 
 test("a text of exactly 4,000 characters is sent whole", async (context) => {
 	const scene = await SenderScene.start(context);
-	const lines = await fourteenClaims(scene, 87);
+	const blocks = await thirteenClaims(scene, lastTitleLengthFor(4000));
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), [lines.join("\n")]);
-	assert.equal(Array.from(scene.sentTexts()[0] ?? "").length, 4000);
+	assert.deepEqual(scene.sentTexts(), [whatHappened(...blocks)]);
+	assert.equal((scene.sentTexts()[0] ?? "").length, 4000);
 });
 
 test("an entry that would take the text past 4,000 characters is sent by the next pass, none twice and none lost", async (context) => {
 	const scene = await SenderScene.start(context);
-	const lines = await fourteenClaims(scene, 88);
+	const blocks = await thirteenClaims(scene, lastTitleLengthFor(4001));
 
 	await scene.pass();
 	scene.portal.atMinute(2);
@@ -327,24 +352,26 @@ test("an entry that would take the text past 4,000 characters is sent by the nex
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		lines.slice(0, 13).join("\n"),
-		lines.slice(13).join("\n"),
+		whatHappened(...blocks.slice(0, 12)),
+		whatHappened(...blocks.slice(12)),
 	]);
 });
 
 // Eight sessions each claim a task whose title is 400 emoji, at minute 1.
-// Each line is cut to 300 characters as the page counts them, which are 570
-// UTF-16 units: the eight lines fit in 4,000 code points, and seven in 4,000
-// UTF-16 units.
+// Each sentence is cut to 300 characters as the page counts them, which are
+// 570 UTF-16 units or more: the eight blocks fit in 4,000 code points, and
+// six in 4,000 UTF-16 units.
 async function eightClaimsOfEmoji(
 	scene: SenderScene,
 ): Promise<readonly string[]> {
 	await leads(scene.portal, 7);
-	const lines: string[] = [];
+	const blocks: string[] = [];
 	for (let session = 1; session <= 8; session++) {
-		const before = `AP · session ${session} claimed AP-${session} (`;
+		const before = `claimed AP-${session} (`;
 		await scene.portal.post("/projects/AP/items", task("😀".repeat(400)));
-		lines.push(`${before}${"😀".repeat(299 - before.length)}…`);
+		blocks.push(
+			claimBlock(session, `${before}${"😀".repeat(299 - before.length)}…`),
+		);
 	}
 	await scene.turnOn();
 	scene.portal.atMinute(1);
@@ -353,27 +380,27 @@ async function eightClaimsOfEmoji(
 			session,
 		});
 	}
-	return lines;
+	return blocks;
 }
 
 test("a text of emoji is counted in UTF-16 units: what fits by code points but not by units is sent by the next pass", async (context) => {
 	const scene = await SenderScene.start(context);
-	const lines = await eightClaimsOfEmoji(scene);
-	assert.ok(Array.from(lines.join("\n")).length <= 4000);
+	const blocks = await eightClaimsOfEmoji(scene);
+	assert.ok(Array.from(whatHappened(...blocks)).length <= 4000);
 
 	await scene.pass();
 	scene.portal.atMinute(2);
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		lines.slice(0, 7).join("\n"),
-		lines.slice(7).join("\n"),
+		whatHappened(...blocks.slice(0, 6)),
+		whatHappened(...blocks.slice(6)),
 	]);
 	assert.ok((scene.sentTexts()[0] ?? "").length <= 4000);
 });
 
 // XY has no session, so that none is found dead in the hour. Each of the
-// fourteen lines is cut to 300 characters, so the fourteenth is left out.
+// fourteen sentences is cut to 300 characters, so the fourteenth is left out.
 async function fourteenLongDefectsInXY(
 	scene: SenderScene,
 ): Promise<readonly string[]> {
@@ -386,8 +413,8 @@ async function fourteenLongDefectsInXY(
 			title: "d".repeat(400),
 			description: "",
 		});
-		const before = `XY · an API caller filed the defect XY-${item} (`;
-		lines.push(`${before}${"d".repeat(299 - before.length)}…`);
+		const before = `filed the defect XY-${item} (`;
+		lines.push(`🐞 ${before}${"d".repeat(299 - before.length)}…`);
 	}
 	return lines;
 }
@@ -403,8 +430,8 @@ test("an entry left out for the 4,000 characters that is an hour old at the next
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		lines.slice(0, 13).join("\n"),
-		MORE_HAPPENED_LINE,
+		whatHappenedIn("XY", `An API caller\n${lines[0]}`, ...lines.slice(1, 13)),
+		whatHappenedIn("XY", MORE_HAPPENED_LINE),
 	]);
 });
 
@@ -418,7 +445,10 @@ test("two projects on: each its own message, with its own key, in the order the 
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), [tookLead(2), tookLead(1, "XY")]);
+	assert.deepEqual(scene.sentTexts(), [
+		whatHappened(tookLead(2)),
+		whatHappenedIn("XY", tookLead(1)),
+	]);
 });
 
 test("of two projects, one off: only the other is sent", async (context) => {
@@ -430,7 +460,7 @@ test("of two projects, one off: only the other is sent", async (context) => {
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), [tookLead(1, "XY")]);
+	assert.deepEqual(scene.sentTexts(), [whatHappenedIn("XY", tookLead(1))]);
 });
 
 test("a project created after the sender started, and turned on, is taken by the next pass", async (context) => {
@@ -443,7 +473,7 @@ test("a project created after the sender started, and turned on, is taken by the
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), [tookLead(1, "NW")]);
+	assert.deepEqual(scene.sentTexts(), [whatHappenedIn("NW", tookLead(1))]);
 });
 
 test("a fault in the pass of the first project is logged, and the second is still sent", async (context) => {
@@ -463,7 +493,7 @@ test("a fault in the pass of the first project is logged, and the second is stil
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), [tookLead(1, "XY")]);
+	assert.deepEqual(scene.sentTexts(), [whatHappenedIn("XY", tookLead(1))]);
 	assert.deepEqual(scene.loggedLines(), [
 		"The pass for Telegram failed for AP: The activity could not be read",
 	]);

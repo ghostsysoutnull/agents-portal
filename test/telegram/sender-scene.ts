@@ -224,8 +224,15 @@ export class SenderScene {
 		return this.#telegramPortal.connectionFile();
 	}
 
-	// The messages sent since the calls were last forgotten, oldest first.
+	// The messages sent since the calls were last forgotten, oldest first,
+	// without their entities, which the tests of the styles read.
 	messages(): readonly TelegramCall["body"][] {
+		return this.messagesWithEntities().map(
+			({ entities: _entities, ...message }) => message,
+		);
+	}
+
+	messagesWithEntities(): readonly TelegramCall["body"][] {
 		return this.telegram.callsOf("sendMessage").map(({ body }) => body);
 	}
 
@@ -235,6 +242,12 @@ export class SenderScene {
 
 	// The changes of messages, apart from the messages sent, oldest first.
 	edits(): readonly TelegramCall["body"][] {
+		return this.editsWithEntities().map(
+			({ entities: _entities, ...edit }) => edit,
+		);
+	}
+
+	editsWithEntities(): readonly TelegramCall["body"][] {
 		return this.telegram.callsOf("editMessageText").map(({ body }) => body);
 	}
 

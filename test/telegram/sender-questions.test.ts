@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { handoffSections } from "../api/portal.ts";
+import { whatHappened } from "./message-text.ts";
 import {
 	ASKS_ON_TASK,
 	OPTIONS,
@@ -242,7 +243,7 @@ test("a message for what happens and a question in one pass: the message is sent
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		"AP · session 2 took the lead",
+		whatHappened("Session 2\n👋 took the lead"),
 		textOf("AP · session 2 asks"),
 	]);
 });

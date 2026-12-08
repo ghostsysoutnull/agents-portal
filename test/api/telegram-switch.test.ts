@@ -170,7 +170,11 @@ test("turning on records the turn, and sends the chat one message with the proje
 		{
 			token: KEY,
 			method: "sendMessage",
-			body: { chat_id: CHAT, text: "Telegram is on for AP, Agents Portal." },
+			body: {
+				chat_id: CHAT,
+				text: "Telegram is on for AP, Agents Portal.",
+				entities: [{ type: "bold", offset: 19, length: 17 }],
+			},
 		},
 	]);
 });

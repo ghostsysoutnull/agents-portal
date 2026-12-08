@@ -1,4 +1,4 @@
-const CUT_MARK = "…";
+export const CUT_MARK = "…";
 
 const FIRST_HALVES = { from: 0xd800, to: 0xdbff };
 const SECOND_HALVES = { from: 0xdc00, to: 0xdfff };

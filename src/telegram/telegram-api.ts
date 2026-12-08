@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { TextEntity } from "./formatted-text.ts";
 import { reasonOf, unreadableAnswer } from "./not-reached-reason.ts";
 
 export type Refusal = {
@@ -80,9 +81,11 @@ export type Update = z.infer<typeof Update>;
 export type Sender = NonNullable<NonNullable<Update["message"]>["from"]>;
 
 // A button below a message, and what a tap on it sends back to the portal.
+// A button with the style "success" shows green.
 export type InlineButton = {
 	readonly text: string;
 	readonly callback_data: string;
+	readonly style?: "success";
 };
 
 // The buttons below a message, in rows. An empty list takes them away.
@@ -90,9 +93,11 @@ export type InlineKeyboard = {
 	readonly inline_keyboard: readonly (readonly InlineButton[])[];
 };
 
-// The text of a message, sent as it is, and its buttons when it has them.
+// The text of a message, sent as it is, with the styles over it and its
+// buttons when it has them.
 export type MessageBody = {
 	readonly text: string;
+	readonly entities?: readonly TextEntity[];
 	readonly reply_markup?: InlineKeyboard;
 };
 
@@ -183,11 +188,15 @@ export class TelegramApi {
 		});
 	}
 
-	// The message rings on the human's phone.
-	sendMessage(chatId: number, text: string): Promise<CallEnding<unknown>> {
+	// The message rings on the human's phone. A text with no entities is plain.
+	sendMessage(
+		chatId: number,
+		text: string,
+		entities: readonly TextEntity[] = [],
+	): Promise<CallEnding<unknown>> {
 		return this.#call({
 			method: "sendMessage",
-			body: { chat_id: chatId, text },
+			body: { chat_id: chatId, text, ...entitiesIfAny(entities) },
 			result: z.unknown(),
 		});
 	}
@@ -196,10 +205,16 @@ export class TelegramApi {
 	sendMessageSilently(
 		chatId: number,
 		text: string,
+		entities: readonly TextEntity[] = [],
 	): Promise<CallEnding<unknown>> {
 		return this.#call({
 			method: "sendMessage",
-			body: { chat_id: chatId, text, disable_notification: true },
+			body: {
+				chat_id: chatId,
+				text,
+				...entitiesIfAny(entities),
+				disable_notification: true,
+			},
 			result: z.unknown(),
 		});
 	}
@@ -300,6 +315,12 @@ async function attempt<Value>(
 	} catch (fault) {
 		return { done: false, fault };
 	}
+}
+
+function entitiesIfAny(entities: readonly TextEntity[]): {
+	readonly entities?: readonly TextEntity[];
+} {
+	return entities.length === 0 ? {} : { entities };
 }
 
 function messageIdOf(result: unknown): number | undefined {

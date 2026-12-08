@@ -4,6 +4,12 @@ import type { Logger } from "../logging/logger.ts";
 import type { Project } from "../record/projects.ts";
 import { notReachedLine, refusedLine } from "../telegram/call-failure-lines.ts";
 import type { ConnectionReading } from "../telegram/connection.ts";
+import {
+	type FormattedText,
+	joined,
+	plain,
+	styled,
+} from "../telegram/formatted-text.ts";
 import type { NotReachedTimes } from "../telegram/not-reached-times.ts";
 import {
 	type CallEnding,
@@ -115,7 +121,8 @@ export class TelegramAddress {
 			token,
 			replyWait: TELEGRAM_REPLY_WAIT,
 		});
-		const ending = await bot.sendMessage(chat, switchedText(on, project));
+		const { text, entities } = switchedText(on, project);
+		const ending = await bot.sendMessage(chat, text, entities);
 		this.#notReached.noteTry(project.key, ending);
 		this.#logFailure(ending, project.key);
 		return OUTCOME_OF_CALL[ending.kind];
@@ -131,7 +138,18 @@ export class TelegramAddress {
 	}
 }
 
-// Such as "Telegram is on for AP, Agents Portal."
-function switchedText(on: boolean, { key, name }: Project): string {
-	return `Telegram is ${on ? "on" : "off"} for ${key}, ${name}.`;
+// Such as "Telegram is on for AP, Agents Portal.", with the project's key and
+// name in bold.
+export function switchedText(
+	on: boolean,
+	{ key, name }: Project,
+): FormattedText {
+	return joined(
+		[
+			plain(`Telegram is ${on ? "on" : "off"} for `),
+			styled("bold", `${key}, ${name}`),
+			plain("."),
+		],
+		"",
+	);
 }

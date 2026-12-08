@@ -4,8 +4,14 @@ import type {
 } from "../pages/activity-answer.ts";
 import { FEED_LENGTH } from "../record/activity-feed.ts";
 import { compareTimes } from "../record/is-before.ts";
+import type { FormattedText } from "./formatted-text.ts";
 import type { KeptProject } from "./sent-file.ts";
-import { TelegramLines } from "./telegram-lines.ts";
+import {
+	type EntryLines,
+	isSentKind,
+	TelegramLines,
+} from "./telegram-lines.ts";
+import { type ProjectName, whatHappenedText } from "./what-happened-text.ts";
 
 // An entry this old or older at the pass's time is late, and not sent.
 const LATE_AGE = Temporal.Duration.from({ hours: 1 });
@@ -14,30 +20,16 @@ const LATE_AGE = Temporal.Duration.from({ hours: 1 });
 // in UTF-16 units, which is a text's length in JavaScript.
 const LONGEST_TEXT = 4000;
 
-export const MORE_HAPPENED_LINE =
-	"Some things that happened were not sent. The Activity page has them.";
-
-const SENT_KINDS: ReadonlySet<ActivityEntry["what"]> = new Set([
-	"session-took-lead",
-	"session-handed-off",
-	"session-found-dead",
-	"session-came-back",
-	"item-claimed",
-	"item-finished",
-	"defect-filed",
-	"push-recorded",
-]);
-
 // The one kind whose message rings.
 const RINGING_KIND: ActivityEntry["what"] = "session-found-dead";
 
 // A message for the chat. One that rings is sent with a sound.
-export type Message = { readonly text: string; readonly rings: boolean };
+export type Message = FormattedText & { readonly rings: boolean };
 
 // What a pass of a project goes by: its Activity answer, read while its
 // switch is on, the time the switch is on since, and what is kept of it.
 export type ProjectPassSetup = {
-	readonly project: string;
+	readonly project: ProjectName;
 	readonly answer: ActivityAnswer;
 	readonly onSince: Temporal.Instant;
 	readonly kept: KeptProject | undefined;
@@ -56,17 +48,19 @@ export class ProjectPass {
 	readonly #answer: ActivityAnswer;
 	readonly #onSince: Temporal.Instant;
 	readonly #kept: KeptProject | undefined;
+	readonly #project: ProjectName;
 	readonly #lines: TelegramLines;
 	readonly #time: Temporal.Instant;
 	readonly #taken: readonly ActivityEntry[];
 	readonly #moreHappened: boolean;
-	readonly #text: string;
+	readonly #text: FormattedText;
 
 	constructor({ project, answer, onSince, kept }: ProjectPassSetup) {
 		this.#answer = answer;
 		this.#onSince = onSince;
 		this.#kept = kept;
-		this.#lines = new TelegramLines(project);
+		this.#project = project;
+		this.#lines = new TelegramLines(project.key);
 		this.#time = Temporal.Instant.from(answer.asOf);
 		const newEntries = this.#newEntries();
 		const fresh = newEntries.filter((candidate) => !this.#isLate(candidate));
@@ -85,7 +79,7 @@ export class ProjectPass {
 		const rings =
 			this.#moreHappened ||
 			this.#taken.some((entry) => entry.what === RINGING_KIND);
-		return { text: this.#text, rings };
+		return { ...this.#text, rings };
 	}
 
 	// What is kept once the message is answered or refused, or with nothing
@@ -114,7 +108,7 @@ export class ProjectPass {
 			.map((entry, index) => ({ entry, nextOlder: feed[index + 1] }))
 			.filter(
 				({ entry }) =>
-					SENT_KINDS.has(entry.what) &&
+					isSentKind(entry.what) &&
 					isLater(Temporal.Instant.from(entry.at), start) &&
 					!sentKeys.has(keyOf(entry)),
 			)
@@ -155,19 +149,26 @@ export class ProjectPass {
 	// at least one is taken.
 	#textOf(fresh: readonly Candidate[]): {
 		readonly taken: readonly ActivityEntry[];
-		readonly text: string;
+		readonly text: FormattedText;
 	} {
-		let text = this.#moreHappened ? MORE_HAPPENED_LINE : "";
 		const taken: ActivityEntry[] = [];
+		const written: EntryLines[] = [];
+		let text = this.#compose(written);
 		for (const { entry, nextOlder } of fresh) {
-			const longer = withLine(text, this.#lines.write(entry, nextOlder));
-			if (taken.length > 0 && longer.length > LONGEST_TEXT) {
+			const lines = this.#lines.write(entry, nextOlder);
+			const longer = this.#compose([...written, lines]);
+			if (taken.length > 0 && longer.text.length > LONGEST_TEXT) {
 				break;
 			}
 			text = longer;
 			taken.push(entry);
+			written.push(lines);
 		}
 		return { taken, text };
+	}
+
+	#compose(written: readonly EntryLines[]): FormattedText {
+		return whatHappenedText(this.#project, written, this.#moreHappened);
 	}
 }
 
@@ -195,8 +196,4 @@ function atOfKey(key: string): Temporal.Instant {
 
 function isLater(one: Temporal.Instant, other: Temporal.Instant): boolean {
 	return compareTimes(one, other) > 0;
-}
-
-function withLine(text: string, line: string): string {
-	return text === "" ? line : `${text}\n${line}`;
 }

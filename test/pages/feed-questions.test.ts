@@ -145,11 +145,15 @@ test("a question of a number in the thousands is written as the agents write it"
 // Elsewhere
 
 test("the line Telegram would have for an answer on the page has no who", () => {
-	const line = new TelegramLines("AP").write(answered("page", "B"), undefined);
+	const { who, lines } = new TelegramLines("AP").write(
+		answered("page", "B"),
+		undefined,
+	);
 
+	assert.equal(who, "");
 	assert.equal(
-		line,
-		"AP · question 4 of session 41 was answered on the page: B",
+		lines.text,
+		"question 4 of session 41 was answered on the page: B",
 	);
 });
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { whatHappened } from "./message-text.ts";
 import { CHAT, TelegramPortal } from "./telegram-portal.ts";
 import { KEY } from "./telegram-scene.ts";
 
@@ -11,7 +12,7 @@ const POLL_MS = 5;
 // Far longer than a few passes take.
 const GIVE_UP_MS = 5_000;
 
-const LEAD_LINE = "AP · session 2 took the lead";
+const LEAD_LINE = whatHappened("Session 2\n👋 took the lead");
 
 const QUESTION = "Shall I go on?";
 
@@ -45,7 +46,15 @@ test("once started, what happens arrives at the chat with no pass called by hand
 		{
 			token: KEY,
 			method: "sendMessage",
-			body: { chat_id: CHAT, text: LEAD_LINE, disable_notification: true },
+			body: {
+				chat_id: CHAT,
+				text: LEAD_LINE,
+				entities: [
+					{ type: "bold", offset: 0, length: 18 },
+					{ type: "bold", offset: 20, length: 9 },
+				],
+				disable_notification: true,
+			},
 		},
 	]);
 });
@@ -71,6 +80,7 @@ test("once started, a question arrives at the chat with its buttons, with no pas
 			body: {
 				chat_id: CHAT,
 				text: QUESTION_MESSAGE,
+				entities: [{ type: "bold", offset: 0, length: 19 }],
 				reply_markup: {
 					inline_keyboard: [[{ text: "A", callback_data: "q:AP:1:0" }]],
 				},

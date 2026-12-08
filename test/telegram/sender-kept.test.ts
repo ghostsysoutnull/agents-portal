@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { type TestContext, test } from "node:test";
 import { SentFile } from "../../src/telegram/sent-file.ts";
 import type { Portal } from "../api/portal.ts";
+import { whatHappened } from "./message-text.ts";
 import { SenderScene } from "./sender-scene.ts";
 
 // What the sender keeps of what it sent, in the file beside the record.
@@ -63,7 +64,9 @@ for (const [what, spoil] of UNREADABLE) {
 
 		await scene.pass();
 
-		assert.deepEqual(scene.sentTexts(), ["AP · session 2 took the lead"]);
+		assert.deepEqual(scene.sentTexts(), [
+			whatHappened("Session 2\n👋 took the lead"),
+		]);
 	});
 }
 
@@ -83,8 +86,8 @@ test("a file that cannot be written: the message is sent once, and the log has i
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		"AP · session 2 took the lead",
-		"AP · session 3 took the lead",
+		whatHappened("Session 2\n👋 took the lead"),
+		whatHappened("Session 3\n👋 took the lead"),
 	]);
 	assert.deepEqual(
 		scene.loggedLines().filter((line) => line.includes("Telegram")),

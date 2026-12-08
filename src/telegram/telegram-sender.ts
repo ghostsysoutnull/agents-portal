@@ -22,11 +22,12 @@ import {
 import { TelegramChat } from "./telegram-chat.ts";
 import type { TelegramSetup } from "./telegram-setup.ts";
 import { TelegramTries } from "./telegram-tries.ts";
+import type { ProjectName } from "./what-happened-text.ts";
 
 // What GET /projects answers, as the sender reads it: the projects in the
 // order they were created.
 type ProjectsAnswer = {
-	readonly projects: readonly { readonly key: string }[];
+	readonly projects: readonly ProjectName[];
 };
 
 export type TelegramSenderSetup = {
@@ -40,14 +41,14 @@ export type TelegramSenderSetup = {
 
 // A project in a pass: its Activity answer, and the chat it is sent to.
 type ProjectInPass = {
-	readonly project: string;
+	readonly project: ProjectName;
 	readonly answer: ActivityAnswer;
 	readonly chat: TelegramChat;
 };
 
 // The pass of a project's messages for what happens, and the chat they go to.
 type PassOfProject = {
-	readonly project: string;
+	readonly project: ProjectName;
 	readonly pass: ProjectPass;
 	readonly chat: TelegramChat;
 };
@@ -90,8 +91,8 @@ export class TelegramSender {
 			this.#api,
 			"/projects",
 		);
-		for (const { key } of projects) {
-			await this.#passProjectSafely(key, chat);
+		for (const project of projects) {
+			await this.#passProjectSafely(project, chat);
 		}
 	}
 
@@ -104,21 +105,24 @@ export class TelegramSender {
 		return new TelegramChat(api, { bot, chat });
 	}
 
-	async #passProjectSafely(project: string, chat: TelegramChat): Promise<void> {
+	async #passProjectSafely(
+		project: ProjectName,
+		chat: TelegramChat,
+	): Promise<void> {
 		try {
 			await this.#passProject(project, chat);
 		} catch (error) {
-			this.#log.passFailed(project, error);
+			this.#log.passFailed(project.key, error);
 		}
 	}
 
 	// The questions are not taken when the message for what happens did not
 	// reach Telegram. A project whose switch is off still has the messages of
 	// its questions changed.
-	async #passProject(project: string, chat: TelegramChat): Promise<void> {
+	async #passProject(project: ProjectName, chat: TelegramChat): Promise<void> {
 		const answer = await readAnswer<ActivityAnswer>(
 			this.#api,
-			activityPath(project),
+			activityPath(project.key),
 		);
 		const ending = await this.#sendWhatHappened({ project, answer, chat });
 		if (ending !== undefined && !isReached(ending)) {
@@ -126,7 +130,7 @@ export class TelegramSender {
 		}
 		await new QuestionPass({
 			...this.#questionTools,
-			project,
+			project: project.key,
 			chat,
 			isOn: answer.telegram.onSince !== undefined,
 		}).run();
@@ -149,7 +153,7 @@ export class TelegramSender {
 			project,
 			answer,
 			onSince: Temporal.Instant.from(onSince),
-			kept: this.#kept.find(project),
+			kept: this.#kept.find(project.key),
 		});
 		return this.#sendPassMessage({ project, pass, chat });
 	}
@@ -164,13 +168,13 @@ export class TelegramSender {
 	}: PassOfProject): Promise<CallEnding<unknown> | undefined> {
 		const message = pass.findMessage();
 		if (message === undefined) {
-			this.#kept.keepQuietPass(project, pass.keptAfter());
+			this.#kept.keepQuietPass(project.key, pass.keptAfter());
 			return undefined;
 		}
 		const ending = await chat.send(message);
-		this.#noteEnding(project, ending);
+		this.#noteEnding(project.key, ending);
 		if (isReached(ending)) {
-			this.#kept.keepAfterCall(project, pass.keptAfter());
+			this.#kept.keepAfterCall(project.key, pass.keptAfter());
 		}
 		return ending;
 	}

@@ -15,6 +15,7 @@ import {
 	sendState,
 	stateCommit,
 } from "../api/repository-states.ts";
+import { whatHappened } from "./message-text.ts";
 import { SenderScene } from "./sender-scene.ts";
 import { CHAT } from "./telegram-portal.ts";
 
@@ -64,20 +65,23 @@ const KINDS: ReadonlyArray<{
 		kind: "a session took the lead",
 		before: nothing,
 		act: (portal) => portal.post("/projects/AP/lead", { agent: "Claude Code" }),
-		message: silent("AP · session 2 took the lead"),
+		message: silent(whatHappened("Session 2\n👋 took the lead")),
 	},
 	{
 		kind: "a session handed off",
 		before: nothing,
 		act: (portal) =>
 			portal.post("/projects/AP/sessions/1/handoff", handoffSections()),
-		message: silent("AP · session 1 handed off\n   What was done."),
+		message: silent(whatHappened("Session 1\n🏁 handed off\nWhat was done.")),
 	},
 	{
 		kind: "a session was found dead",
 		before: nothing,
 		act: async (portal) => portal.atMinute(31),
-		message: { chat_id: CHAT, text: "AP · session 1 was found dead" },
+		message: {
+			chat_id: CHAT,
+			text: whatHappened("Session 1\n⚠️ was found dead"),
+		},
 	},
 	{
 		kind: "a work item was claimed",
@@ -85,7 +89,9 @@ const KINDS: ReadonlyArray<{
 			portal.post("/projects/AP/items", task("The design of the switch")),
 		act: (portal) =>
 			portal.post("/projects/AP/items/AP-1/claim", { session: 1 }),
-		message: silent("AP · session 1 claimed AP-1 (The design of the switch)"),
+		message: silent(
+			whatHappened("Session 1\n▶️ claimed AP-1 (The design of the switch)"),
+		),
 	},
 	{
 		kind: "a work item was finished, with its closing note",
@@ -96,7 +102,9 @@ const KINDS: ReadonlyArray<{
 				closingNote: CLOSING_NOTE,
 			}),
 		message: silent(
-			"AP · session 1 finished AP-1 (The first task)\n   The vision and the scope now say what the portal does on Telegram.",
+			whatHappened(
+				"Session 1\n✅ finished AP-1 (The first task)\nThe vision and the scope now say what the portal does on Telegram.",
+			),
 		),
 	},
 	{
@@ -110,7 +118,9 @@ const KINDS: ReadonlyArray<{
 				session: 1,
 			}),
 		message: silent(
-			"AP · session 1 filed the defect AP-1 (The switch forgets its turn)",
+			whatHappened(
+				"Session 1\n🐞 filed the defect AP-1 (The switch forgets its turn)",
+			),
 		),
 	},
 	{
@@ -118,7 +128,7 @@ const KINDS: ReadonlyArray<{
 		before: (portal) =>
 			sendState(portal, [stateCommit(commit, [])], [main(commit)]),
 		act: (portal) => sendState(portal, [], [main(commit), originMain(commit)]),
-		message: silent("AP · 1 commit was pushed to origin/main"),
+		message: silent(whatHappened("⬆️ 1 commit was pushed to origin/main")),
 	},
 ];
 
@@ -143,7 +153,9 @@ test("a session came back: one message with its line", async (context) => {
 
 	await scene.pass();
 
-	assert.deepEqual(scene.messages(), [silent("AP · session 1 came back")]);
+	assert.deepEqual(scene.messages(), [
+		silent(whatHappened("Session 1\n↩️ came back")),
+	]);
 });
 
 // Session 1 starts a retrospective and makes the kind 1.
@@ -288,13 +300,16 @@ test("an entry of a turn of the switch is not sent", async (context) => {
 	assert.equal(body.feed[0].what, "telegram-switched");
 
 	const pass = new ProjectPass({
-		project: "AP",
+		project: { key: "AP", name: "Agents Portal" },
 		answer: body,
 		onSince: noon.subtract({ minutes: 1 }),
 		kept: undefined,
 	});
 
-	assert.deepEqual(pass.findMessage()?.text, "AP · session 1 took the lead");
+	assert.deepEqual(
+		pass.findMessage()?.text,
+		whatHappened("Session 1\n👋 took the lead"),
+	);
 });
 
 test("a finish whose closing note was recorded a moment before it has the note's second line", async (context) => {
@@ -312,7 +327,9 @@ test("a finish whose closing note was recorded a moment before it has the note's
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		"AP · session 1 finished AP-1 (The first task)\n   The vision and the scope now say what the portal does on Telegram.",
+		whatHappened(
+			"Session 1\n✅ finished AP-1 (The first task)\nThe vision and the scope now say what the portal does on Telegram.",
+		),
 	]);
 });
 
@@ -324,7 +341,7 @@ test("a finish with no closing note has one line", async (context) => {
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		"AP · session 1 finished AP-1 (The first task)",
+		whatHappened("Session 1\n✅ finished AP-1 (The first task)"),
 	]);
 });
 
@@ -341,7 +358,7 @@ test("a finish that follows a note of another work item has one line", async (co
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		"AP · session 1 finished AP-1 (The first task)",
+		whatHappened("Session 1\n✅ finished AP-1 (The first task)"),
 	]);
 });
 
@@ -356,7 +373,7 @@ test("a handoff takes the first entry of its done, without its list mark", async
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		"AP · session 1 handed off\n   The switch is built.",
+		whatHappened("Session 1\n🏁 handed off\nThe switch is built."),
 	]);
 });
 
@@ -370,12 +387,16 @@ test("a handoff whose done is empty has one line", async (context) => {
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), ["AP · session 1 handed off"]);
+	assert.deepEqual(scene.sentTexts(), [
+		whatHappened("Session 1\n🏁 handed off"),
+	]);
 });
 
-// The first line before the title is "AP · session 1 claimed AP-1 (", 29
-// characters, and ")" ends it.
-const BEFORE_TITLE = "AP · session 1 claimed AP-1 (";
+// The sentence before the title is "claimed AP-1 (", 14 characters, and ")"
+// ends it. The mark and the session's line are not counted in the 300.
+const BEFORE_TITLE = "claimed AP-1 (";
+
+const MARK = "▶️ ";
 
 const CUTS: ReadonlyArray<readonly [string, number, string]> = [
 	["a line of 300 characters is whole", 300, ")"],
@@ -394,10 +415,11 @@ for (const [what, lineLength, ending] of CUTS) {
 		await scene.pass();
 
 		const [text = ""] = scene.sentTexts();
-		const characters = Array.from(text);
+		const sentence = text.split("\n").at(-1)?.slice(MARK.length) ?? "";
+		const characters = Array.from(sentence);
 		assert.equal(characters.length, Math.min(lineLength, 300));
 		assert.equal(characters.at(-1), ending);
-		assert.ok(text.startsWith(BEFORE_TITLE));
+		assert.ok(sentence.startsWith(BEFORE_TITLE));
 	});
 }
 
@@ -417,9 +439,11 @@ test("each of the two lines of an entry is cut alone", async (context) => {
 
 	await scene.pass();
 
-	const finishedBefore = "AP · session 1 finished AP-1 (";
+	const finishedBefore = "finished AP-1 (";
 	assert.deepEqual(scene.sentTexts(), [
-		`${finishedBefore}${"t".repeat(299 - finishedBefore.length)}…\n   ${"n".repeat(296)}…`,
+		whatHappened(
+			`Session 1\n✅ ${finishedBefore}${"t".repeat(299 - finishedBefore.length)}…\n${"n".repeat(299)}…`,
+		),
 	]);
 });
 
@@ -434,6 +458,6 @@ test("a title with <b>, & and two spaces in a row reads as written, with one spa
 	await scene.pass();
 
 	assert.deepEqual(scene.sentTexts(), [
-		"AP · session 1 claimed AP-1 (Show <b> & &amp; as text)",
+		whatHappened("Session 1\n▶️ claimed AP-1 (Show <b> & &amp; as text)"),
 	]);
 });

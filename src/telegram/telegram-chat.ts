@@ -24,10 +24,10 @@ export class TelegramChat {
 		return this.#chatOfBot;
 	}
 
-	send({ text, rings }: Message): Promise<CallEnding<unknown>> {
+	send({ text, entities, rings }: Message): Promise<CallEnding<unknown>> {
 		return rings
-			? this.#api.sendMessage(this.#chatOfBot.chat, text)
-			: this.#api.sendMessageSilently(this.#chatOfBot.chat, text);
+			? this.#api.sendMessage(this.#chatOfBot.chat, text, entities)
+			: this.#api.sendMessageSilently(this.#chatOfBot.chat, text, entities);
 	}
 
 	// Answered with the message's id, undefined when Telegram gave none.

@@ -6,50 +6,90 @@ import type {
 import { cutTo, firstWordsOf } from "../pages/excerpt.ts";
 import { FeedLines } from "../pages/feed-lines.ts";
 import { plainTextOf } from "../pages/html.ts";
+import {
+	type FormattedText,
+	joined,
+	plain,
+	styled,
+	withStyleOver,
+} from "./formatted-text.ts";
 
 // The longest line sent, in characters, counted as the page counts.
 const LONGEST_LINE = 300;
 
-const SECOND_LINE_INDENT = "   ";
+// The mark each kind of entry that is sent starts its line with. The other
+// kinds are never sent, and their lines have no mark.
+const MARKS: Readonly<Partial<Record<ActivityEntry["what"], string>>> = {
+	"session-took-lead": "👋",
+	"session-handed-off": "🏁",
+	"session-found-dead": "⚠️",
+	"session-came-back": "↩️",
+	"item-claimed": "▶️",
+	"item-finished": "✅",
+	"defect-filed": "🐞",
+	"push-recorded": "⬆️",
+};
 
-// The text sent to Telegram for an entry of a project's feed: one line, such
-// as "AP · session 21 claimed AP-104 (The design of the Telegram switch)",
-// with who and the sentence the Activity page shows, as plain text. A finish
-// has a second line with the first words of its closing note, and a handoff
-// one with the first words of its "done".
+export function isSentKind(what: ActivityEntry["what"]): boolean {
+	return what in MARKS;
+}
+
+// What is sent for an entry of a project's feed: who did it, such as
+// "Session 21", which stands once above the lines of that who, and its lines.
+// Who is empty where the page shows nobody, as for a push.
+export type EntryLines = {
+	readonly who: string;
+	readonly lines: FormattedText;
+};
+
+// The lines of an entry: a line such as "▶️ claimed AP-104 (The design of the
+// Telegram switch)", with the sentence the Activity page shows as plain text
+// and the work item's id in monospace. A finish has under it a quote with the
+// first words of its closing note, and a handoff one with the first words of
+// its "done".
 export class TelegramLines {
-	readonly #project: string;
 	readonly #feedLines: FeedLines;
 
 	constructor(project: string) {
-		this.#project = project;
 		this.#feedLines = new FeedLines(project);
 	}
 
 	// The entry that follows it in the feed, the next older one, holds a
 	// finish's closing note, recorded with the finish a moment before it.
-	write(entry: ActivityEntry, nextOlder: ActivityEntry | undefined): string {
-		const firstLine = cutTo(this.#firstLineOf(entry), LONGEST_LINE);
+	write(
+		entry: ActivityEntry,
+		nextOlder: ActivityEntry | undefined,
+	): EntryLines {
+		const { who, sentence } = this.#feedLines.write(entry);
+		const line = lineOf(entry, plainTextOf(sentence));
 		const firstWords = findSaidWith(entry, nextOlder);
-		if (firstWords === undefined) {
-			return firstLine;
-		}
-		const secondLine = cutTo(
-			`${SECOND_LINE_INDENT}${firstWords}`,
-			LONGEST_LINE,
-		);
-		return `${firstLine}\n${secondLine}`;
+		return {
+			who: capitalized(plainTextOf(who)),
+			lines:
+				firstWords === undefined
+					? line
+					: joined([line, quoteOf(firstWords)], "\n"),
+		};
 	}
+}
 
-	// Where the page shows nobody, as for a push, the line has nobody.
-	#firstLineOf(entry: ActivityEntry): string {
-		const line = this.#feedLines.write(entry);
-		const who = plainTextOf(line.who);
-		const said = plainTextOf(line.sentence);
-		return who === ""
-			? `${this.#project} · ${said}`
-			: `${this.#project} · ${who} ${said}`;
-	}
+function lineOf(entry: ActivityEntry, said: string): FormattedText {
+	const sentence = cutTo(said, LONGEST_LINE);
+	const mark = MARKS[entry.what];
+	const text = mark === undefined ? sentence : `${mark} ${sentence}`;
+	const id = "item" in entry ? entry.item : undefined;
+	const offset = id === undefined ? -1 : text.indexOf(id);
+	return id === undefined || offset < 0
+		? plain(text)
+		: withStyleOver(plain(text), { type: "code", offset, length: id.length });
+}
+
+function quoteOf(firstWords: string): FormattedText {
+	return styled("expandable_blockquote", cutTo(firstWords, LONGEST_LINE));
+}
+
+function capitalized(text: string): string {
+	return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
 function findSaidWith(

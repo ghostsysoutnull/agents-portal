@@ -195,3 +195,60 @@ test("no failure of a call holds the key", async () => {
 
 	assert.doesNotMatch(JSON.stringify(endings), /secret-key/);
 });
+
+const BOLD = [{ type: "bold", offset: 0, length: 2 }] as const;
+
+test("a message sent with entities carries them, and one with none has no entities key", async () => {
+	const api = await apiAnswering(() => answered({ message_id: 1 }));
+
+	await api.sendMessage(1, "hi", BOLD);
+	await api.sendMessage(1, "hi");
+
+	assert.deepEqual(
+		telegram?.callsOf("sendMessage").map(({ body }) => body),
+		[
+			{ chat_id: 1, text: "hi", entities: BOLD },
+			{ chat_id: 1, text: "hi" },
+		],
+	);
+});
+
+test("a message sent silently carries its entities", async () => {
+	const api = await apiAnswering(() => answered({ message_id: 1 }));
+
+	await api.sendMessageSilently(1, "hi", BOLD);
+	await api.sendMessageSilently(1, "hi");
+
+	assert.deepEqual(
+		telegram?.callsOf("sendMessage").map(({ body }) => body),
+		[
+			{ chat_id: 1, text: "hi", entities: BOLD, disable_notification: true },
+			{ chat_id: 1, text: "hi", disable_notification: true },
+		],
+	);
+});
+
+test("a question sent, and a message changed, carry their entities and a button's style", async () => {
+	const api = await apiAnswering(() => answered({ message_id: 7 }));
+	const reply_markup = {
+		inline_keyboard: [
+			[{ text: "A", callback_data: "q:AP:1:0", style: "success" as const }],
+		],
+	};
+
+	await api.sendQuestion(1, { text: "hi", entities: BOLD, reply_markup });
+	await api.editMessageText(1, { message_id: 7, text: "hi", entities: BOLD });
+
+	assert.deepEqual(telegram?.callsOf("sendMessage")[0]?.body, {
+		chat_id: 1,
+		text: "hi",
+		entities: BOLD,
+		reply_markup,
+	});
+	assert.deepEqual(telegram?.callsOf("editMessageText")[0]?.body, {
+		chat_id: 1,
+		message_id: 7,
+		text: "hi",
+		entities: BOLD,
+	});
+});

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { type TestContext, test } from "node:test";
+import { whatHappened, whatHappenedIn } from "./message-text.ts";
 import {
 	ASKS_ON_TASK,
 	OPTIONS,
@@ -106,7 +107,9 @@ test("the message for what happens not reached: the questions get no call in tha
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), ["AP · session 2 took the lead"]);
+	assert.deepEqual(scene.sentTexts(), [
+		whatHappened("Session 2\n👋 took the lead"),
+	]);
 });
 
 test("the message for what happens refused with 429: the questions get no call in that pass", async (context) => {
@@ -118,7 +121,9 @@ test("the message for what happens refused with 429: the questions get no call i
 
 	await scene.pass();
 
-	assert.deepEqual(scene.sentTexts(), ["AP · session 2 took the lead"]);
+	assert.deepEqual(scene.sentTexts(), [
+		whatHappened("Session 2\n👋 took the lead"),
+	]);
 });
 
 test("a question not reached sets the time since when Telegram is not reached, and logs it once", async (context) => {
@@ -289,8 +294,8 @@ for (const [what, failingPath] of [
 		await scene.pass();
 
 		assert.deepEqual(scene.sentTexts(), [
-			"AP · session 2 took the lead",
-			"XY · session 1 took the lead",
+			whatHappened("Session 2\n👋 took the lead"),
+			whatHappenedIn("XY", "Session 1\n👋 took the lead"),
 		]);
 		assert.deepEqual(telegramLines(scene), [
 			"The pass for Telegram failed for AP: It could not be read",
