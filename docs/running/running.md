@@ -186,3 +186,33 @@ real names of sub-agents, where they said `custom` before.
 - **Every Claude Code session on the machine sends them,** whatever its project. The
   portal drops the reports of sessions that never took the lead.
 - **While the portal is stopped, the reports are lost.** The sessions work as usual.
+
+## The tab's title
+
+Added on 2026-12-08, with AP-180. The terminal tab that a session's Claude Code runs in
+reads which session it is. [Session names](../design/session-names.md), "The tab's
+title", has the rules.
+
+| When | The tab reads |
+| --- | --- |
+| From `/lead` until the session has a name | `session 44` |
+| Once it has a name | `44 session names` |
+| After `/handoff` | `44 handed off` |
+
+- **The skills set it,** with `python3 .claude/skills/lead/tab-title.py 44`. The script
+  asks the portal for the session, finds the tab of the Claude Code it runs under, and
+  says in one line whether it set the title. It never stops the session.
+- **Windows Terminal with WSL: turn "Suppress title changes" off** for the profile, once
+  on each machine: Settings, the profile, Advanced. The profile that WSL makes has it
+  on, and then no program sets a tab's title.
+- **A tab you renamed by hand keeps your name,** whatever a program writes. Clear the
+  rename to give the tab back to the session.
+- **The setting:** `CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`, in the `env` of the
+  repository's own `.claude/settings.json`, which setting up a repository copies from
+  `templates/settings.json`. It stops Claude Code from writing its own title over the
+  session's, in that repository alone. With it you lose Claude Code's own title on the
+  tab, and the titles Claude Code makes up for its sessions in the list to resume from.
+  A session started before the setting keeps Claude Code's titles until it ends.
+- **Other terminals:** it is checked on Windows Terminal with WSL alone. Inside tmux or
+  screen the title goes to the pane, not the tab. Where the script finds no terminal, it
+  says so.

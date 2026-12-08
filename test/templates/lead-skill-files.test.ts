@@ -9,8 +9,8 @@ import type { ToolAnswers } from "../../src/mcp/tool-answers.ts";
 
 const TOP = resolve(import.meta.dirname, "../..");
 
-const PERMISSION = "Bash(python3 .claude/skills/lead/wait-for-answer.py *)";
 const WAITING_COMMAND = "python3 .claude/skills/lead/wait-for-answer.py N";
+const TAB_TITLE_COMMAND = "python3 .claude/skills/lead/tab-title.py N";
 
 function read(path: string): string {
 	return readFileSync(resolve(TOP, path), "utf8");
@@ -23,6 +23,8 @@ const COPIES: ReadonlyArray<readonly [string, string]> = [
 		"templates/skills/lead/wait-for-answer.py",
 		".claude/skills/lead/wait-for-answer.py",
 	],
+	["templates/skills/lead/tab-title.py", ".claude/skills/lead/tab-title.py"],
+	["templates/skills/handoff/SKILL.md", ".claude/skills/handoff/SKILL.md"],
 	[
 		"templates/skills/retrospective/SKILL.md",
 		".claude/skills/retrospective/SKILL.md",
@@ -35,10 +37,19 @@ for (const [template, copy] of COPIES) {
 	});
 }
 
-test("the settings hold the one entry that lets the waiting script run with no prompt, and nothing more", () => {
-	const settings = JSON.parse(read("templates/settings.json"));
+const SETTINGS = `{
+	"env": { "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1" },
+	"permissions": {
+		"allow": [
+			"Bash(python3 .claude/skills/lead/wait-for-answer.py *)",
+			"Bash(python3 .claude/skills/lead/tab-title.py *)"
+		]
+	}
+}
+`;
 
-	assert.deepEqual(settings, { permissions: { allow: [PERMISSION] } });
+test("the settings stop Claude Code's own title and let the two scripts run with no prompt, and nothing more, as the design prints them", () => {
+	assert.equal(read("templates/settings.json"), SETTINGS);
 });
 
 test("the /lead skill names ask, answered and the waiting command", () => {
@@ -58,6 +69,52 @@ const LEAD_SKILLS = [
 function joinedLines(path: string): string {
 	return read(path).replaceAll("\n  ", " ");
 }
+
+// The step of a skill that starts so, with its lines joined.
+function step(path: string, start: string): string {
+	const steps = read(path).split(/\n(?=\d+\. )/);
+	return (steps.find((one) => one.startsWith(start)) ?? "").replaceAll(
+		"\n   ",
+		" ",
+	);
+}
+
+test("the /lead skill sets the tab's title in the step after the one on keeping the session's number", () => {
+	const path = "templates/skills/lead/SKILL.md";
+
+	const title = step(path, "3. ");
+
+	assert.ok(step(path, "2. ").startsWith("2. **Keep the session's number.**"));
+	assert.ok(
+		title.includes(`run \`${TAB_TITLE_COMMAND}\` with your session's number`),
+	);
+	assert.ok(title.includes("Whatever it prints, go on."));
+});
+
+test("the /lead skill runs the tab's title again after a claim that gave a name", () => {
+	const lines = joinedLines("templates/skills/lead/SKILL.md");
+
+	assert.ok(
+		lines.includes(
+			`After a claim to which you gave a name, run \`${TAB_TITLE_COMMAND}\` again.`,
+		),
+	);
+});
+
+test("the /handoff skill sets the tab's title in the step after the one on a refused call, once the handoff is confirmed", () => {
+	const path = "templates/skills/handoff/SKILL.md";
+
+	const title = step(path, "5. ");
+
+	assert.ok(step(path, "4. ").startsWith("4. **If the call is refused,**"));
+	assert.ok(
+		title.startsWith("5. **Once the portal has confirmed the handoff,"),
+	);
+	assert.ok(
+		title.includes(`run \`${TAB_TITLE_COMMAND}\` with your session's number`),
+	);
+	assert.ok(title.includes("if the script is not there, go on."));
+});
 
 const CLOSED_QUESTION_LINE =
 	"For `asked again` or `handed off`, you went on already: leave it.";

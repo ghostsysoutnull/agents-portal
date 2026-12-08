@@ -20,11 +20,14 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
    session's number.
 2. **Keep the session's number.** Every other tool takes it as `session`. If your context
    is summarized, the number must be in the summary.
-3. **Check the briefing against the repository:** `git status --short` and
+3. **Set your tab's title:** run `python3 .claude/skills/lead/tab-title.py N` with your
+   session's number, from the top of the repository. The tab then shows which session
+   it is. Whatever it prints, go on.
+4. **Check the briefing against the repository:** `git status --short` and
    `git log --oneline -5`. If they disagree, say so before anything else. A dead session
    in the briefing fell silent while it held a work item, so that work may be half done
    and not committed.
-4. **Tell the human in a few lines:** what the last handoff says was done, left and
+5. **Tell the human in a few lines:** what the last handoff says was done, left and
    learned, what other sessions hold, and the work item you would take next, with its id.
 
 ## While working
@@ -40,7 +43,8 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
   before.
 - **Give your session a name with your first claim,** as `sessionName`: two or three
   words that say what the session works on, such as `session names`. Pass it again only
-  when your work has changed so much that the name no longer says it.
+  when your work has changed so much that the name no longer says it. After a claim to
+  which you gave a name, run `python3 .claude/skills/lead/tab-title.py N` again.
 - **A refused claim** names the session that holds the work item. Take other work, or
   tell the human.
 - **Read a work item without claiming it** with `look_up`. For a started work item, the

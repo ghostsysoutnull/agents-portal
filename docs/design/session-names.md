@@ -212,34 +212,196 @@ no slower than before by more than 0.05 s each.
 **How it is set**
 
 - **A script beside the `/lead` skill,** `tab-title.py`, as the waiting script is: it is
-  in `templates/skills/lead/` and is copied with the skill. It takes the title's text.
+  in `templates/skills/lead/` and is copied with the skill. It takes the session's
+  number, and asks the portal for the session's name and state. Changed on 2026-12-07,
+  with AP-180: until then it was to take the title's text, which a shell could spoil.
 - **It finds the terminal of the Claude Code it runs under** and writes to it the
   sequence that sets a terminal's title. It needs no hook, so "No hooks" in
   [capture](capture.md) stands.
-- **It prints one line:** that the title is set, or that it found no terminal. It never
-  stops the session: the agent goes on either way.
+- **It prints one line:** that the title is set, or why it is not. It never stops the
+  session: the agent goes on either way.
 - **The skills run it:** `/lead` after the briefing and after each claim that gave a
   name, `/handoff` at its end.
 
 **The setting**
 
-- **`CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`,** in the `env` of `~/.claude/settings.json`,
-  beside the ones that switch telemetry on. The human agrees to it once for each
-  machine, and the setup guide and [running the portal](../running/running.md) name it.
+- **`CLAUDE_CODE_DISABLE_TERMINAL_TITLE=1`,** in the `env` of the repository's own
+  `.claude/settings.json`, which the setup copies from `templates/settings.json`. So
+  only sessions in a repository on the portal are changed, and the human has no step
+  for it. Changed on 2026-12-07, at the human's word, with AP-180: until then the
+  design put it in the human's own settings, for every session on the machine.
 - **Without it,** Claude Code writes a title of its own over the session's. Nothing
   else breaks.
-- **With it, the human loses two things:** Claude Code's own title on the tab, and the
-  titles Claude Code makes up for its sessions in the list to resume from.
+- **With it, the human loses two things** in such a repository: Claude Code's own title
+  on the tab, and the titles Claude Code makes up for its sessions in the list to
+  resume from.
 
-**What is not known**
+**What the terminal must allow**
 
-- **Whether the title shows and holds.** On 2026-12-07 session 44 wrote a title to its
-  own tab's terminal and the write went through. Nobody has yet seen the tab keep it
-  for a whole session with the setting on. The work item that builds the title starts
-  with that check, by the human looking at a tab, and stops if it fails.
+- **Windows Terminal with WSL: "Suppress title changes" is off for the profile.** The
+  profile that WSL makes for a distribution has it on, as `suppressApplicationTitle`,
+  and then no program sets a tab's title, Claude Code neither. The human turns it off
+  once for each machine: Settings, the profile, Advanced. On 2026-12-07 the lead did it
+  for the human's profile, at the human's word.
+- **A tab the human renamed by hand keeps the human's name,** whatever a program
+  writes. Clearing the rename gives the tab back to the session's title.
+
+**What was seen, on 2026-12-07**
+
+- **A title reaches the tab.** With "Suppress title changes" off, the human's tab read
+  Claude Code's own title, which Claude Code had written over the session's.
+- **The setting stops Claude Code's titles.** Claude Code 2.1.339, run in a terminal of
+  its own in a folder with the setting in `.claude/settings.json`, wrote no title in a
+  short session. In a folder without it, it wrote five.
+- **Not seen yet:** a tab that keeps the session's title for a whole session. The first
+  session started after AP-180 is built shows it.
 - **Other terminals.** It is checked on Windows Terminal with WSL alone. Where the
   script finds no terminal, it says so.
 - **The portal does not see the tab.** No page says whether a title shows.
+
+## The terminal's tab reads the session's number and name (AP-180)
+
+**The script**
+
+`templates/skills/lead/tab-title.py`, and its copy `.claude/skills/lead/tab-title.py`,
+the same file. Python 3.9 or newer, with its own library alone, as the waiting script.
+It is run from the top of the repository:
+
+```
+python3 .claude/skills/lead/tab-title.py 44
+```
+
+- **It takes one argument, the session's number,** a whole number from 1, and nothing
+  else. It takes no title: a name may hold a dollar sign, a backtick or a backslash,
+  which a shell would read as its own on the way in. The script asks the portal for the
+  name itself.
+- **It finds the portal as the waiting script does:** from `.mcp.json` at the top of the
+  repository it is in, the url of the server `agents-portal`, which gives the portal's
+  address and the project. The address starts with `http://` or `https://`: any other,
+  such as one that names a file, is no url of the server.
+- **It asks `GET /api/projects/{project}/sessions/{session}` once,** with 3 seconds for
+  the answer, and reads `session.state` and `session.name`. It asks nothing else, and
+  follows no redirect.
+
+**The title**
+
+| The session | Title |
+| --- | --- |
+| Has ended, with a handoff | `44 handed off` |
+| Has a name, and is live or taken for dead | `44 session names` |
+| Has no name, and is live or taken for dead | `session 44` |
+
+- **So one command serves the three moments,** and the title is what the record says:
+  after a handoff the portal refused, the session has not ended and the title stays.
+- **A character of the name that cannot be shown is left out of the title:** U+0000 to
+  U+001F, U+007F to U+009F, U+2028 and U+2029, and half of a two-part character,
+  U+D800 to U+DFFF, standing alone. The portal refuses a name with the first of these; a
+  portal that is not this one might not, and an escape or a bell would end the title
+  early. The portal lets the half of a two-part character through today.
+- **A name that is empty, or has nothing left but white space once those are left out,
+  reads as no name:** `session 44`.
+- **A title is at most 60 characters,** as Python counts them, and is cut there.
+
+**The terminal**
+
+- **It goes up from its own process to its parents:** itself first, then each parent, at
+  most 20 processes. For each it asks `ps -o ppid=,tty=,comm= -p <pid>`, with 2 seconds
+  for the answer.
+- **Only a terminal that `ps` names `pts/` and a number is a tab's,** and its device is
+  `/dev/pts/` and that number. Any other is passed over: on WSL the second process from
+  the top has the system's console, `hvc0`, which is no tab.
+- **The first process with such a terminal gives it.**
+- **It stops at the first process whose name is `claude`,** once that process is
+  judged: a Claude Code with no tab has none, and the script does not go on to a Claude
+  Code above it. So a session that a tester starts from an agent's command does not
+  set the title of the human's tab. Tried on 2026-12-07: a command that an agent runs
+  has no terminal of its own, and Claude Code, its parent, is named `claude` and has
+  the tab's.
+- **It stops too** at process 1 or 0, when `ps` fails, is not there, takes longer than
+  its 2 seconds or writes nothing that fits, and after 20 processes.
+- **It writes the title once:** the bytes ESC `]0;`, the title in UTF-8, then BEL. That
+  is the sequence Claude Code itself uses.
+- **It never waits on the terminal.** It opens the device for writing without blocking
+  and without taking it as its own terminal, and writes once. Bytes written in part
+  count as not written, and the script then writes the BEL alone, once, so that the
+  terminal does not take what Claude Code writes next into the title.
+
+**What it prints**
+
+One line, on standard output.
+
+| What happens | The line | It ends with |
+| --- | --- | --- |
+| The title is written | `Tab title set: 44 session names` | 0 |
+| No terminal is found | `No terminal found: the tab's title is not set.` | 0 |
+| The device cannot be opened or written | `The terminal /dev/pts/6 could not be written: the tab's title is not set.` | 0 |
+| The portal does not answer in time, cannot be reached, or answers what cannot be read | `The portal did not answer: the tab's title is not set.` | 0 |
+| The portal refuses, such as a session it does not know | `The portal refused: {its line}`, on one line and of at most 200 characters in all | 0 |
+| `.mcp.json` is not there or has no url of the server that ends in `/mcp/{project}` | the waiting script's line for it | 0 |
+| No argument, more than one, or one that is not a whole number from 1 | `Give the session's number, a whole number from 1, and nothing else.` | 2 |
+
+It ends with 0 whenever the argument fits, because the agent goes on either way: the
+title is a help for the human, and no work depends on it. No answer of the portal and no
+`.mcp.json` ends it otherwise: one nested too deep to read counts as one that cannot be
+read. The terminal is looked for
+only after the portal answered.
+
+**The skills**
+
+The command is `python3 .claude/skills/lead/tab-title.py N`, with the session's number,
+run from the top of the repository.
+
+- **`/lead` gains a step** after the one on keeping the session's number: set your
+  tab's title with the command; whatever it prints, go on.
+- **`/lead`'s entry on the session's name gains a sentence:** after a claim to which you
+  gave a name, run the command again.
+- **`/handoff` gains a step** after the one on a refused call, once the portal has
+  confirmed the handoff: run the command, and go on if the script is not there.
+- **Each skill and its template change together.** The `/handoff` skill and its template
+  are held equal by a test from now on, as the other two are.
+
+**The settings**
+
+`templates/settings.json` and its copy `.claude/settings.json` become:
+
+```json
+{
+	"env": { "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1" },
+	"permissions": {
+		"allow": [
+			"Bash(python3 .claude/skills/lead/wait-for-answer.py *)",
+			"Bash(python3 .claude/skills/lead/tab-title.py *)"
+		]
+	}
+}
+```
+
+- **The second entry lets the script run with no prompt,** as the first does for the
+  waiting script. The `*` cannot hold the argument to a number: the script checks it
+  itself.
+- **Only a session started with the setting was tried.** A session started before the
+  settings changed is taken to keep Claude Code's titles until it ends.
+
+**Setting up a repository**
+
+- **The script is copied with the skill,** beside the waiting script, and the settings
+  with their new lines: [the API and the tools](api-and-mcp.md), "Setting up a
+  repository", lists both.
+- **A repository set up before is set up again for them.** Where its
+  `.claude/settings.json` holds more than the template's, the agent that sets it up
+  adds the `env` key and the entry and keeps the rest.
+- **[Running the portal](../running/running.md) gains a section, "The tab's title":**
+  what a tab reads, "Suppress title changes" in Windows Terminal, a tab renamed by
+  hand, and the setting.
+
+**Left out**
+
+- A terminal inside tmux or screen: the title goes to the pane, not to the tab.
+- A system whose `ps` names a tab's terminal otherwise, such as macOS: there the
+  script finds no terminal.
+- A Claude Code that `ps` does not name `claude`: there the script may go up to a
+  Claude Code above it.
+- A check by the portal that a title shows.
 
 ## Left out
 

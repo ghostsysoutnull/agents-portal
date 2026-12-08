@@ -1,5 +1,9 @@
 {
+	"env": { "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1" },
 	"permissions": {
-		"allow": ["Bash(python3 .claude/skills/lead/wait-for-answer.py *)"]
+		"allow": [
+			"Bash(python3 .claude/skills/lead/wait-for-answer.py *)",
+			"Bash(python3 .claude/skills/lead/tab-title.py *)"
+		]
 	}
 }

@@ -331,7 +331,10 @@ detail's first line is the second line of the answer.
   repository's `.claude/skills/` at setup. Since AP-116 the `/lead` skill's folder holds
   the waiting script too, `wait-for-answer.py`, and `templates/settings.json` is copied
   to the repository's `.claude/settings.json`, for the one entry that lets the script
-  run with no prompt.
+  run with no prompt. Since AP-180 the folder also holds `tab-title.py`, which sets the
+  title of the terminal's tab, and the settings hold its entry and the setting that
+  stops Claude Code's own title: [session names](session-names.md), "The terminal's tab
+  reads the session's number and name (AP-180)".
 - **`/lead` passes the Claude Code session id** that Claude Code writes into the skill's
   text when it loads it.
 
@@ -1985,7 +1988,8 @@ and the tool.
    AP-127. Since AP-116,
    also the waiting script beside the `/lead` skill, `wait-for-answer.py`, and
    `.claude/settings.json` with the one entry that lets the script run with no prompt,
-   from `templates/settings.json`. A repository set up before is set up again for
+   from `templates/settings.json`. Since AP-180, also `tab-title.py` beside the `/lead`
+   skill, and the settings with their two new lines. A repository set up before is set up again for
    them: [questions on Telegram](telegram-questions.md), "The answer wakes the session
    that asked (AP-116)".
 4. It installs the repository script: in the clone, it runs
@@ -2006,6 +2010,10 @@ Two steps stay with the human, and neither is the portal's to remove:
 
 - Claude Code asks the human to approve a repository's MCP server the first time.
 - Telemetry is switched on once per machine, in the human's own settings.
+
+Since AP-180 a third step belongs to the terminal, once per machine, for a tab to show a
+session's title: in Windows Terminal, "Suppress title changes" is turned off for the
+profile. [Session names](session-names.md), "What the terminal must allow".
 
 ## To test when building
 

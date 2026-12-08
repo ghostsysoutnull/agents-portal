@@ -23,7 +23,10 @@ one: what you record here, and what is in the repository, is all it has.
      reads it even when this handoff is no longer the last.
 4. **If the call is refused,** the line says what to fix. Fix it and call again: the
    session has not ended until the portal confirms.
-5. **Tell the human** in two or three lines what was handed off.
+5. **Once the portal has confirmed the handoff, set your tab's title:** run
+   `python3 .claude/skills/lead/tab-title.py N` with your session's number, from the top
+   of the repository. Whatever it prints, and if the script is not there, go on.
+6. **Tell the human** in two or three lines what was handed off.
 
 The handoff ends the session. Work after it starts with `/lead`.
 

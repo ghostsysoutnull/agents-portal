@@ -683,7 +683,9 @@ Python 3 with its own library alone, as the repository script of AP-65 is.
 with one entry in `permissions.allow` that lets the script run with no prompt, and
 nothing more: `Bash(python3 .claude/skills/lead/wait-for-answer.py *)`, from
 `templates/settings.json`. The `*` matches any text after the name, so the rule cannot
-hold the argument to a number: the script checks it itself. A command chained after it
+hold the argument to a number: the script checks it itself. Since AP-180 the settings
+hold a second entry, for the script that sets the tab's title, and one setting of Claude
+Code: [session names](session-names.md), "The settings". A command chained after it
 with `&&`, `;` or `|` still asks, since Claude Code splits a command at those and allows
 each part alone. The rule matches the command as written, from the top of the
 repository. Read in Claude Code's docs on permissions on 2026-12-06. The rule holds once
@@ -787,7 +789,7 @@ script that hangs; and the stand-in records each call's headers.
 The files:
 
 - `.claude/settings.json` of this repository and `templates/settings.json` are the same,
-  with the one entry.
+  with the one entry, and since AP-180 with a second entry and one setting.
 - The `/lead` skill and its template are the same file, and so are the two copies of
   the script. Both skills name `ask` and `answered` and the script's command.
 
