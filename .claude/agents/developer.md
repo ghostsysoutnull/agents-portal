@@ -145,7 +145,10 @@ The code is object-oriented. The things in the design are its classes.
   - the same number in another project, and an unknown project;
   - each state the thing can be in, an archived one and one brought back included;
   - the mirror case: when the title alone is tested, the description alone is too;
-  - each column of a table, and each refusal, with nothing changed after it;
+  - each column of a table, each answer and each page that the brief or the design
+    names for the thing, each with a test of its own, and each refusal, with nothing
+    changed after it;
+  - an order, tested with values that only that order puts right;
   - an older test that compares a whole answer, which a new key breaks.
 - **One concept in each test,** laid out as arrange, act, assert, and named after the
   rule it checks.
