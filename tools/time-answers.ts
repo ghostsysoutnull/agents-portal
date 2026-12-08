@@ -8,7 +8,10 @@
 // the copy when it is done, on an error and on Ctrl-C too.
 // With --save, each answer's body is also written to <dir>/<answer>.json. The
 // portal's clock always stands still, an hour after the copy's last event, so two
-// runs on the same record can be compared byte for byte.
+// runs on the same record can be compared byte for byte. The timeline is asked of
+// a second portal on the same copy whose clock stands at the copy's last event,
+// since an hour later no session is live and every window is empty. The first
+// answer after the start and the memory are still those of the first portal.
 // With --new-report, one report is recorded into the copy before each time an
 // answer is asked, one second after the one before. The answers then differ from
 // run to run, so it is not used with --save.
@@ -34,6 +37,7 @@ const START_WAIT_MS = 30_000;
 const STOP_WAIT_MS = 5_000;
 const LISTENING_LINE = "The portal listens";
 const MS_AFTER_LAST_EVENT = 3_600_000;
+const MS_AT_LAST_EVENT = 0;
 const KILOBYTES_PER_MEGABYTE = 1024;
 const MEGABYTE_DIGITS = 1;
 const EXIT_AFTER_SIGINT = 130;
@@ -53,7 +57,12 @@ type Options = {
 	readonly isNewReportWanted: boolean;
 };
 
-type Answer = { readonly name: string; readonly address: string };
+type Answer = {
+	readonly name: string;
+	readonly address: string;
+	// Asked of the portal whose clock stands at the copy's last event.
+	readonly isAtLastEvent?: true;
+};
 
 type Copy = { readonly session: string; readonly lastEventAt: string };
 
@@ -83,11 +92,9 @@ function readOptions(args: readonly string[]): Options {
 async function main(): Promise<void> {
 	const options = readOptions(process.argv.slice(2));
 	const scratch = mkdtempSync(join(tmpdir(), "time-answers-"));
-	const running: { portal?: ChildProcess } = {};
+	const running: { portals: ChildProcess[] } = { portals: [] };
 	const cleanUp = async (): Promise<void> => {
-		if (running.portal !== undefined) {
-			await stopPortal(running.portal);
-		}
+		await Promise.all(running.portals.map(stopPortal));
 		rmSync(scratch, { recursive: true, force: true });
 	};
 	stopOnSignals(cleanUp);
@@ -95,18 +102,48 @@ async function main(): Promise<void> {
 		const copy = join(scratch, "record.sqlite");
 		const { session, lastEventAt } = prepareCopy(options, copy);
 		const port = await freePort();
-		await startPortal({ record: copy, port, lastEventAt }, running);
-		const base = `http://127.0.0.1:${port}/api/projects/${options.project}`;
+		await startPortal(
+			{
+				record: copy,
+				port,
+				lastEventAt,
+				msAfterLastEvent: MS_AFTER_LAST_EVENT,
+			},
+			running,
+		);
+		const lastEventPort = await freePort();
+		await startPortal(
+			{
+				record: copy,
+				port: lastEventPort,
+				lastEventAt,
+				msAfterLastEvent: MS_AT_LAST_EVENT,
+			},
+			running,
+		);
+		const [portal] = running.portals as [ChildProcess];
+		const base = baseOf(port, options.project);
+		const lastEventBase = baseOf(lastEventPort, options.project);
 		const slice = await firstSlice(base);
 		const recorder = options.isNewReportWanted
 			? new ReportRecorder(copy, lastEventAt)
 			: undefined;
 		const answers = answersOf(options, session, slice);
-		const portal = running.portal as ChildProcess;
-		await report({ base, answers, options, running: portal, recorder });
+		await report({
+			base,
+			lastEventBase,
+			answers,
+			options,
+			running: portal,
+			recorder,
+		});
 	} finally {
 		await cleanUp();
 	}
+}
+
+function baseOf(port: number, project: string): string {
+	return `http://127.0.0.1:${port}/api/projects/${project}`;
 }
 
 // Ctrl-C and a kill stop the portal and remove the copy before the exit.
@@ -239,17 +276,18 @@ type PortalStart = {
 	readonly record: string;
 	readonly port: number;
 	readonly lastEventAt: string;
+	readonly msAfterLastEvent: number;
 };
 
 // The child is kept in `running` from the moment it is spawned, so that a
 // start that fails or is stopped still has it stopped.
 async function startPortal(
-	{ record, port, lastEventAt }: PortalStart,
-	running: { portal?: ChildProcess },
+	{ record, port, lastEventAt, msAfterLastEvent }: PortalStart,
+	running: { portals: ChildProcess[] },
 ): Promise<void> {
 	await requireNothingAnswers(port);
 	const fixedNow = Temporal.Instant.from(lastEventAt).add({
-		milliseconds: MS_AFTER_LAST_EVENT,
+		milliseconds: msAfterLastEvent,
 	});
 	const portal = spawn(process.execPath, ["--import", FIXED_CLOCK, MAIN_FILE], {
 		env: {
@@ -260,7 +298,7 @@ async function startPortal(
 		},
 		stdio: ["ignore", "pipe", "inherit"],
 	});
-	running.portal = portal;
+	running.portals.push(portal);
 	await listening(portal);
 }
 
@@ -329,11 +367,13 @@ function answersOf(options: Options, session: string, slice: string): Answer[] {
 		{ name: "session", address: `/sessions/${session}` },
 		{ name: "briefing", address: "/briefing" },
 		{ name: "slice", address: `/slices/${slice}` },
+		{ name: "timeline", address: "/timeline?minutes=30", isAtLastEvent: true },
 	];
 }
 
 type Asking = {
 	readonly base: string;
+	readonly lastEventBase: string;
 	readonly answers: readonly Answer[];
 	readonly options: Options;
 	readonly running: ChildProcess;
@@ -364,13 +404,14 @@ async function report(asking: Asking): Promise<void> {
 const NAME_WIDTH = "retrospectives".length;
 
 async function timeAnswer(
-	{ base, options, recorder }: Asking,
-	{ name, address }: Answer,
+	{ base, lastEventBase, options, recorder }: Asking,
+	{ name, address, isAtLastEvent }: Answer,
 ): Promise<number> {
+	const portalBase = isAtLastEvent ? lastEventBase : base;
 	const times: number[] = [];
 	for (let asked = 0; asked < TIMES_ASKED; asked++) {
 		recorder?.record();
-		const answer = await timeOnce(`${base}${address}`);
+		const answer = await timeOnce(`${portalBase}${address}`);
 		times.push(answer.ms);
 		if (asked === 0 && options.saveDir !== undefined) {
 			writeFileSync(join(options.saveDir, `${name}.json`), answer.body);

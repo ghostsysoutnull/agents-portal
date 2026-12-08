@@ -28,6 +28,7 @@ import { recordSignOfLifeOnReads } from "./session-reads.ts";
 import { SliceAddresses } from "./slice-addresses.ts";
 import { TelegramAddress } from "./telegram-address.ts";
 import { TelemetryAddress } from "./telemetry-address.ts";
+import { TimelineAddress } from "./timeline-address.ts";
 import { TotalsAddress } from "./totals-address.ts";
 import { WorkItemAddresses } from "./work-item-addresses.ts";
 
@@ -178,6 +179,7 @@ function buildApi({
 		connectionFile: telegram.connectionFile,
 		notReached,
 	}).addTo(api);
+	new TimelineAddress(record).addTo(api);
 	new TotalsAddress(record).addTo(api);
 	new RepositoryAddresses(record).addTo(api);
 	new RetrospectiveAddresses(record).addTo(api);

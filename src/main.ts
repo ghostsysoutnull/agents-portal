@@ -43,6 +43,7 @@ import { SliceStandings } from "./record/slice-standings.ts";
 import { Slices } from "./record/slices.ts";
 import { Suggestions } from "./record/suggestions.ts";
 import { TelegramSwitch } from "./record/telegram-switch.ts";
+import { Timeline } from "./record/timeline.ts";
 import { Times } from "./record/times.ts";
 import { ToolCalls } from "./record/tool-calls.ts";
 import { Totals } from "./record/totals.ts";
@@ -89,6 +90,7 @@ export function assembleRecord(
 	const runs = new Runs(readings);
 	const telegramSwitch = new TelegramSwitch(log, readings);
 	const faultKinds = new FaultKinds(log, projects);
+	const activityFeed = new ActivityFeed(log, readings);
 	const retrospectives = new Retrospectives({
 		log,
 		workItems,
@@ -121,7 +123,8 @@ export function assembleRecord(
 		rework: new Rework(readings),
 		toolCalls: new ToolCalls(log, sessions, runs),
 		totals: new Totals(log, projects, readings),
-		activityFeed: new ActivityFeed(log, readings),
+		activityFeed,
+		timeline: new Timeline({ log, readings, sessions, activityFeed }),
 		commits: new Commits(log, projects, readings),
 		search: new Search(log, readings),
 		telegramSwitch,

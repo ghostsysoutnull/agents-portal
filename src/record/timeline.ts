@@ -1,0 +1,118 @@
+import type { ActivityFeed, FeedEntry } from "./activity-feed.ts";
+import type { EventLog } from "./event-log.ts";
+import { isBefore } from "./is-before.ts";
+import type { ProjectReadings } from "./project-readings.ts";
+import { ReportSteps, type TimelineStep } from "./report-steps.ts";
+import type { RunAsRead } from "./run-reading.ts";
+import type { Sessions } from "./sessions.ts";
+
+export type { TimelineStep } from "./report-steps.ts";
+
+// A run as the timeline shows it: when it began and ended and reported, and
+// what it reported in each step. It has only the keys it has a value for.
+export type TimelineRun = {
+	readonly subAgentId?: string;
+	readonly subAgentType?: string;
+	readonly startedAt: Temporal.Instant;
+	readonly finishedAt?: Temporal.Instant;
+	readonly startedAgainAt?: Temporal.Instant;
+	readonly lastReportAt?: Temporal.Instant;
+	readonly steps: readonly TimelineStep[];
+};
+
+export type TimelineSession = {
+	readonly session: number;
+	readonly runs: readonly TimelineRun[];
+	readonly happened: readonly FeedEntry[];
+};
+
+export type TimelineAnswer = {
+	readonly asOf: Temporal.Instant;
+	readonly from: Temporal.Instant;
+	readonly sessions: readonly TimelineSession[];
+};
+
+export type TimelineSetup = {
+	readonly log: EventLog;
+	readonly readings: ProjectReadings;
+	readonly sessions: Sessions;
+	readonly activityFeed: ActivityFeed;
+};
+
+// A sub-agent's start and end are in its run's bar, not in what happened.
+const LEFT_OUT_OF_HAPPENED: ReadonlySet<FeedEntry["what"]> = new Set([
+	"sub-agent-started",
+	"sub-agent-finished",
+]);
+
+// The last minutes of a project's live sessions: their runs, the steps in
+// which each run reported, and what each session did. Nothing is kept: the
+// runs come from what the readings keep, and the reports and the feed's
+// entries are read from the log on each answer.
+export class Timeline {
+	readonly #log: EventLog;
+	readonly #readings: ProjectReadings;
+	readonly #sessions: Sessions;
+	readonly #activityFeed: ActivityFeed;
+
+	constructor({ log, readings, sessions, activityFeed }: TimelineSetup) {
+		this.#log = log;
+		this.#readings = readings;
+		this.#sessions = sessions;
+		this.#activityFeed = activityFeed;
+	}
+
+	getOf(project: string, minutes: number): TimelineAnswer {
+		const asOf = this.#log.now();
+		const from = asOf.subtract({ minutes });
+		const live = this.#sessions
+			.getAll(project)
+			.filter(({ state }) => state === "live");
+		const { runs } = this.#readings.readWork(project);
+		const steps = this.#readSteps(project, { from, to: asOf });
+		const happened = this.#activityFeed
+			.getSince(project, from)
+			.filter(({ what }) => !LEFT_OUT_OF_HAPPENED.has(what));
+		return {
+			asOf,
+			from,
+			sessions: live.map(({ number }) => ({
+				session: number,
+				runs: runs
+					.filter((run) => run.session === number && isInWindow(run, from))
+					.map((run) => timelineRunOf(run, steps)),
+				happened: happened.filter(({ session }) => session === number),
+			})),
+		};
+	}
+
+	#readSteps(
+		project: string,
+		window: { from: Temporal.Instant; to: Temporal.Instant },
+	) {
+		const steps = new ReportSteps(window);
+		for (const event of this.#log.getEvents(project)) {
+			steps.take(event);
+		}
+		return steps;
+	}
+}
+
+// A run that has not finished, or finished at or after the window's start.
+function isInWindow(run: RunAsRead, from: Temporal.Instant): boolean {
+	return run.finishedAt === undefined || !isBefore(run.finishedAt, from);
+}
+
+function timelineRunOf(run: RunAsRead, steps: ReportSteps): TimelineRun {
+	const { subAgentId, subAgentType, startedAt } = run;
+	const { finishedAt, startedAgainAt, lastReportAt } = run;
+	return {
+		...(subAgentId === undefined ? {} : { subAgentId }),
+		...(subAgentType === undefined ? {} : { subAgentType }),
+		startedAt,
+		...(finishedAt === undefined ? {} : { finishedAt }),
+		...(startedAgainAt === undefined ? {} : { startedAgainAt }),
+		...(lastReportAt === undefined ? {} : { lastReportAt }),
+		steps: steps.of(run),
+	};
+}

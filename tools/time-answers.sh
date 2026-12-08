@@ -4,7 +4,9 @@
 # Times the portal's answers on a copy of a record, grown to a size.
 #
 # - Never touches the record it is given, and never the portal on port 4270: it
-#   starts a second portal on a free port, on a copy, and stops it at the end.
+#   starts a second portal on a free port, on a copy, and stops it at the end. A third,
+#   its clock at the copy's last event, answers the timeline, whose windows are empty
+#   an hour later.
 # - Prints the first answer's time after the start, the middle time of five for
 #   each answer, and the memory the portal takes after the start, after the first
 #   answer and after the last. Stops and cleans up on Ctrl-C too.

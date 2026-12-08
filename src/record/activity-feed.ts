@@ -196,6 +196,17 @@ export class ActivityFeed {
 		return { feed: newestFirst.slice(0, FEED_LENGTH).map(asNow), last };
 	}
 
+	// Every entry at or after the time, oldest first and as things are now, with
+	// no limit. Of two entries of the same time the one recorded first comes
+	// first.
+	getSince(project: string, from: Temporal.Instant): readonly FeedEntry[] {
+		const { newestFirst, asNow } = this.#readWhole(project);
+		return newestFirst
+			.filter(({ at }) => !isBefore(at, from))
+			.toReversed()
+			.map(asNow);
+	}
+
 	// Every entry, newest first, and how one is told as things are now, which
 	// is done only for the entries answered. Reversed before the sort, which is
 	// stable, so that of two entries of the same time the one recorded later
