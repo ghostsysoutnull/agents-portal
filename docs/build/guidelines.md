@@ -412,6 +412,31 @@ each change of look, on the page of the running portal after the restart, or of 
 second portal before it. The first run fetches the browser, about 130 MB, into
 `~/.cache`, outside the repository.
 
+## The fast track
+
+Added on 2026-12-07, with AP-148, at the human's word. The lead fixed a test, had it
+reviewed, and committed, rebased and pushed it while the human waited to test it. The
+human wants a fast track for changes, and to test before anything goes further.
+
+For a change on the fast track, these steps stand in place of "How one work item is
+built":
+
+1. **The lead claims the work item and makes the change** in its folder, itself or with
+   one developer. It runs only the tests of the files it changed.
+2. **The human tests it** in that folder and says it is right, or what to change. Nothing
+   is committed until then.
+3. **Then the whole way's checks:** a fresh reviewer reads the whole diff, the lead runs
+   `npm test`, and what is found and real is recorded and fixed. A fix the human could
+   see goes back to step 2.
+4. **The lead commits, pushes and calls `finish`,** as "Committing and pushing" says.
+
+**A change goes on the fast track when the human says so.**
+
+**No test loads the whole machine.** Added on 2026-12-07, with AP-148, at the human's
+word: the lead ran and then handed the human a script that kept every core busy to show
+a timing failure, which slows every other session's work and tests. A timing fault is
+shown by reading the test's limits, not by loading the machine.
+
 ## The lead's own check
 
 The lead goes through this list before it hands its rules to the reviewer, and the texts
