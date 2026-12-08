@@ -1,6 +1,12 @@
 # Design: the retrospective
 
-Status: agreed on 2026-12-06. The questions the human answered are at the end.
+Status: agreed on 2026-12-06. The questions the human answered are at the end. Built:
+its start, takeover and reading with AP-123, when one is due with AP-124, its kinds of
+fault and sorting with AP-125, its suggestions with AP-126, its skill `/retrospective`
+with AP-127, the work since the last one with AP-144, its section of the Quality page
+and lines of the feed with AP-128 and AP-142, and the Retrospective page with AP-154.
+The first retrospective ran as AP-145 on 2026-12-06, and AP-129 then turned on the
+lines that say one is due.
 
 Part 12 of the design. It says how an agent looks back on what the portal recorded and
 changes how the agents work, for "Retrospective" in the [scope](../scope/scope.md) and

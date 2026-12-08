@@ -5,6 +5,12 @@ Design part 11. Agreed on 2026-12-06. It is step 2 of Telegram: the [scope](../s
 [connecting, the switch and the messages](telegram.md), is built. The menu is step 3
 and is not designed yet.
 
+Built on 2026-12-07: asking, waiting, the question on Telegram, which doings close a
+question and the question always at the terminal, with AP-115, AP-116, AP-117, AP-133
+and AP-146, and answering on Telegram, with AP-118. AP-164 and AP-165 changed asking with
+the switch off and what a turn of the switch does: [part 13](telegram-page.md) says how.
+The pages are not built yet.
+
 A reviewer checked this doc on the day it was agreed, and its 11 faults are corrected
 here. Five things came from that review and were agreed on the same day: a session that
 waits stays alive, the script and its permission in each repository, when a question is

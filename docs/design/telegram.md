@@ -1,6 +1,6 @@
 # Design: Telegram
 
-Status: agreed on 2026-12-06. It holds the first of the three steps:
+Status: agreed on 2026-12-06, and built. It holds the first of the three steps:
 connecting, the switch and the messages for what happens. Questions and answers, the
 second step, have a doc of their own, [part 11](telegram-questions.md). The menu is
 not designed yet.

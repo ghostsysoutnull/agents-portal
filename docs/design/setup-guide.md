@@ -10,7 +10,7 @@ elsewhere, and what step 1 checks. Built the same day, with AP-28: the address a
 guide's text. A tester's trial with real sessions added one rule: what a setup that
 stopped half way leaves, and how it is taken up again. Changed the same day, with
 AP-197: the registration is written before the project is created, so that a refused
-registration leaves nothing behind, and the guide says that you must be at the session.
+registration leaves nothing behind, and the guide says that you must be at the session. The check, AP-29, is not made yet.
 
 How an agent puts a new repository on the portal. [The API and the tools](api-and-mcp.md),
 "Setting up a repository", lists what setting up writes. This part says where the agent

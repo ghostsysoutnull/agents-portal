@@ -4,6 +4,8 @@ A study for AP-192, made on 2026-12-08 at the human's word: "the Telegram messag
 raw". It says how the messages look today, what Telegram offers, the proposal, and what the
 human chose on real samples.
 
+Status: the look is agreed, and built with AP-193, AP-200 and AP-182.
+
 ## How they look today
 
 Every message is sent as plain text, with no formatting. There are three kinds.
