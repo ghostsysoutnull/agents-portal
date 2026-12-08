@@ -30,7 +30,8 @@ In this order:
    that shows it.
 2. **Departures from the design.** A rule the design states that the code breaks, skips
    or changes.
-3. **Rules without a test.** A rule of the record that no test checks.
+3. **Rules without a test.** A rule that no test checks, or a case of the edge cases in
+   `.claude/agents/developer.md` that can happen and has no test.
 4. **Broken rules of the developer's guide,** where they make the code harder to change:
    a class with two jobs, a layer that points the wrong way, data pulled out of an
    object, duplication.

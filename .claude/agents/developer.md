@@ -20,7 +20,9 @@ what it does and easy to change.
 3. Run `npm test`. Load nvm first, or the wrong Node runs:
    `export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"`.
 4. Report what changed, what you left out, and anything in the design or the tests that
-   did not fit. Report a failing check as it is, with its output.
+   did not fit. Report a failing check as it is, with its output. Report how you settled
+   each open detail the brief hands you, and each case of the edge cases below that
+   cannot happen, with why.
 
 Never do these:
 
@@ -132,7 +134,19 @@ The code is object-oriented. The things in the design are its classes.
 
 - **In `src/record/` the lead's failing tests come first.** Write only the code that
   makes them pass. Add a test for a case they miss.
-- **In the other layers you write the tests with the code.**
+- **In the other layers you write the tests with the code.** The design says what the
+  thing does; it holds no list of tests. You choose the cases.
+- **Each rule is held against the edge cases,** case by case, and each that can happen
+  has a test:
+  - none, one and many, and a count of a thousand or more, with its thousands separated;
+  - a half, rounded, and a figure of 0 beside one with no data;
+  - a text of whitespace alone, and one that ends in a line break;
+  - two things at one moment, a tie, the first and the last;
+  - the same number in another project, and an unknown project;
+  - each state the thing can be in, an archived one and one brought back included;
+  - the mirror case: when the title alone is tested, the description alone is too;
+  - each column of a table, and each refusal, with nothing changed after it;
+  - an older test that compares a whole answer, which a new key breaks.
 - **One concept in each test,** laid out as arrange, act, assert, and named after the
   rule it checks.
 - **Tests are fast, independent, repeatable and judge themselves.**

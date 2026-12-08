@@ -296,10 +296,13 @@ just give me what I need now". These rules are the lead's reading of that.
 3. **A fresh reviewer checks the rules the lead settled alone,** after the lead has gone
    through "The lead's own check" below. The reviewer checks them before the tests are
    final and before any code. The lead writes them into the design doc and gives the
-   reviewer that block, the design docs and the code that reads the same events. It asks
-   for contradictions, for rules two developers would build differently, and for missing
-   tests. Added on 2026-12-05: on AP-7 a rule of the lead's own was found wrong only
-   after the code was built, and on AP-8 and AP-39 this check found the gaps first.
+   reviewer that block, the design docs and the code that reads the same events. The
+   block says what the thing does and the cases that are not plain; it holds no list of
+   tests, except the lead's failing tests for `src/record/`. The developer writes the
+   other tests, as its definition says. Changed on 2026-12-07 by retrospective 2,
+   AP-150: lists of tests in prose were the commonest finding before code. The check was
+   added on 2026-12-05: on AP-7 a rule of the lead's own was found wrong only after the
+   code was built, and on AP-8 and AP-39 this check found the gaps first.
 4. **The lead writes the brief** and starts one developer.
 5. **The developer writes the code** until `npm test` passes, then reports.
 6. **The lead runs `npm test` itself.** The developer's report is not proof. It reads
