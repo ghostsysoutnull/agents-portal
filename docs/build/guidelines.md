@@ -330,10 +330,14 @@ just give me what I need now". These rules are the lead's reading of that.
 - **Before agents start on a work item, the lead says once how many steps it has** and
   that each takes minutes, so that the human does not have to ask how it is going.
 - **A question comes last in the reply, and stands on its own.** The human may read
-  nothing else. Each option says what is done and what the human gets from it, and what
-  it pushes back. No option names a work item by its id alone, or a thing by its place,
-  such as "the two things". Added on 2026-12-05, in session 11, when the human answered
-  a question placed in the middle of a reply with "make questions properly".
+  nothing else. A message holds three questions at most, each short, and each option is
+  one short line that says what is done. No option names a work item by its id alone,
+  or a thing by its place, such as "the two things". Added on 2026-12-05, in session 11,
+  when the human answered a question placed in the middle of a reply with "make
+  questions properly". Changed on 2026-12-08 by retrospective 10, AP-202, from each
+  option saying what is done, what the human gets from it and what it pushes back: on
+  AP-28, the setup guide, and on AP-181, the pages write a session with its name, the
+  human asked for questions more concise, three short ones at most.
 
 ## How one work item is built
 
