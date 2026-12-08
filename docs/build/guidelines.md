@@ -448,7 +448,11 @@ or could not be built. A session adds no line here; a retrospective changes the 
   what it writes for no data, how a tool is called and what it refuses. "Only a note can
   be of whitespace alone" was wrong: a finding and a handoff can be too. A done work item
   is never archived, a cost with no report is "no data", not 0, and a skill's call of a
-  tool that leaves out a field the tool needs is refused.
+  tool that leaves out a field the tool needs is refused. The same holds for each
+  sentence of a vision, a scope or a design that says what the portal, its record, its
+  scripts or the repository has or does today, a figure included: "each done work item
+  has its cost" was wrong, as 15 have none, and so was "Node 26", as the scripts need
+  nvm to find it.
 - **Two rules that meet are run through by hand:** the new rule with each older rule on
   the same thing, in each order.
 - **Every reader is named, in or out.** The lead searches the code for each place that
