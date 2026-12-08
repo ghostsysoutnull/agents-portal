@@ -13,8 +13,7 @@ import {
 } from "./stand-in-telegram.ts";
 import { KEY } from "./telegram-scene.ts";
 
-// Long enough for a busy machine: a case with no answer passes SHORT_WAIT.
-const REPLY_WAIT = Temporal.Duration.from({ seconds: 10 });
+const REPLY_WAIT = Temporal.Duration.from({ milliseconds: 200 });
 
 const SHORT_WAIT = Temporal.Duration.from({ milliseconds: 50 });
 
@@ -28,12 +27,9 @@ afterEach(async () => {
 	telegram = undefined;
 });
 
-async function apiAnswering(
-	answer: TelegramAnswering,
-	replyWait = REPLY_WAIT,
-): Promise<TelegramApi> {
+async function apiAnswering(answer: TelegramAnswering): Promise<TelegramApi> {
 	telegram = await StandInTelegram.start(answer);
-	return apiAt(telegram.url(), replyWait);
+	return apiAt(telegram.url());
 }
 
 function apiAt(apiUrl: string, replyWait = REPLY_WAIT): TelegramApi {
@@ -101,11 +97,11 @@ test("with nothing listening at the address, Telegram is not reached", async () 
 });
 
 test("with no answer in time, Telegram is not reached", async () => {
-	const api = await apiAnswering(() => "never", SHORT_WAIT);
+	const api = await apiAnswering(() => "never");
 
 	const ending = await api.getMe();
 
-	assertNotReached(ending, "no answer within 0.05 s");
+	assertNotReached(ending, "no answer within 0.2 s");
 });
 
 test("with an answer that is not JSON, Telegram is not reached", async () => {
@@ -179,16 +175,14 @@ test("getUpdates held for 1 s with a wait of 50 ms: no answer within 1.05 s, aft
 });
 
 test("no failure of a call holds the key", async () => {
-	const answers: ReadonlyArray<
-		readonly [TelegramAnswering, Temporal.Duration]
-	> = [
-		[() => refused(401, "Unauthorized"), REPLY_WAIT],
-		[() => "never", SHORT_WAIT],
-		[() => "not json", REPLY_WAIT],
+	const answers: TelegramAnswering[] = [
+		() => refused(401, "Unauthorized"),
+		() => "never",
+		() => "not json",
 	];
 	const endings = [await apiAt(await addressWithNothing()).getMe()];
-	for (const [answer, replyWait] of answers) {
-		endings.push(await (await apiAnswering(answer, replyWait)).getMe());
+	for (const answer of answers) {
+		endings.push(await (await apiAnswering(answer)).getMe());
 		await telegram?.stop();
 		telegram = undefined;
 	}
