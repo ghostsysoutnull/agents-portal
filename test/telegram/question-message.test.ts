@@ -312,3 +312,48 @@ test("the entities of a sent question are in the order of their offsets", () => 
 		offsets.toSorted((one, other) => one - other),
 	);
 });
+
+// The first line of a question of a session with the name given, and the text
+// the bold covers in it.
+function namedFirstLine(
+	sessionName: string,
+	item: NamedItem = ITEM,
+): { readonly sent: ReturnType<typeof sentWith>; readonly bold: string[] } {
+	const sent = new QuestionMessage({
+		project: "AP",
+		question: { ...questionOf("Which?", []), sessionName },
+		item,
+	}).toSend();
+	return { sent, bold: coveredBy(sent, "bold") };
+}
+
+test("a session name with emoji is bold alone, counted in UTF-16 units", () => {
+	const name = "🙂 emoji 🙂";
+
+	const { sent, bold } = namedFirstLine(name);
+
+	assert.deepEqual(bold, [name]);
+	assert.equal(name.length, 11);
+	const [entity] = sent.entities ?? [];
+	assert.equal(entity?.length, 11);
+	assert.equal(entity?.offset, `AP · session 56 "`.length);
+});
+
+for (const name of ["asks", "AP", "on", "56"]) {
+	test(`a session name that is the word ${name}, found elsewhere in the first line, is bold at its own place`, () => {
+		const { sent, bold } = namedFirstLine(name, {
+			id: "AP-192",
+			title: `${name} asks on AP ${name}`,
+		});
+
+		assert.deepEqual(bold, [name]);
+		assert.equal(sent.entities?.[0]?.offset, `AP · session 56 "`.length);
+		assert.equal(coveredBy(sent, "code")[0], "AP-192");
+	});
+}
+
+test("a line of spaces alone right above an option line gets no blank line added", () => {
+	const { text } = sentWith("Which?\n   \nA. one");
+
+	assert.ok(text.endsWith("Which?\n   \nA. one"));
+});
