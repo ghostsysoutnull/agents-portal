@@ -65,12 +65,17 @@ OTHER_EVENT = ("·", "change", "grey")
 # A sub-agent's start and end are the ends of its bar.
 NOT_MARKED = {"sub-agent-started", "sub-agent-finished"}
 
+# A run's model and effort are one line of text under its bar, which goes from
+# the lane's left end to its right end and back, this many seconds each way.
+SWAY_S = 14
+
 STYLE = """<style>
 .tl-top { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap;
   font-size:.85rem; margin:.2em 0 .5em; }
 .tl-windows a, .tl-windows strong { display:inline-block; padding:.05em .6em; border:1px solid var(--line);
   margin-left:-1px; }
 .tl-windows strong { background:#1b3f63; color:var(--fg); }
+.tl-switch { margin-left:1.6em; }
 .tl-windows :first-child { border-radius:.6em 0 0 .6em; margin-left:.4em; }
 .tl-windows :last-child { border-radius:0 .6em .6em 0; }
 .tl-row { display:grid; grid-template-columns:8.5rem minmax(0,1fr) 6.5rem; column-gap:.7rem; align-items:center; }
@@ -104,13 +109,21 @@ STYLE = """<style>
 @keyframes tl-pop { from { transform:translateX(-50%) scale(3); filter:brightness(2); } 35% { transform:translateX(-50%) scale(1); }
   to { transform:translateX(-50%) scale(1); filter:none; } }
 @media (prefers-reduced-motion: reduce) {
-  .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new { animation:none; }
+  .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new,
+  .tl-model { animation:none; }
 }
 .tl-tick { position:absolute; top:0; bottom:0; width:1px; background:var(--line); opacity:.35; }
 .tl-time { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; font:.72rem/18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   color:var(--muted); }
 .tl-bar { position:absolute; top:4px; bottom:4px; border-radius:3px; background:currentColor; opacity:.2; }
 .tl-cell { position:absolute; top:1px; bottom:1px; background:currentColor; border-radius:1px; }
+.tl-model { position:absolute; top:0; left:0; z-index:1; white-space:nowrap; cursor:default; color:var(--fg);
+  font:.72rem/18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.02em;
+  text-shadow:0 0 2px #0f1216, 0 0 3px #0f1216, 0 0 5px #0f1216, 0 0 7px #0f1216;
+  animation:tl-sway var(--tl-sway) ease-in-out infinite alternate; }
+.tl-model .tl-also { opacity:.7; }
+.tl-model.tl-over { animation:none; opacity:.7; left:4px; }
+@keyframes tl-sway { from { left:4px; transform:translateX(0); } to { left:calc(100% - 20px); transform:translateX(-100%); } }
 .tl-unknown { position:absolute; top:0; bottom:0; opacity:.5;
   background:repeating-linear-gradient(135deg, transparent 0 4px, var(--line) 4px 5px); }
 .tl-ev { position:absolute; top:1px; transform:translateX(-50%); font-size:.85rem; line-height:18px; cursor:default;
@@ -263,11 +276,14 @@ class Watch:
 class Timeline:
     """The panel: a lane for each live session, over the last minutes."""
 
-    def __init__(self, answer, watch, project, window_min):
+    def __init__(self, answer, watch, project, shown):
+        window_min, models = shown
         self.answer = answer
         self.watch = watch
         self.project = project
         self.window_min = window_min
+        # Whether each run's model and effort are written in its lane.
+        self.models = models
         self.end = seconds_of(answer["asOf"])
         self.span = window_min * 60
         self.start = self.end - self.span
@@ -301,13 +317,26 @@ class Timeline:
             if minutes == self.window_min:
                 parts.append(f"<strong>{minutes} min</strong>")
             else:
-                parts.append(f'<a href="/projects/{self.project}/activity?window={minutes}">{minutes} min</a>')
+                parts.append(f'<a href="{self.address(minutes, self.models)}">{minutes} min</a>')
+        # The switch for the models: the one that holds is plain and lit, the other a link.
+        models = []
+        for word, shown in (("shown", True), ("hidden", False)):
+            if shown == self.models:
+                models.append(f"<strong>{word}</strong>")
+            else:
+                models.append(f'<a href="{self.address(self.window_min, shown)}">{word}</a>')
         since = self.watch.since
         watched = "" if since is None else f" It has watched since {clock_of(since)}."
         return (
-            f'<div class="tl-top"><span>The last<span class="tl-windows">{"".join(parts)}</span></span>'
+            f'<div class="tl-top"><span>The last<span class="tl-windows">{"".join(parts)}</span>'
+            f'<span class="tl-switch">Models<span class="tl-windows">{"".join(models)}</span></span></span>'
             f'<span class="muted">A sample, not the portal.{watched}</span></div>'
         )
+
+    def address(self, minutes, models):
+        """The page with those minutes, and with the models shown or hidden."""
+        hidden = "" if models else "&models=hidden"
+        return f"/projects/{self.project}/activity?window={minutes}{hidden}"
 
     def ticks(self):
         every = 30 if self.window_min <= 2 else 60 if self.window_min <= 10 else 300
@@ -455,9 +484,39 @@ class Timeline:
         else:
             last = f"{length_of(self.end - seconds_of(run['lastReportAt']))} ago"
         return (
-            f'<div class="tl-row"><div class="tl-label"><span class="mark {colour}">{html.escape(name)}</span></div>'
-            f'<div class="tl-plot {colour}"><div class="tl-drift">{"".join(parts)}</div>{head}</div>'
+            f'<div class="tl-row tl-run"><div class="tl-label"><span class="mark {colour}">{html.escape(name)}</span></div>'
+            f'<div class="tl-plot {colour}"><div class="tl-drift">{"".join(parts)}</div>{head}'
+            f"{self.model_text(run, finished)}</div>"
             f'<div class="tl-last">{last}</div></div>'
+        )
+
+    def model_text(self, run, finished):
+        """The run's models and efforts, the one with the most requests first.
+
+        The text goes from the lane's left end to its right end and back. The
+        page is put in place anew every 5 seconds, so the text starts where
+        the clock says it is by now, and not at the left again.
+        """
+        usage = sorted(run.get("usage", []), key=lambda part: -part.get("requests", 0))
+        if not usage or not self.models:
+            return ""
+        names = []
+        for part in usage:
+            model = part.get("model", "").removeprefix("claude-")
+            effort = part.get("effort")
+            names.append(html.escape(f"{model} · {effort}" if effort else model))
+        words = names[0] + "".join(f'<span class="tl-also"> + {name}</span>' for name in names[1:])
+        told = html.escape(
+            ", ".join(
+                f"{name}: {part.get('requests', 0):,} model requests" for name, part in zip(names, usage, strict=True)
+            )
+        )
+        if finished:
+            return f'<span class="tl-model tl-over" title="{told}">{words}</span>'
+        gone = time.time() % (2 * SWAY_S)
+        return (
+            f'<span class="tl-model" style="--tl-sway:{SWAY_S}s;animation-delay:-{gone:.2f}s" '
+            f'title="{told}">{words}</span>'
         )
 
     def legend(self):
@@ -528,8 +587,9 @@ def handler_for(watch):
                 return status, content_type, body
             asked = parse_qs(address.query).get("window", [""])[0]
             window = int(asked) if asked.isdigit() and int(asked) in WINDOWS_MIN else DEFAULT_WINDOW_MIN
-            panel = Timeline(watch.ask(), watch, watch.project, window).render()
-            page = page.replace(WORK_PANEL, panel + WORK_PANEL, 1).replace("</head>", STYLE + "</head>", 1)
+            models = parse_qs(address.query).get("models", [""])[0] != "hidden"
+            panel = Timeline(watch.ask(), watch, watch.project, (window, models)).render()
+            page = page.replace(WORK_PANEL, STYLE + panel + WORK_PANEL, 1)
             return 200, content_type, page.encode("utf-8")
 
         def do_POST(self):

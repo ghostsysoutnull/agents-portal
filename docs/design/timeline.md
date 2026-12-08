@@ -16,7 +16,9 @@ built, as in parts 10 and 11.
   does not have the panel until it is built. It is a thing to look at until then, and no
   service: the portal needs no program beside it.
 - **Saved:** [samples/activity-timeline-look.html](samples/activity-timeline-look.html),
-  as it was when the human agreed it. Open it in a browser; nothing in it updates.
+  as it was when the human agreed it, and saved again on 2026-12-07 with each run's
+  model and effort, which the human agreed then. Open it in a browser; nothing in it
+  updates.
 - **Its spacing, sizes, colours and motion are the rules.** This doc has only what the
   sample cannot show.
 
@@ -72,7 +74,12 @@ at `from` itself. That is accepted: the panel draws whole cells.
     the sub-agents' in the order they began. Each has `subAgentId` and `subAgentType`
     when it is a sub-agent's and they are known, `startedAt`, and those of `finishedAt`,
     `startedAgainAt` and `lastReportAt` that it has, as on `activity`. It has no
-    `usage`, no `workingMs` and no `lastToolRun`. And **`steps`**, below.
+    `usage`, no `workingMs` and no `lastToolRun`. Since AP-175 it has **`models`:**
+    each model and effort the run made model requests with, over the whole run and not
+    the window alone, as `model`, `effort` when it is known, and `requests`, the one
+    with the most requests first, and those with as many in the order of `usage` on
+    `activity`. A run with no model request yet has an empty list. And **`steps`**,
+    below.
   - **`happened`:** what the session did in the window, oldest first: each entry the
     feed would have with this session and an `at` at or after `from`, with the keys and
     the values the feed gives it, a commit's with the session the feed gives it. Entries
@@ -126,67 +133,125 @@ are in `test/record/timeline.test.ts`.
 
 ## The panel
 
+The rules of AP-175, the Activity page shows a timeline of the live sessions, written on
+2026-12-07, when it was built. The sample has the look and the motion: its markup, its
+styles and its sizes are taken over as they are, from the saved sample and from
+`tools/activity-timeline-sample.py` as committed with these rules, but for "Where the
+portal differs from the sample" above.
+
 It is the first panel of the Activity page, above Work, inside the part of the page
 that its script puts in place every 5 seconds.
 
 - **The page's address takes `minutes`:** `/projects/AP/activity?minutes=5`. Left out,
-  it is 2. A value that is not one of the four gets the page as with 2. The page's
-  script asks for the page's own address, so the minutes stay while it updates.
+  it is 2. A value that is not one of the four gets the page as with 2, and of two
+  values the first counts. That differs from the Quality page, which refuses a wrong
+  period, and is meant: this is the page the human keeps open. The page's script asks
+  for the page's own address, so the minutes stay while it updates.
 - **The page reads `timeline` with those minutes, after `activity`.** The two answers
   are of two moments, a few milliseconds apart. Everything in the panel is counted from
-  the `asOf` of `timeline`.
+  the `asOf` of `timeline`, and the panel runs from its `from` at the left edge to its
+  `asOf` at the right. A project that does not exist gets the page it got before, and
+  `timeline` is not read.
 - **The heading** is "Timeline" and a count: "6 sessions live, 2 sub-agents running",
   and "1 session live, 1 sub-agent running" for one of each. A sub-agent is running
   while its run has no `finishedAt`.
 - **With no live session** the panel has its heading, with "0 sessions live, 0
   sub-agents running", and one muted line: "No session is live."
 - **The switch** reads "The last", then "2 min", "5 min", "10 min" and "30 min". The one
-  shown is plain and lit, and each other one is a link to the page with those minutes.
+  shown is plain and lit, and each other one is a link to the page with those minutes,
+  written into the address for 2 minutes too.
+- **The switch for the models** stands after it: "Models", then "shown" and "hidden",
+  made as the first switch is. The page's address takes `models`: with `models=hidden`
+  no run has its model and effort written, and with anything else, or without it, each
+  has. Each link of either switch keeps what the other switch holds, and writes
+  `models` into the address only when they are hidden:
+  `/projects/AP/activity?minutes=5&models=hidden`. It stays while the page updates, as
+  the minutes do. Nothing remembers it beyond the address.
 - **The clock times above the lanes** stand at every 30 seconds with their seconds for 2
   minutes, at every minute for 5 and 10, and at every 5 minutes for 30, as clock times
-  of the machine the portal runs on.
-- **A lane's head:** a dot, "Session 37", then the work item it holds as the id, linked,
-  its kind as a mark and its title, and on the right "held for 44 min". A session that
-  holds nothing reads "holds nothing", muted, with no length.
+  of the machine the portal runs on. A time within 4% of the width from either edge is
+  left out, and a thin line runs down through every row at each time. Every clock time
+  of the panel is the time alone, with no date, across midnight too.
+- **A lane's head:** a dot, "Session 37" as a link to the session's page, as every
+  session named on a page is, then the work item it holds as the id, linked, its kind
+  as a mark and its title, and on the right "held for 44 min". A session that holds
+  nothing reads "holds nothing", muted, with no length, and its "Session 37" is muted.
 - **The row "what happened"** has a mark for each entry of `happened`, at its time:
 
-  | What | Sign | Colour |
-  | --- | --- | --- |
-  | A work item claimed | ▶ | amber |
-  | A work item finished | ✓ | green |
-  | A finding recorded | ◆ | red |
-  | A finding rejected or withdrawn | ◇ | red |
-  | A defect filed, or its cause recorded | ▲ | red |
-  | A commit | ● | violet |
-  | A note | ✎ | grey |
-  | The session took the lead or came back | ○ | grey |
-  | Anything else | · | grey |
+  | `what` | Sign | Word | Colour |
+  | --- | --- | --- | --- |
+  | `item-claimed` | ▶ | claimed | amber |
+  | `item-finished` | ✓ | done | green |
+  | `finding-recorded` | ◆ | finding | red |
+  | `finding-rejected` | ◇ | finding rejected | red |
+  | `finding-withdrawn` | ◇ | finding withdrawn | red |
+  | `defect-filed` | ▲ | defect | red |
+  | `cause-recorded` | ▲ | cause of a defect | red |
+  | `commit-recorded` | ● | commit | violet |
+  | `note-added` | ✎ | note | grey |
+  | `session-took-lead` | ○ | took the lead | grey |
+  | `session-came-back` | ○ | came back | grey |
+  | Anything else | · | change | grey |
 
-  Under the pointer a mark says its time, the feed's word for it, its work item, and the
-  first 140 characters of its text or of the commit's message.
+  Under the pointer a mark says, joined by " · ": its time as a clock time with seconds,
+  its word, its work item's id, or the ids of its `items` joined by ", ", and
+  the first 140 characters of the first of its `text`, its `message` and its
+  `itemTitle` that it has. A part it does not have is left out. Marks less than 1.6%
+  of the width apart stand in turn a little higher and a little lower, as in the
+  sample.
 - **A run's row:** the run's mark, as the section "Work" writes it. Its bar runs from
-  its `startedAt`, or the left edge, to its `finishedAt`, or the right edge. A run at
+  its `startedAt`, or the left edge, to its `finishedAt`. A running run's bar goes on
+  20 seconds past the right edge, so that the drift opens no gap. A run at
   work again after an end has one bar from its first start; the time between shows as
   bar with no lit cell.
 - **A cell** is lit for each entry of `steps`, brighter with more `outputTokens`, in the
   four levels of the sample: none, under 500, under 2,000, and from 2,000 on. Under the
-  pointer it says its time, the model requests and output tokens reported in it, and
-  the tools.
-- **On the right of a run's row:** "36 s ago" from its `lastReportAt`, "finished" and
-  the clock time for a finished run, and "no data" for a run with no report.
+  pointer it says, joined by " · ": the clock time of its `at`; with requests, "1 model
+  request, 20 output tokens" or "2 model requests, 1,500 output tokens"; and with
+  tools, their names joined by ", ". The first step can begin before `from`: its cell
+  begins left of the edge and is cut there.
+- **A run's model and effort** stand inside its row, over its bar and its cells, as one
+  line of text made from `models`: each as the model's name without a leading
+  `claude-`, then " · " and the effort when it is known, the first plain and each other
+  one after " + " and dimmer: "sonnet-5-5 · medium + haiku-5-5 · low". A run with no
+  model has no text, and no run has one while the models are hidden. The text goes from the lane's left end to its right end and back,
+  14 seconds each way, and stands where the clock says it is by now: it is 28 seconds
+  for there and back, and it starts as many seconds in as the seconds of `asOf` since
+  1970 leave when divided by 28, so that it does not jump back when the page is made
+  anew. A finished run's text stands still at the left end, dimmer. Under the pointer
+  it says each one's requests, joined by ", ": "sonnet-5-5 · medium: 36 model
+  requests, haiku-5-5 · low: 1 model request".
+- **On the right of a run's row:** "no data" for a run with no report, finished or not;
+  else "finished" and the clock time for a finished run, and "36 s ago" from its
+  `lastReportAt` for a running one.
 - **A run reports** while it is not finished and its `lastReportAt` is at most 15
   seconds before `asOf`. Its dot at the right edge is filled and beats, and dashes flow
-  along its bar. Otherwise the dot is hollow and still. A finished run has no dot.
+  along the last 40% of the window of its bar. Otherwise the dot is hollow and still. A
+  finished run has no dot.
 - **A session's dot** is green and beats while one of its runs reports, and is hollow
   otherwise.
-- **What is new shows itself once:** a cell whose `recordedAt` is at most 6 seconds
-  before `asOf`, and a mark whose `at` is.
+- **What is new flashes:** a cell whose `recordedAt` is at most 6 seconds before
+  `asOf`, and a mark whose `at` is. The page is made anew about every 5 seconds, so a
+  cell or a mark can flash twice, and with a slow answer not at all. That is accepted,
+  as in the sample.
+- **Under the lanes, the legend,** in the sample's words and order, without the hatching:
+  "a run, from its start to its end", "it reported in those 5 seconds, brighter with
+  more output", the signs with the words claimed, done, finding, defect, commit and
+  note, "it reported in the last 15 seconds", and "The right edge is now. A report comes
+  after the work it tells of."
+- **Under the pointer,** a run's dot says "It reported in the last 15 seconds." or
+  "Running, with no report in the last 15 seconds.", and a session's dot "A run of it
+  reported in the last 15 seconds." or "No run of it reported in the last 15 seconds."
+- **The styles** go where the other pages' styles are, in the one sheet of all pages,
+  and the panel needs no script of its own.
 - **Without telemetry** a session's lane has its head, its marks, and its main run's
   bar with no lit cell and "no data".
-- **With the system's setting for less motion** nothing moves. Everything is shown.
+- **With the system's setting for less motion** nothing moves. Everything is shown, and
+  a run's model and effort stand at the left end.
 - **No test pins a style or a motion.** The tests pin the words, the marks, the links,
   which cells and marks are there and where in time, and what is marked as reporting
-  and as new.
+  and as new. A place in time is read from the `left` the markup gives a cell, a mark
+  or a bar, as a share of the width.
 
 ## What it cannot show
 
@@ -220,10 +285,12 @@ looks, and to show when a session waits for an answer. They are on the portal, i
    what the panel is made from. Built on 2026-12-07.
 2. **AP-175, the Activity page shows a timeline of the live sessions.** The panel, with its
    lanes, bars, cells, marks, switch and motion. You see several sessions side by side
-   as they work, on the real page. The sample's program is removed once the panel is
-   live on the portal, so that the timeline is never gone from the human's sight: on
+   as they work, on the real page. The sample's program stays until the panel is live
+   on the portal, so that the timeline is never gone from the human's sight: on
    2026-12-07 the human said not to remove the graph, and that the portal should need
-   no program beside it. The saved sample stays.
+   no program beside it. The panel is live once a session in the main folder restarts
+   the portal; a work item of its own removes the program then. The saved sample
+   stays.
 3. **AP-176, the timeline shows when a session waits for your answer.** A mark where a question
    was asked and one where it was answered, and the time between as a band on the
    session's lane. You see at a glance which sessions wait for you. It comes after the

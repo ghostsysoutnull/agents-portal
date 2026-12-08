@@ -186,6 +186,11 @@ which of them were busy a moment ago and which had gone quiet.
 - **A lane shows** the work item the session holds, a line for each of its runs, the
   main agent and each sub-agent, when each run reported, and a mark for each thing
   that happened: a claim, a finish, a finding, a defect, a commit, a note.
+- **A run's line says its model and effort,** as text inside the lane, such as
+  "sonnet-5-5 · medium + haiku-5-5 · low", which goes from the lane's left end to its
+  right end and back. A switch on the panel hides the text and shows it again. Added
+  on 2026-12-07, at the human's word, on the sample: a stripe of colour for each
+  model, and text that moved with the lane, were tried and not taken.
 - **It is for the recent activity:** the last 2 minutes when the page opens, and the
   last 5, 10 or 30 at a click.
 - **It moves.** It updates every 5 seconds with the rest of the page, the lanes flow
