@@ -29,6 +29,9 @@ function messageOf(text: string, options: readonly string[]): QuestionMessage {
 
 const OPTIONS = ["A", "B", "Z"];
 
+// WITH_OPTIONS as it is sent: a blank line after the question's line.
+const WITH_OPTIONS_SENT = WITH_OPTIONS.replace("?\nA.", "?\n\nA.");
+
 function sentWith(text: string, options = OPTIONS) {
 	return messageOf(text, options).toSend();
 }
@@ -68,7 +71,7 @@ test("a question with no work item has a bold first line and no monospace", () =
 	assert.deepEqual(coveredBy(sent, "code"), []);
 });
 
-test("each option line is a block of code of its own, and a numbered line is bold", () => {
+test("each option line is a grey block of code of its own, and a numbered line is bold", () => {
 	const sent = sentWith(WITH_OPTIONS);
 
 	assert.deepEqual(coveredBy(sent, "pre"), [
@@ -79,10 +82,32 @@ test("each option line is a block of code of its own, and a numbered line is bol
 	assert.deepEqual(coveredBy(sent, "bold").slice(1), ["1. What next?"]);
 });
 
-test("the words are the question's, line for line", () => {
+test("the options that follow each other are one line break apart, and the question's line has a blank line after it", () => {
+	const { text } = sentWith(WITH_OPTIONS);
+
+	assert.ok(
+		text.endsWith(
+			"What next?\n\nA. ⭐ The first.\nB. The second.\nZ. All my preferences (A).",
+		),
+	);
+});
+
+test("a blank line above an option line gets no second blank line", () => {
+	const { text } = sentWith("Which?\n\nA. one");
+
+	assert.ok(text.endsWith("Which?\n\nA. one"));
+});
+
+test("a line between two options that is not an option line has a blank line only when an option follows it", () => {
+	const { text } = sentWith("A. one\nNote.\nB. two\nEnd.");
+
+	assert.ok(text.endsWith("A. one\nNote.\n\nB. two\nEnd."));
+});
+
+test("the words are the question's, with a blank line added above the options", () => {
 	assert.equal(
 		sentWith(WITH_OPTIONS).text,
-		`AP · session 56 asks, on AP-192 (The Telegram look)\n\n${WITH_OPTIONS}`,
+		`AP · session 56 asks, on AP-192 (The Telegram look)\n\n${WITH_OPTIONS_SENT}`,
 	);
 });
 
@@ -154,7 +179,7 @@ test("a change is the question with a blank line and the line that says what bec
 
 	assert.equal(change.message_id, 9);
 	assert.ok(
-		change.text.endsWith(`${WITH_OPTIONS}\n\nAnswered at the terminal.`),
+		change.text.endsWith(`${WITH_OPTIONS_SENT}\n\nAnswered at the terminal.`),
 	);
 	assert.deepEqual(change.entities?.at(-1), {
 		type: "italic",
@@ -193,8 +218,8 @@ test("a text of 3,501 UTF-16 units is cut, its styles end at the cut, and the li
 	const rest = "The rest of the question is at the terminal.";
 	assert.ok(sent.text.endsWith(`…\n${rest}`));
 	assert.deepEqual(coveredBy(sent, "italic"), [rest]);
-	const [pre = ""] = coveredBy(sent, "pre");
-	assert.equal(pre.length, 3500);
+	const [block = ""] = coveredBy(sent, "pre");
+	assert.equal(block.length, 3501);
 	for (const { offset, length } of sent.entities ?? []) {
 		assert.ok(offset + length <= sent.text.length);
 	}
@@ -205,4 +230,47 @@ test("a text of 3,500 UTF-16 units is not cut", () => {
 
 	assert.deepEqual(coveredBy(sent, "italic"), []);
 	assert.equal(coveredBy(sent, "pre")[0]?.length, 3500);
+});
+
+test("a question of 3,500 UTF-16 units is not cut though the blank line added above its option makes the text longer", () => {
+	const text = `Which?\nA. ${"x".repeat(3490)}`;
+	assert.equal(text.length, 3500);
+
+	const sent = sentWith(text);
+
+	assert.deepEqual(coveredBy(sent, "italic"), []);
+	assert.ok(sent.text.endsWith(`Which?\n\nA. ${"x".repeat(3490)}`));
+});
+
+test("a question of 3,501 units is cut to its first 3,500, the blank line added on top, and the rest line is in italic", () => {
+	const text = `Which?\nA. ${"x".repeat(3491)}`;
+
+	const sent = sentWith(text);
+
+	const rest = "The rest of the question is at the terminal.";
+	assert.ok(sent.text.endsWith(`Which?\n\nA. ${"x".repeat(3490)}…\n${rest}`));
+	assert.deepEqual(coveredBy(sent, "italic"), [rest]);
+	for (const { offset, length } of sent.entities ?? []) {
+		assert.ok(offset + length <= sent.text.length);
+	}
+});
+
+test("an emoji before an option line leaves the offsets of the grey block right", () => {
+	const sent = sentWith("🙂 Which?\nA. one");
+
+	assert.deepEqual(coveredBy(sent, "pre"), ["A. one"]);
+	assert.deepEqual(coveredBy(sent, "bold").length, 1);
+	assert.ok(sent.text.endsWith("🙂 Which?\n\nA. one"));
+});
+
+test("a cut that would fall inside an emoji keeps one unit fewer, and no style runs past the end", () => {
+	const text = `A. ${"x".repeat(3496)}🙂🙂`;
+	assert.equal(text.length, 3503);
+
+	const sent = sentWith(text);
+
+	assert.deepEqual(coveredBy(sent, "pre"), [`A. ${"x".repeat(3496)}…`]);
+	for (const { offset, length } of sent.entities ?? []) {
+		assert.ok(offset + length <= sent.text.length);
+	}
 });

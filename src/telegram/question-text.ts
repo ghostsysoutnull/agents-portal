@@ -23,13 +23,14 @@ export class QuestionText {
 		this.#options = options;
 	}
 
-	// Each option line in a block of code of its own and each numbered line
-	// in bold. A question with no options, or with no option line in its text,
-	// is plain.
+	// Each option line in a grey block of code of its own, and a blank line
+	// after a line that stands right above one. Each
+	// numbered line is in bold. A question with no options, or with no option
+	// line in its text, is plain.
 	styled(): FormattedText {
 		return this.#options.length === 0 || !this.#lines.some(isOptionLine)
 			? plain(this.#text)
-			: joined(this.#lines.map(styledLine), "\n");
+			: joined(this.#lines.map(styledLineAbove), "\n");
 	}
 
 	// The option whose line holds the mark, or, when no line does, the one for
@@ -47,6 +48,20 @@ export class QuestionText {
 			.map((line) => OPTION_LINE.exec(line)?.[1])
 			.filter((letter) => letter !== undefined);
 	}
+}
+
+// The line, and an empty line after it when it is not blank and the next line
+// is an option line.
+function styledLineAbove(
+	line: string,
+	index: number,
+	lines: readonly string[],
+): FormattedText {
+	const above =
+		line.trim() !== "" &&
+		!isOptionLine(line) &&
+		isOptionLine(lines[index + 1] ?? "");
+	return above ? joined([styledLine(line), plain("")], "\n") : styledLine(line);
 }
 
 function isOptionLine(line: string): boolean {
