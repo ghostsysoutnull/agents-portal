@@ -1,4 +1,5 @@
 import { Html, html } from "./html.ts";
+import { CLOSE_DELAY_MS, CLOSE_FADE_MS } from "./question-dialog.ts";
 import { TIMELINE_STYLES } from "./timeline-styles.ts";
 
 // One dark theme of high contrast, whatever the system's setting: every text
@@ -328,7 +329,7 @@ th.sorted .arrow { color:var(--link); }
   border-radius:6px; padding:.05em .45em; cursor:pointer; }
 .q-open:hover, .q-open:focus-visible { background:#3a2f12; border-color:#ffc857; outline:none; }
 dialog.q-dialog { background:#0f1216; color:var(--fg); border:1px solid #ffc857; border-radius:10px; padding:0;
-  width:min(44rem, 92vw); }
+  width:min(44rem, 92vw); transition:border-color .4s, background-color .4s; }
 dialog.q-dialog::backdrop { background:rgba(0,0,0,.6); }
 .q-dialog header { display:flex; justify-content:space-between; align-items:baseline; gap:1em; padding:.7em 1em;
   border-bottom:1px solid var(--line); }
@@ -339,13 +340,36 @@ dialog.q-dialog::backdrop { background:rgba(0,0,0,.6); }
 .q-dialog .q-close { background:none; border:0; color:var(--muted); font-size:1.3rem; cursor:pointer; }
 .q-dialog .q-outcome { color:${GREEN}; font-weight:600; }
 .q-choice { display:block; width:100%; text-align:left; font:inherit; color:var(--fg); background:#11151a;
-  border:1px solid var(--line); border-radius:8px; padding:.45em .7em; margin:.55em 0; cursor:pointer; white-space:pre-wrap; }
+  border:1px solid var(--line); border-radius:8px; padding:.45em .7em; margin:.55em 0; cursor:pointer; white-space:pre-wrap;
+  transition:opacity .4s, color .4s, border-color .4s; }
 .q-choice:hover:not(:disabled) { background:#1b2129; border-color:#8a96a8; }
 .q-choice:disabled { cursor:default; }
 .q-choice.chosen { background:#3a2f12; border-color:#ffc857; color:#ffc857; box-shadow:0 0 0 1px #ffc857 inset; }
 .q-choice.q-all { margin-top:1em; border:1px dashed #ffc857; background:#211b0c; color:#ffe2a0; font-weight:600; }
 .q-choice.q-all::before { content:"★ "; color:#ffc857; }
 .q-choice.q-all:hover { background:#2e2611; }
+.q-countdown { height:3px; border-radius:0 0 9px 9px; background:${GREEN}; transform-origin:left; transform:scaleX(1); opacity:.7; }
+.q-countdown.run { transition:transform ${CLOSE_DELAY_MS}ms linear; transform:scaleX(0); }
+dialog.q-dialog.closing { animation:q-close ${CLOSE_FADE_MS}ms ease-in forwards; }
+dialog.q-dialog.closing::backdrop { animation:q-fade ${CLOSE_FADE_MS}ms ease-in forwards; }
+@keyframes q-close { to { opacity:0; transform:scale(.97) translateY(6px); } }
+@keyframes q-fade { to { opacity:0; } }
+dialog.q-dialog.stale { border-color:#5a6678; background:#0d0f12; }
+.q-dialog.stale header strong { color:var(--muted); }
+.q-dialog.stale .q-choice { opacity:.4; border-style:solid; }
+.q-dialog.stale .q-choice.q-all { border-color:#5a6678; color:var(--muted); background:#11151a; }
+.q-dialog.stale .q-choice.q-all::before { color:var(--muted); }
+.q-dialog.stale .q-choice.clicked { opacity:.7; text-decoration:line-through; text-decoration-color:#8a96a8; }
+.q-stale { display:none; gap:.7em; align-items:flex-start; background:#1a1e24; border:1px solid #5a6678;
+  border-radius:8px; padding:.6em .8em; margin:0 0 1em; }
+.q-dialog.stale .q-stale { display:flex; }
+.q-stale-icon { font-size:1.1rem; line-height:1.3; color:var(--muted); }
+.q-stale strong { display:block; }
+@media (prefers-reduced-motion: reduce) {
+  dialog.q-dialog, .q-choice { transition:none; }
+  .q-countdown { display:none; }
+  dialog.q-dialog.closing, dialog.q-dialog.closing::backdrop { animation:none; }
+}
 ${TIMELINE_STYLES}
 .projects td { vertical-align:middle; }
 .projects .figures.mini { margin:0; }

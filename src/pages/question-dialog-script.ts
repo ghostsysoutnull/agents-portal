@@ -1,6 +1,10 @@
 import { ANSWER_PLACES } from "./answer-places.ts";
 import { Html } from "./html.ts";
-import { QUESTION_DIALOG_ID } from "./question-dialog.ts";
+import {
+	CLOSE_DELAY_MS,
+	CLOSE_FADE_MS,
+	QUESTION_DIALOG_ID,
+} from "./question-dialog.ts";
 import { WAITING_QUESTIONS_ID } from "./waiting-questions-data.ts";
 
 // The script of the dialog in which a waiting question is opened and
@@ -10,7 +14,10 @@ import { WAITING_QUESTIONS_ID } from "./waiting-questions-data.ts";
 // under a numbered line "2. ..." it is that numbered question's. A click on
 // an option answers at once, unless the text holds several numbered
 // questions: then the answer, such as "1A, 2B", goes once each has a choice.
-// Z answers "Z" at once. While a call is under way a click on an option does
+// Z answers "Z" at once. An answer recorded closes the dialog after a delay,
+// with a fade; the dialog's closing by any other way cancels that. An
+// answer that came too late, for the question was no longer open, turns the
+// dialog stale and leaves it open. While a call is under way a click on an option does
 // nothing, and a call with no answer after the call limit, 20 seconds in the
 // page, is stopped and has ended with no answer. Without the script the
 // openers do nothing.
@@ -20,6 +27,8 @@ const ANSWER_CALL_LIMIT_MS = ${callLimit.total("milliseconds")};
 const ANSWER_PLACES = ${JSON.stringify(ANSWER_PLACES)};
 const CLOSINGS = { "asked-again": "asked again.", "handed-off": "handed off.", "found-dead": "was found dead." };
 const NOT_ANSWERED = "the portal did not answer.";
+const CLOSE_DELAY_MS = ${CLOSE_DELAY_MS};
+const CLOSE_FADE_MS = ${CLOSE_FADE_MS};
 const QUESTION_OPENER = "button[data-question]";
 const OPTION_LINE = /^\s*([A-Z])\.\s/;
 const NUMBERED_LINE = /^\s*([0-9]+)\.\s/;
@@ -27,6 +36,7 @@ const ALL_PREFERENCES = "Z";
 const questionDialog = document.getElementById("${QUESTION_DIALOG_ID}");
 let shownQuestion = 0;
 let isAnswering = false;
+let pendingCloses = [];
 // Each line of a text, and for an option line its letter and the number of
 // the numbered line above it, "" for none.
 function linesOf(text) {
@@ -63,22 +73,32 @@ function sessionWords(word, { session, sessionName }) {
 	return word + " " + session + name;
 }
 // What the dialog says of what the portal answered: {recorded, question}.
-function outcomeLineOf({ recorded, question }) {
+// A recorded answer is a line to show; one that came too late is the two
+// lines of the stale box.
+function outcomeOf({ recorded, question }, answer) {
 	if (recorded) {
-		return "Answered: " + question.answer + ". " + sessionWords("Session", question) + " goes on with it.";
+		return { isSent: true, line: "Answered: " + question.answer + ". " + sessionWords("Session", question) + " goes on with it." };
 	}
+	return { isSent: true, stale: { head: tooLateLineOf(answer), more: whyStaleLineOf(question) } };
+}
+// A letter is a click; anything else, such as "1A, 2B", is an answer.
+function tooLateLineOf(answer) {
+	const what = answer.length === 1 ? "your click on " + answer : "your answer " + answer;
+	return "Too late: " + what + " was not sent.";
+}
+function whyStaleLineOf(question) {
 	if (question.state === "answered") {
 		const place = ANSWER_PLACES[question.where] ?? question.where;
-		return "It was answered already " + place + ": " + question.answer + ".";
+		return "This question was answered already " + place + ": " + question.answer + ". " + sessionWords("Session", question) + " goes on with that answer.";
 	}
-	return "It was closed: " + sessionWords("session", question) + " " + CLOSINGS[question.closedBecause];
+	return "This question was closed: " + sessionWords("session", question) + " " + CLOSINGS[question.closedBecause];
 }
 function notSentLineOf(reason) {
 	return "The answer was not sent: " + reason;
 }
-// The line to show, and whether the answer reached the portal. A refusal
+// What to show, and whether the answer reached the portal. A refusal
 // gives the portal's own line; anything else that fails, none.
-async function answerLineOf(number, answer, signal) {
+async function outcomeOfCall(number, answer, signal) {
 	try {
 		const response = await fetch(questionDialog.dataset.questionsAddress + "/" + number + "/answer-on-page", {
 			method: "POST",
@@ -88,22 +108,24 @@ async function answerLineOf(number, answer, signal) {
 		});
 		const body = await response.json();
 		if (response.ok) {
-			return { line: outcomeLineOf(body), isSent: true };
+			return outcomeOf(body, answer);
 		}
 		return { line: notSentLineOf(typeof body.refusal === "string" ? body.refusal : NOT_ANSWERED), isSent: false };
 	} catch {
 		return { line: notSentLineOf(NOT_ANSWERED), isSent: false };
 	}
 }
-async function sendAnswer(number, answer) {
+// The option clicked is given when one click was the answer, undefined for
+// the answer of several numbered questions.
+async function sendAnswer(number, answer, clickedOption) {
 	isAnswering = true;
 	const limit = new AbortController();
 	const timer = setTimeout(() => limit.abort(), ANSWER_CALL_LIMIT_MS);
-	const outcome = await answerLineOf(number, answer, limit.signal);
+	const outcome = await outcomeOfCall(number, answer, limit.signal);
 	clearTimeout(timer);
 	isAnswering = false;
 	if (number === shownQuestion) {
-		showOutcome(outcome);
+		showOutcome(outcome, clickedOption);
 	}
 }
 function part(selector) {
@@ -111,22 +133,77 @@ function part(selector) {
 }
 // The text stays, as in the sample. Once the answer reached the portal its
 // options answer nothing more; when it was not sent they stay, to click again.
-function showOutcome({ line, isSent }) {
+function showOutcome({ line, isSent, stale }, clickedOption) {
+	if (isSent) {
+		lockOptions();
+	}
+	if (stale !== undefined) {
+		showStale(stale, clickedOption);
+		return;
+	}
+	showLine(line);
+	if (isSent) {
+		closeAfterDelay();
+	}
+}
+function lockOptions() {
+	for (const option of part(".q-text").querySelectorAll(".q-choice")) {
+		option.disabled = true;
+	}
+	part(".q-how").hidden = true;
+}
+function showLine(line) {
 	const outcome = part(".q-outcome");
 	outcome.textContent = line;
 	outcome.hidden = false;
-	if (isSent) {
-		for (const option of part(".q-text").querySelectorAll(".q-choice")) {
-			option.disabled = true;
-		}
-		part(".q-how").hidden = true;
+}
+function isBoxOf(box, option) {
+	return option !== undefined && box.dataset.letter === option.letter && box.dataset.number === option.number;
+}
+// The option clicked is struck through; an answer of several numbered
+// questions has none.
+function showStale({ head, more }, clickedOption) {
+	part(".q-stale-head").textContent = head;
+	part(".q-stale-more").textContent = more;
+	for (const option of part(".q-text").querySelectorAll(".q-choice")) {
+		option.classList.toggle("clicked", isBoxOf(option, clickedOption));
 	}
+	questionDialog.classList.add("stale");
+}
+// The line shrinks over the delay; then the dialog fades, or with reduced
+// motion closes at once.
+function closeAfterDelay() {
+	const countdown = part(".q-countdown");
+	countdown.hidden = false;
+	countdown.offsetWidth; // a read, so the line starts full before it shrinks
+	countdown.classList.add("run");
+	pendingCloses = [setTimeout(fadeAndClose, CLOSE_DELAY_MS)];
+}
+function fadeAndClose() {
+	if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		questionDialog.close();
+		return;
+	}
+	questionDialog.classList.add("closing");
+	pendingCloses = [setTimeout(() => questionDialog.close(), CLOSE_FADE_MS)];
+}
+// The dialog closed, by any way: what was pending is forgotten, and what it
+// looked like is cleared.
+function forgetClosing() {
+	for (const timer of pendingCloses) {
+		clearTimeout(timer);
+	}
+	pendingCloses = [];
+	questionDialog.classList.remove("stale", "closing");
+	part(".q-countdown").classList.remove("run");
+	part(".q-countdown").hidden = true;
 }
 function waitingQuestions() {
 	return JSON.parse(document.getElementById("${WAITING_QUESTIONS_ID}")?.textContent ?? "[]");
 }
 function openQuestion(number) {
 	shownQuestion = number;
+	forgetClosing();
 	for (const line of questionDialog.querySelectorAll(".q-how, .q-terminal, .q-gone, .q-outcome")) {
 		line.hidden = true;
 	}
@@ -177,7 +254,7 @@ function choose(option, { number, numbers, chosen }) {
 		return;
 	}
 	if (answersAtOnce(option, numbers)) {
-		sendAnswer(number, option.letter);
+		sendAnswer(number, option.letter, option);
 		return;
 	}
 	chosen.set(option.number, option.letter);
@@ -195,6 +272,7 @@ document.addEventListener("click", (event) => {
 		openQuestion(Number(opener.dataset.question));
 	}
 });
+questionDialog.addEventListener("close", forgetClosing);
 part(".q-close").addEventListener("click", () => questionDialog.close());
 questionDialog.addEventListener("click", (event) => {
 	if (event.target === questionDialog) {

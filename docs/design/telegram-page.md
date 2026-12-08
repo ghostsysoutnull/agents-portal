@@ -140,9 +140,22 @@ waits, and to answer it there.
   at once with its letter.
 - **A click on Z answers `Z` at once,** whatever else was chosen.
 - **The dialog then says what became of it:** `Answered: B. Session 48 goes on with
-  it.` When the question was no longer open, it says what the portal answers instead:
-  `It was answered already at the terminal: A.`, or `It was closed: session 48 handed
-  off.` The page shows the new state at its next update.
+  it.` The page shows the new state at its next update.
+- **Answered, the dialog closes by itself after 3 seconds,** with AP-207, on the sample
+  the human agreed on 2026-12-08, `docs/design/samples/question-dialog-closes-look.html`.
+  A thin green line at its foot shrinks over the 3 seconds, then the dialog fades out
+  and shrinks a little. With reduced motion it closes with no fade and no line. Its ×,
+  Esc or a click outside still close it sooner, and the closing is then forgotten: a
+  question opened again later stays open.
+- **When the question was no longer open, the dialog stays open and turns stale:** its
+  border goes grey, its options dim and answer nothing, and the option clicked is struck
+  through. A grey box above the text says it in two lines: `Too late: your click on B was
+  not sent.`, then what the portal answers, `This question was answered already at the
+  terminal: A. Session 48 goes on with that answer.` or `This question was closed:
+  session 48 handed off.` For several numbered questions the first line reads `Too late:
+  your answer 1A, 2B was not sent.`, and no option is struck through.
+- **An answer that was not sent,** because the portal did not answer or refused it,
+  changes nothing of this: the line says why, and the options stay to click again.
 - **The session that asked wakes as with an answer on Telegram:** its waiting command
   ends with the answer, and the agent goes on as if the human had typed it.
 - **Telegram:** the question's message says it was answered on the page, and its
@@ -290,6 +303,9 @@ page how Telegram stands". They were made on the portal on the day this design w
    until then it was a section of questions, with no answering.
 4. **AP-166, a work item's page shows its questions with their answers.** It was a
    part of AP-119.
+   AP-207, the dialog closes by itself after an answer and turns stale when the
+   question was no longer open, was added to AP-119's dialog on 2026-12-08, as a change
+   of look only.
 5. **AP-167, one answer of the API says how Telegram stands:** `GET /api/telegram`, and the reason kept.
 6. **AP-168, the Telegram page,** with the link to it from the Telegram line of every
    Activity page.

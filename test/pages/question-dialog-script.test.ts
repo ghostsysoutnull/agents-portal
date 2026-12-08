@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate } from "node:timers/promises";
+import {
+	CLOSE_DELAY_MS,
+	CLOSE_FADE_MS,
+} from "../../src/pages/question-dialog.ts";
 import { questionDialogScript } from "../../src/pages/question-dialog-script.ts";
 import {
 	PendingCall,
@@ -31,6 +35,33 @@ type DialogQuestion = {
 	readonly hasOptions: boolean;
 };
 
+// The classes of an element or of the dialog.
+class StandInClassList {
+	readonly #names = new Set<string>();
+
+	add(name: string): void {
+		this.#names.add(name);
+	}
+
+	remove(...names: string[]): void {
+		for (const name of names) {
+			this.#names.delete(name);
+		}
+	}
+
+	toggle(name: string, isOn: boolean): void {
+		if (isOn) {
+			this.add(name);
+		} else {
+			this.remove(name);
+		}
+	}
+
+	contains(name: string): boolean {
+		return this.#names.has(name);
+	}
+}
+
 // An element the script makes or fills.
 class StandInElement {
 	textContent: unknown = "";
@@ -40,16 +71,11 @@ class StandInElement {
 	className = "";
 	readonly dataset: Record<string, string> = {};
 	children: StandInElement[] = [];
-	readonly #chosen = new Set<string>();
+	readonly classList = new StandInClassList();
 	#onClick: () => void = () => undefined;
 
-	readonly classList = {
-		toggle: (name: string, isOn: boolean) =>
-			isOn ? this.#chosen.add(name) : this.#chosen.delete(name),
-	};
-
 	get isChosen(): boolean {
-		return this.#chosen.has("chosen");
+		return this.classList.contains("chosen");
 	}
 
 	addEventListener(_kind: string, listener: () => void): void {
@@ -82,12 +108,17 @@ const PARTS = [
 	".q-number",
 	".q-outcome",
 	".q-close",
+	".q-countdown",
+	".q-stale-head",
+	".q-stale-more",
 ];
 
 // The dialog of the page, with its parts by their selectors.
 class StandInDialog {
 	open = false;
+	readonly classList = new StandInClassList();
 	readonly dataset = { questionsAddress: QUESTIONS_ADDRESS };
+	readonly #closeListeners: (() => void)[] = [];
 	readonly parts = new Map(
 		PARTS.map((selector) => [selector, new StandInElement()]),
 	);
@@ -98,9 +129,16 @@ class StandInDialog {
 
 	close(): void {
 		this.open = false;
+		for (const listener of this.#closeListeners) {
+			listener();
+		}
 	}
 
-	addEventListener(): void {}
+	addEventListener(kind: string, listener: () => void): void {
+		if (kind === "close") {
+			this.#closeListeners.push(listener);
+		}
+	}
 
 	querySelector(selector: string): StandInElement {
 		const part = this.parts.get(selector);
@@ -132,7 +170,10 @@ class StandInPage {
 	readonly functions: Functions;
 	#questions: readonly DialogQuestion[];
 
-	constructor(questions: readonly DialogQuestion[] = []) {
+	constructor(
+		questions: readonly DialogQuestion[] = [],
+		prefersReducedMotion = false,
+	) {
 		this.#questions = questions;
 		const document = {
 			getElementById: (id: string) =>
@@ -154,6 +195,7 @@ class StandInPage {
 					this.#call(address, init),
 				setTimeout: this.timers.setTimeout,
 				clearTimeout: this.timers.clearTimeout,
+				matchMedia: () => ({ matches: prefersReducedMotion }),
 			},
 			["linesOf", "questionNumbersOf", "openQuestion"],
 		) as Functions;
@@ -454,12 +496,14 @@ test("an answer recorded: the dialog says so, and its text stays with its option
 	assert.equal(page.part(".q-how").hidden, true);
 });
 
+const TOO_LATE_CLICK = "Too late: your click on B was not sent.";
+
 for (const [where, place] of [
 	["terminal", "at the terminal"],
 	["telegram", "on Telegram"],
 	["page", "on the page"],
 ]) {
-	test(`a question answered already ${place}: the dialog says so, with the answer that holds`, async () => {
+	test(`a question answered already ${place}: the dialog turns stale with the two lines, and the option clicked is struck through`, async () => {
 		const page = new StandInPage([question(ONE_QUESTION)]);
 		page.open(63);
 		page.box("B.").click();
@@ -469,19 +513,112 @@ for (const [where, place] of [
 			question: { session: 48, state: "answered", answer: "A", where },
 		});
 
+		assert.equal(page.part(".q-stale-head").textContent, TOO_LATE_CLICK);
 		assert.equal(
-			page.part(".q-outcome").textContent,
-			`It was answered already ${place}: A.`,
+			page.part(".q-stale-more").textContent,
+			`This question was answered already ${place}: A. Session 48 goes on with that answer.`,
 		);
+		assert.equal(page.dialog.classList.contains("stale"), true);
+		assert.equal(page.box("B.").classList.contains("clicked"), true);
+		assert.equal(page.box("A.").classList.contains("clicked"), false);
+		assert.equal(page.part(".q-outcome").hidden, true);
+		assert.equal(page.timers.pendingCount, 0);
 	});
 }
+
+test("a stale answer of a named session says its name", async () => {
+	const page = new StandInPage([question(ONE_QUESTION)]);
+	page.open(63);
+	page.box("B.").click();
+
+	await page.answerLast(200, {
+		recorded: false,
+		question: {
+			session: 48,
+			sessionName: "R&D",
+			state: "answered",
+			answer: "A",
+			where: "terminal",
+		},
+	});
+
+	assert.equal(
+		page.part(".q-stale-more").textContent,
+		'This question was answered already at the terminal: A. Session 48 "R&D" goes on with that answer.',
+	);
+});
+
+test("a stale Z strikes through Z", async () => {
+	const page = new StandInPage([question(ONE_QUESTION)]);
+	page.open(63);
+	page.box("Z.").click();
+
+	await page.answerLast(200, {
+		recorded: false,
+		question: { session: 48, state: "answered", answer: "A", where: "page" },
+	});
+
+	assert.equal(
+		page.part(".q-stale-head").textContent,
+		"Too late: your click on Z was not sent.",
+	);
+	assert.equal(page.box("Z.").classList.contains("clicked"), true);
+});
+
+test("a stale answer of several numbered questions names the answer and strikes through no option", async () => {
+	const page = new StandInPage([question(TWO_QUESTIONS)]);
+	page.open(63);
+	const [firstA, , , secondB] = page
+		.part(".q-text")
+		.children.filter(({ className }) => className.includes("q-choice"));
+	firstA?.click();
+	secondB?.click();
+
+	await page.answerLast(200, {
+		recorded: false,
+		question: {
+			session: 48,
+			state: "answered",
+			answer: "1A, 2A",
+			where: "page",
+		},
+	});
+
+	assert.equal(
+		page.part(".q-stale-head").textContent,
+		"Too late: your answer 1A, 2B was not sent.",
+	);
+	const options = page
+		.part(".q-text")
+		.children.filter(({ className }) => className.includes("q-choice"));
+	assert.ok(options.every((option) => !option.classList.contains("clicked")));
+});
+
+test("a stale click on an option line above the numbered questions strikes through only that box", async () => {
+	const page = new StandInPage([question(`A. Top\n${TWO_QUESTIONS}`)]);
+	page.open(63);
+	const [top] = page
+		.part(".q-text")
+		.children.filter(({ className }) => className.includes("q-choice"));
+	top?.click();
+
+	await page.answerLast(200, {
+		recorded: false,
+		question: { session: 48, state: "answered", answer: "B", where: "page" },
+	});
+
+	const struck = page
+		.part(".q-text")
+		.children.filter(({ classList }) => classList.contains("clicked"));
+	assert.deepEqual(struck, [top]);
+});
 
 for (const [closedBecause, end] of [
 	["asked-again", "asked again."],
 	["handed-off", "handed off."],
 	["found-dead", "was found dead."],
 ]) {
-	test(`a question closed as ${closedBecause}: the dialog says why`, async () => {
+	test(`a question closed as ${closedBecause}: the dialog turns stale and says why`, async () => {
 		const page = new StandInPage([question(ONE_QUESTION)]);
 		page.open(63);
 		page.box("B.").click();
@@ -491,10 +628,12 @@ for (const [closedBecause, end] of [
 			question: { session: 48, state: "closed", closedBecause },
 		});
 
+		assert.equal(page.part(".q-stale-head").textContent, TOO_LATE_CLICK);
 		assert.equal(
-			page.part(".q-outcome").textContent,
-			`It was closed: session 48 ${end}`,
+			page.part(".q-stale-more").textContent,
+			`This question was closed: session 48 ${end}`,
 		);
+		assert.equal(page.dialog.classList.contains("stale"), true);
 	});
 }
 
@@ -621,7 +760,95 @@ test("a question of a named session closed as it asked again says so, with its n
 	});
 
 	assert.equal(
-		page.part(".q-outcome").textContent,
-		`It was closed: session 48 "${NAME}" asked again.`,
+		page.part(".q-stale-more").textContent,
+		`This question was closed: session 48 "${NAME}" asked again.`,
 	);
+});
+
+// The dialog closing by itself
+
+const RECORDED = {
+	recorded: true,
+	question: { session: 48, state: "answered", answer: "B", where: "page" },
+};
+
+async function answeredPage(prefersReducedMotion = false) {
+	const page = new StandInPage([question(ONE_QUESTION)], prefersReducedMotion);
+	page.open(63);
+	page.box("B.").click();
+	await page.answerLast(200, RECORDED);
+	return page;
+}
+
+test("an answer recorded: the line shrinks, then the dialog fades and closes after 3 seconds", async () => {
+	const page = await answeredPage();
+
+	const countdown = page.part(".q-countdown");
+	assert.equal(countdown.hidden, false);
+	assert.equal(countdown.classList.contains("run"), true);
+	page.timers.advance(CLOSE_DELAY_MS - 1);
+	assert.equal(page.dialog.classList.contains("closing"), false);
+	page.timers.advance(1);
+	assert.equal(page.dialog.classList.contains("closing"), true);
+	assert.equal(page.dialog.open, true);
+	page.timers.advance(CLOSE_FADE_MS);
+	assert.equal(page.dialog.open, false);
+});
+
+test("with reduced motion the dialog closes at once after 3 seconds, with no fade", async () => {
+	const page = await answeredPage(true);
+
+	page.timers.advance(CLOSE_DELAY_MS);
+
+	assert.equal(page.dialog.open, false);
+	assert.equal(page.dialog.classList.contains("closing"), false);
+});
+
+test("an answer not sent closes nothing and shows no line", async () => {
+	const page = new StandInPage([question(ONE_QUESTION)]);
+	page.open(63);
+	page.box("B.").click();
+
+	await page.answerLast(400, { refusal: "Nope." });
+
+	assert.equal(page.part(".q-countdown").hidden, true);
+	assert.equal(page.timers.pendingCount, 0);
+});
+
+test("closing the dialog before the 3 seconds cancels the pending close, and a question opened again stays open", async () => {
+	const page = await answeredPage();
+
+	page.dialog.close();
+	page.open(63);
+	page.timers.advance(CLOSE_DELAY_MS + CLOSE_FADE_MS);
+
+	assert.equal(page.timers.pendingCount, 0);
+	assert.equal(page.dialog.open, true);
+});
+
+test("closing the dialog during the fade cancels the fade's close too", async () => {
+	const page = await answeredPage();
+	page.timers.advance(CLOSE_DELAY_MS);
+
+	page.dialog.close();
+
+	assert.equal(page.timers.pendingCount, 0);
+	assert.equal(page.dialog.classList.contains("closing"), false);
+});
+
+test("a question opened again has no stale look, no line and no pending close", async () => {
+	const page = new StandInPage([question(ONE_QUESTION)]);
+	page.open(63);
+	page.box("B.").click();
+	await page.answerLast(200, {
+		recorded: false,
+		question: { session: 48, state: "answered", answer: "A", where: "page" },
+	});
+
+	page.dialog.close();
+	page.open(63);
+
+	assert.equal(page.dialog.classList.contains("stale"), false);
+	assert.equal(page.part(".q-countdown").hidden, true);
+	assert.equal(page.box("B.").classList.contains("clicked"), false);
 });

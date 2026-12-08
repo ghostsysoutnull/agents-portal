@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sample: the question's dialog closes by itself (AP-207)</title>
+<style>
+:root { color-scheme: dark; --bg:#0b0d10; --fg:#f2f5f8; --muted:#b4bfcc;
+  --line:#5a6678; --tint:#161a20; --link:#6cb6ff; --green:#7ee787; --amber:#ffc857; }
+body { background:var(--bg); color:var(--fg); margin:0; padding:1.5rem 1rem;
+  font:.95rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+main { max-width:72rem; margin:0 auto; }
+p { max-width:46rem; margin:.4em 0; }
+.muted { color:var(--muted); }
+.s-name { display:inline-block; font-size:.82em; background:#13301b; border:1px solid #2f6b3c; border-radius:4px; padding:0 .4em; margin-left:.3em; }
+.note { border:1px dashed var(--line); border-radius:8px; padding:.7em 1em; margin:0 0 1.4em; color:var(--muted); }
+.lanes { border:1px solid var(--line); border-radius:8px; background:var(--tint); }
+.lane { display:flex; align-items:center; gap:1em; padding:.7em 1em; border-bottom:1px solid #2a313b; }
+.lane:last-child { border-bottom:0; }
+.lane .who { width:16rem; }
+.lane .bar { flex:1; height:10px; border-radius:5px; background:linear-gradient(90deg,#1b3f63,#2c5f8f); position:relative; }
+.q-open { font:inherit; color:#ffc857; font-weight:600; background:none; border:1px solid transparent;
+  border-radius:6px; padding:.05em .45em; cursor:pointer; }
+.q-open:hover, .q-open:focus-visible { background:#3a2f12; border-color:#ffc857; outline:none; }
+.q-open.done { color:var(--muted); cursor:default; }
+.q-open.done:hover { background:none; border-color:transparent; }
+
+/* The dialog, as on the Activity page today. */
+dialog.q-dialog { background:#0f1216; color:var(--fg); border:1px solid #ffc857; border-radius:10px; padding:0;
+  width:min(44rem, 92vw);
+  transition:border-color .4s, background-color .4s; }
+dialog.q-dialog::backdrop { background:rgba(0,0,0,.6); }
+.q-dialog header { display:flex; justify-content:space-between; align-items:baseline; gap:1em; padding:.7em 1em;
+  border-bottom:1px solid var(--line); }
+.q-dialog .q-body { padding:.8em 1em; }
+.q-dialog .q-text > div { white-space:pre-wrap; min-height:1.5em; }
+.q-dialog .q-foot { font-size:.85rem; margin-top:.6em; }
+.q-dialog .q-close { background:none; border:0; color:var(--muted); font-size:1.3rem; cursor:pointer; }
+.q-dialog .q-outcome { color:var(--green); font-weight:600; }
+.q-choice { display:block; width:100%; text-align:left; font:inherit; color:var(--fg); background:#11151a;
+  border:1px solid var(--line); border-radius:8px; padding:.45em .7em; margin:.55em 0; cursor:pointer; white-space:pre-wrap;
+  transition:opacity .4s, color .4s, border-color .4s; }
+.q-choice:hover:not(:disabled) { background:#1b2129; border-color:#8a96a8; }
+.q-choice:disabled { cursor:default; }
+.q-choice.q-all { margin-top:1em; border:1px dashed #ffc857; background:#211b0c; color:#ffe2a0; font-weight:600; }
+.q-choice.q-all::before { content:"★ "; color:#ffc857; }
+
+/* New: answered, it shows its answer for 3 seconds, a thin green line
+   shrinking at its foot, then fades and shrinks a little as it closes. */
+.q-countdown { height:3px; border-radius:0 0 0 10px; background:var(--green); transform-origin:left; transform:scaleX(1); opacity:.7; }
+.q-countdown.run { transition:transform 3s linear; transform:scaleX(0); }
+dialog.q-dialog.closing { animation:q-close .35s ease-in forwards; }
+dialog.q-dialog.closing::backdrop { animation:q-fade .35s ease-in forwards; }
+@keyframes q-close { to { opacity:0; transform:scale(.97) translateY(6px); } }
+@keyframes q-fade { to { opacity:0; } }
+
+/* New: too late, it turns a stale grey and stays open. */
+dialog.q-dialog.stale { border-color:#5a6678; background:#0d0f12; }
+.q-dialog.stale header strong { color:var(--muted); }
+.q-dialog.stale .q-choice { opacity:.4; border-style:solid; }
+.q-dialog.stale .q-choice.q-all { border-color:#5a6678; color:var(--muted); background:#11151a; }
+.q-dialog.stale .q-choice.q-all::before { color:var(--muted); }
+.q-dialog.stale .q-choice.clicked { opacity:.7; text-decoration:line-through; text-decoration-color:#8a96a8; }
+.q-stale { display:none; gap:.7em; align-items:flex-start; background:#1a1e24; border:1px solid #5a6678;
+  border-radius:8px; padding:.6em .8em; margin:0 0 1em; }
+.q-dialog.stale .q-stale { display:flex; }
+.q-stale .icon { font-size:1.1rem; line-height:1.3; color:var(--muted); }
+.q-stale strong { display:block; }
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.q-dialog, .q-choice { transition:none; }
+  .q-countdown.run { transition:none; }
+  dialog.q-dialog.closing, dialog.q-dialog.closing::backdrop { animation:none; }
+}
+</style>
+</head>
+<body>
+<main>
+<div class="note">
+Sample for AP-207, the question's dialog closes by itself after you answer it. Nothing here reaches the portal.<br>
+Question 63 still waits: click an option and watch the dialog close.<br>
+Question 64 was answered at the terminal while you looked at it: click an option to see the stale look.
+</div>
+<div class="lanes">
+  <div class="lane"><span class="who">session 48 <span class="s-name">telegram formatting</span></span><span class="bar"></span><button class="q-open" data-q="63">? Question 63</button></div>
+  <div class="lane"><span class="who">session 52 <span class="s-name">setup guide</span></span><span class="bar"></span><button class="q-open" data-q="64">? Question 64</button></div>
+</div>
+<p class="muted" style="margin-top:1em"><button class="q-open" id="reset">Start again</button></p>
+</main>
+
+<dialog class="q-dialog" id="q-dialog">
+<header><div><strong class="q-title"></strong> <span class="muted q-meta"></span></div><button type="button" class="q-close" aria-label="Close" title="Close">×</button></header>
+<div class="q-body">
+<div class="q-stale"><span class="icon">⏱</span><div><strong class="q-stale-head"></strong><span class="muted q-stale-more"></span></div></div>
+<div class="q-text"></div>
+<p class="q-foot muted q-how">Click an option to answer. It goes to the session that asked, as if typed at its terminal.</p>
+<p class="q-outcome" hidden></p>
+</div>
+<div class="q-countdown" hidden></div>
+</dialog>
+
+<script>
+const QUESTIONS = {
+  63: { session: 48, name: "telegram formatting", about: "session 48 \"telegram formatting\", on AP-193 (the Telegram look) · waits for 3 min",
+        text: "Which look for the options on Telegram?\nA. ⭐ Each option in a grey block, with a blank line above.\nB. The options as plain lines.\nZ. All my preferences (A).",
+        late: false },
+  64: { session: 52, name: "setup guide", about: "session 52 \"setup guide\", on AP-28 (the setup guide) · waits for 6 min",
+        text: "Where does the guide write the registration?\nA. ⭐ Before it creates the project.\nB. After it creates the project.\nZ. All my preferences (A).",
+        late: true },
+};
+const dialog = document.getElementById("q-dialog");
+const part = (s) => dialog.querySelector(s);
+let closeTimer;
+
+function open(number) {
+  const q = QUESTIONS[number];
+  clearTimeout(closeTimer);
+  dialog.classList.remove("stale", "closing");
+  part(".q-title").textContent = "Question " + number;
+  part(".q-meta").textContent = "· " + q.about;
+  part(".q-outcome").hidden = true;
+  part(".q-how").hidden = false;
+  part(".q-countdown").hidden = true;
+  part(".q-countdown").classList.remove("run");
+  part(".q-text").replaceChildren(...q.text.split("\n").map((line) => {
+    const m = /^([A-Z])\.\s/.exec(line);
+    if (!m) { const d = document.createElement("div"); d.textContent = line; return d; }
+    const b = document.createElement("button");
+    b.type = "button"; b.className = m[1] === "Z" ? "q-choice q-all" : "q-choice"; b.textContent = line;
+    b.addEventListener("click", () => answer(number, m[1], b));
+    return b;
+  }));
+  if (!dialog.open) dialog.showModal();
+}
+
+function answer(number, letter, box) {
+  const q = QUESTIONS[number];
+  for (const b of part(".q-text").querySelectorAll(".q-choice")) b.disabled = true;
+  part(".q-how").hidden = true;
+  if (q.late) {
+    box.classList.add("clicked");
+    part(".q-stale-head").textContent = "Too late: your click on " + letter + " was not sent.";
+    part(".q-stale-more").textContent = "This question was answered already at the terminal: A. Session " + q.session + " \"" + q.name + "\" goes on with that answer.";
+    dialog.classList.add("stale");
+    return;
+  }
+  const outcome = part(".q-outcome");
+  outcome.textContent = "Answered: " + letter + ". Session " + q.session + " \"" + q.name + "\" goes on with it.";
+  outcome.hidden = false;
+  const bar = part(".q-countdown");
+  bar.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add("run")));
+  closeTimer = setTimeout(() => {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) { finish(number); return; }
+    dialog.classList.add("closing");
+    setTimeout(() => finish(number), 350);
+  }, 3000);
+}
+
+function finish(number) {
+  dialog.close();
+  dialog.classList.remove("closing");
+  const opener = document.querySelector('[data-q="' + number + '"]');
+  opener.classList.add("done");
+  opener.textContent = "✓ Question " + number;
+}
+
+document.addEventListener("click", (e) => {
+  const o = e.target.closest("[data-q]");
+  if (o && !o.classList.contains("done")) open(Number(o.dataset.q));
+});
+document.getElementById("reset").addEventListener("click", () => {
+  for (const o of document.querySelectorAll("[data-q]")) { o.classList.remove("done"); o.textContent = "? Question " + o.dataset.q; }
+});
+part(".q-close").addEventListener("click", () => { clearTimeout(closeTimer); dialog.close(); });
+dialog.addEventListener("click", (e) => { if (e.target === dialog) { clearTimeout(closeTimer); dialog.close(); } });
+dialog.addEventListener("close", () => clearTimeout(closeTimer));
+</script>
+</body>
+</html>
