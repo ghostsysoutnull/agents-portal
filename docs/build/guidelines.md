@@ -319,6 +319,17 @@ just give me what I need now". These rules are the lead's reading of that.
 10. **The lead commits, pushes, then calls `finish`** on the work item, only when it is
     done and checked.
 
+**In a design doc that is rewritten, a work item's rules are written where the thing is
+said,** in place of the older line. The lead adds no block of its own for the work item
+and no "Since AP-n" mark. The reviewer of step 3 reads the lines that changed, with
+`git diff`, in place of a block. The doc's table "Which work item built what" gains the
+work item's row. A doc is rewritten when its status line says so: so far
+[commits and pushes](../design/commits-and-pushes.md). Added on 2026-12-07, with AP-153,
+at the human's word: a design doc held one block for each work item and marked changes
+with "Since AP-n", 200 times, and a line left behind a change was 98 faults.
+[The review of the whole record](../retrospective/whole-record-review.md), change 4,
+has the figures.
+
 **Findings are recorded when they are found,** at steps 3, 7 and 8 alike, and when the
 human reports one. The lead checks each report, then records it with `finding` before
 anything goes back to be fixed: a fault with who found it and whose work it counts

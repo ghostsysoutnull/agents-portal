@@ -1401,8 +1401,8 @@ rules in full.
 - **`remotes`,** since AP-94, a commit's id leads to the commit on GitHub: left out, or
   a list, which may be empty. Each has `name`, text of at least one character, and
   `web`, an address of the form `https://github.com/OWNER/REPO`. One name twice does
-  not fit. [Commits and pushes](commits-and-pushes.md), "A commit's link to GitHub
-  (AP-94)", has the rules in full.
+  not fit. [Commits and pushes](commits-and-pushes.md), "A commit's link to GitHub"
+  and "The addresses", has the rules in full.
 - **`commits`:** a list, which may be empty. Each has `id`, 40 characters, each a digit
   or a letter from `a` to `f`; `parents`, a list of such ids, which may be empty;
   `message`, any text; `author`, text of at least one character; and `at`, a time as

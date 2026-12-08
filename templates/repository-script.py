@@ -9,7 +9,7 @@ Git's hook reference-transaction runs it. Python 3.9 or newer, and git 2.28 or n
     note       the hook's command: notes where the branches stand
     send       sends what was noted, oldest first
 
-docs/design/commits-and-pushes.md, "The repository script and its hook (AP-65)",
+docs/design/commits-and-pushes.md, "The repository script and its hook",
 has the rules.
 """
 
@@ -704,7 +704,7 @@ def is_running(process_id: int) -> bool:
 
 
 def send_state(clone: Clone, state: dict) -> None:
-    """Steps 3 to 7, to the address the registration has now: install may have changed it.
+    """Steps 3 to 8, to the address the registration has now: install may have changed it.
 
     The remotes are read at the try's start, and both sendings hold them as read then.
     """

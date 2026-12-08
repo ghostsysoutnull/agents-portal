@@ -128,7 +128,7 @@ Where one project stands. It is the briefing an agent gets, written out for a hu
 
 | Section | What it shows |
 | --- | --- |
-| The head | The counts of work items by status, then one line on the commits that are not pushed, and on which branches. Added on 2026-12-06, with AP-58: [commits and pushes](commits-and-pushes.md), "The pages (AP-58)". |
+| The head | The counts of work items by status, then one line on the commits that are not pushed, and on which branches. Added on 2026-12-06, with AP-58: [commits and pushes](commits-and-pushes.md), "Where they are shown". |
 | Now | Each live session: the item it holds, for how long, and its last sign of life. Sessions found dead since the last handoff. |
 | Last handoff | Done, left and learned, and when. |
 | Started | Items that were started and are not done, with kind and title. |
@@ -228,7 +228,7 @@ Everything about one work item.
 - its commits, oldest first: when, the short id, the branch, the message, its session or
   its author, and whether it is pushed. Since AP-94, a commit's id leads to the commit
   on GitHub, the short id of a commit that has `web` is a link to its page there. Added on 2026-12-06, with AP-58:
-  [commits and pushes](commits-and-pushes.md), "The pages (AP-58)";
+  [commits and pushes](commits-and-pushes.md), "Where they are shown";
 - history: the item's events.
 
 ### 5. Session
@@ -279,8 +279,8 @@ since when Telegram was not reached, while the last try to send failed.
   [Telegram](telegram.md), "The feed's sentence", has the sentences;
 - a sub-agent started or finished;
 - a commit was made, commits arrived that were already pushed, or commits were pushed.
-  Added on 2026-12-06, with AP-58: [commits and pushes](commits-and-pushes.md), "The
-  pages (AP-58)", has the sentences;
+  Added on 2026-12-06, with AP-58: [commits and pushes](commits-and-pushes.md), "Where
+  they are shown", has the sentences;
 - findings were sorted into kinds of fault. Added on 2026-12-06, with AP-128:
   [the retrospective](retrospective.md), "The Quality page and the feed, first part
   (AP-128)", has the sentences;
@@ -428,7 +428,7 @@ time and the line that says when the page was loaded hold here too.
   Since AP-27, archived work items are counted after the three when there is one, and
   are in none of the page's lists.
   Since AP-58 one line on the commits that are not pushed follows the counts:
-  [commits and pushes](commits-and-pushes.md), "The pages (AP-58)".
+  [commits and pushes](commits-and-pushes.md), "Where they are shown".
 - **The sections, in this order:** Now, Last handoff, Started, Open, Recently done,
   Recent sessions. Each is always there, and one with nothing in it says so in one line.
   Since AP-52 a section "Slices" comes after Last handoff, and the open work is listed
@@ -1574,7 +1574,7 @@ column "What happened":
 - **The short id of the commit stays text.** A link to the commit on GitHub is a work
   item of its own. Since AP-94, a commit's id leads to the commit on GitHub, the short id is a link
   when the entry has `web`: [commits and pushes](commits-and-pushes.md), "A commit's
-  link to GitHub (AP-94)".
+  link to GitHub".
 
 *What stays as it is*
 

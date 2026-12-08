@@ -31,7 +31,7 @@ session from outside; the portal knows a session by its calls and its telemetry.
 - **The git hook `reference-transaction` is the one exception.** It watches the
   repository, not a session, and the agent does nothing for it.
 - [Commits and pushes](commits-and-pushes.md) has the script's rules, under "The
-  repository script and its hook (AP-65)".
+  repository script and its hook".
 
 ## Telemetry
 
