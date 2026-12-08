@@ -251,6 +251,7 @@ test("with notReachedSince, every other key of the Activity answer stays as it w
 		"deadSessions",
 		"feed",
 		"work",
+		"questions",
 		"telegram",
 	]);
 	assert.deepEqual(body.telegram, {

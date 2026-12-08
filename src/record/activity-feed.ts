@@ -6,6 +6,7 @@ import {
 	EDITABLE_FIELDS,
 	type EditableField,
 	type FindingNamed,
+	type QuestionAnsweredDetails,
 	type RecordedEvent,
 	type SetSuggestionState,
 	TITLE_AND_DESCRIPTION_FIELDS,
@@ -62,6 +63,8 @@ export type FeedWhat =
 	| "findings-sorted"
 	| "suggestion-made"
 	| "suggestion-state-set"
+	| "question-asked"
+	| "question-answered"
 	// Only a retrospective's history has it, never the feed.
 	| "kind-created";
 
@@ -86,8 +89,8 @@ export type FeedEntry = {
 	readonly from?: number;
 	readonly epic?: number;
 	readonly changed?: readonly EditableField[];
-	// The whole text of a note, of a finding or of a suggestion, as it was
-	// recorded.
+	// The whole text of a note, of a finding, of a suggestion or of a
+	// question, as it was recorded.
 	readonly text?: string;
 	// What a handoff says was done, whole.
 	readonly done?: string;
@@ -122,6 +125,10 @@ export type FeedEntry = {
 	readonly why?: string;
 	// The name of a kind of fault made.
 	readonly name?: string;
+	// A question's number, and the answer given to it and where.
+	readonly question?: number;
+	readonly answer?: string;
+	readonly where?: QuestionAnsweredDetails["where"];
 };
 
 // How many entries the feed holds at most.
@@ -137,6 +144,8 @@ type FeedReading = EntryReading & { readonly now: Temporal.Instant };
 type EntryReading = {
 	readonly commitEntries: CommitFeedEntries;
 	readonly findings: ReadonlyMap<string, FoundText>;
+	// The session that asked each question, by the question's number.
+	readonly askedBy: ReadonlyMap<number, number>;
 };
 
 // What the entry of a rejection or a withdrawal says of its finding.
@@ -222,9 +231,14 @@ export class ActivityFeed {
 			events,
 			new CommitReading(kept, this.#readings.readClaims(project, now)),
 		);
-		const findings = foundTextsIn(events);
+		const reading = {
+			commitEntries,
+			findings: foundTextsIn(events),
+			askedBy: askedByIn(events),
+			now,
+		};
 		return {
-			newestFirst: this.#read(project, events, { commitEntries, findings, now })
+			newestFirst: this.#read(project, events, reading)
 				.toReversed()
 				.sort(newestFirst),
 			asNow: (entry) =>
@@ -348,7 +362,7 @@ function newestFirst(one: FeedEntry, other: FeedEntry): number {
 
 function entriesOf(
 	event: RecordedEvent,
-	{ commitEntries, findings }: EntryReading,
+	{ commitEntries, findings, askedBy }: EntryReading,
 ): FeedEntry[] {
 	switch (event.kind) {
 		case "session-started":
@@ -427,6 +441,10 @@ function entriesOf(
 			return [suggestionMadeEntry(event)];
 		case "suggestion-state-set":
 			return [stateSetEntry(event)];
+		case "question-asked":
+			return [askedEntry(event)];
+		case "question-answered":
+			return [answeredEntry(event, askedBy)];
 		default:
 			return [];
 	}
@@ -474,6 +492,19 @@ function foundTextsIn(
 		}
 	}
 	return found;
+}
+
+// Each question's session, by the question's number.
+function askedByIn(
+	events: readonly RecordedEvent[],
+): ReadonlyMap<number, number> {
+	const askedBy = new Map<number, number>();
+	for (const event of events) {
+		if (event.kind === "question-asked" && event.actor.kind === "session") {
+			askedBy.set(event.details.question, event.actor.session);
+		}
+	}
+	return askedBy;
 }
 
 function findingKey({ item, number }: FindingNamed): string {
@@ -536,6 +567,32 @@ export function suggestionMadeEntry(
 ): FeedEntry {
 	const { suggestion, text } = event.details;
 	return { ...sessionEntry(event, event.kind), suggestion, text };
+}
+
+// Without its work item, so that a question is never the last thing that
+// happened to it, and without its options.
+function askedEntry(
+	event: Extract<RecordedEvent, { kind: "question-asked" }>,
+): FeedEntry {
+	const { question, text } = event.details;
+	return { ...sessionEntry(event, event.kind), question, text };
+}
+
+// Its session is the question's, wherever the answer was given.
+function answeredEntry(
+	event: Extract<RecordedEvent, { kind: "question-answered" }>,
+	askedBy: ReadonlyMap<number, number>,
+): FeedEntry {
+	const { question, answer, where } = event.details;
+	const session = askedBy.get(question);
+	return {
+		at: event.at,
+		what: event.kind,
+		...(session === undefined ? {} : { session }),
+		question,
+		answer,
+		where,
+	};
 }
 
 // At the time Claude Code made the report, not when it arrived.

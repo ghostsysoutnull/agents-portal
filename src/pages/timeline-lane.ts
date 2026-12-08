@@ -1,6 +1,7 @@
 import type { WorkItemAnswer } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { kindMark } from "./marks.ts";
+import { questionOpener } from "./question-opener.ts";
 import { sessionLink } from "./session-link.ts";
 import type {
 	TimelineQuestionAnswer,
@@ -57,14 +58,15 @@ ${lane.runs.map(
 		return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${this.#holds(item)}${this.#waits(lane.questions)}<span class="tl-held muted">held for ${times.elapsedSince(heldSince)}</span></div>`;
 	}
 
-	// A session has at most one question that waits.
+	// A session has at most one question that waits. Its words open it.
 	#waits(questions: readonly TimelineQuestionAnswer[]): Html {
 		const waiting = questions.find(({ state }) => state === "open");
 		if (waiting === undefined) {
 			return html``;
 		}
 		const length = this.#ground.times.elapsedSince(waiting.askedAt);
-		return html`<span class="tl-waits">? waits for your answer, for ${length}</span>`;
+		const words = `? waits for your answer, for ${length}`;
+		return html`<span class="tl-waits">${questionOpener(waiting.number, words)}</span>`;
 	}
 
 	#holds({ id, kind, title }: WorkItemAnswer): Html {

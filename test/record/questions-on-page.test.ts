@@ -28,11 +28,7 @@ function recordWithQuestionAsked(): PortalRecord {
 	return record;
 }
 
-function answerOnPage(
-	record: PortalRecord,
-	question: number,
-	answer: string,
-) {
+function answerOnPage(record: PortalRecord, question: number, answer: string) {
 	return record.questions.answerOnPage({ project: "AP", question, answer });
 }
 
@@ -87,15 +83,11 @@ test("an answer on the page of 2,000 characters is recorded", () => {
 test("an answer on the page to a question the project does not have is refused, and nothing is added", () => {
 	const record = recordWithQuestionAsked();
 
-	assertRefusedWithNothingAdded(
-		record,
-		() => answerOnPage(record, 7, "A"),
-		{
-			error: UnknownQuestionError,
-			message:
-				"Project AP has no question 7: the questions are listed at /api/projects/AP/questions.",
-		},
-	);
+	assertRefusedWithNothingAdded(record, () => answerOnPage(record, 7, "A"), {
+		error: UnknownQuestionError,
+		message:
+			"Project AP has no question 7: the questions are listed at /api/projects/AP/questions.",
+	});
 });
 
 test("an answer on the page to a question answered at the terminal records nothing, and holds the first", () => {

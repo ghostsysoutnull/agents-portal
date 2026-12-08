@@ -11,10 +11,15 @@ import type {
 export type PlacedWorkItem = WorkItemAnswer & WorkItemPlace;
 
 // A work item under way. It has heldBy and heldSince when a session holds it,
-// and neither when none does.
+// and neither when none does, and the question its session waits on when it
+// waits.
 export type StartedWorkItem = PlacedWorkItem & {
 	readonly heldBy?: number;
 	readonly heldSince?: string;
+	readonly question?: {
+		readonly number: number;
+		readonly askedAt: string;
+	};
 	readonly last: FeedEntry;
 };
 

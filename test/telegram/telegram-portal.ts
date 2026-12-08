@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { TestContext } from "node:test";
 import type { PortalRecord } from "../../src/api/portal-record.ts";
 import { assembleRecord, type TelegramAssembly } from "../../src/main.ts";
-import type { TelegramAnswer } from "../../src/record/questions.ts";
+import type { AnswerOfNoSession } from "../../src/record/questions.ts";
 import { ConnectionFile } from "../../src/telegram/connection-file.ts";
 import { QuestionFile } from "../../src/telegram/question-file.ts";
 import { ReadPointFile } from "../../src/telegram/read-point-file.ts";
@@ -116,7 +116,7 @@ export class TelegramPortal {
 	}
 
 	// Through a second record, as no address answers on Telegram.
-	answerOnTelegram(given: TelegramAnswer): void {
+	answerOnTelegram(given: AnswerOfNoSession): void {
 		this.record().questions.answerOnTelegram(given);
 	}
 

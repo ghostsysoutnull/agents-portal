@@ -21,6 +21,9 @@ const AnswerInput = z.object({
 	answer: z.string(),
 });
 
+// The page's answer names no session.
+const PageAnswerInput = z.object({ answer: z.string() });
+
 // The waiting address has no field, and ignores one it does not know.
 const WaitInput = z.object({});
 
@@ -34,14 +37,19 @@ type WaitContext = Context<
 	"/projects/:project/questions/:number/wait"
 >;
 
+type PageAnswerContext = Context<
+	PortalEnv,
+	"/projects/:project/questions/:number/answer-on-page"
+>;
+
 export type QuestionAddressesSetup = {
 	readonly record: PortalRecord;
 	readonly hold: QuestionHold;
 };
 
 // The addresses where a session asks the human a question, records the
-// answer typed at the terminal and waits for the answer, and where a
-// project's questions are read.
+// answer typed at the terminal and waits for the answer, where the human
+// answers on the Activity page, and where a project's questions are read.
 export class QuestionAddresses {
 	readonly #record: PortalRecord;
 	readonly #hold: QuestionHold;
@@ -57,6 +65,9 @@ export class QuestionAddresses {
 		api.post(questions, (context) => this.#ask(context));
 		api.post(`${questions}/:number/answer`, (context) => this.#answer(context));
 		api.post(`${questions}/:number/wait`, (context) => this.#wait(context));
+		api.post(`${questions}/:number/answer-on-page`, (context) =>
+			this.#answerOnPage(context),
+		);
 	}
 
 	#getAll(context: ProjectContext): Response {
@@ -109,11 +120,27 @@ export class QuestionAddresses {
 		});
 		return answer(context, { question: held });
 	}
+
+	// The human's answer is no sign of life of the session that asked. The
+	// project is read before the number, so an unknown project is refused as
+	// such whatever number follows it.
+	async #answerOnPage(context: PageAnswerContext): Promise<Response> {
+		const { answer: given } = await readBody(context, PageAnswerInput);
+		const project = this.#record.projects.get(context.req.param("project")).key;
+		const outcome = this.#record.questions.answerOnPage({
+			project,
+			question: questionNumberIn(context),
+			answer: given,
+		});
+		return answer(context, outcome);
+	}
 }
 
 // A number that is not a whole number from 1 names no question, as one the
 // project does not have, and is quoted as given.
-function questionNumberIn(context: QuestionContext | WaitContext): number {
+function questionNumberIn(
+	context: QuestionContext | WaitContext | PageAnswerContext,
+): number {
 	const number = context.req.param("number");
 	if (!WHOLE_NUMBER_FROM_ONE.test(number)) {
 		throw new UnknownQuestionError(context.req.param("project"), number);

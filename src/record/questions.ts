@@ -57,7 +57,8 @@ export type TerminalAnswer = {
 	readonly answer: string;
 };
 
-export type TelegramAnswer = Omit<TerminalAnswer, "session">;
+// An answer the human gave on Telegram or on the page, which names no session.
+export type AnswerOfNoSession = Omit<TerminalAnswer, "session">;
 
 type GivenAnswer = {
 	readonly project: string;
@@ -112,11 +113,12 @@ export class Questions {
 		return this.#answer(question, { ...given, where: "terminal", actor });
 	}
 
-	// The answer is the human's, not the session's: no sign of life of it.
-	answerOnTelegram(given: TelegramAnswer): AnswerOutcome {
-		const question = this.get(given.project, given.question);
-		const actor: Actor = { kind: "api" };
-		return this.#answer(question, { ...given, where: "telegram", actor });
+	answerOnTelegram(given: AnswerOfNoSession): AnswerOutcome {
+		return this.#answerAsNoSession(given, "telegram");
+	}
+
+	answerOnPage(given: AnswerOfNoSession): AnswerOutcome {
+		return this.#answerAsNoSession(given, "page");
 	}
 
 	// In the order of their numbers.
@@ -135,6 +137,16 @@ export class Questions {
 			throw new UnknownQuestionError(projectKey, number);
 		}
 		return question;
+	}
+
+	// The answer is the human's, not the session's: no sign of life of it.
+	#answerAsNoSession(
+		given: AnswerOfNoSession,
+		where: AnswerPlace,
+	): AnswerOutcome {
+		const question = this.get(given.project, given.question);
+		const actor: Actor = { kind: "api" };
+		return this.#answer(question, { ...given, where, actor });
 	}
 
 	#answer(question: Question, given: GivenAnswer): AnswerOutcome {

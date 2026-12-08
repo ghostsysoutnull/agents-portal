@@ -292,7 +292,7 @@ export type QuestionAskedDetails = {
 export type QuestionAnsweredDetails = {
 	readonly question: number;
 	readonly answer: string;
-	readonly where: "terminal" | "telegram";
+	readonly where: "terminal" | "telegram" | "page";
 };
 
 // A branch is one by its name and its remote together. A branch of the clone

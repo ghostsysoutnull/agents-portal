@@ -196,6 +196,31 @@ test("answered at the terminal: its line, and the answer of several lines whole"
 	});
 });
 
+test("answered on the page: its line and the answer, and status 0", async (context) => {
+	const { run } = await runAgainst(context, answeredReply("1A, 2B", "page"));
+
+	assert.deepEqual(run, {
+		code: 0,
+		stdout: `Question 4, "${TEXT}", was answered on the page:\n1A, 2B\n`,
+		stderr: "",
+	});
+});
+
+test("answered at a place the script does not know: the place's word, and the answer at once", async (context) => {
+	const { run, standIn } = await runAgainst(
+		context,
+		answeredReply("B", "pigeon"),
+		ANSWERED_B,
+	);
+
+	assert.equal(standIn.calls.length, 1);
+	assert.deepEqual(run, {
+		code: 0,
+		stdout: `Question 4, "${TEXT}", was answered pigeon:\nB\n`,
+		stderr: "",
+	});
+});
+
 const CLOSINGS: ReadonlyArray<readonly [string, string]> = [
 	["asked-again", "session 21 asked again"],
 	["handed-off", "session 21 handed off"],

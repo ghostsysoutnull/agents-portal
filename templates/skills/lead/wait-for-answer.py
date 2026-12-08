@@ -55,7 +55,7 @@ BAD_REGISTRATION_LINE = (
     f"{MCP_SERVER_NAME} that ends in /mcp/{{project}}."
 )
 
-PLACES = {"telegram": "on Telegram", "terminal": "at the terminal"}
+PLACES = {"telegram": "on Telegram", "terminal": "at the terminal", "page": "on the page"}
 CLOSINGS = {
     "asked-again": "session {session} asked again",
     "handed-off": "session {session} handed off",
@@ -236,10 +236,15 @@ def seconds_from(variable: str, default: float) -> float:
 
 
 def text_of(question: dict, number: str) -> str:
-    """For an answer, a line and the answer whole on the lines after it; else one line."""
+    """For an answer, a line and the answer whole on the lines after it; else one line.
+
+    A place it does not know is written as the word itself, so that a new one never
+    makes an answer unreadable.
+    """
     opening = f'Question {number}, "{first_words(question["text"])}", was'
     if question["state"] == "answered":
-        return f'{opening} answered {PLACES[question["where"]]}:\n{question["answer"]}'
+        where = question["where"]
+        return f'{opening} answered {PLACES.get(where, where)}:\n{question["answer"]}'
     closing = CLOSINGS[question["closedBecause"]].format(session=question["session"])
     return f"{opening} closed when {closing}."
 

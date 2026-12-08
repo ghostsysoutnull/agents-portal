@@ -1,6 +1,7 @@
 import {
 	type ActivityEntry,
 	type FeedEntry,
+	isQuestionEntry,
 	isRepositoryEntry,
 	type WorkItemPlace,
 } from "./activity-answer.ts";
@@ -16,7 +17,8 @@ import type { TimeText } from "./time-text.ts";
 // The feed of a project, newest first, one row for each entry: a plain
 // sentence after a mark for what happened, which names the work item it is
 // about, then where that work item is now, and under it the first words of a
-// note, a finding or a handoff.
+// note, a finding or a handoff. A commit, a push and a question name no work
+// item, and their sentences say all.
 export class FeedSection {
 	readonly #times: TimeText;
 	readonly #lines: FeedLines;
@@ -60,7 +62,7 @@ export class FeedSection {
 
 	#lineOf(entry: ActivityEntry): FeedLine {
 		const { who, sentence } = this.#lines.write(entry);
-		if (isRepositoryEntry(entry)) {
+		if (isRepositoryEntry(entry) || isQuestionEntry(entry)) {
 			return { who, sentence };
 		}
 		return {

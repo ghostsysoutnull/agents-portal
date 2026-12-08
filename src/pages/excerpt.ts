@@ -17,11 +17,17 @@ export function excerptOf(text: string): string | undefined {
 // The first line of a text that is not blank, trimmed, without the mark of a
 // list's entry. Undefined for a text of blank lines alone.
 export function firstWordsOf(text: string): string | undefined {
-	const firstLine = text
+	const firstLine = firstFilledLineOf(text);
+	return firstLine === undefined ? undefined : withoutListMark(firstLine);
+}
+
+// The first line of a text that is not blank, trimmed. Undefined for a text
+// of blank lines alone.
+export function firstFilledLineOf(text: string): string | undefined {
+	return text
 		.split("\n")
 		.map((line) => line.trim())
 		.find((line) => line !== "");
-	return firstLine === undefined ? undefined : withoutListMark(firstLine);
 }
 
 function withoutListMark(line: string): string {

@@ -310,6 +310,28 @@ th.sorted .arrow { color:var(--link); }
 .tg-mark.blue { background:linear-gradient(90deg, #0f2236 0%, #1b3f63 25%, #0f2236 50%, #1b3f63 75%, #0f2236 100%);
   background-size:200% 100%; animation:drift 8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .tg-mark.blue { animation:none; background:#13293f; } }
+.q-open { font:inherit; color:#ffc857; font-weight:600; background:none; border:1px solid transparent;
+  border-radius:6px; padding:.05em .45em; cursor:pointer; }
+.q-open:hover, .q-open:focus-visible { background:#3a2f12; border-color:#ffc857; outline:none; }
+dialog.q-dialog { background:#0f1216; color:var(--fg); border:1px solid #ffc857; border-radius:10px; padding:0;
+  width:min(44rem, 92vw); }
+dialog.q-dialog::backdrop { background:rgba(0,0,0,.6); }
+.q-dialog header { display:flex; justify-content:space-between; align-items:baseline; gap:1em; padding:.7em 1em;
+  border-bottom:1px solid var(--line); }
+.q-dialog .q-body { padding:.8em 1em; }
+.q-dialog .q-text { margin:0 0 1em; max-width:52rem; }
+.q-dialog .q-text > div { white-space:pre-wrap; min-height:1.5em; }
+.q-dialog .q-foot { font-size:.85rem; margin-top:.6em; }
+.q-dialog .q-close { background:none; border:0; color:var(--muted); font-size:1.3rem; cursor:pointer; }
+.q-dialog .q-outcome { color:${GREEN}; font-weight:600; }
+.q-choice { display:block; width:100%; text-align:left; font:inherit; color:var(--fg); background:#11151a;
+  border:1px solid var(--line); border-radius:8px; padding:.45em .7em; margin:.55em 0; cursor:pointer; white-space:pre-wrap; }
+.q-choice:hover:not(:disabled) { background:#1b2129; border-color:#8a96a8; }
+.q-choice:disabled { cursor:default; }
+.q-choice.chosen { background:#3a2f12; border-color:#ffc857; color:#ffc857; box-shadow:0 0 0 1px #ffc857 inset; }
+.q-choice.q-all { margin-top:1em; border:1px dashed #ffc857; background:#211b0c; color:#ffe2a0; font-weight:600; }
+.q-choice.q-all::before { content:"★ "; color:#ffc857; }
+.q-choice.q-all:hover { background:#2e2611; }
 ${TIMELINE_STYLES}`);
 
 export type PageParts = {

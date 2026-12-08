@@ -52,10 +52,13 @@ export type TimelineSetup = {
 	readonly activityFeed: ActivityFeed;
 };
 
-// A sub-agent's start and end are in its run's bar, not in what happened.
+// A sub-agent's start and end are in its run's bar, and a question's asking
+// and answer in its band, not in what happened.
 const LEFT_OUT_OF_HAPPENED: ReadonlySet<FeedEntry["what"]> = new Set([
 	"sub-agent-started",
 	"sub-agent-finished",
+	"question-asked",
+	"question-answered",
 ]);
 
 // The last minutes of a project's live sessions: their runs, the steps in

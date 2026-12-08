@@ -1,3 +1,5 @@
+import type { AnswerPlace } from "../record/questions.ts";
+
 // The shapes the REST API answers with, as the tools read them: JSON, with
 // times as ISO 8601 text.
 
@@ -253,7 +255,7 @@ export type QuestionAnswer = {
 	readonly session: number;
 	readonly state: "open" | "answered" | "closed";
 	readonly answer?: string;
-	readonly where?: "terminal" | "telegram";
+	readonly where?: AnswerPlace;
 	readonly closedBecause?: "asked-again" | "handed-off" | "found-dead";
 };
 

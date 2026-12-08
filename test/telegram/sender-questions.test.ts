@@ -161,6 +161,28 @@ test("answered on Telegram: its last line has the answer", async (context) => {
 	assert.equal(await changeTextAfter(scene), "Answered on Telegram: B");
 });
 
+test("answered on the page: its last line has the answer, quoted as an answer on Telegram is", async (context) => {
+	const scene = await sceneWithQuestionSent(context);
+	await scene.portal.post("/projects/AP/questions/1/answer-on-page", {
+		answer: "\n  1A, 2B  \nmore",
+	});
+
+	assert.equal(await changeTextAfter(scene), "Answered on the page: 1A, 2B");
+});
+
+test("answered on the page: its message loses its buttons", async (context) => {
+	const scene = await sceneWithQuestionSent(context);
+	await scene.portal.post("/projects/AP/questions/1/answer-on-page", {
+		answer: "B",
+	});
+
+	await scene.pass();
+
+	assert.deepEqual(scene.edits(), [
+		changeOfQuestion("Answered on the page: B"),
+	]);
+});
+
 test("answered on Telegram at more than 300 characters: the answer is cut to 300 and '…'", async (context) => {
 	const scene = await sceneWithQuestionSent(context);
 	scene.answerOnTelegram(1, "x".repeat(301));

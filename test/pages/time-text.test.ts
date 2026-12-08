@@ -38,6 +38,7 @@ test("the Activity page shows its clock times in the time zone given", () => {
 		deadSessions: [],
 		feed: [],
 		work: { started: [], doneToday: [], open: 0 },
+		questions: [],
 	};
 
 	const page = activityViewWithoutTimeline(

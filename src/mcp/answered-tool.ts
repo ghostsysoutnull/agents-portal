@@ -30,6 +30,7 @@ const GIVEN_WHERE: Readonly<
 > = {
 	telegram: "on Telegram",
 	terminal: "at the terminal",
+	page: "on the page",
 };
 
 export class AnsweredTool implements Tool {

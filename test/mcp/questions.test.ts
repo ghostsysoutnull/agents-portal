@@ -177,6 +177,18 @@ test("answered after an answer on Telegram tells the answer that holds, whole an
 	});
 });
 
+test("answered after an answer on the page says it was given there, and the answer that holds", async (context) => {
+	const scene = await withQuestionAsked(context);
+	await scene.answerOnPage(1, { answer: "1A, 2B" });
+
+	const answer = await answerOne(scene);
+
+	assert.deepEqual(answer, {
+		text: "Question 1 was answered on the page already. Tell the human, and ask again if the two differ. The answer that holds:\n1A, 2B",
+		isError: false,
+	});
+});
+
 test("answered after an answer at the terminal says it was given there", async (context) => {
 	const scene = await withQuestionAsked(context);
 	await answerOne(scene, "A");

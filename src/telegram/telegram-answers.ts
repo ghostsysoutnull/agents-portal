@@ -1,5 +1,5 @@
 import { QuestionDoesNotFitError } from "../record/question-does-not-fit-error.ts";
-import type { Questions, TelegramAnswer } from "../record/questions.ts";
+import type { AnswerOfNoSession, Questions } from "../record/questions.ts";
 import type { TelegramSwitch } from "../record/telegram-switch.ts";
 import { lastLineOfRecorded, turnedOffLine } from "./question-last-line.ts";
 import type { QuestionOfProject } from "./question-lookup.ts";
@@ -38,7 +38,7 @@ export class TelegramAnswers {
 
 	// A question answered a moment before records nothing, and gets its last
 	// line. An answer too long gets the record's refusal.
-	#recordAnswer(given: TelegramAnswer): string | undefined {
+	#recordAnswer(given: AnswerOfNoSession): string | undefined {
 		try {
 			const { recorded, question } =
 				this.#record.questions.answerOnTelegram(given);

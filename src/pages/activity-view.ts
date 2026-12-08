@@ -3,6 +3,8 @@ import { ActivityHead, type ProjectIdentity } from "./activity-head.ts";
 import { FeedSection } from "./feed-section.ts";
 import { type Html, html } from "./html.ts";
 import { framedPage } from "./page-frame.ts";
+import { questionDialog } from "./question-dialog.ts";
+import { questionDialogScript } from "./question-dialog-script.ts";
 import { selfUpdate } from "./self-update.ts";
 import { SessionsSection } from "./sessions-section.ts";
 import { telegramSwitchScript } from "./telegram-switch-script.ts";
@@ -10,6 +12,7 @@ import { TimeText } from "./time-text.ts";
 import type { TimelineAnswer } from "./timeline-answer.ts";
 import type { TimelineChoice } from "./timeline-choice.ts";
 import { TimelineSection } from "./timeline-section.ts";
+import { WaitingQuestionsData } from "./waiting-questions-data.ts";
 import { WorkSection } from "./work-section.ts";
 
 // Claude Code sends its reports about every 5 seconds, so asking more often
@@ -23,6 +26,10 @@ export const ASK_LIMIT = Temporal.Duration.from({ seconds: 10 });
 // The portal's turn of Telegram waits up to 10 seconds for Telegram and does
 // its own work besides.
 export const SWITCH_CALL_LIMIT = Temporal.Duration.from({ seconds: 20 });
+
+// The switch's limit: an answer to a question waits on nothing, so the limit
+// is only a ceiling for it.
+export const ANSWER_CALL_LIMIT = SWITCH_CALL_LIMIT;
 
 // What the Activity page is made from: the two answers, and what the human
 // chose on the timeline's switches.
@@ -60,13 +67,16 @@ export class ActivityView {
 		return framedPage({
 			title: `${this.#project.key} Activity`,
 			beforeMain: html`${selfUpdate(UPDATE_INTERVAL, ASK_LIMIT)}
-${telegramSwitchScript(SWITCH_CALL_LIMIT)}`,
+${telegramSwitchScript(SWITCH_CALL_LIMIT)}
+${questionDialog(this.#project.key)}
+${questionDialogScript(ANSWER_CALL_LIMIT)}`,
 			main: this.#main(),
 		});
 	}
 
 	#main(): Html {
-		const { telegram, sessions, deadSessions, feed, asOf } = this.#answer;
+		const { telegram, sessions, deadSessions, feed, asOf, questions } =
+			this.#answer;
 		const { key } = this.#project;
 		const sessionsSection = new SessionsSection(this.#times, key);
 		const head = new ActivityHead(this.#times, this.#project, UPDATE_INTERVAL);
@@ -74,6 +84,7 @@ ${telegramSwitchScript(SWITCH_CALL_LIMIT)}`,
 ${new TimelineSection(key, this.#timeZone).render(this.#timeline, this.#chosen)}
 ${new WorkSection(this.#times, key).render(this.#answer)}
 ${sessionsSection.render(sessions, deadSessions)}
-${new FeedSection(this.#times, key).render(feed)}`;
+${new FeedSection(this.#times, key).render(feed)}
+${new WaitingQuestionsData(this.#times).render(questions)}`;
 	}
 }

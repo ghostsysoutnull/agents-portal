@@ -183,7 +183,7 @@ test("a read with a session in the address is that session's sign of life, and a
 	assert.deepEqual([known.status, unknown.status], [200, 404]);
 });
 
-test("the answer of activity has no new key", async () => {
+test("the answer of activity has no new key of the timeline's", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const { body } = await portal.get("/projects/AP/activity");
@@ -192,6 +192,7 @@ test("the answer of activity has no new key", async () => {
 		"asOf",
 		"deadSessions",
 		"feed",
+		"questions",
 		"sessions",
 		"telegram",
 		"work",

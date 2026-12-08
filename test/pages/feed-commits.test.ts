@@ -249,6 +249,7 @@ test("the Activity page shows each entry of the feed it is answered", () => {
 		deadSessions: [],
 		feed,
 		work: { started: [], doneToday: [], open: 0 },
+		questions: [],
 	};
 
 	const page = activityViewWithoutTimeline(

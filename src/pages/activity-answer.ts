@@ -1,3 +1,4 @@
+import type { AnswerPlace } from "../record/questions.ts";
 import type { BranchAnswer } from "./commit-answer.ts";
 import type { NumberAndTitle } from "./group-answer.ts";
 import type { WorkAnswer } from "./work-answer.ts";
@@ -307,12 +308,46 @@ const REPOSITORY_KINDS: Readonly<Record<RepositoryEntry["what"], true>> = {
 	"push-recorded": true,
 };
 
-export type ActivityEntry = FeedEntry | RepositoryEntry;
+// A question asked, with its whole text. It names no work item, though its
+// session may hold one.
+export type QuestionAskedEntry = {
+	readonly at: string;
+	readonly what: "question-asked";
+	readonly session: number;
+	readonly question: number;
+	readonly text: string;
+};
+
+// An answer, whole, and where it was given. Its session is the one that
+// asked, though an answer on Telegram or on the page was given by none.
+export type QuestionAnsweredEntry = {
+	readonly at: string;
+	readonly what: "question-answered";
+	readonly session: number;
+	readonly question: number;
+	readonly answer: string;
+	readonly where: AnswerPlace;
+};
+
+// The entries of questions, which no work item's history has.
+export type QuestionEntry = QuestionAskedEntry | QuestionAnsweredEntry;
+
+// A Record, so that a kind left out is an error of the types.
+const QUESTION_KINDS: Readonly<Record<QuestionEntry["what"], true>> = {
+	"question-asked": true,
+	"question-answered": true,
+};
+
+export type ActivityEntry = FeedEntry | RepositoryEntry | QuestionEntry;
 
 export function isRepositoryEntry(
 	entry: ActivityEntry,
 ): entry is RepositoryEntry {
 	return Object.hasOwn(REPOSITORY_KINDS, entry.what);
+}
+
+export function isQuestionEntry(entry: ActivityEntry): entry is QuestionEntry {
+	return Object.hasOwn(QUESTION_KINDS, entry.what);
 }
 
 // Where Telegram stands for the project. The bot's user name, without the
@@ -328,6 +363,18 @@ export type TelegramAnswer = {
 	| { readonly connected: false }
 );
 
+// A question that waits for the human's answer, with the id and the title of
+// its work item when it has one.
+export type WaitingQuestionAnswer = {
+	readonly number: number;
+	readonly session: number;
+	readonly item?: string;
+	readonly itemTitle?: string;
+	readonly text: string;
+	readonly options: readonly string[];
+	readonly askedAt: string;
+};
+
 export type ActivityAnswer = {
 	readonly asOf: string;
 	readonly telegram: TelegramAnswer;
@@ -335,4 +382,6 @@ export type ActivityAnswer = {
 	readonly deadSessions: readonly DeadSession[];
 	readonly feed: readonly ActivityEntry[];
 	readonly work: WorkAnswer;
+	// The one that waited longest first.
+	readonly questions: readonly WaitingQuestionAnswer[];
 };

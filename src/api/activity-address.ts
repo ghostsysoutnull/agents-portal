@@ -13,6 +13,7 @@ import {
 	telegramAnswer,
 	withNotReachedSince,
 } from "./telegram-answer.ts";
+import { waitingQuestionsOf } from "./waiting-questions.ts";
 
 export type ActivityAddressSetup = {
 	readonly record: PortalRecord;
@@ -40,13 +41,15 @@ export class ActivityAddress {
 
 	#get(context: ProjectContext): Response {
 		const project = context.req.param("project");
-		const { feed, work } = feedAndWorkOf(this.#record, project);
+		const questions = waitingQuestionsOf(this.#record, project);
+		const { feed, work } = feedAndWorkOf(this.#record, project, questions);
 		return answer(context, {
 			asOf: this.#record.log.now(),
 			sessions: this.#liveSessions(project),
 			deadSessions: this.#record.briefings.get(project).deadSessions,
 			feed,
 			work,
+			questions,
 			telegram: this.#telegram(project),
 		});
 	}

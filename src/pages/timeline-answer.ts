@@ -1,3 +1,4 @@
+import type { AnswerPlace } from "../record/questions.ts";
 import type { ActivityEntry, WorkItemAnswer } from "./activity-answer.ts";
 
 // What GET /projects/{project}/timeline answers, as the Activity page reads
@@ -37,7 +38,7 @@ export type TimelineQuestionAnswer = {
 	readonly askedAt: string;
 	readonly state: "open" | "answered" | "closed";
 	readonly answer?: string;
-	readonly where?: "terminal" | "telegram";
+	readonly where?: AnswerPlace;
 	readonly answeredAt?: string;
 	readonly closedAt?: string;
 	readonly closedBecause?: "asked-again" | "handed-off" | "found-dead";

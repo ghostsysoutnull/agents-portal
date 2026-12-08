@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { feedAndWorkOf } from "../../src/api/activity-work.ts";
 import type { PortalRecord } from "../../src/api/portal-record.ts";
+import { waitingQuestionsOf } from "../../src/api/waiting-questions.ts";
 import { assembleRecord } from "../../src/main.ts";
 import type { Actor } from "../../src/record/event.ts";
 
@@ -13,7 +14,7 @@ const noon = Temporal.Instant.from("2026-12-04T12:00:00Z");
 const api: Actor = { kind: "api" };
 
 // The project AP with its slice 1 and epic 1, and so many started work items
-// in both, each claimed by a session of its own.
+// in both, each claimed by a session of its own that waits on a question.
 function recordWithStarted(count: number): PortalRecord {
 	const record = assembleRecord(new DatabaseSync(":memory:"), {
 		now: () => noon,
@@ -36,6 +37,12 @@ function recordWithStarted(count: number): PortalRecord {
 		record.workItems.placeInEpic({ item, epic: 1 }, api);
 		record.sessions.open({ project: "AP", agent: "Claude Code" });
 		record.claims.begin({ item, session: number });
+		record.questions.ask({
+			project: "AP",
+			session: number,
+			text: "Which?",
+			options: [],
+		});
 	}
 	return record;
 }
@@ -49,12 +56,12 @@ function logReadsOf(record: PortalRecord): number {
 		reads += 1;
 		return getEvents(project);
 	};
-	feedAndWorkOf(record, "AP");
+	feedAndWorkOf(record, "AP", waitingQuestionsOf(record, "AP"));
 	log.getEvents = getEvents;
 	return reads;
 }
 
-test("the log is read as often for six started work items as for one", () => {
+test("the log is read as often for six started work items, and six questions that wait, as for one", () => {
 	const forOne = logReadsOf(recordWithStarted(1));
 
 	const forSix = logReadsOf(recordWithStarted(6));
@@ -66,5 +73,5 @@ test("a started work item with no entry in the feed is a fault, not an answer wi
 	const record = recordWithStarted(1);
 	record.activityFeed.getWithLastOf = () => ({ feed: [], last: new Map() });
 
-	assert.throws(() => feedAndWorkOf(record, "AP"), /AP-1 has no entry/);
+	assert.throws(() => feedAndWorkOf(record, "AP", []), /AP-1 has no entry/);
 });

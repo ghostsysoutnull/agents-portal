@@ -16,6 +16,7 @@ function activityPage(telegram: TelegramAnswer): string {
 		deadSessions: [],
 		feed: [],
 		work: { started: [], doneToday: [], open: 0 },
+		questions: [],
 	};
 	return activityViewWithoutTimeline(
 		{ key: "AP", name: "Agents Portal" },

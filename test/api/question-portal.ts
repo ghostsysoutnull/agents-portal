@@ -128,6 +128,14 @@ export class QuestionPortal {
 		return this.portal.post(`/projects/AP/questions/${question}/answer`, body);
 	}
 
+	// As the Activity page's dialog answers a question of AP.
+	async answerOnPage(question: number | string, body: object): Promise<Answer> {
+		return this.portal.post(
+			`/projects/AP/questions/${question}/answer-on-page`,
+			body,
+		);
+	}
+
 	// The waiting address of a question of AP, or of the project given, as
 	// the waiting script asks it. A test may change what is sent, or hang up
 	// through a signal.

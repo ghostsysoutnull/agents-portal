@@ -1,6 +1,7 @@
 import type { LiveSession } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { LastHappenedCell } from "./last-happened-cell.ts";
+import { questionOpener } from "./question-opener.ts";
 import { RunsAtWorkCell } from "./runs-at-work-cell.ts";
 import { sessionLink } from "./session-link.ts";
 import type { TimeText } from "./time-text.ts";
@@ -39,11 +40,20 @@ export class UnderWayTable {
 `;
 	}
 
-	// Such as "session 19" over "for 14 min".
-	#heldBy({ heldBy, heldSince }: StartedWorkItem): Html {
+	// Such as "session 19" over "for 14 min", and "waits for you for 3 min"
+	// under it while the session waits on a question.
+	#heldBy({ heldBy, heldSince, question }: StartedWorkItem): Html {
 		if (heldBy === undefined || heldSince === undefined) {
 			return html`<td class="who"><span class="muted">not held</span></td>`;
 		}
-		return html`<td class="who">${sessionLink(this.#project, heldBy)}<div class="said muted">for ${this.#times.elapsedSince(heldSince)}</div></td>`;
+		return html`<td class="who">${sessionLink(this.#project, heldBy)}<div class="said muted">for ${this.#times.elapsedSince(heldSince)}</div>${this.#waits(question)}</td>`;
+	}
+
+	#waits(question: StartedWorkItem["question"]): Html {
+		if (question === undefined) {
+			return html``;
+		}
+		const words = `waits for you for ${this.#times.elapsedSince(question.askedAt)}`;
+		return html`<div class="said">${questionOpener(question.number, words)}</div>`;
 	}
 }

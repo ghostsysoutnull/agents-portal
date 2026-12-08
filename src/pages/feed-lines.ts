@@ -1,5 +1,10 @@
-import { type ActivityEntry, isRepositoryEntry } from "./activity-answer.ts";
+import {
+	type ActivityEntry,
+	isQuestionEntry,
+	isRepositoryEntry,
+} from "./activity-answer.ts";
 import { FeedSentences } from "./feed-sentences.ts";
+import { questionLineOf } from "./question-lines.ts";
 import { type FeedLine, repositoryLineOf } from "./repository-lines.ts";
 import { entryWhoText } from "./who-text.ts";
 
@@ -17,6 +22,9 @@ export class FeedLines {
 	write(entry: ActivityEntry): FeedLine {
 		if (isRepositoryEntry(entry)) {
 			return repositoryLineOf(entry, this.#project);
+		}
+		if (isQuestionEntry(entry)) {
+			return questionLineOf(entry, this.#project);
 		}
 		return {
 			who: entryWhoText(this.#project, entry),

@@ -1,5 +1,6 @@
 import type { FeedEntry } from "../record/activity-feed.ts";
 import type { Claim } from "../record/claims.ts";
+import type { Question } from "../record/questions.ts";
 import type { TitledThing } from "../record/titled-things.ts";
 import type { WorkItem } from "../record/work-items.ts";
 import { numberAndTitle } from "./number-and-title.ts";
@@ -17,8 +18,13 @@ type Groups = {
 // The feed of a project and its work as the Activity page shows it: the work
 // items under way, those finished today and how many are open. The page asks
 // every 5 seconds and each read goes through the whole log, so each thing is
-// read once for the answer, never once for each work item.
-export function feedAndWorkOf(record: PortalRecord, project: string) {
+// read once for the answer, never once for each work item: the questions that
+// wait are read by the caller, who answers with them too.
+export function feedAndWorkOf(
+	record: PortalRecord,
+	project: string,
+	waiting: readonly Question[],
+) {
 	const workItems = record.workItems.getAll(project);
 	const started = inOrderOfWork(
 		workItems.filter(({ status }) => status === "started"),
@@ -29,11 +35,14 @@ export function feedAndWorkOf(record: PortalRecord, project: string) {
 		started.map(({ id }) => id),
 	);
 	const groups = groupsOf(record, project);
+	const waitingBySession = new Map(
+		waiting.map((question) => [question.session, question]),
+	);
 	return {
 		feed,
 		work: {
 			started: started.map((workItem) =>
-				startedAnswer(workItem, { groups, last }),
+				startedAnswer(workItem, { groups, last, waitingBySession }),
 			),
 			doneToday: record.workItems
 				.getDoneToday(project)
@@ -43,19 +52,22 @@ export function feedAndWorkOf(record: PortalRecord, project: string) {
 	};
 }
 
-// What a started work item is answered with, besides itself.
+// What a started work item is answered with, besides itself. A session has
+// at most one question that waits.
 type StartedReading = {
 	readonly groups: Groups;
 	readonly last: ReadonlyMap<string, FeedEntry>;
+	readonly waitingBySession: ReadonlyMap<number, Question>;
 };
 
 function startedAnswer(
 	workItem: StartedWorkItem,
-	{ groups, last }: StartedReading,
+	{ groups, last, waitingBySession }: StartedReading,
 ) {
 	return {
 		...listed(workItem, groups),
 		...heldOf(workItem),
+		...waitingOf(workItem, waitingBySession),
 		last: lastOf(workItem, last),
 	};
 }
@@ -94,6 +106,18 @@ function heldOf({ claim }: StartedWorkItem): object {
 	return claim === undefined
 		? {}
 		: { heldBy: claim.session, heldSince: claim.beganAt };
+}
+
+// The question its holding session waits on, if it waits.
+function waitingOf(
+	{ claim }: StartedWorkItem,
+	waitingBySession: ReadonlyMap<number, Question>,
+): object {
+	const question =
+		claim === undefined ? undefined : waitingBySession.get(claim.session);
+	return question === undefined
+		? {}
+		: { question: { number: question.number, askedAt: question.askedAt } };
 }
 
 // A started work item was claimed, and its claim is an entry of the feed, so

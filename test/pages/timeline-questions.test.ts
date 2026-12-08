@@ -271,6 +271,17 @@ test("a question answered on Telegram says so", () => {
 	assert.equal(end?.title, "11:59:30 · Question 47 answered on Telegram: No");
 });
 
+test("a question answered on the page says so", () => {
+	const [, end] = marksOf(
+		answeredAt(IN_WINDOW, LATER, { where: "page", answer: "1A, 2B" }),
+	);
+
+	assert.equal(
+		end?.title,
+		"11:59:30 · Question 47 answered on the page: 1A, 2B",
+	);
+});
+
 test("a question closed with no answer ends in a ×", () => {
 	const [, end] = marksOf(closedAt(IN_WINDOW, LATER));
 
@@ -378,11 +389,19 @@ test("the marks of a question do not step, and do not make the marks beside them
 
 // The lane's head
 
+// The words of the head's opener of a question that waits.
 function headWaitsOf(lane: TimelineSessionAnswer): string[] {
 	const markup = renderedTimeline(timelineOf([lane]));
-	return [...markup.matchAll(/<span class="tl-waits">([^<]*)<\/span>/g)]
-		.map(([, text]) => text ?? "")
-		.filter((text) => text.startsWith("?") && text.length > 1);
+	return [
+		...markup.matchAll(
+			/<span class="tl-waits"><button [^>]*>([^<]*)<\/button><\/span>/g,
+		),
+	].map(([, text]) => text ?? "");
+}
+
+// The head's opener of question 47, with its words.
+function openerOf(words: string): string {
+	return `<span class="tl-waits"><button type="button" class="q-open" data-question="47" title="Open question 47 and answer it">${words}</button></span>`;
 }
 
 test("the head of a session with a question that waits says for how long, counted from its asking", () => {
@@ -402,9 +421,10 @@ test("the head says it before 'held for', and the words stand nowhere else in th
 	assert.ok(head.includes("? waits for your answer, for 30 s"));
 	assert.equal(laneMarkup.split("? waits for your answer").length, 2);
 
-	assert.match(
-		markup,
-		/<span class="tl-waits">\? waits for your answer, for 30 s<\/span><span class="tl-held muted">held for 44 min<\/span>/,
+	assert.ok(
+		markup.includes(
+			`${openerOf("? waits for your answer, for 30 s")}<span class="tl-held muted">held for 44 min</span>`,
+		),
 	);
 });
 
@@ -417,9 +437,10 @@ test("the head of a session that holds nothing says it after 'holds nothing'", (
 
 	const markup = renderedTimeline(timelineOf([lane]));
 
-	assert.match(
-		markup,
-		/<span class="muted">holds nothing<\/span><span class="tl-waits">\? waits for your answer, for 30 s<\/span><\/div>/,
+	assert.ok(
+		markup.includes(
+			`<span class="muted">holds nothing</span>${openerOf("? waits for your answer, for 30 s")}</div>`,
+		),
 	);
 });
 

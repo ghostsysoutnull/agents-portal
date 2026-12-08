@@ -1,4 +1,8 @@
-import type { ClosedBecause, Question } from "../record/questions.ts";
+import type {
+	AnswerPlace,
+	ClosedBecause,
+	Question,
+} from "../record/questions.ts";
 import type { SettledQuestion } from "./question-answer.ts";
 import { cutAfter } from "./utf16-cut.ts";
 
@@ -16,6 +20,15 @@ const CLOSED_LINES: Readonly<
 		`Closed: session ${session} was found dead. Answer at the terminal.`,
 };
 
+// The answer given at the terminal is there already, so it is not quoted.
+const ANSWERED_LINES: Readonly<
+	Record<AnswerPlace, (answer: string) => string>
+> = {
+	terminal: () => "Answered at the terminal.",
+	telegram: (answer) => `Answered on Telegram: ${quotedAnswer(answer)}`,
+	page: (answer) => `Answered on the page: ${quotedAnswer(answer)}`,
+};
+
 // The last line of an open question's message once its project's switch is
 // turned off, and what the bot says to a tap or a reply for it then.
 export function turnedOffLine(project: string): string {
@@ -28,9 +41,7 @@ export function lastLineOf(question: SettledQuestion): string {
 	if (question.state === "closed") {
 		return CLOSED_LINES[question.closedBecause](question.session);
 	}
-	return question.where === "terminal"
-		? "Answered at the terminal."
-		: `Answered on Telegram: ${quotedAnswer(question.answer)}`;
+	return ANSWERED_LINES[question.where](question.answer);
 }
 
 // The last line of a question as the record reads it, for the reader, which

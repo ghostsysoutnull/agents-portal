@@ -46,6 +46,7 @@ const SUB_AGENT: Mark = { word: "sub-agent", colour: "blue" };
 const SESSION: Mark = { word: "session", colour: "grey" };
 const CHANGE: Mark = { word: "change", colour: "grey" };
 const COMMIT: Mark = { word: "commit", colour: "violet" };
+const QUESTION: Mark = { word: "question", colour: "amber" };
 
 const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"item-finished": { word: "done", colour: "green" },
@@ -83,6 +84,8 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"suggestion-made": CHANGE,
 	"suggestion-state-set": CHANGE,
 	"kind-created": CHANGE,
+	"question-asked": QUESTION,
+	"question-answered": QUESTION,
 };
 
 const COMMIT_STATE_MARKS: Readonly<Record<CommitState, Mark>> = {

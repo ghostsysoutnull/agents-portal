@@ -1,4 +1,5 @@
 import { lengthBetween } from "../length-text.ts";
+import { ANSWER_PLACES } from "./answer-places.ts";
 import { type Html, html } from "./html.ts";
 import type { TimelineQuestionAnswer } from "./timeline-answer.ts";
 import { NEW_MS, type TimelineGround } from "./timeline-ground.ts";
@@ -6,9 +7,6 @@ import { firstCharacters, firstLineOf } from "./timeline-pointer-text.ts";
 import { percentText } from "./timeline-scale.ts";
 
 const LEFT_EDGE = 0;
-
-// What the pointer says of how a question that ended was answered.
-const PLACES = { terminal: "at the terminal", telegram: "on Telegram" };
 
 // The bands and the marks of a session's questions, in its row "what
 // happened": a band for as long as a question waited, a "?" where it was
@@ -96,5 +94,5 @@ function endText({ state, where, answer }: TimelineQuestionAnswer): string {
 	if (state !== "answered" || where === undefined) {
 		return "closed with no answer";
 	}
-	return `answered ${PLACES[where]}: ${firstCharacters(answer ?? "")}`;
+	return `answered ${ANSWER_PLACES[where]}: ${firstCharacters(answer ?? "")}`;
 }

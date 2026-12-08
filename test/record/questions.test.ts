@@ -1258,16 +1258,6 @@ test("a question is not in its work item's history", () => {
 	assert.deepEqual(record.workItems.getHistory("AP-1"), historyBefore);
 });
 
-test("the feed has no entry for a question asked or answered", () => {
-	const { record } = recordWithQuestionsOn();
-	const feedBefore = record.activityFeed.getOf("AP");
-
-	ask(record, {});
-	answer(record, 1);
-
-	assert.deepEqual(record.activityFeed.getOf("AP"), feedBefore);
-});
-
 test("asking and answering are signs of life of the session", () => {
 	const { record, atMinute } = recordWithQuestionsOn();
 	atMinute(10);
