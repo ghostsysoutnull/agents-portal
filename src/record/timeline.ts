@@ -5,11 +5,20 @@ import type { ProjectReadings } from "./project-readings.ts";
 import { ReportSteps, type TimelineStep } from "./report-steps.ts";
 import type { RunAsRead } from "./run-reading.ts";
 import type { Sessions } from "./sessions.ts";
+import { totalsByModelAndEffort } from "./usage-totals.ts";
 
 export type { TimelineStep } from "./report-steps.ts";
 
-// A run as the timeline shows it: when it began and ended and reported, and
-// what it reported in each step. It has only the keys it has a value for.
+// A model and effort a run made model requests with.
+export type TimelineModel = {
+	readonly model: string;
+	readonly effort?: string;
+	readonly requests: number;
+};
+
+// A run as the timeline shows it: when it began and ended and reported, the
+// models it made requests with over the whole run, and what it reported in
+// each step. It has only the keys it has a value for.
 export type TimelineRun = {
 	readonly subAgentId?: string;
 	readonly subAgentType?: string;
@@ -17,6 +26,7 @@ export type TimelineRun = {
 	readonly finishedAt?: Temporal.Instant;
 	readonly startedAgainAt?: Temporal.Instant;
 	readonly lastReportAt?: Temporal.Instant;
+	readonly models: readonly TimelineModel[];
 	readonly steps: readonly TimelineStep[];
 };
 
@@ -113,6 +123,19 @@ function timelineRunOf(run: RunAsRead, steps: ReportSteps): TimelineRun {
 		...(finishedAt === undefined ? {} : { finishedAt }),
 		...(startedAgainAt === undefined ? {} : { startedAgainAt }),
 		...(lastReportAt === undefined ? {} : { lastReportAt }),
+		models: modelsOf(run),
 		steps: steps.of(run),
 	};
+}
+
+// The totals `activity` answers, with the most requests first. The sort keeps
+// the order of the totals among those with as many.
+function modelsOf({ usage }: RunAsRead): TimelineModel[] {
+	return totalsByModelAndEffort(usage)
+		.map(({ model, effort, requests }) => ({
+			model,
+			...(effort === undefined ? {} : { effort }),
+			requests,
+		}))
+		.sort((one, other) => other.requests - one.requests);
 }

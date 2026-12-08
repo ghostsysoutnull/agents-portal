@@ -22,6 +22,7 @@ import {
 	sessionPath,
 	slicePath,
 	slicesPath,
+	timelinePath,
 	totalsPath,
 } from "./project-paths.ts";
 import { ProjectView } from "./project-view.ts";
@@ -35,6 +36,8 @@ import type { SessionDetailAnswer } from "./session-answer.ts";
 import { SessionView } from "./session-view.ts";
 import type { SliceAnswer, SlicesAnswer } from "./slice-answer.ts";
 import { sliceView } from "./slice-view.ts";
+import type { TimelineAnswer } from "./timeline-answer.ts";
+import { timelineChoiceOf } from "./timeline-choice.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";
 
 // The REST API, called inside the process.
@@ -115,15 +118,44 @@ export class Pages {
 		return read.body as SearchAnswer;
 	}
 
-	async serveActivity(project: string): Promise<Response> {
+	// The minutes and the models are the address's, as text. A `minutes` that is
+	// no window is the default window, and no refusal: the human keeps this page
+	// open.
+	async serveActivity(
+		project: string,
+		minutes?: string,
+		models?: string,
+	): Promise<Response> {
 		const read = await this.#read(activityPath(project));
 		if (!read.found) {
 			return pageResponse(unknownProjectPage(read.body.refusal), NOT_FOUND);
 		}
-		const answer = read.body as ActivityAnswer;
+		const chosen = timelineChoiceOf(minutes, models);
+		const activity = read.body as ActivityAnswer;
+		const timeline = await this.#readTimeline(project, chosen.minutes);
 		const identity = await this.#getIdentity(project);
-		const view = new ActivityView(identity, answer, this.#timeZone);
+		const view = new ActivityView(
+			identity,
+			{ activity, timeline, chosen },
+			this.#timeZone,
+		);
 		return pageResponse(view.render(), FOUND);
+	}
+
+	// The project is known by now, so its timeline is found: any other answer
+	// is a fault of the portal.
+	async #readTimeline(
+		project: string,
+		minutes: string,
+	): Promise<TimelineAnswer> {
+		const path = timelinePath(project, minutes);
+		const read = await this.#read(path);
+		if (!read.found) {
+			throw new Error(
+				`The REST API answered ${path} with ${NOT_FOUND}: ${read.body.refusal}`,
+			);
+		}
+		return read.body as TimelineAnswer;
 	}
 
 	// The Activity page's head names the project, which only the list of

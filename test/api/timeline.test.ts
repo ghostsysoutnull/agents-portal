@@ -136,7 +136,7 @@ test("a lane has its runs and what happened, with times as text", async () => {
 	const { body } = await portal.get(TIMELINE);
 
 	assert.deepEqual(body.sessions[0].runs, [
-		{ startedAt: "2026-12-04T12:00:00Z", steps: [] },
+		{ startedAt: "2026-12-04T12:00:00Z", models: [], steps: [] },
 	]);
 	assert.deepEqual(
 		body.sessions[0].happened.map(({ at, what }: Record<string, string>) => [

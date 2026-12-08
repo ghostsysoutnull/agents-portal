@@ -1,3 +1,5 @@
+import type { TimelineChoice } from "./timeline-choice.ts";
+
 // The paths of a project's REST addresses and of its pages. A page's address
 // is its REST address without /api, so both are built here.
 export function projectPath(project: string): string {
@@ -6,6 +8,21 @@ export function projectPath(project: string): string {
 
 export function activityPath(project: string): string {
 	return `${projectPath(project)}/activity`;
+}
+
+// The REST address of the timeline, for the minutes as text.
+export function timelinePath(project: string, minutes: string): string {
+	return `${projectPath(project)}/timeline?minutes=${minutes}`;
+}
+
+// The Activity page with what the human chose on the timeline's switches. The
+// models are written into the address only when they are hidden.
+export function activityPagePath(
+	project: string,
+	{ minutes, modelsHidden }: TimelineChoice,
+): string {
+	const path = `${activityPath(project)}?minutes=${minutes}`;
+	return modelsHidden ? `${path}&models=hidden` : path;
 }
 
 export function itemPath(project: string, item: string): string {

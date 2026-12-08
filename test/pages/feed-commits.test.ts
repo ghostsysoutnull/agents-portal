@@ -7,7 +7,6 @@ import type {
 	FeedEntry,
 	PushRecordedEntry,
 } from "../../src/pages/activity-answer.ts";
-import { ActivityView } from "../../src/pages/activity-view.ts";
 import { FeedSection } from "../../src/pages/feed-section.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
 import { type Portal, portalWithTwoSessions } from "../api/portal.ts";
@@ -18,6 +17,7 @@ import {
 	stateCommit,
 } from "../api/repository-states.ts";
 import { bodyRowsOf } from "./table-rows.ts";
+import { activityViewWithoutTimeline } from "./timeline-fixtures.ts";
 
 const at = "2026-12-04T12:00:00Z";
 
@@ -251,7 +251,7 @@ test("the Activity page shows each entry of the feed it is answered", () => {
 		work: { started: [], doneToday: [], open: 0 },
 	};
 
-	const page = new ActivityView(
+	const page = activityViewWithoutTimeline(
 		{ key: "AP", name: "Agents Portal" },
 		answer,
 		"UTC",

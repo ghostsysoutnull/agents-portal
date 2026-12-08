@@ -1,4 +1,5 @@
 import { Html, html } from "./html.ts";
+import { TIMELINE_STYLES } from "./timeline-styles.ts";
 
 // One dark theme of high contrast, whatever the system's setting: every text
 // has at least 7 to 1 against what it stands on. A mark's word and its box's
@@ -309,7 +310,7 @@ th.sorted .arrow { color:var(--link); }
 .tg-mark.blue { background:linear-gradient(90deg, #0f2236 0%, #1b3f63 25%, #0f2236 50%, #1b3f63 75%, #0f2236 100%);
   background-size:200% 100%; animation:drift 8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .tg-mark.blue { animation:none; background:#13293f; } }
-`);
+${TIMELINE_STYLES}`);
 
 export type PageParts = {
 	readonly title: string;

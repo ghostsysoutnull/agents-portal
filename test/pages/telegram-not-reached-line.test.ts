@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TelegramAnswer } from "../../src/pages/activity-answer.ts";
-import { ActivityView } from "../../src/pages/activity-view.ts";
+import { activityViewWithoutTimeline } from "./timeline-fixtures.ts";
 
 // The line of Telegram on the Activity page while the project's last try to
 // send did not reach Telegram.
@@ -17,7 +17,11 @@ function activityPage(telegram: TelegramAnswer): string {
 		feed: [],
 		work: { started: [], doneToday: [], open: 0 },
 	};
-	return new ActivityView({ key: "AP", name: "Agents Portal" }, answer, "UTC")
+	return activityViewWithoutTimeline(
+		{ key: "AP", name: "Agents Portal" },
+		answer,
+		"UTC",
+	)
 		.render()
 		.toString();
 }

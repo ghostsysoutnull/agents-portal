@@ -40,7 +40,11 @@ export type McpEndpoint = {
 // The portal's pages, each served as a whole HTML document.
 export type ProjectPages = {
 	serveProject(project: string, search?: string): Promise<Response>;
-	serveActivity(project: string): Promise<Response>;
+	serveActivity(
+		project: string,
+		minutes?: string,
+		models?: string,
+	): Promise<Response>;
 	serveQuality(project: string, days?: string): Promise<Response>;
 	serveItem(project: string, item: string): Promise<Response>;
 	serveSlice(project: string, slice: string): Promise<Response>;
@@ -120,7 +124,11 @@ export function buildApp({
 		),
 	);
 	app.get("/projects/:project/activity", (context) =>
-		pages.serveActivity(context.req.param("project")),
+		pages.serveActivity(
+			context.req.param("project"),
+			context.req.query("minutes"),
+			context.req.query("models"),
+		),
 	);
 	app.get("/projects/:project/totals", (context) =>
 		pages.serveQuality(context.req.param("project"), context.req.query("days")),

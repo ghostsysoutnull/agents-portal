@@ -108,10 +108,6 @@ STYLE = """<style>
 .tl-ev.tl-new { animation:tl-pop 2.5s ease-out; }
 @keyframes tl-pop { from { transform:translateX(-50%) scale(3); filter:brightness(2); } 35% { transform:translateX(-50%) scale(1); }
   to { transform:translateX(-50%) scale(1); filter:none; } }
-@media (prefers-reduced-motion: reduce) {
-  .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new,
-  .tl-model { animation:none; }
-}
 .tl-tick { position:absolute; top:0; bottom:0; width:1px; background:var(--line); opacity:.35; }
 .tl-time { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; font:.72rem/18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   color:var(--muted); }
@@ -139,6 +135,10 @@ STYLE = """<style>
 .tl-legend .tl-swatch { display:inline-block; width:1.6em; height:.75em; vertical-align:baseline; position:relative;
   margin-right:.35em; }
 .tl-legend .tl-swatch i { position:absolute; inset:0; }
+@media (prefers-reduced-motion: reduce) {
+  .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new,
+  .tl-model { animation:none; }
+}
 </style>"""
 
 

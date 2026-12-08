@@ -204,7 +204,7 @@ test("a session with no reports has its main run, with no steps", () => {
 	);
 });
 
-test("a run has no usage, no working time and no last tool run", () => {
+test("a run has its models, and no usage, working time or last tool run", () => {
 	const record = recordWithSessions();
 	record.atSecond(30);
 	record.reports.take([
@@ -216,6 +216,7 @@ test("a run has no usage, no working time and no last tool run", () => {
 
 	assert.deepEqual(Object.keys(main).sort(), [
 		"lastReportAt",
+		"models",
 		"startedAt",
 		"steps",
 	]);

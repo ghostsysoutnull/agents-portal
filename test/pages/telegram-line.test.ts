@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TelegramAnswer } from "../../src/pages/activity-answer.ts";
-import { ActivityView } from "../../src/pages/activity-view.ts";
+import { activityViewWithoutTimeline } from "./timeline-fixtures.ts";
 
 const CONNECT =
 	"Connect it with <code>bash tools/telegram.sh connect</code>, in the main folder.";
@@ -15,7 +15,7 @@ function activityPage(telegram: TelegramAnswer, project = "AP"): string {
 		feed: [],
 		work: { started: [], doneToday: [], open: 0 },
 	};
-	return new ActivityView(
+	return activityViewWithoutTimeline(
 		{ key: project, name: "Agents Portal" },
 		answer,
 		"UTC",
@@ -80,7 +80,7 @@ test("the Telegram line is in the head, under the line of the update, and above 
 
 	assert.match(
 		page,
-		/class="freshness live"[^\n]*\n<div class="freshness down"[^\n]*\n<div class="tg">[^\n]*\n<\/div>\n<\/header>\n<section class="panel"><h2>Work[\s\S]*<h2>Sessions<\/h2>/,
+		/class="freshness live"[^\n]*\n<div class="freshness down"[^\n]*\n<div class="tg">[^\n]*\n<\/div>\n<\/header>\n<section class="panel tl"[^>]*><h2>Timeline[\s\S]*?<section class="panel"><h2>Work[\s\S]*<h2>Sessions<\/h2>/,
 	);
 });
 

@@ -1,0 +1,72 @@
+// The panel "Timeline" of the Activity page: its look and its motion, as the
+// human agreed them on a sample, docs/design/samples/activity-timeline-look.html.
+export const TIMELINE_STYLES = `
+.tl-top { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap;
+  font-size:.85rem; margin:.2em 0 .5em; }
+.tl-windows a, .tl-windows strong { display:inline-block; padding:.05em .6em; border:1px solid var(--line);
+  margin-left:-1px; }
+.tl-windows strong { background:#1b3f63; color:var(--fg); }
+.tl-switch { margin-left:1.6em; }
+.tl-windows :first-child { border-radius:.6em 0 0 .6em; margin-left:.4em; }
+.tl-windows :last-child { border-radius:0 .6em .6em 0; }
+.tl-row { display:grid; grid-template-columns:8.5rem minmax(0,1fr) 6.5rem; column-gap:.7rem; align-items:center; }
+.tl-label { text-align:right; white-space:nowrap; font-size:.8rem; }
+.tl-last { font-size:.8rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.tl-plot { position:relative; height:18px; overflow:hidden; }
+.tl-plot::after { content:""; position:absolute; top:0; bottom:0; right:0; width:2px; background:var(--fg);
+  animation:tl-now 5s ease-out forwards; }
+@keyframes tl-now { from { box-shadow:0 0 10px 2px #fff; opacity:1; } to { box-shadow:0 0 0 0 #fff; opacity:.55; } }
+.tl-row.tl-axis .tl-plot::after { display:none; }
+.tl-row.tl-events .tl-plot { height:20px; }
+.tl-row.tl-axis .tl-plot { height:18px; }
+.tl-drift { position:absolute; inset:0; animation:tl-drift 5s linear forwards; }
+@keyframes tl-drift { to { transform:translateX(calc(-1 * var(--tl-step))); } }
+.tl-flow { position:absolute; top:4px; bottom:4px; opacity:.55;
+  background-image:linear-gradient(90deg, transparent 0 35%, currentColor 100%); background-size:25px 100%;
+  -webkit-mask-image:linear-gradient(90deg, transparent, #000 85%); mask-image:linear-gradient(90deg, transparent, #000 85%);
+  animation:tl-flow 1s linear infinite; }
+@keyframes tl-flow { to { background-position-x:25px; } }
+.tl-head { position:absolute; right:5px; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%;
+  border:1px solid currentColor; opacity:.45; }
+.tl-head.tl-reporting { background:currentColor; opacity:1; animation:tl-beat 1.25s ease-out infinite; }
+@keyframes tl-beat { from { box-shadow:0 0 0 0 currentColor; } to { box-shadow:0 0 0 9px transparent; } }
+.tl-pulse { display:inline-block; width:.6em; height:.6em; border-radius:50%; border:1px solid var(--muted);
+  align-self:center; flex:none; margin:0 .3em 0 .3em; }
+.tl-pulse.tl-reporting { border-color:#7ee787; background:#7ee787; color:#7ee787; animation:tl-beat 1.25s ease-out infinite; }
+.tl-cell.tl-new { animation:tl-flash 2.5s ease-out; transform-origin:center; }
+@keyframes tl-flash { from { transform:scaleY(1.5); filter:brightness(2.2); box-shadow:0 0 12px 3px currentColor; }
+  to { transform:scaleY(1); filter:none; box-shadow:none; } }
+.tl-ev.tl-new { animation:tl-pop 2.5s ease-out; }
+@keyframes tl-pop { from { transform:translateX(-50%) scale(3); filter:brightness(2); } 35% { transform:translateX(-50%) scale(1); }
+  to { transform:translateX(-50%) scale(1); filter:none; } }
+.tl-tick { position:absolute; top:0; bottom:0; width:1px; background:var(--line); opacity:.35; }
+.tl-time { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; font:.72rem/18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--muted); }
+.tl-bar { position:absolute; top:4px; bottom:4px; border-radius:3px; background:currentColor; opacity:.2; }
+.tl-cell { position:absolute; top:1px; bottom:1px; background:currentColor; border-radius:1px; }
+.tl-model { position:absolute; top:0; left:0; z-index:1; white-space:nowrap; cursor:default; color:var(--fg);
+  font:.72rem/18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.02em;
+  text-shadow:0 0 2px #0f1216, 0 0 3px #0f1216, 0 0 5px #0f1216, 0 0 7px #0f1216;
+  animation:tl-sway var(--tl-sway) ease-in-out infinite alternate; }
+.tl-model .tl-also { opacity:.7; }
+.tl-model.tl-over { animation:none; opacity:.7; left:4px; }
+@keyframes tl-sway { from { left:4px; transform:translateX(0); } to { left:calc(100% - 20px); transform:translateX(-100%); } }
+.tl-ev { position:absolute; top:1px; transform:translateX(-50%); font-size:.85rem; line-height:18px; cursor:default;
+  text-shadow:0 0 3px #0f1216, 0 0 3px #0f1216; }
+.tl-ev.tl-up { top:-4px; }
+.tl-ev.tl-down { top:6px; }
+.tl-lane { border-top:1px solid #2a323d; padding:.45rem 0 .5rem; }
+.tl-lane.tl-quiet .tl-who strong { color:var(--muted); }
+.tl-who { display:flex; gap:.5em; align-items:baseline; margin-bottom:.15rem; white-space:nowrap; overflow:hidden; }
+.tl-who .tl-title { overflow:hidden; text-overflow:ellipsis; }
+.tl-who .tl-held { margin-left:auto; padding-left:1em; font-size:.8rem; }
+.tl-legend { border-top:1px solid #2a323d; padding-top:.55rem; font-size:.8rem; display:flex; gap:.3em 1.3em; flex-wrap:wrap; }
+.tl-legend .tl-swatch { display:inline-block; width:1.6em; height:.75em; vertical-align:baseline; position:relative;
+  margin-right:.35em; }
+.tl-legend .tl-swatch i { position:absolute; inset:0; }
+.tl-lane.tl-quiet .tl-who strong a { color:inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new,
+  .tl-model { animation:none; }
+}
+`;

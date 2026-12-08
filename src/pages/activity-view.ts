@@ -7,6 +7,9 @@ import { selfUpdate } from "./self-update.ts";
 import { SessionsSection } from "./sessions-section.ts";
 import { telegramSwitchScript } from "./telegram-switch-script.ts";
 import { TimeText } from "./time-text.ts";
+import type { TimelineAnswer } from "./timeline-answer.ts";
+import type { TimelineChoice } from "./timeline-choice.ts";
+import { TimelineSection } from "./timeline-section.ts";
 import { WorkSection } from "./work-section.ts";
 
 // Claude Code sends its reports about every 5 seconds, so asking more often
@@ -21,21 +24,36 @@ export const ASK_LIMIT = Temporal.Duration.from({ seconds: 10 });
 // its own work besides.
 export const SWITCH_CALL_LIMIT = Temporal.Duration.from({ seconds: 20 });
 
+// What the Activity page is made from: the two answers, and what the human
+// chose on the timeline's switches.
+export type ActivityViewAnswers = {
+	readonly activity: ActivityAnswer;
+	readonly timeline: TimelineAnswer;
+	readonly chosen: TimelineChoice;
+};
+
 // The Activity page of a project: what is happening in it now, made from what
-// its activity address answers.
+// its activity and timeline addresses answer, and what the human chose on the
+// timeline's switches.
 export class ActivityView {
 	readonly #project: ProjectIdentity;
 	readonly #answer: ActivityAnswer;
+	readonly #timeline: TimelineAnswer;
+	readonly #chosen: TimelineChoice;
+	readonly #timeZone: string;
 	readonly #times: TimeText;
 
 	constructor(
 		project: ProjectIdentity,
-		answer: ActivityAnswer,
+		answers: ActivityViewAnswers,
 		timeZone: string,
 	) {
 		this.#project = project;
-		this.#answer = answer;
-		this.#times = new TimeText(timeZone, answer.asOf);
+		this.#answer = answers.activity;
+		this.#timeline = answers.timeline;
+		this.#chosen = answers.chosen;
+		this.#timeZone = timeZone;
+		this.#times = new TimeText(timeZone, answers.activity.asOf);
 	}
 
 	render(): Html {
@@ -53,6 +71,7 @@ ${telegramSwitchScript(SWITCH_CALL_LIMIT)}`,
 		const sessionsSection = new SessionsSection(this.#times, key);
 		const head = new ActivityHead(this.#times, this.#project, UPDATE_INTERVAL);
 		return html`${head.render({ asOf, telegram })}
+${new TimelineSection(key, this.#timeZone).render(this.#timeline, this.#chosen)}
 ${new WorkSection(this.#times, key).render(this.#answer)}
 ${sessionsSection.render(sessions, deadSessions)}
 ${new FeedSection(this.#times, key).render(feed)}`;

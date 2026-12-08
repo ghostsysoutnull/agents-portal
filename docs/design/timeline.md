@@ -1,7 +1,8 @@
 # The timeline
 
 Design part 13. Agreed on 2026-12-07, with AP-170. The `timeline` address is built, with
-AP-174; the panel is not built yet. The
+AP-174, and the panel with AP-175, with each run's model and effort and the switch that
+hides them, which the human added on the sample that day. The
 [scope](../scope/scope.md), "The timeline", says what it is, and this doc says how it
 works. Its look and its motion were agreed on 2026-12-07 on a sample, with AP-163.
 
@@ -198,7 +199,9 @@ that its script puts in place every 5 seconds.
   the first 140 characters of the first of its `text`, its `message` and its
   `itemTitle` that it has. A part it does not have is left out. Marks less than 1.6%
   of the width apart stand in turn a little higher and a little lower, as in the
-  sample.
+  sample. A work item's finish is recorded with its closing note, which would put
+  a ✎ on its ✓: a `note-added` of the same work item as an `item-finished` of the lane,
+  at most 1 second before or after it, has no mark.
 - **A run's row:** the run's mark, as the section "Work" writes it. Its bar runs from
   its `startedAt`, or the left edge, to its `finishedAt`. A running run's bar goes on
   20 seconds past the right edge, so that the drift opens no gap. A run at
@@ -290,7 +293,8 @@ looks, and to show when a session waits for an answer. They are on the portal, i
    2026-12-07 the human said not to remove the graph, and that the portal should need
    no program beside it. The panel is live once a session in the main folder restarts
    the portal; a work item of its own removes the program then. The saved sample
-   stays.
+   stays. Built on 2026-12-07, with each run's model and effort as text inside its
+   lane and a switch that hides it.
 3. **AP-176, the timeline shows when a session waits for your answer.** A mark where a question
    was asked and one where it was answered, and the time between as a band on the
    session's lane. You see at a glance which sessions wait for you. It comes after the

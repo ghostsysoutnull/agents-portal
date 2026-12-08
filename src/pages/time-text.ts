@@ -16,12 +16,18 @@ export class TimeText {
 
 	// HH:MM:SS, with the date before it when it is not the day of the answer.
 	clockTime(time: string): string {
-		const zoned = Temporal.Instant.from(time).toZonedDateTimeISO(
-			this.#timeZone,
-		);
-		const clock = clockTimeOf(zoned);
-		const day = zoned.toPlainDate();
+		const clock = this.timeOfDay(time);
+		const day = Temporal.Instant.from(time)
+			.toZonedDateTimeISO(this.#timeZone)
+			.toPlainDate();
 		return day.equals(this.#dayOfAnswer) ? clock : `${day} ${clock}`;
+	}
+
+	// HH:MM:SS, never with a date: the timeline's own, across midnight too.
+	timeOfDay(time: string): string {
+		return clockTimeOf(
+			Temporal.Instant.from(time).toZonedDateTimeISO(this.#timeZone),
+		);
 	}
 
 	ago(time: string): string {

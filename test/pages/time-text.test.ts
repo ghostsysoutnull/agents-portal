@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lengthBetween } from "../../src/length-text.ts";
-import { ActivityView } from "../../src/pages/activity-view.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
+import { activityViewWithoutTimeline } from "./timeline-fixtures.ts";
 
 const asOf = "2026-12-04T12:00:00Z";
 
@@ -40,7 +40,7 @@ test("the Activity page shows its clock times in the time zone given", () => {
 		work: { started: [], doneToday: [], open: 0 },
 	};
 
-	const page = new ActivityView(
+	const page = activityViewWithoutTimeline(
 		{ key: "AP", name: "Agents Portal" },
 		answer,
 		"Asia/Tokyo",
