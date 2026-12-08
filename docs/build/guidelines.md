@@ -663,6 +663,18 @@ named. New on AP-142: a rule that leaned on code without reading it, the closing
 believed found the same way by the page, the record and Telegram, and a key named as one
 the feed already treats in its own way.
 
+Session 30 added no line either: a retrospective is due, and sorts its findings. It built
+questions on Telegram. Its faults against the lead: 13 on AP-115, a question is recorded,
+answered and closed; 9 on AP-116, the waiting command; 8 on AP-117, the question reaches
+the chat; 5 on AP-133, which doings close a question; and 5 on AP-146, the question
+always written at the terminal. All but 4 were caught before any code. Most were kinds
+the lists have: older lines of a doc left as they were, on every one, and cases or the
+older tests that break missing from the list. New: a thing kept that a later work item
+needs, dropped (a message's number, which a reply on Telegram is matched by); a key that
+is not one across the things it names (a chat's number is the same for every bot); and
+words an agent reads read as an agent reads them, the last first (a tool's answer that
+said to end the turn before the waiting command was started).
+
 **Texts, before a reviewer reads them with no file open:**
 
 - **Every word is one the pages show,** or is explained where it stands. No word of the
