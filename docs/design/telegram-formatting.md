@@ -105,8 +105,8 @@ background, so space comes from blank lines and a box from a block of code.
 - **What happens:** grouped by session, as above, with a mark for each kind of line (✅ a
   finish, ▶️ a claim, ⬆️ a push) and a blank line between entries. A finish's closing
   note is in a quote that opens on a tap.
-- **A question:** the bold first line, the question in bold, then each option in a grey
-  block of its own, one under the other, and the letter buttons below, the ⭐ option's
+- **A question:** the bold first line, the question in bold, then each option in a quote
+  of its own (in a grey block until AP-195), one under the other, and the letter buttons below, the ⭐ option's
   button green. Once settled, the buttons go and a line in italic says how.
 - **How:** with entities, as proposed, so that nothing an agent wrote is escaped.
 - **Left open:** the marks for the other kinds of line, such as a session found dead,
@@ -156,8 +156,11 @@ what the samples cannot show. "A change of look only" in
 - **Option lines and numbered lines are told as the Activity page tells them:** an
   option line matches `^\s*[A-Z]\.\s`, a numbered line `^\s*[0-9]+\.\s`
   ([the Telegram page](telegram-page.md)).
-- **Each option line is a block of code of its own,** a grey box, one under the other.
-  A numbered line is bold. Every other line is as typed.
+- **Each option line is a quote of its own,** one under the other, with its letter and
+  full stop in bold. A line that is not an option line and stands right above one gets
+  a blank line after it. A numbered line is bold. Every other line is as typed. Changed
+  on 2026-12-08 with AP-195, at the human's word: AP-193 put each option in a block of
+  code, and Telegram shows "copy code" on every block of code, as SAMPLE #10 did too.
 - **A question with no options recorded, or whose text has no option line,** is plain
   text under its bold first line.
 - **The button of each option whose line holds ⭐ is green** (`style` set to `success`).
