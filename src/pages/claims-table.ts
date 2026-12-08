@@ -23,7 +23,10 @@ export class ClaimsTable {
 	}
 
 	#row(claim: ClaimAnswer): Html {
-		return html`<tr><td>${sessionLink(this.#project, claim.session)}</td>${claimTimeCells(this.#times, claim)}</tr>
+		return html`<tr><td>${sessionLink(this.#project, {
+			number: claim.session,
+			name: claim.sessionName,
+		})}</td>${claimTimeCells(this.#times, claim)}</tr>
 `;
 	}
 }

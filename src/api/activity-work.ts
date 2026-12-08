@@ -5,6 +5,14 @@ import type { TitledThing } from "../record/titled-things.ts";
 import type { WorkItem } from "../record/work-items.ts";
 import { numberAndTitle } from "./number-and-title.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import type { SessionNames } from "./session-names.ts";
+
+// What the feed and the work are read with: the questions that wait, read by
+// the caller who answers with them too, and the names of the sessions.
+export type WorkReading = {
+	readonly waiting: readonly Question[];
+	readonly names: SessionNames;
+};
 
 // The claims held now, by the id of the work item each holds.
 type HeldClaims = ReadonlyMap<string, Claim>;
@@ -18,12 +26,12 @@ type Groups = {
 // The feed of a project and its work as the Activity page shows it: the work
 // items under way, those finished today and how many are open. The page asks
 // every 5 seconds and each read goes through the whole log, so each thing is
-// read once for the answer, never once for each work item: the questions that
-// wait are read by the caller, who answers with them too.
+// read once for the answer, never once for each work item. Each session is
+// named beside its number.
 export function feedAndWorkOf(
 	record: PortalRecord,
 	project: string,
-	waiting: readonly Question[],
+	{ waiting, names }: WorkReading,
 ) {
 	const workItems = record.workItems.getAll(project);
 	const started = inOrderOfWork(
@@ -39,10 +47,10 @@ export function feedAndWorkOf(
 		waiting.map((question) => [question.session, question]),
 	);
 	return {
-		feed,
+		feed: feed.map((entry) => names.withSessionName(entry)),
 		work: {
 			started: started.map((workItem) =>
-				startedAnswer(workItem, { groups, last, waitingBySession }),
+				startedAnswer(workItem, { groups, last, waitingBySession, names }),
 			),
 			doneToday: record.workItems
 				.getDoneToday(project)
@@ -58,17 +66,18 @@ type StartedReading = {
 	readonly groups: Groups;
 	readonly last: ReadonlyMap<string, FeedEntry>;
 	readonly waitingBySession: ReadonlyMap<number, Question>;
+	readonly names: SessionNames;
 };
 
 function startedAnswer(
 	workItem: StartedWorkItem,
-	{ groups, last, waitingBySession }: StartedReading,
+	{ groups, last, waitingBySession, names }: StartedReading,
 ) {
 	return {
 		...listed(workItem, groups),
-		...heldOf(workItem),
+		...names.withHeldByName(heldOf(workItem)),
 		...waitingOf(workItem, waitingBySession),
-		last: lastOf(workItem, last),
+		last: names.withSessionName(lastOf(workItem, last)),
 	};
 }
 
@@ -102,7 +111,10 @@ function sessionOf({ claim }: StartedWorkItem): number {
 	return claim?.session ?? 0;
 }
 
-function heldOf({ claim }: StartedWorkItem): object {
+function heldOf({ claim }: StartedWorkItem): {
+	readonly heldBy?: number;
+	readonly heldSince?: Temporal.Instant;
+} {
 	return claim === undefined
 		? {}
 		: { heldBy: claim.session, heldSince: claim.beganAt };

@@ -18,7 +18,7 @@ import type {
 	RetrospectiveDueAnswer,
 	RetrospectivesAnswer,
 } from "./retrospectives-answer.ts";
-import { sessionLink } from "./session-link.ts";
+import { sessionLink, type WrittenSession } from "./session-link.ts";
 import { idValue, wordValue } from "./sort-value.ts";
 import { suggestionsPart } from "./suggestions-part.ts";
 import type { TimeText } from "./time-text.ts";
@@ -78,22 +78,15 @@ ${faultKindsPart(kinds, unsorted)}`,
 		);
 	}
 
-	#row({
-		number,
-		item,
-		session,
-		startedAt,
-		status,
-		heldBy,
-		summary,
-	}: RetrospectiveAnswer): Html {
+	#row(retrospective: RetrospectiveAnswer): Html {
+		const { number, item, session, startedAt, status, summary } = retrospective;
 		return row([
 			numberCell(retrospectiveLink(this.#project, number), number),
 			cell(workItemLink(this.#project, item), idValue(item)),
-			cell(sessionLink(this.#project, session), session),
+			cell(sessionLink(this.#project, starterOf(retrospective)), session),
 			timeCell(this.#times.clockTime(startedAt), startedAt),
 			cell(
-				html`${statusMark(status)}${heldLine(this.#project, status, heldBy)}`,
+				html`${statusMark(status)}${heldLine(this.#project, retrospective)}`,
 				wordValue(status),
 			),
 			summaryCell(summary),
@@ -108,23 +101,33 @@ function summaryCell(summary?: string): Html {
 		: wideCell(excerpt, wordValue(excerpt));
 }
 
+// The session that started it, with its name.
+export function starterOf({
+	session,
+	sessionName,
+}: RetrospectiveAnswer): WrittenSession {
+	return { number: session, name: sessionName };
+}
+
 // Under "started": who holds it, or that none does.
 export function heldLine(
 	project: string,
-	status: RetrospectiveAnswer["status"],
-	heldBy?: number,
+	retrospective: RetrospectiveAnswer,
 ): Html {
-	if (status !== "started") {
+	if (retrospective.status !== "started") {
 		return html``;
 	}
-	return mutedLine(heldByText(project, heldBy));
+	return mutedLine(heldByText(project, retrospective));
 }
 
-// Such as "held by session 2", or "not held".
-function heldByText(project: string, heldBy?: number): Html | string {
+// Such as "held by session 2", with its name, or "not held".
+function heldByText(
+	project: string,
+	{ heldBy, heldByName }: RetrospectiveAnswer,
+): Html | string {
 	return heldBy === undefined
 		? "not held"
-		: html`held by ${sessionLink(project, heldBy)}`;
+		: html`held by ${sessionLink(project, { number: heldBy, name: heldByName })}`;
 }
 
 // Due, the newest under way, or neither. Only the newest can be under way: an
@@ -143,5 +146,5 @@ function dueLine(
 	}
 	return newest.heldBy === undefined
 		? `Retrospective ${newest.number} is under way and not held.`
-		: html`Retrospective ${newest.number} is under way, held by ${sessionLink(project, newest.heldBy)}.`;
+		: html`Retrospective ${newest.number} is under way, ${heldByText(project, newest)}.`;
 }

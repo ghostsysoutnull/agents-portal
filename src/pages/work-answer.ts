@@ -15,6 +15,7 @@ export type PlacedWorkItem = WorkItemAnswer & WorkItemPlace;
 // waits.
 export type StartedWorkItem = PlacedWorkItem & {
 	readonly heldBy?: number;
+	readonly heldByName?: string;
 	readonly heldSince?: string;
 	readonly question?: {
 		readonly number: number;

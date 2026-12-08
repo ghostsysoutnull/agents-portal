@@ -1,3 +1,4 @@
+import { writeSession } from "../session-text.ts";
 import { type Html, html } from "./html.ts";
 import type { ClaimAnswer, ItemAnswer } from "./item-answer.ts";
 import { findFinish } from "./item-finish.ts";
@@ -53,7 +54,7 @@ function heldStretch(claim: ClaimAnswer, bar: Stretch, asOf: string): Html {
 		PERCENT - width,
 	);
 	const style = `left:${left.toFixed(DECIMALS)}%;width:${width.toFixed(DECIMALS)}%`;
-	return html`<span class="held" style="${style}" title="session ${claim.session}"></span>
+	return html`<span class="held" style="${style}" title="${writeSession(claim.session, claim.sessionName)}"></span>
 `;
 }
 

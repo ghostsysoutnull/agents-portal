@@ -45,7 +45,7 @@ export type TimelineQuestionAnswer = {
 };
 
 export type TimelineSessionAnswer = {
-	readonly session: { readonly number: number };
+	readonly session: { readonly number: number; readonly name?: string };
 	readonly item?: WorkItemAnswer;
 	readonly heldSince?: string;
 	readonly runs: readonly TimelineRunAnswer[];

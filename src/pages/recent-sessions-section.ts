@@ -39,7 +39,7 @@ export class RecentSessionsSection {
 
 	#row(recent: RecentSession): Html {
 		const { session } = recent;
-		return html`<tr><td>${sessionLink(this.#project, session.number, String(session.number))}</td><td>${session.agent}</td><td class="time">${this.#times.clockTime(session.startedAt)}</td><td>${this.#ending(session)}</td>${spend(recent)}</tr>
+		return html`<tr><td>${sessionLink(this.#project, session, String(session.number))}</td><td>${session.agent}</td><td class="time">${this.#times.clockTime(session.startedAt)}</td><td>${this.#ending(session)}</td>${spend(recent)}</tr>
 `;
 	}
 

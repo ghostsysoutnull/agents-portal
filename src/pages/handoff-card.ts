@@ -26,8 +26,9 @@ export class HandoffCard {
 	}
 
 	render(handoff: HandoffAnswer): Html {
-		const { session, at, done, left, learned } = handoff;
-		return html`<div class="session handoff"><div class="session-head"><span class="name">${sessionLink(this.#project, session, `Session ${session}`)}</span><span class="muted">handed off at</span> ${clockHtml(this.#times.clockTime(at), "time")}</div>
+		const { session, sessionName, at, done, left, learned } = handoff;
+		const written = { number: session, name: sessionName };
+		return html`<div class="session handoff"><div class="session-head"><span class="name">${sessionLink(this.#project, written, `Session ${session}`)}</span><span class="muted">handed off at</span> ${clockHtml(this.#times.clockTime(at), "time")}</div>
 <div class="handoff-body">
 ${this.#foldedPart("Done", done)}
 ${this.#openPart("Left", left)}

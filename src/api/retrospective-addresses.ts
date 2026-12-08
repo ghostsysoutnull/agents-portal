@@ -2,6 +2,7 @@ import type { Context, Hono } from "hono";
 import { z } from "zod";
 import { SET_SUGGESTION_STATES } from "../record/event.ts";
 import { MOST_FINDINGS_AT_A_TIME } from "../record/fault-kinds-reading.ts";
+import type { Retrospective } from "../record/retrospectives.ts";
 import { UnknownRetrospectiveError } from "../record/unknown-retrospective-error.ts";
 import { UnknownSuggestionError } from "../record/unknown-suggestion-error.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
@@ -9,6 +10,7 @@ import { commitId, sessionNumber, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
 import { readBody } from "./input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import { type SessionNames, sessionNamesOf } from "./session-names.ts";
 
 type SuggestionContext = Context<
 	PortalEnv,
@@ -117,8 +119,13 @@ export class RetrospectiveAddresses {
 	#getAll(context: ProjectContext): Response {
 		const project = context.req.param("project");
 		const due = this.#record.retrospectives.findDue(project);
+		const reading = this.#readingOf(project);
+		const names = sessionNamesOf(this.#record, project);
 		return answer(context, {
-			...this.#readingOf(project),
+			...reading,
+			retrospectives: reading.retrospectives.map((retrospective) =>
+				withNames(retrospective, names),
+			),
 			...(due === undefined ? {} : { due }),
 		});
 	}
@@ -138,7 +145,17 @@ export class RetrospectiveAddresses {
 			project,
 			retrospectiveNumberIn(context),
 		);
-		return answer(context, { asOf: log.now(), ...detail });
+		const names = sessionNamesOf(this.#record, project);
+		return answer(context, {
+			asOf: log.now(),
+			...detail,
+			retrospective: withNames(detail.retrospective, names),
+			history: detail.history.map((entry) =>
+				"actor" in entry
+					? names.withActorName(entry)
+					: names.withSessionName(entry),
+			),
+		});
 	}
 
 	async #start(context: ProjectContext): Promise<Response> {
@@ -226,6 +243,11 @@ export class RetrospectiveAddresses {
 			...retrospectives.getKindsSuggestionsAndUnsorted(project),
 		};
 	}
+}
+
+// The session that started it and the one that holds it, each with its name.
+function withNames(retrospective: Retrospective, names: SessionNames) {
+	return names.withHeldByName(names.withSessionName(retrospective));
 }
 
 // A number that is not a whole number from 1 names no suggestion, as one the

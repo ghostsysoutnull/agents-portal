@@ -5,6 +5,7 @@ import { namedAmong } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { repositoryWebOf } from "./repository-web.ts";
+import { sessionNamesOf } from "./session-names.ts";
 import {
 	getAllWithState,
 	getNamedInAddress,
@@ -51,11 +52,14 @@ export class EpicAddresses {
 		const named = this.#getNamed(context);
 		const { epics, epicStandings } = this.#record;
 		const standing = epicStandings.getOf(named);
+		const names = sessionNamesOf(this.#record, named.project);
 		return answer(context, {
 			asOf: this.#record.log.now(),
 			epic: {
 				...withState(epics.get(named), standing),
-				history: epics.getHistory(named),
+				history: epics
+					.getHistory(named)
+					.map((event) => names.withActorName(event)),
 			},
 			items: standing.workItems,
 			slices: namedAmong(

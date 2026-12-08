@@ -46,6 +46,7 @@ export type WorkItemPlace = {
 export type LiveSession = WorkItemPlace & {
 	readonly session: {
 		readonly number: number;
+		readonly name?: string;
 		readonly agent: string;
 		readonly lastSignOfLife: string;
 	};
@@ -56,6 +57,7 @@ export type LiveSession = WorkItemPlace & {
 
 export type DeadSession = {
 	readonly session: number;
+	readonly name?: string;
 	readonly lastSignOfLife: string;
 	readonly item?: WorkItemAnswer;
 };
@@ -231,12 +233,13 @@ export type KindCreatedEntry = {
 	readonly name: string;
 };
 
-// An entry with no session was made by an API caller. The feed's entries of
-// a work item have the slice and the epic it is in now; those of a work
-// item's history have neither.
+// An entry with no session was made by an API caller, and one of a session
+// with no name has none. The feed's entries of a work item have the slice and
+// the epic it is in now; those of a work item's history have neither.
 export type FeedEntry = {
 	readonly at: string;
 	readonly session?: number;
+	readonly sessionName?: string;
 	readonly itemSlice?: NumberAndTitle;
 	readonly itemEpic?: NumberAndTitle;
 } & (
@@ -274,6 +277,7 @@ export type CommitRecordedEntry = {
 	readonly author: string;
 	readonly branch?: BranchAnswer;
 	readonly session?: number;
+	readonly sessionName?: string;
 	readonly namesNoWorkItem?: true;
 	// The ids its message names that are work items of the project now.
 	readonly items?: readonly string[];
@@ -314,6 +318,7 @@ export type QuestionAskedEntry = {
 	readonly at: string;
 	readonly what: "question-asked";
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly question: number;
 	readonly text: string;
 };
@@ -324,6 +329,7 @@ export type QuestionAnsweredEntry = {
 	readonly at: string;
 	readonly what: "question-answered";
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly question: number;
 	readonly answer: string;
 	readonly where: AnswerPlace;
@@ -368,6 +374,7 @@ export type TelegramAnswer = {
 export type WaitingQuestionAnswer = {
 	readonly number: number;
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly item?: string;
 	readonly itemTitle?: string;
 	readonly text: string;

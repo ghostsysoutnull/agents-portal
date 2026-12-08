@@ -47,11 +47,7 @@ ${lane.runs.map(
 		const pulse = reports
 			? html`<span class="tl-pulse tl-reporting" title="${SESSION_REPORTED}"></span>`
 			: html`<span class="tl-pulse" title="${SESSION_NOT_REPORTED}"></span>`;
-		const name = sessionLink(
-			project,
-			session.number,
-			`Session ${session.number}`,
-		);
+		const name = sessionLink(project, session, `Session ${session.number}`);
 		if (item === undefined || heldSince === undefined) {
 			return html`<div class="tl-who">${pulse}<strong>${name}</strong> <span class="muted">holds nothing</span>${this.#waits(lane.questions)}</div>`;
 		}

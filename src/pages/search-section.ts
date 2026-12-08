@@ -44,8 +44,10 @@ export class SearchSection {
 		return row(found, where, where === "title" ? "" : line);
 	}
 
-	#handoffRow({ session, at, where, line }: HandoffMatch): Html {
-		const found = html`handoff of ${sessionLink(this.#project, session)}, at <span class="time">${this.#times.clockTime(at)}</span>`;
+	#handoffRow(match: HandoffMatch): Html {
+		const { session, sessionName, at, where, line } = match;
+		const written = { number: session, name: sessionName };
+		const found = html`handoff of ${sessionLink(this.#project, written)}, at <span class="time">${this.#times.clockTime(at)}</span>`;
 		return row(found, where, line);
 	}
 }

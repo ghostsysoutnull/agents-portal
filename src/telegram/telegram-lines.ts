@@ -51,7 +51,7 @@ export class TelegramLines {
 	readonly #feedLines: FeedLines;
 
 	constructor(project: string) {
-		this.#feedLines = new FeedLines(project);
+		this.#feedLines = FeedLines.withSessionNumbers(project);
 	}
 
 	// The entry that follows it in the feed, the next older one, holds a

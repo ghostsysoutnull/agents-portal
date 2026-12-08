@@ -30,8 +30,9 @@ export class ProjectRow {
 		if (lastHandoff === undefined) {
 			return html`<span class="muted">no handoff yet</span>`;
 		}
-		const { session, at } = lastHandoff;
-		return html`${sessionLink(key, session)}, ${this.#times.clockTime(at)}, ${this.#times.ago(at)}`;
+		const { session, sessionName, at } = lastHandoff;
+		const written = { number: session, name: sessionName };
+		return html`${sessionLink(key, written)}, ${this.#times.clockTime(at)}, ${this.#times.ago(at)}`;
 	}
 }
 

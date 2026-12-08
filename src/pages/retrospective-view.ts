@@ -14,7 +14,7 @@ import {
 	suggestionsSection,
 } from "./retrospective-suggestions-section.ts";
 import type { RetrospectiveAnswer } from "./retrospectives-answer.ts";
-import { heldLine } from "./retrospectives-section.ts";
+import { heldLine, starterOf } from "./retrospectives-section.ts";
 import { sessionLink } from "./session-link.ts";
 import { ITEM_LABELS, textInParts } from "./text-in-parts.ts";
 import { TimeText } from "./time-text.ts";
@@ -76,14 +76,17 @@ ${new HistorySection(this.#times, project, retrospective.item).render(history)}`
 	}
 
 	#subject(): Html {
-		const { number, status, heldBy } = this.#answer.retrospective;
-		return html`<div class="subject"><h2 class="subject-title">Retrospective ${number}</h2><div class="subject-state">${statusMark(status)}${heldLine(this.#identity.key, status, heldBy)}</div></div>`;
+		const { retrospective } = this.#answer;
+		const { number, status } = retrospective;
+		return html`<div class="subject"><h2 class="subject-title">Retrospective ${number}</h2><div class="subject-state">${statusMark(status)}${heldLine(this.#identity.key, retrospective)}</div></div>`;
 	}
 
 	// Its work item, the session that started it and when.
 	#facts(): Html {
-		const { item, session, startedAt } = this.#answer.retrospective;
-		return html`<p>Work item ${workItemLink(this.#identity.key, item)}, started by ${sessionLink(this.#identity.key, session)} at <span class="time">${this.#times.clockTime(startedAt)}</span>.</p>`;
+		const { retrospective } = this.#answer;
+		const { item, startedAt } = retrospective;
+		const starter = sessionLink(this.#identity.key, starterOf(retrospective));
+		return html`<p>Work item ${workItemLink(this.#identity.key, item)}, started by ${starter} at <span class="time">${this.#times.clockTime(startedAt)}</span>.</p>`;
 	}
 
 	#closingNote({ summary }: RetrospectiveAnswer): Html {

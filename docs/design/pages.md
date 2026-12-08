@@ -25,6 +25,10 @@ on [the records](records.md), [capture](capture.md) and
   number of items behind it, so a human can see how thin the evidence is.
 - **Everything links.** Each item, session and project named on a page links to its own
   page.
+- **A session is written with its name,** since AP-181, such as
+  `session 44 "session names"`: [session names](session-names.md), "The pages write a
+  session with its name (AP-181)", has the places and the few that keep the number
+  alone.
 - **A path in a text leads to its file on GitHub,** since AP-138: "A path in a text
   (AP-138)" below has the rules.
 

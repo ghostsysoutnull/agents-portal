@@ -283,3 +283,57 @@ test("the table's cells stand in the middle of their row", async () => {
 
 	assert.match(page, /\.projects td \{ vertical-align:middle; \}/);
 });
+
+test("a last handoff of a session with a name reads the name after the number, inside the link", () => {
+	const page = pageOf([
+		standing({
+			lastHandoff: {
+				session: 52,
+				sessionName: "portal's own folder",
+				at: "2026-12-04T11:00:00Z",
+			},
+		}),
+	]);
+
+	assert.ok(
+		page.includes(
+			`<a href="/projects/AP/sessions/52">session 52 <span class="s-name">&quot;portal&#39;s own folder&quot;</span></a>, 11:00:00`,
+		),
+	);
+});
+
+test("a last handoff of a session with no name reads its number alone", () => {
+	const page = pageOf([
+		standing({
+			lastHandoff: { session: 52, at: "2026-12-04T11:00:00Z" },
+		}),
+	]);
+
+	assert.ok(
+		page.includes(
+			`<a href="/projects/AP/sessions/52">session 52</a>, 11:00:00`,
+		),
+	);
+});
+
+test("the standings give the name of the last handoff's session beside its number", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/items/AP-1/claim", {
+		session: 1,
+		sessionName: "session names",
+	});
+	await portal.post("/projects/AP/sessions/1/handoff", handoffSections());
+
+	const { body } = await portal.get("/standings");
+
+	assert.equal(body.projects[0].lastHandoff.sessionName, "session names");
+});
+
+test("the standings give no name for a last handoff of a session with none", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/sessions/1/handoff", handoffSections());
+
+	const { body } = await portal.get("/standings");
+
+	assert.equal("sessionName" in body.projects[0].lastHandoff, false);
+});

@@ -14,6 +14,7 @@ export type WorkItemMatch = {
 
 export type HandoffMatch = {
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly at: string;
 	readonly where: "done" | "left" | "learned";
 	readonly line: string;

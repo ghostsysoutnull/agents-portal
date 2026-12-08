@@ -42,9 +42,11 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
   work item and claims it. You hold one work item at a time: a new claim ends the one
   before.
 - **Give your session a name with your first claim,** as `sessionName`: two or three
-  words that say what the session works on, such as `session names`. Pass it again only
-  when your work has changed so much that the name no longer says it. After a claim to
-  which you gave a name, run `python3 .claude/skills/lead/tab-title.py N` again.
+  words that say what the session works on, such as `session names`. Name it again each
+  time your work moves to another activity, such as from a design to its build or from
+  a build to its check: pass the new name with your next claim, or, when you go on with
+  the work item you hold, claim it again with the new name. After a claim to which you
+  gave a name, run `python3 .claude/skills/lead/tab-title.py N` again.
 - **A refused claim** names the session that holds the work item. Take other work, or
   tell the human.
 - **Read a work item without claiming it** with `look_up`. For a started work item, the

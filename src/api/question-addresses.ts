@@ -7,6 +7,7 @@ import { readBody } from "./input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import type { QuestionHold } from "./question-hold.ts";
+import { sessionNamesOf } from "./session-names.ts";
 
 // Only the types are checked here, before the sign of life. What fits a
 // question and an answer is the record's to judge, after it.
@@ -127,12 +128,16 @@ export class QuestionAddresses {
 	async #answerOnPage(context: PageAnswerContext): Promise<Response> {
 		const { answer: given } = await readBody(context, PageAnswerInput);
 		const project = this.#record.projects.get(context.req.param("project")).key;
-		const outcome = this.#record.questions.answerOnPage({
+		const { recorded, question } = this.#record.questions.answerOnPage({
 			project,
 			question: questionNumberIn(context),
 			answer: given,
 		});
-		return answer(context, outcome);
+		const names = sessionNamesOf(this.#record, project);
+		return answer(context, {
+			recorded,
+			question: names.withSessionName(question),
+		});
 	}
 }
 

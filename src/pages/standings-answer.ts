@@ -9,7 +9,12 @@ export type ProjectStandingAnswer = {
 	readonly counts: GroupCounts;
 	readonly openDefects: number;
 	readonly liveSessions: number;
-	readonly lastHandoff?: { readonly session: number; readonly at: string };
+	// With the name its session has now, when it has one.
+	readonly lastHandoff?: {
+		readonly session: number;
+		readonly sessionName?: string;
+		readonly at: string;
+	};
 };
 
 export type StandingsAnswer = {

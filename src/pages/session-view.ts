@@ -1,6 +1,6 @@
 import type { ProjectIdentity } from "./activity-head.ts";
 import { HandoffCard } from "./handoff-card.ts";
-import { type Html, html } from "./html.ts";
+import { type Html, html, plainTextOf } from "./html.ts";
 import { controlledHead } from "./location-head.ts";
 import { sessionEndMark } from "./marks.ts";
 import { framedPage } from "./page-frame.ts";
@@ -8,6 +8,7 @@ import { panel } from "./panel.ts";
 import { pathLinksTo } from "./path-links.ts";
 import type { SessionDetailAnswer } from "./session-answer.ts";
 import { SessionClaimsSection } from "./session-claims-section.ts";
+import { sessionHeadWords } from "./session-link.ts";
 import { SessionRunsTable } from "./session-runs-table.ts";
 import { sessionTimeSection } from "./session-time-section.ts";
 import { TimeText } from "./time-text.ts";
@@ -34,9 +35,8 @@ export class SessionView {
 	}
 
 	render(): Html {
-		const { number } = this.#answer.session;
 		return framedPage({
-			title: `Session ${number}`,
+			title: plainTextOf(sessionHeadWords(this.#answer.session)),
 			main: this.#main(),
 			mainClass: "wide",
 		});
@@ -63,14 +63,15 @@ ${this.#handoff()}`;
 		});
 	}
 
-	// Its number and agent, and on the right how it stands.
+	// Its number, name and agent, and on the right how it stands.
 	#subject(): Html {
-		const { number, agent, state } = this.#answer.session;
-		return html`<div class="subject"><h2 class="subject-title">Session ${number} <span class="muted">${agent}</span></h2><div class="subject-state">${sessionEndMark(state)}</div></div>`;
+		const { session } = this.#answer;
+		return html`<div class="subject"><h2 class="subject-title">${sessionHeadWords(session)} <span class="muted">${session.agent}</span></h2><div class="subject-state">${sessionEndMark(session.state)}</div></div>`;
 	}
 
 	// When it started; its last sign of life, when it was last seen or when it
-	// handed off, by how it stands; and the work item it holds now.
+	// handed off, by how it stands; each name it gave itself; and the work item
+	// it holds now.
 	#standing(): Html {
 		const { session, item } = this.#answer;
 		const held =
@@ -78,7 +79,16 @@ ${this.#handoff()}`;
 				? html``
 				: html`
 <p>Holds ${workItemLabel(this.#identity.key, item)}</p>`;
-		return html`<p>Started at ${this.#clock(session.startedAt)}. ${this.#lastSeen()}</p>${held}`;
+		return html`<p>Started at ${this.#clock(session.startedAt)}. ${this.#lastSeen()}${this.#namings()}</p>${held}`;
+	}
+
+	// Such as "Named itself "session names" at 09:02:44.", oldest first. A
+	// sentence stays on one line, as a name does.
+	#namings(): Html[] {
+		return this.#answer.namings.map(
+			({ name, at }) =>
+				html` <span class="s-name">Named itself ${`"${name}"`} at ${this.#clock(at)}.</span>`,
+		);
 	}
 
 	#lastSeen(): Html {
@@ -115,7 +125,10 @@ ${this.#handoff()}`;
 			this.#identity.key,
 			pathLinksTo(undefined),
 		);
-		return panel(html`Handoff`, card.render(handoff));
+		return panel(
+			html`Handoff`,
+			card.render({ ...handoff, sessionName: session.name }),
+		);
 	}
 
 	#clock(time: string): Html {

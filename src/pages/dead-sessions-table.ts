@@ -23,8 +23,9 @@ export class DeadSessionsTable {
 </table>`;
 	}
 
-	#row({ session, item, lastSignOfLife }: DeadSession): Html {
-		return html`<tr><td>${sessionLink(this.#project, session, String(session))}</td><td>${this.#held(item)}</td><td class="time">${this.#times.clockTime(lastSignOfLife)}, ${this.#times.ago(lastSignOfLife)}</td></tr>
+	#row({ session, name, item, lastSignOfLife }: DeadSession): Html {
+		const written = { number: session, name };
+		return html`<tr><td>${sessionLink(this.#project, written, String(session))}</td><td>${this.#held(item)}</td><td class="time">${this.#times.clockTime(lastSignOfLife)}, ${this.#times.ago(lastSignOfLife)}</td></tr>
 `;
 	}
 

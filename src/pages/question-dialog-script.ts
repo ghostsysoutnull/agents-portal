@@ -55,16 +55,23 @@ function answerOf(chosen, numbers) {
 	}
 	return numbers.map((number) => number + chosen.get(number)).join(", ");
 }
+// A session as the page writes it, after the word given, "session" or
+// "Session": its number, then its name between quotation marks when it has
+// one, such as session 48 "telegram formatting".
+function sessionWords(word, { session, sessionName }) {
+	const name = sessionName === undefined ? "" : ' "' + sessionName + '"';
+	return word + " " + session + name;
+}
 // What the dialog says of what the portal answered: {recorded, question}.
 function outcomeLineOf({ recorded, question }) {
 	if (recorded) {
-		return "Answered: " + question.answer + ". Session " + question.session + " goes on with it.";
+		return "Answered: " + question.answer + ". " + sessionWords("Session", question) + " goes on with it.";
 	}
 	if (question.state === "answered") {
 		const place = ANSWER_PLACES[question.where] ?? question.where;
 		return "It was answered already " + place + ": " + question.answer + ".";
 	}
-	return "It was closed: session " + question.session + " " + CLOSINGS[question.closedBecause];
+	return "It was closed: " + sessionWords("session", question) + " " + CLOSINGS[question.closedBecause];
 }
 function notSentLineOf(reason) {
 	return "The answer was not sent: " + reason;
@@ -148,7 +155,7 @@ function showQuestion(question) {
 	);
 	part(".q-how").hidden = !isAnswerable;
 	part(".q-terminal").hidden = isAnswerable;
-	part(".q-session").textContent = question.session;
+	part(".q-session").textContent = sessionWords("session", question);
 }
 function textLine(line) {
 	const shown = document.createElement("div");

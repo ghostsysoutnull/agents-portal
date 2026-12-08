@@ -11,8 +11,11 @@ import type { GroupSummary } from "./group-answer.ts";
 
 export type ProjectLiveSession = Omit<LiveSession, "runs">;
 
+// The name is that of the last handoff's session in the project's answer, and
+// absent in the session's own, where the session is named.
 export type HandoffAnswer = {
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly done: string;
 	readonly left: string;
 	readonly learned: string;
@@ -23,13 +26,17 @@ export type HandoffAnswer = {
 export type ProjectWorkItem = WorkItemAnswer & { readonly slice?: number };
 
 // Held by a session, or by none.
-export type StartedItem = ProjectWorkItem & { readonly heldBy?: number };
+export type StartedItem = ProjectWorkItem & {
+	readonly heldBy?: number;
+	readonly heldByName?: string;
+};
 
 export type DoneItem = ProjectWorkItem & { readonly doneAt: string };
 
 // An ended session has handed off at its end.
 export type SessionAnswer = {
 	readonly number: number;
+	readonly name?: string;
 	readonly agent: string;
 	readonly startedAt: string;
 	readonly lastSignOfLife: string;

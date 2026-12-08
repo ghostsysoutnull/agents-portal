@@ -54,7 +54,7 @@ function runRow(project: string, run: RunOnWorkItem, totalCost: number): Html {
 		totalCost === 0
 			? html``
 			: shareOf(name, percentOf(costOf(usage), totalCost, 0));
-	return html`<tr><td>${whoMark(name)}</td><td>${sessionLink(project, run.session, String(run.session))}</td><td>${usage.map(modelAndEffortLine)}</td><td class="number">${usage.map(tokensLine)}</td><td class="number">${usage.map(moneyLine)}</td><td class="share">${share}</td><td class="number">${lengthText(run.workingMs)}</td></tr>
+	return html`<tr><td>${whoMark(name)}</td><td>${sessionLink(project, { number: run.session }, String(run.session))}</td><td>${usage.map(modelAndEffortLine)}</td><td class="number">${usage.map(tokensLine)}</td><td class="number">${usage.map(moneyLine)}</td><td class="share">${share}</td><td class="number">${lengthText(run.workingMs)}</td></tr>
 `;
 }
 

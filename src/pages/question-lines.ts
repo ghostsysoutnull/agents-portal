@@ -22,7 +22,10 @@ export function questionLineOf(
 	entry: QuestionEntry,
 	project: string,
 ): FeedLine {
-	const session = sessionLink(project, entry.session);
+	const session = sessionLink(project, {
+		number: entry.session,
+		name: entry.sessionName,
+	});
 	const question = `question ${entry.question}`;
 	if (entry.what === "question-asked") {
 		return {

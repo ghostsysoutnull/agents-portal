@@ -83,7 +83,8 @@ function summariesOf(standings: readonly StandingOf<string>[]) {
 	}));
 }
 
-// In the order created, each with the session that holds it, if one does.
+// In the order created, each with the session that holds it and its name, if
+// one does.
 function startedItemsOf(
 	workItems: readonly WorkItem[],
 	claims: readonly BriefingClaim[],
@@ -92,9 +93,13 @@ function startedItemsOf(
 		.filter((workItem) => workItem.status === "started")
 		.map((workItem) => {
 			const listed = listedWithSlice(workItem);
-			const heldBy = claims.find((claim) => claim.id === workItem.id)?.heldBy;
-			return heldBy === undefined ? listed : { ...listed, heldBy };
+			const claim = claims.find((held) => held.id === workItem.id);
+			return claim === undefined ? listed : { ...listed, ...holderOf(claim) };
 		});
+}
+
+function holderOf({ heldBy, heldByName }: BriefingClaim) {
+	return heldByName === undefined ? { heldBy } : { heldBy, heldByName };
 }
 
 // A work item as the project's lists have it: as the briefing has it, with

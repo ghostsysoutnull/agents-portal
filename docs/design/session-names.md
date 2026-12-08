@@ -1,7 +1,8 @@
 # Session names
 
 Design part 15. Agreed on 2026-12-07, with AP-177. The name given with a claim is built,
-with AP-179; the tab's title, the pages and the messages on Telegram are not. The
+with AP-179, the terminal's tab reads it, with AP-180, and the pages write it, with
+AP-181; the messages on Telegram do not yet. The
 [scope](../scope/scope.md), row "Session names", says what a name is for, and this doc
 says how it works.
 
@@ -25,8 +26,13 @@ built, as in parts 10 and 11.
   session carries no more tools than today.
 - **A name the portal refuses refuses the claim too.** Both happen, or neither, as with
   a work item created and claimed in one step.
-- **The `/lead` skill tells the agent** to pass a name with its first claim, and again
-  only when its work has changed so much that the name no longer says it.
+- **The `/lead` skill tells the agent** to pass a name with its first claim, and to name
+  its session again each time its work moves to another activity, such as from a design
+  to its build or from a build to its check. The new name goes with its next claim.
+  When it goes on with the work item it holds, it claims that work item again, with the
+  new name. Changed on 2026-12-08, with AP-181, at the human's word:
+  until then the skill said to pass a name again only when the work had changed so much
+  that the name no longer said it, which held an agent back from a new name.
 - **A claim without a name, by a session that has none,** is made. Its answer ends with
   one line that says the session has no name yet and how to give one.
 - **Through REST** a name is given with the claim's address, as `sessionName` in its
@@ -111,7 +117,7 @@ question. The checks come in this order, and the first that applies is the one n
 | The sign of life | in, with no change |
 | The feed of the Activity page | out: it has no entry, as the feed's rule for a kind it does not know |
 | The histories of a work item, a slice and an epic | out: it names none of them |
-| The Session page | out: it has no history today, and AP-181, the pages write a session with its name, builds the line of a naming |
+| The Session page | out with AP-179; in since AP-181, the pages write a session with its name, which reads each naming for the sentences under the page's head |
 | The messages on Telegram | out until AP-182, a message on Telegram names a session with its name |
 | The text search | out: a name is not searched |
 
@@ -148,7 +154,8 @@ marks: `session 37 "telegram answers"`. With no name: `session 37`.
 
 - **`claim` takes `sessionName`,** which may be left out. Its field says: a name for
   your session, two or three words that say what it works on, given with your first
-  claim and again only when its work has changed.
+  claim and again each time its work moves to another activity, with your next claim
+  or with a claim of the work item you hold.
 - **`claim`'s text gains a last line.** Named, by this claim or before:
   `Session 44 is named "session names".` Not named:
   `Session 44 has no name yet: pass sessionName with a claim, also with one on the work item you hold.`
@@ -172,8 +179,10 @@ marks: `session 37 "telegram answers"`. With no name: `session 37`.
 
 - **`/lead`, under "While working",** gains one entry after the one on claiming: give
   your session a name with your first claim, as `sessionName`, two or three words that
-  say what the session works on, such as `session names`; pass it again only when your
-  work has changed so much that the name no longer says it.
+  say what the session works on, such as `session names`; name it again each time your
+  work moves to another activity, such as from a design to its build or from a build to
+  its check: pass the new name with your next claim, or, when you go on with the work
+  item you hold, claim it again with the new name.
 - **The skill and its template change together:** `.claude/skills/lead/SKILL.md` and
   `templates/skills/lead/SKILL.md`.
 
@@ -191,12 +200,18 @@ no slower than before by more than 0.05 s each.
   feed and its timeline's lanes, the Project page, the Item page, the Session page's
   head, the Quality page, the briefing, `look_up`, a refused claim, and the messages on
   Telegram: `AP · session 21 "telegram switch" claimed AP-104 (…)`.
-- **A place that writes the number alone,** such as a narrow cell, stays as it is.
+- **A place that writes the number alone,** such as a narrow cell, stays as it is. The
+  tables with a column "Session" are not such a place: "Now" and "Recent sessions" on
+  the Project page, and the table of the dead sessions on the Project and the Activity
+  page, write the name beside the number. The human agreed the first two on the sample
+  of AP-181 on 2026-12-08, and the dead sessions' table is of the same kind. They are
+  where the sessions are told apart.
 - **The newest name is shown, on older lines too.** A line of the feed from before a
   session was named again reads with the name it has now.
 - **A naming has no line in the feed.** It comes with a claim, whose line carries the
-  name already. The Session page's history has a line for each:
-  `session 44 named itself "session names"`.
+  name already. The Session page says each naming in one sentence under its head:
+  `Named itself "session names" at 09:02:44.` Changed on 2026-12-08, with AP-181, on
+  the sample: the page has no history, where a line of each naming was to stand.
 - **A session with no name** is written as today: `session 44`.
 
 ## The tab's title
@@ -403,6 +418,178 @@ run from the top of the repository.
   Claude Code above it.
 - A check by the portal that a title shows.
 
+## The pages write a session with its name (AP-181)
+
+The sample is [samples/session-names-look.html](samples/session-names-look.html): five
+real pages of 2026-12-08, stacked in one file, with each name written in. The human
+agreed it on 2026-12-08. Spacing and colours are the sample's. Its amber on a name is
+the sample's own mark, to find the names, and is not built.
+
+**How a page writes a session**
+
+- **A session written in words is followed by its name:** after `session 44` or
+  `Session 44` come a space and the name between quotation marks, inside the same link:
+  `session 44 "session names"`. The capital is the place's own, as before.
+- **The name is the newest one,** on every line, older lines too.
+- **A session with no name is written as before.**
+- **A name is escaped as any text of the record.** It may hold `<`, `&` and `'`, and
+  never `"`: "What fits a name" above.
+- **A name stays on one line,** as in the sample. The table "Now" is the one place
+  where it may break, since its panel is half a page wide.
+
+**The places that write the name**
+
+| Page | Place | Words |
+| --- | --- | --- |
+| Activity | The head of a timeline's lane | `Session 55 "names on pages"` |
+| Activity | "Work": the column "Held by", and who did the last thing that happened | `session 55 "names on pages"` |
+| Activity | "Sessions": the head of a live session's card | `Session 55 "names on pages"` |
+| Activity | "Sessions": the table of the dead sessions, column "Session" | `19 "feed groups"` |
+| Activity | The feed: the column of who, for every kind of line that names a session, a commit's and a question's among them | `session 55 "names on pages"` |
+| Activity | The feed: the sentence of a question answered on Telegram or on the page | `question 108 of session 55 "names on pages" was answered on the page: Z` |
+| Activity | The question dialog: its head, its line on the terminal, and what it says after an answer | below |
+| Projects | The column "Last handoff" | `session 52 "portal's own folder", 11:07:29, 2 h ago` |
+| Project | "Now": the table of the live sessions and the table of the dead ones, column "Session" | `55 "names on pages"` |
+| Project | "Last handoff": the head of the card | `Session 52 "portal's own folder"` |
+| Project | "Started": the column "Held by" | `session 57 "setup guide design"` |
+| Project | "Recent sessions": the column "Session" | `55 "names on pages"` |
+| Project | The search: a handoff that was found | `handoff of session 52 "portal's own folder", at 11:07` |
+| Item | The closing note and each note: who wrote it | `10:08:04, session 50 "questions on activity"` |
+| Item | "Time": the column "Held by", and the pointer of each stretch of the bar | `session 50 "questions on activity"` |
+| Item | "Commits": the column of who | `session 50 "questions on activity"` |
+| Item | "History": the column of who | `session 50 "questions on activity"` |
+| Session | The browser tab's title, the head, and the head of the handoff's card | `Session 50 "questions on activity"` |
+| Session | One sentence for each naming | below |
+| Quality | "Retrospectives": the column "Started by", the line of who holds one, and the line that says one is under way | `held by session 56 "telegram formatting"` |
+| Retrospective | Who holds it, who started it, and the column of who in "History" | `started by session 56 "telegram formatting" at 11:17` |
+| Slice, Epic | "History": the column of who | `session 50 "questions on activity"` |
+
+**The places that keep the number alone**
+
+- **The Item page's "Cost":** the marks in the column "Session".
+- **The Session page's top line,** `Session 50` right above the head, which says the
+  name.
+- **The page for a session that does not exist:** `Project AP has no session 99.`
+
+**What the sample could not show, and is built by the same rule**
+
+- **The tables of the dead sessions,** on the Activity and the Project page: no session
+  was dead on 2026-12-08. They are the same kind of table as "Now", with the number
+  under "Session", so they write the name beside it too.
+- **The Quality, Retrospective, Slice and Epic pages and the search:** a session
+  written in words there gets its name, as the first rule says.
+- **The question dialog,** which opens at a click.
+- **The Projects page,** which AP-18, the Projects page, built on the same day: its
+  column "Last handoff" writes a session in words, so it gets the name.
+
+**The Session page**
+
+- **The browser tab's title** is `Session 50 "questions on activity"`, and the head is
+  `Session 50 "questions on activity"` with the agent after it, as before.
+- **Each naming is one sentence,** in the paragraph under the head, after the sentence
+  on how the session ended or was last seen: `Named itself "questions on activity" at
+  09:02:44.` The time is written as that paragraph writes "Started at": the time of
+  day, with the date before it when it is not the day of the answer. The sentences are
+  oldest first. A session that never named itself has none.
+
+**The question dialog on the Activity page**
+
+Built with AP-119, after this design was agreed, so it was in no list. A session is
+written in words in four places of it, and each gets the name:
+
+- **The head:** `· session 56 "telegram formatting", on AP-192 (…) · waits for 3 min`.
+- **The line for a question with no options:**
+  `Answer at the terminal of session 56 "telegram formatting".`
+- **After an answer:** `Answered: A. Session 56 "telegram formatting" goes on with it.`
+- **After a click on a question that is closed:**
+  `It was closed: session 56 "telegram formatting" asked again.`
+
+**In the record**
+
+- **`Sessions.getNamings(projectKey, number)`** gives each `session-named` that the
+  session did, oldest first, as `name` and `at`, the time of the event. A session that
+  did none gives an empty list. A session that does not exist is refused with
+  `UnknownSessionError`: it asks `Sessions.get` first, which reads the project's
+  events as it always does, and then reads them once more for the namings.
+- **Nothing else of the record changes.** A name equal to the one the session has adds
+  no event, as before, so it is no naming.
+
+**Through REST**
+
+A name stands beside the number, as "In the record" at the top says, and is absent for
+a session with no name. Each name is the one the session has when the answer is made.
+
+| Answer | What it gains |
+| --- | --- |
+| `GET .../activity` | `sessionName` on each entry of `feed` that has `session`; `heldByName` on each of `work.started` that has `heldBy`, and `sessionName` on its `last`; `sessionName` on each of `questions` |
+| `GET /standings` | `sessionName` on each project's `lastHandoff` |
+| `GET /projects/{project}` | `heldByName` on each of `startedItems` that has `heldBy` |
+| `GET .../search` | `sessionName` on each handoff that was found |
+| `GET .../items/{item}` | `sessionName` in the `actor` of each of `notes` and of `history` that a session did; `sessionName` on each of `commits` that has `session` |
+| `GET .../sessions/{session}` | `namings`, as `Sessions.getNamings` gives them. Its `handoff` gains nothing: the card's head takes the name from `session.name` of the same answer |
+| `GET .../retrospectives` | `sessionName` and `heldByName` on each retrospective |
+| `GET .../retrospectives/{number}` | the same on `retrospective`; in `history`, `sessionName` in the `actor` of an event that a session did, and on an entry that has `session` |
+| `GET .../slices/{number}`, `GET .../epics/{number}` | `sessionName` in the `actor` of each of `history` that a session did |
+| `POST .../questions/{number}/answer-on-page` | `sessionName` on `question` |
+
+- **Every other answer is as before:** the `runs` of a work item, whose session the
+  page writes by its number alone, the findings, whose session no page writes, the
+  entries of a timeline's `happened`, which the lane's own head names, the events of
+  `GET .../events`, and the briefing, which has its names since AP-179.
+- **The names are added where the answer is made, in `src/api/`.** The feed of the
+  record, `ActivityFeed`, gives its entries as before.
+
+**Who else reads the same, and whether the name is in**
+
+| Reader | In or out |
+| --- | --- |
+| The messages on Telegram for what happens, which `TelegramLines` writes from the feed of `GET .../activity` with the feed's own code, `FeedLines` | out: each reads as before, with the number alone, until AP-182, a message on Telegram names a session with its name. `FeedLines` is told whether to write the names: the pages say yes and `TelegramLines` says no, so the `sessionName` that an entry now carries is not written there |
+| The question's message on Telegram and its last line | out, until AP-182 |
+| The timeline's row "what happened" | out: it writes no session |
+| The tools' texts: the briefing, `look_up`, a note's writer, a retrospective's lines, the search | out: as AP-179 left them, but for the text of one field of `claim`, below |
+| The terminal tab's title | out: it reads the session's own answer, as before |
+
+**Naming a session again**
+
+The human chose on 2026-12-08 that an agent names its session again each time its work
+moves to another activity. Three texts change with it, and nothing else:
+
+- **The `/lead` skill and its template,** `.claude/skills/lead/SKILL.md` and
+  `templates/skills/lead/SKILL.md`, the same lines in both: "The skill" above has them.
+- **The text of `claim`'s field `sessionName`,** in `src/mcp/claim-tool.ts`: "The
+  tools" above has it.
+
+What the record does with a name is as AP-179 built it.
+
+**What it may cost**
+
+Each answer of the table above reads the project's events once more, for the names, and
+the session's answer once more again, for its namings. On a copy of the real record
+grown to 100,000 entries, the answers that `tools/time-answers.sh` times are no slower
+than before by more than 0.05 s each. Before, on 2026-12-08: the Activity answer 0.198 s,
+the project's 0.111 s, a work item's 0.154 s, the retrospectives' 0.182 s, a
+retrospective's 0.533 s, a session's 0.063 s, a slice's 0.023 s and the timeline's
+0.166 s. After, on the same day and the same copy: 0.166 s, 0.081 s, 0.140 s, 0.126 s,
+0.454 s, 0.055 s, 0.019 s and 0.144 s, so none is slower. The tool times neither an
+epic's answer nor the search's. They were timed by hand, the middle of five, on the
+record as it is, of 44,000 entries: before, on the running portal, the search for one
+word 0.009 s and an epic 0.010 s; after, on a second portal with a copy of that record,
+0.008 s and 0.010 s.
+
+**Where each fact was read**
+
+- **Which places write a session, and from which answer:** a search of `src/pages/` for
+  `sessionLink`, `sessionText` and the words `session` and `Session` written without
+  them, on 2026-12-08.
+- **A page reads its answer from the REST addresses, inside the portal:** `Pages.#read`
+  in `src/pages/pages.ts`.
+- **Telegram's messages are written from the Activity answer's feed, with the feed's
+  words:** `src/telegram/project-pass.ts` and `src/telegram/telegram-lines.ts`.
+- **The Session page has no history:** its real page on 2026-12-08, which has the
+  sections "Work items held", "Runs", "Cost and time" and "Handoff".
+- **A naming comes right before its claim:** session 50 claimed AP-119, the question
+  answered on the Activity page, at 09:02:44, the time the sample gives its naming.
+
 ## Left out
 
 - Claude Code's own name for a session, the one `/rename` gives: an agent at the
@@ -423,6 +610,6 @@ by name, on a page and on a tab".
 2. **AP-180, the terminal's tab reads the session's number and name.** The script, the
    skills' lines, the setting and the docs. You see which tab is which session.
 3. **AP-181, the pages write a session with its name.** You tell the live sessions apart
-   on the Activity page, and everywhere else a session is named.
+   on the Activity page, and everywhere else a session is named. Built on 2026-12-08.
 4. **AP-182, a message on Telegram names a session with its name.** You tell the
    sessions apart on your phone too.

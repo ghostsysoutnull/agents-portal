@@ -27,7 +27,7 @@ export class ClaimTool implements Tool {
 			sessionName: sessionName
 				.optional()
 				.describe(
-					"A name for your session, two or three words that say what it works on, given with your first claim and again only when its work has changed.",
+					"A name for your session, two or three words that say what it works on, given with your first claim and again each time its work moves to another activity, with your next claim or with a claim of the work item you hold.",
 				),
 			item: workItemId.optional().describe("Work item id"),
 			kind: workItemKind.optional().describe(newItemOnly),

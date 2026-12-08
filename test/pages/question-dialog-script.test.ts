@@ -25,6 +25,7 @@ type Line = {
 type DialogQuestion = {
 	readonly number: number;
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly about: string;
 	readonly text: string;
 	readonly hasOptions: boolean;
@@ -309,7 +310,7 @@ for (const [what, opened] of [
 		);
 		assert.equal(page.part(".q-how").hidden, true);
 		assert.equal(page.part(".q-terminal").hidden, false);
-		assert.equal(page.part(".q-session").textContent, 48);
+		assert.equal(page.part(".q-session").textContent, "session 48");
 	});
 }
 
@@ -564,4 +565,63 @@ test("an outcome that arrives once another question is open is not shown over it
 
 	assert.equal(page.part(".q-title").textContent, "Question 64");
 	assert.equal(page.part(".q-outcome").hidden, true);
+});
+
+// A session with its name
+
+// A name with characters that markup would take for its own: the dialog
+// writes text, never markup.
+const NAME = "R&D <b>'s page";
+
+test("a question with no option line says to answer at the terminal of its session, with its name", () => {
+	const page = new StandInPage([
+		question("Which first?", { sessionName: NAME }),
+	]);
+
+	page.open(63);
+
+	assert.equal(page.part(".q-session").textContent, `session 48 "${NAME}"`);
+});
+
+test("an answer recorded for a named session says it goes on with it, with its name", async () => {
+	const page = new StandInPage([question(ONE_QUESTION)]);
+	page.open(63);
+	page.box("B.").click();
+
+	await page.answerLast(200, {
+		recorded: true,
+		question: {
+			session: 48,
+			sessionName: NAME,
+			state: "answered",
+			answer: "B",
+			where: "page",
+		},
+	});
+
+	assert.equal(
+		page.part(".q-outcome").textContent,
+		`Answered: B. Session 48 "${NAME}" goes on with it.`,
+	);
+});
+
+test("a question of a named session closed as it asked again says so, with its name", async () => {
+	const page = new StandInPage([question(ONE_QUESTION)]);
+	page.open(63);
+	page.box("B.").click();
+
+	await page.answerLast(200, {
+		recorded: false,
+		question: {
+			session: 48,
+			sessionName: NAME,
+			state: "closed",
+			closedBecause: "asked-again",
+		},
+	});
+
+	assert.equal(
+		page.part(".q-outcome").textContent,
+		`It was closed: session 48 "${NAME}" asked again.`,
+	);
 });

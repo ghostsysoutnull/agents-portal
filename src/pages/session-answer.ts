@@ -30,8 +30,14 @@ export type OverheadAnswer = {
 	readonly estimatedShare?: number;
 };
 
+// A name the session gave itself, and when.
+export type NamingAnswer = {
+	readonly name: string;
+	readonly at: string;
+};
+
 // The work item it holds now, and its handoff, are each absent when it has
-// none.
+// none. Its namings are oldest first.
 export type SessionDetailAnswer = {
 	readonly asOf: string;
 	readonly session: SessionAnswer;
@@ -42,4 +48,5 @@ export type SessionDetailAnswer = {
 	readonly overhead: OverheadAnswer;
 	readonly item?: WorkItemAnswer;
 	readonly handoff?: HandoffAnswer;
+	readonly namings: readonly NamingAnswer[];
 };

@@ -9,6 +9,7 @@ import { namedAmong } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { repositoryWebOf } from "./repository-web.ts";
+import { sessionNamesOf } from "./session-names.ts";
 import {
 	getAllWithState,
 	getNamedInAddress,
@@ -66,11 +67,14 @@ export class SliceAddresses {
 		const named = this.#getNamed(context);
 		const { slices, sliceStandings } = this.#record;
 		const standing = sliceStandings.getOf(named);
+		const names = sessionNamesOf(this.#record, named.project);
 		return answer(context, {
 			asOf: this.#record.log.now(),
 			slice: {
 				...withState(slices.get(named), standing),
-				history: slices.getHistory(named),
+				history: slices
+					.getHistory(named)
+					.map((event) => names.withActorName(event)),
 			},
 			items: standing.workItems,
 			epics: namedAmong(

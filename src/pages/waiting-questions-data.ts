@@ -1,6 +1,6 @@
+import { writeSession } from "../session-text.ts";
 import type { WaitingQuestionAnswer } from "./activity-answer.ts";
 import { Html } from "./html.ts";
-import { sessionText } from "./session-link.ts";
 import type { TimeText } from "./time-text.ts";
 
 // The id of the element that holds the data, which the dialog's script reads.
@@ -10,7 +10,9 @@ export const WAITING_QUESTIONS_ID = "waiting-questions";
 type DialogQuestion = {
 	readonly number: number;
 	readonly session: number;
-	// Such as "session 48, on AP-119 (The title) · waits for 3 min".
+	readonly sessionName?: string;
+	// Such as "session 48 "questions on activity", on AP-119 (The title) ·
+	// waits for 3 min".
 	readonly about: string;
 	readonly text: string;
 	readonly hasOptions: boolean;
@@ -37,12 +39,13 @@ export class WaitingQuestionsData {
 	}
 
 	#dialogQuestionOf(question: WaitingQuestionAnswer): DialogQuestion {
-		const { number, session, text, options, askedAt } = question;
+		const { number, session, sessionName, text, options, askedAt } = question;
 		const waits = `waits for ${this.#times.elapsedSince(askedAt)}`;
 		return {
 			number,
 			session,
-			about: `${sessionText(session)}${onText(question)} · ${waits}`,
+			...(sessionName === undefined ? {} : { sessionName }),
+			about: `${writeSession(session, sessionName)}${onText(question)} · ${waits}`,
 			text,
 			hasOptions: options.length > 0,
 		};

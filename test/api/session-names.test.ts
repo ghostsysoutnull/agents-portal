@@ -396,7 +396,7 @@ test("the project's answer names its live, dead and recent sessions and its last
 	);
 });
 
-test("the project's started items name the holder by its number alone, as before", async () => {
+test("the project's started items name the holder beside its number", async () => {
 	const portal = await portalWithNamesEverywhere();
 
 	const { body } = await portal.get("/projects/AP");
@@ -409,6 +409,7 @@ test("the project's started items name the holder by its number alone, as before
 		kind: "task",
 		title: "The first task",
 		heldBy: 2,
+		heldByName: "telegram answers",
 	});
 });
 

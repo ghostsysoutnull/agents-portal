@@ -49,6 +49,8 @@ table.matches th:first-child { width:40%; }
 .number { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .time { font-variant-numeric:tabular-nums; white-space:nowrap; }
 .who { white-space:nowrap; }
+.s-name { white-space:nowrap; }
+table.live .s-name { white-space:normal; }
 .notice { background:var(--tint); border:1px solid var(--line); border-radius:6px;
   padding:.5em 1em; margin-bottom:1rem; }
 .crumbs { color:var(--muted); font-size:.85rem; max-width:none; margin:0 0 .6em; }

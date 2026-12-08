@@ -8,6 +8,7 @@ import { sliceAndEpicOf } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { runOfSessionAnswer } from "./run-answers.ts";
+import { sessionNamesOf } from "./session-names.ts";
 import {
 	type TelegramAnswer,
 	telegramAnswer,
@@ -41,15 +42,19 @@ export class ActivityAddress {
 
 	#get(context: ProjectContext): Response {
 		const project = context.req.param("project");
-		const questions = waitingQuestionsOf(this.#record, project);
-		const { feed, work } = feedAndWorkOf(this.#record, project, questions);
+		const waiting = waitingQuestionsOf(this.#record, project);
+		const names = sessionNamesOf(this.#record, project);
+		const { feed, work } = feedAndWorkOf(this.#record, project, {
+			waiting,
+			names,
+		});
 		return answer(context, {
 			asOf: this.#record.log.now(),
 			sessions: this.#liveSessions(project),
 			deadSessions: this.#record.briefings.get(project).deadSessions,
 			feed,
 			work,
-			questions,
+			questions: waiting.map((question) => names.withSessionName(question)),
 			telegram: this.#telegram(project),
 		});
 	}

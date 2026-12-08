@@ -11,8 +11,13 @@ import type { NumberAndTitle } from "./group-answer.ts";
 // What GET /projects/{project}/items/{item} answers, as the Item page reads
 // it: times are text, and only the fields the page shows are named.
 
+// A session's name is absent when it has none.
 export type ActorAnswer =
-	| { readonly kind: "session"; readonly session: number }
+	| {
+			readonly kind: "session";
+			readonly session: number;
+			readonly sessionName?: string;
+	  }
 	| { readonly kind: "api" };
 
 export type WorkItemStatus = "open" | "started" | "done" | "archived";
@@ -55,6 +60,7 @@ export type ReworkAnswer = {
 // A claim still held has no end.
 export type ClaimAnswer = {
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly beganAt: string;
 	readonly endedAt?: string;
 };

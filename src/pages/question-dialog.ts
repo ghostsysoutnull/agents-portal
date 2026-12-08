@@ -14,7 +14,7 @@ export function questionDialog(project: string): Html {
 <div class="q-body">
 <div class="q-text"></div>
 <p class="q-foot muted q-how" hidden>Click an option to answer. It goes to the session that asked, as if typed at its terminal.</p>
-<p class="q-foot muted q-terminal" hidden>Answer at the terminal of session <span class="q-session"></span>.</p>
+<p class="q-foot muted q-terminal" hidden>Answer at the terminal of <span class="q-session"></span>.</p>
 <p class="q-gone" hidden>Question <span class="q-number"></span> is no longer open.</p>
 <p class="q-outcome" hidden></p>
 </div>

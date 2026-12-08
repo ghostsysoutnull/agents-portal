@@ -42,11 +42,13 @@ export class UnderWayTable {
 
 	// Such as "session 19" over "for 14 min", and "waits for you for 3 min"
 	// under it while the session waits on a question.
-	#heldBy({ heldBy, heldSince, question }: StartedWorkItem): Html {
+	#heldBy(workItem: StartedWorkItem): Html {
+		const { heldBy, heldByName, heldSince, question } = workItem;
 		if (heldBy === undefined || heldSince === undefined) {
 			return html`<td class="who"><span class="muted">not held</span></td>`;
 		}
-		return html`<td class="who">${sessionLink(this.#project, heldBy)}<div class="said muted">for ${this.#times.elapsedSince(heldSince)}</div>${this.#waits(question)}</td>`;
+		const holder = { number: heldBy, name: heldByName };
+		return html`<td class="who">${sessionLink(this.#project, holder)}<div class="said muted">for ${this.#times.elapsedSince(heldSince)}</div>${this.#waits(question)}</td>`;
 	}
 
 	#waits(question: StartedWorkItem["question"]): Html {

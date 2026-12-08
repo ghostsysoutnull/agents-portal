@@ -65,6 +65,7 @@ export class SessionAddresses {
 			claims: this.#claimsOf(project, session.number),
 			time: this.#record.times.getOfSession(project, session.number),
 			overhead: this.#record.toolCalls.getOverheadOf(project, session.number),
+			namings: this.#record.sessions.getNamings(project, session.number),
 			...this.#heldItemOf(project, session.number),
 			...(handoff === undefined ? {} : { handoff }),
 		});

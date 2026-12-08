@@ -25,6 +25,11 @@ export type ProjectSession = {
 	readonly session: Session;
 };
 
+export type Naming = {
+	readonly name: string;
+	readonly at: Temporal.Instant;
+};
+
 export type NewSession = {
 	readonly project: string;
 	readonly agent: string;
@@ -82,6 +87,20 @@ export class Sessions {
 	getNames(projectKey: string): ReadonlyMap<number, string> {
 		this.#projects.get(projectKey);
 		return namesIn(this.#log.getEvents(projectKey));
+	}
+
+	// Each name the session gave itself, oldest first.
+	getNamings(projectKey: string, number: number): readonly Naming[] {
+		this.get(projectKey, number);
+		return this.#log
+			.getEvents(projectKey)
+			.flatMap((event) =>
+				event.kind === "session-named" &&
+				event.actor.kind === "session" &&
+				event.actor.session === number
+					? [{ name: event.details.name, at: event.at }]
+					: [],
+			);
 	}
 
 	// None when the name is the one the session has: equal is the same string.

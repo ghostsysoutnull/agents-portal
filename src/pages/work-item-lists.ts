@@ -130,11 +130,11 @@ export class WorkItemLists {
 `;
 	}
 
-	// Such as "session 4", linked to its page, or "not held".
-	#heldText({ heldBy }: StartedItem): Html | string {
+	// Such as "session 4", with its name, linked to its page, or "not held".
+	#heldText({ heldBy, heldByName }: StartedItem): Html | string {
 		return heldBy === undefined
 			? "not held"
-			: sessionLink(this.#project, heldBy);
+			: sessionLink(this.#project, { number: heldBy, name: heldByName });
 	}
 
 	// "slice 3", linked with its title under the pointer, or empty for a work

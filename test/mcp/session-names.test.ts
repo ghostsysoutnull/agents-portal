@@ -242,3 +242,17 @@ test("a start of a retrospective another session holds names a holder with no na
 		"Work item AP-3 is held by session 1: claim another work item, or ask that session to finish or hand off.",
 	);
 });
+
+test("claim's field sessionName says to name the session again each time its work moves to another activity", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const { body } = await new McpClient(portal).send({ method: "tools/list" });
+
+	const tool = body.result.tools.find(
+		(listed: { name: string }) => listed.name === "claim",
+	);
+	assert.equal(
+		tool.inputSchema.properties.sessionName.description,
+		"A name for your session, two or three words that say what it works on, given with your first claim and again each time its work moves to another activity, with your next claim or with a claim of the work item you hold.",
+	);
+});

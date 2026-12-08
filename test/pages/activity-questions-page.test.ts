@@ -185,7 +185,7 @@ test("the dialog has its close button and its fixed lines, word for word", () =>
 	);
 	assert.ok(
 		page.includes(
-			'>Answer at the terminal of session <span class="q-session"></span>.</p>',
+			'>Answer at the terminal of <span class="q-session"></span>.</p>',
 		),
 	);
 	assert.ok(

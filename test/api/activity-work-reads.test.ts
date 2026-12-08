@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { feedAndWorkOf } from "../../src/api/activity-work.ts";
 import type { PortalRecord } from "../../src/api/portal-record.ts";
+import { sessionNamesOf } from "../../src/api/session-names.ts";
 import { waitingQuestionsOf } from "../../src/api/waiting-questions.ts";
 import { assembleRecord } from "../../src/main.ts";
 import type { Actor } from "../../src/record/event.ts";
@@ -56,7 +57,10 @@ function logReadsOf(record: PortalRecord): number {
 		reads += 1;
 		return getEvents(project);
 	};
-	feedAndWorkOf(record, "AP", waitingQuestionsOf(record, "AP"));
+	feedAndWorkOf(record, "AP", {
+		waiting: waitingQuestionsOf(record, "AP"),
+		names: sessionNamesOf(record, "AP"),
+	});
 	log.getEvents = getEvents;
 	return reads;
 }
@@ -73,5 +77,10 @@ test("a started work item with no entry in the feed is a fault, not an answer wi
 	const record = recordWithStarted(1);
 	record.activityFeed.getWithLastOf = () => ({ feed: [], last: new Map() });
 
-	assert.throws(() => feedAndWorkOf(record, "AP", []), /AP-1 has no entry/);
+	const names = sessionNamesOf(record, "AP");
+
+	assert.throws(
+		() => feedAndWorkOf(record, "AP", { waiting: [], names }),
+		/AP-1 has no entry/,
+	);
 });

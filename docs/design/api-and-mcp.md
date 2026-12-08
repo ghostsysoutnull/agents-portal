@@ -687,7 +687,9 @@ Added on 2026-12-05, with AP-21, for the Item page.
 - **A work item** has `asOf`, the time of the answer, and `claims`: the claims it was
   held under, oldest first by when they began. Each is `session`, `beganAt`, and
   `endedAt` once it has ended, and since AP-179 `sessionName` when its session has a
-  name. The work item goes without saying and is left out, as
+  name. Since AP-181 the answers that the pages read give a session's name beside its
+  number in more places: [session names](session-names.md), "The pages write a session
+  with its name (AP-181)", "Through REST", has each. The work item goes without saying and is left out, as
   the session is from a run on a session.
 - **A claim ends** as the record ends it: when the work item is finished, when its
   session claims another work item or hands off, and, for a session found dead, at the

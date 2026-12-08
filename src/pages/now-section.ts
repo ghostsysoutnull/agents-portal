@@ -50,7 +50,7 @@ ${this.#dead(deadSessions)}`,
 				: html`${workItemLink(this.#project, item.id)} ${kindMark(item.kind)} ${item.title}`;
 		const heldFor =
 			heldSince === undefined ? "" : this.#times.elapsedSince(heldSince);
-		return html`<tr><td>${sessionLink(this.#project, session.number, String(session.number))}</td><td>${session.agent}</td><td>${holds}</td><td class="number">${heldFor}</td><td class="time">${this.#times.clockTime(lastSignOfLife)}, ${this.#times.ago(lastSignOfLife)}</td></tr>
+		return html`<tr><td>${sessionLink(this.#project, session, String(session.number))}</td><td>${session.agent}</td><td>${holds}</td><td class="number">${heldFor}</td><td class="time">${this.#times.clockTime(lastSignOfLife)}, ${this.#times.ago(lastSignOfLife)}</td></tr>
 `;
 	}
 

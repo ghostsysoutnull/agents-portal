@@ -8,10 +8,12 @@ export type RetrospectiveAnswer = {
 	readonly item: string;
 	// The session that started it, never one that took it over.
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly startedAt: string;
 	readonly status: WorkItemStatus;
 	// The session that holds its work item now, absent when none does.
 	readonly heldBy?: number;
+	readonly heldByName?: string;
 	// Its work item's whole closing note, when it is done and has one.
 	readonly summary?: string;
 };

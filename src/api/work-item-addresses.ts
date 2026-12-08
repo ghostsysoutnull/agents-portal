@@ -30,6 +30,7 @@ import type {
 import type { PortalRecord } from "./portal-record.ts";
 import { repositoryWebOf } from "./repository-web.ts";
 import { runOnWorkItemAnswer } from "./run-answers.ts";
+import { sessionNamesOf } from "./session-names.ts";
 
 const ItemsQuery = z.object({
 	text: searchText.optional(),
@@ -152,12 +153,10 @@ export class WorkItemAddresses {
 		const {
 			log,
 			workItems,
-			notes,
 			findingModels,
 			runs,
 			times,
 			rework,
-			commits,
 			retrospectives,
 		} = this.#record;
 		const retrospective = retrospectives.findNumberOfItem(workItem.id);
@@ -165,10 +164,8 @@ export class WorkItemAddresses {
 			asOf: log.now(),
 			item: workItem,
 			...sliceAndEpicOf(this.#record, workItem),
-			notes: notes.getAll(workItem.id),
 			findings: findingModels.getFindingsOfWorkItem(workItem.id),
-			claims: this.#claimsOf(workItem.id),
-			history: workItems.getHistory(workItem.id),
+			...this.#partsNamingSessions(workItem.id),
 			...(workItem.cause === undefined
 				? {}
 				: { cause: workItems.get(workItem.cause) }),
@@ -176,18 +173,28 @@ export class WorkItemAddresses {
 			runs: runs.getOfWorkItem(workItem.id).map(runOnWorkItemAnswer),
 			time: times.getOfWorkItem(workItem.id),
 			rework: rework.getOfWorkItem(workItem.id),
-			commits: commits.getOfWorkItem(workItem.id).map(commitAnswer),
 			...(retrospective === undefined ? {} : { retrospective }),
 			...repositoryWebOf(this.#record, projectKeyOf(workItem.id)),
 		});
 	}
 
-	// Each with the name its session has now, if it has one.
-	#claimsOf(item: string) {
-		const names = this.#record.sessions.getNames(projectKeyOf(item));
-		return this.#record.claims
-			.getOfWorkItem(item)
-			.map((claim) => claimAnswer(claim, names.get(claim.session)));
+	// The parts of a work item's answer that name sessions, each session with
+	// the name it has now beside its number.
+	#partsNamingSessions(id: string) {
+		const { notes, claims, workItems, commits } = this.#record;
+		const names = sessionNamesOf(this.#record, projectKeyOf(id));
+		return {
+			notes: notes.getAll(id).map((note) => names.withActorName(note)),
+			claims: claims
+				.getOfWorkItem(id)
+				.map((claim) => names.withSessionName(claimAnswer(claim))),
+			history: workItems
+				.getHistory(id)
+				.map((event) => names.withActorName(event)),
+			commits: commits
+				.getOfWorkItem(id)
+				.map((commit) => names.withSessionName(commitAnswer(commit))),
+		};
 	}
 
 	async #claim(context: WorkItemContext): Promise<Response> {
@@ -299,11 +306,8 @@ type WrittenBy = {
 };
 
 // On a work item the claim's work item goes without saying.
-function claimAnswer(
-	{ item: _item, ...claim }: ClaimOfWorkItem,
-	sessionName: string | undefined,
-) {
-	return sessionName === undefined ? claim : { ...claim, sessionName };
+function claimAnswer({ item: _item, ...claim }: ClaimOfWorkItem) {
+	return claim;
 }
 
 // A work item as an address names it: by its project and its id.

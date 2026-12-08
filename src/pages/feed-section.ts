@@ -26,7 +26,7 @@ export class FeedSection {
 
 	constructor(times: TimeText, project: string) {
 		this.#times = times;
-		this.#lines = new FeedLines(project);
+		this.#lines = FeedLines.withSessionNames(project);
 		this.#places = new PlaceText(project);
 	}
 

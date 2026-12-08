@@ -5,6 +5,7 @@ import type { WorkItem } from "../record/work-items.ts";
 import { answer } from "./came-back.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import { sessionNamesOf } from "./session-names.ts";
 
 // Every project with where it stands, in the order they were created, as the
 // Projects page shows it. For each project it reads the work items, the
@@ -41,7 +42,10 @@ export class StandingsAddress {
 			...(lastHandoff === undefined
 				? {}
 				: {
-						lastHandoff: { session: lastHandoff.session, at: lastHandoff.at },
+						lastHandoff: sessionNamesOf(this.#record, key).withSessionName({
+							session: lastHandoff.session,
+							at: lastHandoff.at,
+						}),
 					}),
 		};
 	}

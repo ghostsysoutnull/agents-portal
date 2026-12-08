@@ -15,13 +15,18 @@ export function branchText({ name, remote }: BranchAnswer): string {
 	return remote === undefined ? name : `${remote}/${name}`;
 }
 
-// Such as "session 13", linked to its page, or its author's name when no
-// session made it.
+// Such as "session 13", with its name when it has one, linked to its page,
+// or its author's name when no session made it.
 export function commitWhoText(
 	project: string,
-	commit: { readonly session?: number; readonly author: string },
+	commit: {
+		readonly session?: number;
+		readonly sessionName?: string;
+		readonly author: string;
+	},
 ): Html {
-	return commit.session === undefined
+	const { session, sessionName } = commit;
+	return session === undefined
 		? html`${commit.author}`
-		: sessionLink(project, commit.session);
+		: sessionLink(project, { number: session, name: sessionName });
 }

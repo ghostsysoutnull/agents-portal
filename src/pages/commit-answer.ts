@@ -20,6 +20,7 @@ export type CommitAnswer = {
 	readonly at: string;
 	readonly branch?: BranchAnswer;
 	readonly session?: number;
+	readonly sessionName?: string;
 	readonly state: CommitState;
 	readonly web?: string;
 };

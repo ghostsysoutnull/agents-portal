@@ -57,7 +57,7 @@ ${this.#deadSessionsTable.render(sessions)}`;
 	#liveSession(live: LiveSession): Html {
 		const { session, runs } = live;
 		return html`<div class="session">
-<div class="session-head"><span class="name">${sessionLink(this.#project, session.number, `Session ${session.number}`)}</span><span class="muted">${session.agent}</span>${sessionEndMark("live")}</div>
+<div class="session-head"><span class="name">${sessionLink(this.#project, session, `Session ${session.number}`)}</span><span class="muted">${session.agent}</span>${sessionEndMark("live")}</div>
 <div class="session-holds">${this.#held(live)}</div>
 <div class="session-figures">${this.#figures(live)}</div>
 ${this.#runsTable.render(session.number, runs)}
