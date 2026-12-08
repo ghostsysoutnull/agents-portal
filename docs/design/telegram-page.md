@@ -116,15 +116,14 @@ waits, and to answer it there.
 - **An option is a line of the text that starts with a capital letter, a full stop and
   a space,** such as `B. Put the folder first`. Each such line is in a box of its own,
   with room between the boxes. A line that starts with a number and a full stop, such
-  as `2. Answering on the page:`, starts a numbered question, and the options under it
-  are its own.
+  as `2. Answering on the page:`, starts a numbered question when an option line comes
+  under it before the next numbered line, and those options are its own.
 - **The option Z stands apart:** more room above it, a star before it and a dashed
   border of the colour of a question.
 - **Under the text, one line:** `Click an option to answer. It goes to the session that
   asked, as if typed at its terminal.`
 - **A question asked with no options, or whose text has no option line,** has no box
-  to click. The line under it reads `Answer at the terminal of session 48.`, with `, or
-  on Telegram` while it has a message there with its buttons.
+  to click. The line under it reads `Answer at the terminal of session 48.`
 - **There is no box to type an answer in.** The human chose that on 2026-12-08.
 - **It closes** with its ×, with Esc, and with a click outside it.
 - **The page's update every 5 seconds leaves an open dialog as it is,** and the dialog
@@ -133,11 +132,12 @@ waits, and to answer it there.
 **Answering**
 
 - **A click on an option answers at once,** as a tap on Telegram does, when the text
-  holds one question or none numbered: the answer is the letter, `B`.
+  holds one numbered question or none: the answer is the letter, `B`.
 - **With several numbered questions,** a click chooses that question's option and
   shows it chosen. The answer goes once every numbered question has one, as `1A, 2B`,
-  in the order of their numbers. A click on another option of the same question
-  changes the choice.
+  in the order of their numbers, as numbers. A click on another option of the same
+  question changes the choice. An option line above the first numbered question answers
+  at once with its letter.
 - **A click on Z answers `Z` at once,** whatever else was chosen.
 - **The dialog then says what became of it:** `Answered: B. Session 48 goes on with
   it.` When the question was no longer open, it says what the portal answers instead:
@@ -521,6 +521,8 @@ the session that wrote it handed off before the check ended.
   - open: `Waits for you for 12 min.`
   - answered at the terminal: `Answered at the terminal after 3 min:` and the answer.
   - answered on Telegram: `Answered on Telegram after 3 min:` and the answer.
+  - answered on the page, since AP-119: `Answered on the page after 3 min:` and the
+    answer.
   - closed: `Closed after 12 min: session 41 asked again.`, `... handed off.` or `...
     was found dead.`
 - **The answer is shown in full,** with its line breaks, escaped. An answer of one line
@@ -538,4 +540,134 @@ the session that wrote it handed off before the check ended.
 **The other docs**
 
 - [The pages](pages.md), "4. Item", and [the API](api-and-mcp.md), the Item answer.
+
+### You open a waiting question on the Activity page and answer it (AP-119)
+
+Written on 2026-12-08, before the code, from the sample the human agreed that day,
+[activity-questions-look.html](samples/activity-questions-look.html). "The Activity
+page" above says what the human sees; this block says how.
+
+**The record**
+
+- **`where` gains `page`:** `QuestionAnsweredDetails` in `src/record/event.ts`, and so
+  `AnswerPlace` in `src/record/questions.ts`.
+- **`Questions.answerOnPage({ project, question, answer })`** records it as
+  `answerOnTelegram` does: actor `api`, no session, no sign of life. It refuses what that
+  refuses, in the same order and with the same lines, and records nothing for a
+  question that is no longer open, answering with the question as it stands. The
+  lead's failing tests are in `test/record/questions-on-page.test.ts`.
+- **A session never answers on the page:** the page's answer names no session, so the
+  rule that a session answers only its own question does not apply, as on Telegram.
+
+**The address**
+
+- **`POST /api/projects/{project}/questions/{number}/answer-on-page`,** body
+  `{ "answer": "B" }`, another key ignored as at the answer address, answers `{ recorded, question }` as the answer
+  address does. A project, a number or a body that does not fit is refused as at that
+  address. The door's checks hold for it as for every address, `src/api/door-checks.ts`:
+  a page on another host is refused, and a write must be JSON.
+
+**Every reader of `where`, each in**
+
+- `src/telegram/question-last-line.ts`: the message's last line `Answered on the page:
+  B`, written as for Telegram, `quotedAnswer`. Until now every `where` that was not
+  `terminal` read as Telegram.
+- `src/mcp/answers.ts`, `QuestionAnswer`, and `src/pages/timeline-answer.ts`,
+  `TimelineQuestionAnswer`: each writes the type out; each takes it from `AnswerPlace`
+  instead, so the type check finds the next place. `src/telegram/question-answer.ts`
+  takes it already.
+- `src/mcp/answered-tool.ts`, `GIVEN_WHERE`: `page: "on the page"`, so the `answered`
+  tool says `Question 4 was answered on the page already.`
+- `src/pages/timeline-question-marks.ts`, `PLACES`: `answered on the page: B`.
+- `.claude/skills/lead/wait-for-answer.py` and its copy in `templates/skills/lead/`:
+  `PLACES` gains `"page": "on the page"`, and a place it does not know is written as
+  the word itself, `answered page:`, so it never again takes an answer for unreadable.
+  Until now `is_readable` swallows the `KeyError`, and the command asks again every 5
+  seconds without end.
+- **A waiting command started before its folder took in this change** still asks without
+  end after an answer on the page: the session does not wake. The human then types the
+  answer at the terminal, as the `/lead` skill says for any typing while a question
+  waits. This lasts until each folder takes in the push; no other repository uses the
+  skill yet.
+- `docs/design/records.md`, the answered event's `where`, and `docs/design/api-and-mcp.md`,
+  the REST list and the `answered` tool: `page` and the new address.
+- `docs/design/pages.md`, "Rules for every page": a second exception to "Pages only
+  show", answering a question on the Activity page.
+- The feed, below. The Item page, AP-166, above. The Telegram page, AP-168, is not built.
+
+**The Activity answer**
+
+- **It gains `questions`:** the project's open questions, the one that waited longest
+  first, each as `GET .../questions` gives it, which holds its options, with its work
+  item's id and title when it has one. Whether it has a message on Telegram is not in
+  it: the sender keeps that apart from the app, `src/main.ts`, `telegramTimerOf`.
+- **A started work item gains `question`** when its holding session has an open
+  question: `{ number, askedAt }`.
+- **What it costs:** one more reading of the project's questions at each asking, every
+  5 seconds for an open page. It is timed on a copy of the real record before and after.
+
+**The page**
+
+- **The openers:** the lane head's words on the timeline, `src/pages/timeline-lane.ts`,
+  `#waits`, and the words `waits for you for 3 min` under "Held by", are buttons that
+  carry the question's number. The time is the page's `lengthText` from `askedAt` to
+  the answer's `asOf`.
+- **The update every 5 seconds replaces `<main>` whole,** `src/pages/self-update.ts`. So
+  the dialog stands outside `<main>`, the openers are found by one listener on the
+  document, and the open questions' data comes with each `<main>`, as JSON in an
+  element of its own: `<script type="application/json">`, with each `<` written as
+  `\u003c` so that a text holding `</script>` cannot end it. An open dialog is not
+  touched by an update.
+- **An opener whose question is not in the newest data,** because the timeline was read
+  at another moment or it was answered since, opens the dialog with `Question 63 is no
+  longer open.` and no option.
+- **An option line** is matched with `^\s*[A-Z]\.\s` on each line of the text, and a
+  numbered line with `^\s*[0-9]+\.\s`. A numbered line is a question only with an
+  option line under it before the next numbered line. Choices are kept by number and
+  sorted as numbers, so 2 comes before 10. The text is shown escaped, line by line, as
+  written.
+- **A question with options recorded and no option line in its text,** or with no
+  options recorded, has no box: the line `Answer at the terminal of session 48.`
+- **Answering:** the page posts to the new address, with the same headers as the
+  switch, `src/pages/telegram-switch-script.ts`, and a limit of 20 seconds as the
+  switch has. Nothing here waits on Telegram, so the limit is only a ceiling. While it waits, a second click does nothing.
+- **What the dialog says after:**
+  - recorded: `Answered: B. Session 48 goes on with it.`
+  - not recorded, answered: `It was answered already at the terminal: A.`, with `on
+    Telegram` or `on the page` in its place.
+  - not recorded, closed: `It was closed: session 48 asked again.`, `handed off.`, `was
+    found dead.`, the three of `ClosedBecause` in `src/record/questions.ts`.
+  - refused or no answer within 20 seconds: `The answer was not sent: ` and the reason
+    the portal gave, or `the portal did not answer.` The options stay, to click again.
+
+**The feed**
+
+- **Four sentences,** from the `question-asked` and `question-answered` events, which
+  the feed reads nowhere yet, `src/record/activity-feed.ts`. The question's first words
+  are the first line with a character that is not white space, cut at 60 characters
+  with `…`. An answer is shown whole on one line, its line breaks as spaces.
+- **Each entry's `session` is the question's session,** for the asking and for every
+  answer, so the feed's "Who" and the timeline read it as they read any entry. The
+  sentences on Telegram and on the page still say no who: the feed's line for them
+  shows no session in "Who".
+- **The entries carry no `item`,** so a question never becomes the last thing that
+  happened to a work item in "Work", and a work item's history keeps them out, as
+  `src/record/work-items.ts` keeps `question-asked` out today.
+- **The timeline's "what happened" row leaves them out,** `src/record/timeline.ts`,
+  `LEFT_OUT_OF_HAPPENED`: its `?` and `↵` are drawn from the questions already.
+- **They take room among the feed's 50 entries.** The sender's check that the feed has
+  moved on, `src/telegram/project-pass.ts`, then reaches back over fewer minutes; the
+  developer reads it and says whether a busy minute can skip a line on Telegram.
+- **A question closed** by asking again, a handoff or a death gets no line: the event
+  that closed it has its own line already.
+- **Not sent to Telegram as lines:** the sender's list of what is sent stays as it is.
+
+**Left out**
+
+- Choosing the options from `options` in place of the text: a message with several
+  questions has the one option `Z`.
+- Saying in the dialog that the question can be answered on Telegram too: whether it
+  has a message there is not in the Activity answer.
+- A sign on the page that the answer reached the session: the session's lane shows it
+  at work again.
 

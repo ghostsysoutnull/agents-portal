@@ -11,7 +11,8 @@ on [the records](records.md), [capture](capture.md) and
 ## Rules for every page
 
 - **Pages only show.** Nothing is created or changed from a page. Since AP-106 there is
-  one exception: the switch for Telegram on the Activity page.
+  one exception: the switch for Telegram on the Activity page. Since AP-119 there is a
+  second: a click on an option answers an agent's question on the Activity page.
   [Telegram](telegram.md), "The switch on the Activity page (AP-106)", has its rules.
 - **Pages read from the REST API.** A page shows nothing that the API does not return.
 - **As of loading.** A page shows the state at the moment it was loaded, and says when
