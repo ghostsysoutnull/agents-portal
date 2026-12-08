@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents Portal: your agents go on where the last session stopped</title>
+<style>
+:root { color-scheme: dark; --bg:#0b0d10; --fg:#f2f5f8; --muted:#b4bfcc; --line:#5a6678;
+  --tint:#161a20; --link:#6cb6ff; --green:#7ee787; --amber:#ffc857; }
+* { box-sizing:border-box; }
+body { background:var(--bg); color:var(--fg); margin:0;
+  font:1.05rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+a { color:var(--link); }
+main, header, footer { max-width:1120px; margin:0 auto; padding:0 1.25rem; }
+header { padding-top:1.2rem; display:flex; justify-content:space-between; align-items:baseline;
+  gap:1rem; flex-wrap:wrap; }
+.name { font-weight:700; font-size:1.15rem; }
+.top-links a { margin-left:1.2rem; text-decoration:none; }
+.hero { padding:3.2rem 0 2rem; }
+h1 { font-size:clamp(1.9rem, 4.6vw, 3.1rem); line-height:1.15; margin:0 0 1rem; max-width:22em;
+  letter-spacing:-.01em; }
+h1 em { font-style:normal; color:var(--green); }
+.for { font-size:1.15rem; color:var(--muted); max-width:44em; margin:0 0 1.6rem; }
+.go { display:inline-block; background:var(--green); color:#06210d; font-weight:700;
+  padding:.6em 1.1em; border-radius:8px; text-decoration:none; margin-right:.8rem; }
+.quiet { display:inline-block; padding:.6em 0; }
+figure { margin:0; }
+figure img { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:10px; }
+figcaption { color:var(--muted); font-size:.85rem; margin-top:.45rem; }
+.hero figure { margin-top:2.2rem; }
+h2 { font-size:1.6rem; margin:3.4rem 0 .4rem; }
+.lead { color:var(--muted); max-width:46em; margin:0 0 1.6rem; }
+.promise { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:2rem;
+  align-items:center; padding:1.8rem 0; border-top:1px solid #2a323d; }
+.promise:nth-of-type(even) .words { order:2; }
+.promise h3 { font-size:1.3rem; margin:0 0 .5rem; line-height:1.25; }
+.promise p { margin:0; color:var(--muted); }
+.label { font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em;
+  color:var(--link); display:block; margin-bottom:.4rem; }
+.phone { border:1px dashed var(--line); border-radius:10px; padding:2.4rem 1.2rem; text-align:center;
+  color:var(--muted); background:var(--tint); }
+.figures { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:1rem; margin:1.4rem 0 .6rem; }
+.card { background:var(--tint); border:1px solid var(--line); border-radius:8px; padding:.9rem 1.1rem; }
+.number { display:block; font-size:2rem; font-weight:600; line-height:1.1; font-variant-numeric:tabular-nums; }
+.card span.what { color:var(--muted); font-size:.9rem; }
+.day { color:var(--muted); font-size:.85rem; }
+ol.steps { padding-left:1.3rem; max-width:52em; }
+ol.steps li { margin:0 0 1.1rem; }
+pre { background:var(--tint); border:1px solid var(--line); border-radius:8px; padding:.7rem .9rem;
+  overflow-x:auto; margin:.45rem 0 0; font:.9rem/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+code { font:.92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.needs { color:var(--muted); max-width:52em; }
+footer { border-top:1px solid #2a323d; margin-top:3.5rem; padding-top:1.2rem; padding-bottom:2.5rem;
+  color:var(--muted); font-size:.9rem; }
+footer a { margin-right:1.2rem; }
+a.zoom { display:block; cursor:zoom-in; }
+a.zoom img { transition:border-color .15s; }
+a.zoom:hover img, a.zoom:focus-visible img { border-color:var(--link); }
+dialog.full { border:0; padding:0; margin:0; width:100vw; height:100vh; max-width:none; max-height:none;
+  background:rgba(4,6,8,.94); overflow:auto; cursor:zoom-out; }
+dialog.full::backdrop { background:rgba(4,6,8,.94); }
+dialog.full img { display:block; margin:2.6rem auto 2rem; width:auto; max-width:min(96vw, var(--natural, 96vw));
+  height:auto; border:1px solid var(--line); border-radius:8px; }
+dialog.full .bar { position:fixed; top:0; left:0; right:0; display:flex; justify-content:space-between;
+  gap:1rem; padding:.5rem 1rem; background:rgba(11,13,16,.9); font-size:.9rem; color:var(--muted); cursor:default; }
+dialog.full .bar button { background:none; border:1px solid var(--line); border-radius:6px; color:var(--fg);
+  font:inherit; padding:.1em .7em; cursor:pointer; }
+@media (max-width: 820px) {
+  .promise { grid-template-columns:1fr; gap:1rem; }
+  .promise:nth-of-type(even) .words { order:0; }
+  .figures { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .hero { padding-top:2rem; }
+}
+</style>
+</head>
+<body>
+<header>
+  <span class="name">Agents Portal</span>
+  <nav class="top-links"><a href="#install">Install</a><a href="https://github.com/ghostsysoutnull/agents-portal">GitHub</a></nav>
+</header>
+<main>
+
+<section class="hero">
+  <h1>Your agents go on where the last session stopped, and <em>you see what they did, what it cost and what went wrong.</em></h1>
+  <p class="for">A portal for developers who run Claude Code agents on their own projects. It runs on your machine, and your agents use it by themselves.</p>
+  <a class="go" href="#install">Install it</a>
+  <a class="quiet" href="#proof">See the record of the build that made it</a>
+  <figure>
+    <a class="zoom" href="public-site-pictures/activity.png"><img src="public-site-pictures/activity.png" alt="The Activity page: the live sessions side by side on a timeline, and the work items under way"></a>
+    <figcaption>The portal's own Activity page, on 2026-12-08: sessions at work on the portal itself.</figcaption>
+  </figure>
+</section>
+
+<h2>What you get</h2>
+<p class="lead">Every picture below is real: pages of the portal and one chat on Telegram, showing the record of the build that made it. None was drawn for this site. Click a picture to see it in full size.</p>
+
+<section class="promise">
+  <div class="words"><span class="label">Continuity</span>
+    <h3>A new session starts from what the last one left, and not from nothing.</h3>
+    <p>A session ends with a handoff: what was done, what is left and what was learned. The next one reads it in its first call, with the open work and what other sessions hold.</p></div>
+  <figure><a class="zoom" href="public-site-pictures/project.png"><img src="public-site-pictures/project.png" alt="The Project page: the last handoff, the work items by status, the slices and the epics"></a></figure>
+</section>
+
+<section class="promise">
+  <div class="words"><span class="label">Several sessions</span>
+    <h3>Several sessions work side by side and never take the same work.</h3>
+    <p>An agent claims a work item before it starts. A second claim is refused and names the session that holds it. You watch them all on one timeline.</p></div>
+  <figure><a class="zoom" href="public-site-pictures/activity.png"><img src="public-site-pictures/activity.png" alt="The timeline of the live sessions on the Activity page"></a></figure>
+</section>
+
+<section class="promise">
+  <div class="words"><span class="label">Cost and time</span>
+    <h3>You see what each piece of work cost and how long it took, by model and effort.</h3>
+    <p>Tokens, money and working time reach each work item with the agent doing nothing for it. You read whether a cheaper model is good enough, from evidence.</p></div>
+  <figure><a class="zoom" href="public-site-pictures/quality.png"><img src="public-site-pictures/quality.png" alt="The Quality page: cost, time and defects by kind of work, model and effort"></a></figure>
+</section>
+
+<section class="promise">
+  <div class="words"><span class="label">Defects</span>
+    <h3>Every defect leads back to the work that caused it.</h3>
+    <p>A defect is filed, fixed and traced: its page names the work item that introduced the fault, and that work item shows the defects it caused.</p></div>
+  <figure><a class="zoom" href="public-site-pictures/defect.png"><img src="public-site-pictures/defect.png" alt="A defect's page, with the work item that caused it"></a></figure>
+</section>
+
+<section class="promise">
+  <div class="words"><span class="label">Retrospective</span>
+    <h3>The agents read that record themselves, and change how they work.</h3>
+    <p>In a retrospective an agent sorts the faults caught into kinds, changes its own rules in a commit you can read and undo, and the next one checks whether the faults came back.</p></div>
+  <figure><a class="zoom" href="public-site-pictures/retrospective.png"><img src="public-site-pictures/retrospective.png" alt="A retrospective's page: its suggestions, and whether each figure moved"></a></figure>
+</section>
+
+<section class="promise">
+  <div class="words"><span class="label">Away from the terminal</span>
+    <h3>You follow the work and answer your agents from your phone.</h3>
+    <p>What happens in a project reaches you on Telegram. An agent's question arrives with its options, and your tap lets that session go on.</p></div>
+  <div class="phone">Here: a picture of a real question and its answer on Telegram,<br>which you take on your phone.</div>
+</section>
+
+<h2 id="proof">The proof is the record of its own build</h2>
+<p class="lead">The portal was built by agents that worked on it, and it recorded them. These are its own figures, defects and faults included.</p>
+<div class="figures">
+  <div class="card"><span class="number">61</span><span class="what">sessions</span></div>
+  <div class="card"><span class="number">176</span><span class="what">work items done</span></div>
+  <div class="card"><span class="number">$1,145</span><span class="what">spent by its agents</span></div>
+  <div class="card"><span class="number">44.6 h</span><span class="what">of agents' working time</span></div>
+  <div class="card"><span class="number">36</span><span class="what">defects found, 21 traced to their cause so far</span></div>
+  <div class="card"><span class="number">1,211</span><span class="what">faults caught in review, before they were defects</span></div>
+  <div class="card"><span class="number">3.2 h</span><span class="what">spent fixing defects, at $60</span></div>
+  <div class="card"><span class="number">2.9 h</span><span class="what">of rework after reviews, at least, at $58</span></div>
+</div>
+<p class="day">Figures of 2026-12-08. Cost and time are counted from the second day of the build, when the portal began to count them.</p>
+
+<h2 id="install">Install it</h2>
+<p class="needs">You need Linux, or Windows with WSL, with systemd, git, curl, Python 3.9 or newer and Claude Code. The portal runs on your own machine, and sends nothing outside it unless you connect Telegram.</p>
+<ol class="steps">
+  <li>Clone the repository.
+    <pre>git clone https://github.com/ghostsysoutnull/agents-portal.git
+cd agents-portal</pre></li>
+  <li>Install the Node the portal needs, in your home folder and with no sudo.
+    <pre>bash tools/install-node.sh</pre></li>
+  <li>Install the portal as a service of your user, and start it. With no systemd the command says so, and names the one to run in a terminal instead.
+    <pre>bash tools/portal-service.sh install</pre></li>
+  <li>In a repository of your own, say this one line to your agent in Claude Code.
+    <pre>Run `curl -s http://127.0.0.1:4270/setup` and follow it.</pre></li>
+  <li>Start a new session there and type <code>/lead</code>. Your project is on <a href="http://127.0.0.1:4270">http://127.0.0.1:4270</a>.</li>
+</ol>
+<p class="needs">To answer from your phone, connect a Telegram bot of your own with one more command. The readme has it.</p>
+
+</main>
+<footer>
+  <a href="https://github.com/ghostsysoutnull/agents-portal">The repository on GitHub</a>
+  <a href="https://github.com/ghostsysoutnull/agents-portal/tree/main/docs">Its docs</a>
+  <span>MIT licence. No sign-up, and this page counts no visitors.</span>
+</footer>
+<dialog class="full" aria-label="A picture in full size">
+  <div class="bar"><span class="what"></span><span><a class="file" href="" target="_blank" rel="noopener">Open the file</a> &nbsp; <button type="button">Close</button></span></div>
+  <img alt="">
+</dialog>
+<script>
+// A click on a picture shows it as large as it is, in place. With no script
+// the link still opens the picture's own file.
+const full = document.querySelector("dialog.full");
+const picture = full.querySelector("img");
+for (const link of document.querySelectorAll("a.zoom")) {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    const small = link.querySelector("img");
+    picture.src = link.href;
+    picture.alt = small.alt;
+    // A picture taken at twice the screen's pixels is shown at its real size.
+    full.style.setProperty("--natural", `${small.naturalWidth / 2}px`);
+    full.querySelector(".what").textContent = small.alt;
+    full.querySelector(".file").href = link.href;
+    full.showModal();
+    full.scrollTop = 0;
+  });
+}
+full.addEventListener("click", (event) => {
+  if (!event.target.closest(".bar a")) full.close();
+});
+</script>
+</body>
+</html>

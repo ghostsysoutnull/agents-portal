@@ -1,0 +1,251 @@
+# Design part 17: the public site and the public repository
+
+Agreed on 2026-12-08, with AP-213, with the sample of the page. Nothing of it is built.
+
+It says how to make what the [scope](../scope/scope.md) lists under "The public site and
+the public repository": the site's one page, its pictures and figures, how it is
+published, the readme and the licence, the two checks before the repository is opened,
+the trial of the readme, and the opening itself.
+
+## What you do
+
+1. **You take one picture on your phone:** a question of an agent on Telegram with your
+   answer under it. Every other picture is taken by a command.
+2. **You read two lists before the opening:** what the search of the commits found, and
+   where the repository names or quotes you.
+3. **You make a second user on this machine for the trial,** with the commands that the
+   lead gives you, and remove it afterwards with those it gives you then.
+4. **You say at the terminal that the repository is opened.** The lead then makes it
+   public, publishes the site and tells you when its address answers.
+
+## The page
+
+The sample is [samples/public-site-look.html](samples/public-site-look.html), with its
+pictures in `samples/public-site-pictures/`. The page is built from it, word for word.
+The human agreed its look and its click on a picture on 2026-12-08. After that the lead
+changed these sentences of it, to make them true, and the human agreed them with this
+design:
+
+- **What installing needs** now names systemd, curl and Python 3.9 or newer, and says
+  that the portal sends nothing outside the machine unless Telegram is connected.
+- **The step that installs Node** no longer says to skip it with nvm, and the step that
+  installs the service says what happens with no systemd.
+- **The line above the pictures** says they are pages of the portal and one chat on
+  Telegram.
+- **Three figures:** "spent by its agents" in place of "spent on work items", the cost
+  of fixing defects beside its time, and the rework "at least".
+- **The first picture's caption** no longer counts the sessions on it.
+
+What the sample cannot show:
+
+- **The page's parts, in this order:** the sentence that carries the site with who the
+  portal is for and the Activity page's picture; the six promises; the figures; the
+  steps to install; the links.
+- **Each promise has one picture,** as the table below says.
+- **A click on a picture shows it in full size,** over the page, at half its pixels in
+  width, which is the size the page had when the picture was taken. A click anywhere,
+  the button "Close" or the key Esc closes it. "Open the file" shows the picture's own
+  file in a new tab. With no JavaScript the picture is a link to its file.
+- **The page loads nothing from another site:** no font, no script and no picture. So
+  it counts no visitors, as the scope says.
+- **The day of the pictures and of the figures is written on the page,** under the first
+  picture and under the figures. It is one day for the five pictures of pages and the
+  figures, since one run of the command makes them all. The picture from the phone has
+  its own day under it, which the human gives with it.
+
+| Promise | Picture | Taken from |
+| --- | --- | --- |
+| A new session starts from what the last one left | The Project page | `/projects/AP` |
+| Several sessions work side by side | The Activity page, also the first picture | `/projects/AP/activity` |
+| What each piece of work cost, by model and effort | The Quality page | `/projects/AP/totals` |
+| Every defect leads back to its cause | The page of a defect that is done | `/projects/AP/items/AP-200` |
+| The agents change how they work | The page of a retrospective that is done | `/projects/AP/retrospectives/10` |
+| You answer from your phone | The chat on Telegram | the human's phone |
+
+## The pictures and the figures
+
+- **One command makes them again:** `bash tools/site-refresh.sh`. It takes the five
+  pictures of the pages from the running portal, reads the figures, and writes both
+  into the site's folder, with the day.
+- **All or nothing.** It takes the pictures and reads the figures into a folder of its
+  own first, and changes the site's folder only when it has all of them. When the
+  portal does not answer, a page does not answer, the browser cannot be fetched, or
+  fewer than two sessions are live for the Activity page, it says which, changes
+  nothing and ends with a failure.
+- **It commits nothing.** The lead gives the human the pictures that changed, by their
+  Windows paths, and commits them at the human's word: the scope says the human sees
+  each picture before it is public, and after the opening a push publishes them.
+- **A picture is the first screen of its page,** 1,440 by 900, taken at twice the
+  pixels, so its file is 2,880 by 1,800. The five of the sample are 2.2 MB together.
+- **It uses the browser that `tools/page-picture.sh` uses,** Playwright's Chromium, kept
+  outside the repository. That script takes a whole page at one width, so the site has
+  a script of its own.
+- **The picture from the phone is a file the human gives,** `site/pictures/telegram.png`.
+  The command does not touch it.
+- **The figures are read from two addresses of the API:** `GET /api/projects/AP/totals`
+  and `GET /api/projects/AP/sessions`. The table says which figure is which field.
+- **The command writes the figures between two marks in the page,** and the day beside
+  them, so that the words around them stay as they were written.
+
+| Figure on the page | Read from |
+| --- | --- |
+| Sessions | how many sessions `sessions` lists |
+| Work items done | `itemsDone` |
+| Spent by its agents | the sum of `costUsd` over `usage`, which holds the usage on no work item too |
+| Agents' working time | `time.workingMs` |
+| Defects found, and how many have a cause | how many `defects` lists, and how many of them have a `cause` |
+| Faults caught in review | `faultsCaught` |
+| Time spent fixing defects, and its cost | `time.defectWorkingMs`, and the sum of `costUsd` over the entries of `rows` whose `kind` is `defect` |
+| Rework after reviews, at least, and its cost | `rework.workingMs`, and the sum of `costUsd` over `rework.usage` |
+
+## The files
+
+| File | What it is |
+| --- | --- |
+| `site/index.html` | The page, with its styles and its script inside it |
+| `site/pictures/` | The six pictures, and `preview.png` for a shared link |
+| `tools/site-refresh.sh` | The command that takes the pictures and writes the figures |
+| `.github/workflows/site.yml` | What publishes `site/` on GitHub Pages |
+| `README.md` | The readme, at the top of the repository |
+| `LICENSE` | The MIT licence, at the top of the repository |
+
+`README.md` is one more `.md` file outside `docs/`. The rule on docs in `CLAUDE.md` gains
+it as an exception, in the work item that writes it.
+
+## How the site is published
+
+- **GitHub Pages publishes the folder `site/`,** through a workflow of GitHub Actions.
+  It runs on each push to `main` that changes that folder, and when the lead starts it
+  by hand with `gh workflow run site.yml`.
+- **Why a workflow:** without one, GitHub Pages publishes the top of a branch or its
+  folder `docs/`, and here both hold far more than the page.
+- **The workflow's file is committed at the opening,** not before: a workflow pushed
+  while GitHub Pages is off fails each time it runs, in a list of runs that turns
+  public with the rest.
+- **GitHub Pages is turned on for a workflow** with
+  `gh api -X POST repos/ghostsysoutnull/agents-portal/pages -f build_type=workflow`.
+- **Not tried yet,** neither that command nor the workflow. The repository is private,
+  and whether GitHub publishes a site from a private repository depends on the account.
+  The work item of the opening tries both right after the repository is public, and it
+  is done only when `https://ghostsysoutnull.github.io/agents-portal/` answers with the
+  page.
+- **A shared link shows a title, one line and a picture:** the page's head names them,
+  and the picture is `site/pictures/preview.png`, 1,200 by 630, cut from the first
+  picture.
+
+## The readme and the licence
+
+- **The readme holds, in this order:** the sentence that carries the site; the Activity
+  page's picture, which is the site's file; what the portal needs; the steps to install,
+  which the site repeats word for word; the one more step for Telegram, from
+  [running](../running/running.md), "Telegram"; links to the site and to `docs/`; the
+  licence's name.
+- **The steps are the sample's five.** The second, `bash tools/install-node.sh`, installs
+  Node's long-term release today, while the portal asks for the Node that `.nvmrc`
+  names. The work item that writes the readme makes that script install the Node of
+  `.nvmrc`, so that the step holds when the two differ.
+- **The licence is the MIT text,** with the year 2026 and the name the commits carry as
+  their author.
+
+## The two checks before the opening
+
+- **The search for secrets is `gitleaks git --redact --log-opts="--all" .`,** with
+  gitleaks 8.30.1, installed in `~/.local/bin` on 2026-12-08 at the human's word. Tried
+  on that day: 259 commits scanned, no leak found. It is run again on the day of the
+  opening, and its last lines are written into this doc.
+- **A secret that it finds** is made worthless where it came from, such as a new token
+  from Telegram, and the doc says which and when. The commit that holds it stays: the
+  human chose the history as it is, and a secret that opens nothing harms nothing. The
+  repository is not opened before that.
+- **Where the repository names or quotes the human** is a list the lead makes, with a
+  search of the files and of the commits' messages for the human's name, email address
+  and GitHub name, for this machine's paths, for the Telegram bot's name, and for the
+  human's words in quotation marks in the docs. The human reads it and says for each
+  kind what stays. The pictures are in it too: they show the bot's name, and what this
+  build cost.
+
+## The trial of the readme
+
+- **Where:** on this machine, as a second user, `portal-trial`, while the real portal is
+  stopped. A second install cannot run beside it: both want port 4270, and `install`
+  refuses a port that is taken. The human chose this on 2026-12-08, over another
+  machine.
+- **The human makes the user,** with commands the lead gives when the trial starts: one
+  makes it, one lets its services run with nobody logged in, and one lets the lead run
+  commands as it with no password. Afterwards the human undoes all three, in the other
+  order: the services are stopped first, or the user cannot be removed.
+- **How a command runs as that user:** through `sudo -u portal-trial`, with
+  `XDG_RUNTIME_DIR` set to that user's folder under `/run/user`. Without it the command
+  finds no systemd for that user, and `install` would take the path with no systemd for
+  the wrong reason.
+- **Where it clones from:** a copy of the repository that the lead puts in a folder
+  that user can read, made from the lead's commit as it stands, since the repository
+  is private and that user has no login on GitHub. This is the one step of the readme
+  that differs in the trial. `install` takes the code from that copy, so a fix is
+  committed and put into the copy before the trial is run again.
+- **Who tries:** a fresh agent that gets the readme's text and nothing else of this
+  build. It runs each step as `portal-trial`, in that user's home folder. For the step
+  in a repository of one's own it makes an empty one there, and follows the setup guide
+  itself, in place of an agent in Claude Code.
+- **Done when** that user's portal answers on port 4270 and lists the one project. The
+  agent reports each step that failed, or that it had to guess at.
+- **Left out of the trial:** Claude Code's own questions during the setup, and the last
+  step, `/lead` in a new session. That user has no Claude Code. AP-29, the check of the
+  setup guide by an agent in another repository, covers both, and waits for the
+  human's own test.
+- **What fails** is put right in the readme or in the scripts, and the trial is run
+  again from an empty home folder.
+- **The real portal is stopped for about 15 minutes,** with `bash tools/portal-service.sh
+  stop`, and started again as soon as the trial ends, whatever its outcome. The lead
+  runs the trial when no other session is live, and says so before it stops the portal.
+- **What the record loses:** while the trial's portal holds port 4270, Claude Code's
+  reports of the lead's own session go to it and not to the real record, so the cost
+  and time of those minutes are missing from the work item. The lead makes no call to
+  the portal's tools and no commit until the real portal answers again, and says in the
+  closing note how long that was.
+- **Not tried yet:** the commands that make and remove the user, and whether a user made
+  this way has systemd for its own services on WSL. Before it stops the real portal,
+  the lead asks systemd as that user whether it answers. Without it `install` says so
+  and the portal runs in a terminal, and the trial reports which of the two it saw.
+
+## The opening
+
+In this order, each at the human's word at the terminal:
+
+1. The human has seen the site on this machine with every picture on it, has read the
+   two checks, and the trial has passed.
+2. The lead sets the repository's description, its topics and the site's address, and
+   turns its wiki off, with `gh repo edit`. The description is "A portal where AI
+   agents and humans run software projects together: sessions that hand off, and the
+   cost, time and defects of what the agents deliver." The topics are `claude-code`,
+   `ai-agents`, `mcp` and `developer-tools`.
+3. The lead makes the repository public, with `gh repo edit --visibility public`.
+4. The lead turns GitHub Pages on for a workflow, commits and pushes the workflow's
+   file, and starts it by hand.
+5. The lead asks the site's address until it answers with the page, and tells the human.
+
+## Where each fact was read
+
+| Fact | Read in |
+| --- | --- |
+| The pages' addresses | `src/api/app.ts`, and each was opened on the running portal |
+| The fields of the figures | the answer of `GET /api/projects/AP/totals` and of `sessions` on 2026-12-08 |
+| `install` refuses a taken port, and what it does with no systemd | `tools/portal-service.sh` |
+| The scripts need nvm, and the Node of `.nvmrc` | `tools/portal-places.sh`, `use_node` |
+| What `install-node.sh` installs | `tools/install-node.sh` |
+| What `page-picture.sh` takes | `tools/page-picture.sh` |
+| What gitleaks finds | tried on this machine on 2026-12-08, with the command above |
+| The repository is private, with its wiki and its issues on | `gh repo view` on 2026-12-08 |
+| `gh repo edit` sets the description, the topics, the address, the wiki and the visibility | `gh repo edit --help`, with gh 2.46.0 on this machine |
+
+## The work items
+
+Five, in this order, all in epic 13, a public site and a public repository.
+
+| Work item | What you get |
+| --- | --- |
+| AP-214, the site's page, its pictures and the command that makes them again | You open the page from a file on this machine, as it will be public |
+| AP-215, the readme and the licence | A stranger who opens the repository learns what it is and how to run it |
+| AP-216, the two checks before the opening | You read what the search found and where the repository names you |
+| AP-217, the trial of the readme | You know that a stranger's agent gets the portal running from the readme alone |
+| AP-218, the opening, and the site published | The repository is public and the site answers at its address |
