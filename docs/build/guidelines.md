@@ -1,11 +1,6 @@
 # Build guidelines
 
-Status: agreed on 2026-12-04. Who reviews and who checks was changed on 2026-12-05, and
-the check of the lead's own rules and the shape of a closing note were added. How a work
-item is written was added on 2026-12-05, with AP-41, and the shape of every text with
-AP-46. Two sessions at once was added on 2026-12-05, with AP-72, and became several
-sessions at once on 2026-12-06, with AP-100. The lighter way for a change of look was
-added on 2026-12-05, with AP-75, after AP-73.
+Status: agreed on 2026-12-04.
 
 What the lead does to get a work item built, checked and reviewed. It follows the
 [build plan](plan.md). The work items are on the portal, in the project `AP`:
@@ -13,6 +8,10 @@ What the lead does to get a work item built, checked and reviewed. It follows th
 
 This doc is for the lead only. The rules for writing code are not here: they are in the
 developer's definition, which Claude Code loads for every developer.
+
+A rule's history is not kept here. `git log -L` on a rule's lines shows each change to it,
+and the commit names the work item, whose page on the portal says why. A change to this
+doc adds no line that says when or why a rule changed.
 
 ## Agreed choices
 
@@ -48,8 +47,8 @@ Biome's, and nowhere else.
 
 ## The developer's model
 
-Agreed on 2026-12-04. The developer's definition names Sonnet. The lead starts a developer
-on Opus only in these two cases:
+The developer's definition names Sonnet. The lead starts a developer on Opus only in these
+two cases:
 
 - **The developer writes its own tests for the work item.** These are the REST and MCP
   layers, where no test of the lead's fixes the behaviour first.
@@ -62,15 +61,12 @@ model.
 ## At the start of a session
 
 `/lead` opens the session on the portal and gives the briefing. It is the same skill in
-every repository, so this build's own steps are here. Added on 2026-12-05, when the
-portal's skills replaced the ones that worked on files.
+every repository, so this build's own steps are here.
 
 **A session starts in a fresh window.** The human types `/clear` before `/lead`, or opens
-a new window of Claude Code. A window that held a session before carries it along: on
-2026-12-06 session 14 started in the window of session 11, and about a third of the
-context used at its start was the day before. When `/lead` runs in a window that already
-held a session, the lead says so in one line of its first reply, and goes on. Added on
-2026-12-06, with AP-88, at the human's word.
+a new window of Claude Code. A window that held a session before carries it along. When
+`/lead` runs in a window that already held a session, the lead says so in one line of its
+first reply, and goes on.
 
 1. **Run the tests** after the briefing: `npm test`, with nvm loaded. The machine table in
    the [build plan](plan.md) says why. When the briefing shows another live session,
@@ -100,8 +96,7 @@ lead does two steps itself, and the operator, a sub-agent on Haiku, does the res
    - brings the portal to the pushed code, with `bash tools/portal-service.sh update`
      from the session's own folder and a time limit of 5 minutes: "Restarting the
      portal" below has the rules, and [Running the portal](../running/running.md) the
-     commands. Changed on 2026-12-08, with AP-183: until then only a session in the
-     main folder restarted the portal;
+     commands;
    - reads the handoffs of other sessions, as "Handing off" below says;
    - when all of that is clean, makes the `handoff` call with the lead's words,
      unchanged, and sets the tab's title.
@@ -125,27 +120,19 @@ lead does two steps itself, and the operator, a sub-agent on Haiku, does the res
    - A number for the briefing's handoff that the portal does not list: the lead reads
      the newer handoffs itself, with the command of "Handing off" and the right number.
 
-Changed on 2026-12-08, with AP-190, at the human's word. Until then the lead ran the
-tests, the push and the restart itself and made the call: on 18 handoffs that took 3 to
-9 requests of the lead, each reading its whole context again. With the operator it takes
-3 when every check is clean: the start, one line while it runs, and the word to the
-human. A sub-agent runs in the background, which is why the operator makes the call: a
-report that the lead waits for before its own call costs a fourth request.
+With the operator a handoff takes 3 requests of the lead when every check is clean: the
+start, one line while it runs, and the word to the human. A sub-agent runs in the
+background, which is why the operator makes the call: a report that the lead waits for
+before its own call costs a fourth request.
 
 After the handoff is recorded, the lead's last reply ends with one line: type `/clear`
-before the next `/lead`. Added on 2026-12-06, with AP-88. It is the reply after the
-operator's report, never the line the lead writes while the operator runs: a human who
-clears then loses the report.
+before the next `/lead`. It is the reply after the operator's report, never the line the
+lead writes while the operator runs: a human who clears then loses the report.
 
 ## Several sessions at once
 
-Added on 2026-12-05, with AP-72, at the human's word, for two sessions. Widened on
-2026-12-06, with AP-100, at the human's word, to any number of them: nothing in the script
-or in the portal held the count at two, only the words of this section did.
-
 Any number of sessions can build at the same time when each has a folder of its own. In
-one folder they cannot: in session 10 two developers worked in one, and the half-built
-work of one broke the tests of the other.
+one folder they cannot: the half-built work of one breaks the tests of the other.
 
 The portal allows it already. Several sessions can be live on a project, each sees what
 the others hold, and a claim on a work item that another session holds is refused. These
@@ -160,8 +147,7 @@ hold.
   only ever pushed code. No session is started in it, and no session changes a file
   there. The record is in no folder of code:
   [Running the portal](../running/running.md), "The service's folder" and "Where the
-  record is". Changed on 2026-12-08, with AP-183: until then the service ran the code
-  of the main folder, and the record was in its `data/`.
+  record is".
 - **Every other folder** is a git worktree beside it, named after it and after a name the
   human chooses: `agents-portal-<name>`, on the branch `<name>`, which follows `main` of
   `origin`. With no name given, the name is `second`.
@@ -184,11 +170,7 @@ hold.
 - **The human says which session builds what.** With no word on it, a session claims
   nothing, a work item it would create included: it asks, and names the work item it
   would take and what the human gets from it. A go-ahead on a scope or a design is no
-  word to build it. A retrospective that is due starts as `/lead` says. Changed on
-  2026-12-08 by retrospective 8, AP-189, from a line that let a session take work from
-  a slice that no other session builds in: on AP-186, the timeline's slice checked as a
-  whole, and on AP-188, the tab's title checked with a real session, the human stopped
-  a lead that had claimed or built without being told.
+  word to build it. A retrospective that is due starts as `/lead` says.
 - **Before a claim, the session reads what the others hold,** in its briefing or on the
   Activity page. When its work item and one of theirs would change the same file under
   `src/` or `test/`, it tells the human, who chooses other work for it.
@@ -236,9 +218,6 @@ In every folder, once the work item's checks pass:
 
 The service runs the code of a folder of its own, which only ever holds pushed code.
 [Running the portal](../running/running.md), "The service's folder", has the rules.
-Changed on 2026-12-08, with AP-183: until then the service ran the code of the main
-folder, only a session there restarted it, and every other session asked that one with a
-message. On 2026-12-07 the human was told to wait an hour to see the timeline.
 
 - **Any session brings the portal to the pushed code,** from its own folder, with
   `bash tools/portal-service.sh update`, right after each push. The command itself
@@ -279,8 +258,6 @@ that worked at the same time are all shown, is built:
   and name the session it comes from.
 - **The newest alone is not enough.** Two sessions that hand off minutes apart do not
   see each other's handoff, so the newer of the two lacks what the older one says.
-  Changed on 2026-12-06, with AP-100: until then only the newest was read, which held
-  for two sessions and not for more.
 - **What is still lost:** a session that starts is shown only the newest handoff. When
   two sessions handed off without seeing each other, and no session was live to take
   both over, the older of the two reaches no session until AP-70 is built.
@@ -303,10 +280,6 @@ for handoff in newer:
 
 ## Talking to the human
 
-Added on 2026-12-05, with AP-69. In session 10 the human could not tell where the work
-stood, and said so four times: "speak clearly", "why can't you speak plainly", "can't you
-just give me what I need now". These rules are the lead's reading of that.
-
 - **The answer comes first, in one plain sentence:** "No. It is not done." Then what is
   so, in a few lines.
 - **The lead decides what it can decide.** A question goes to the human only for what is
@@ -325,25 +298,15 @@ just give me what I need now". These rules are the lead's reading of that.
 - **What the human agreed is not shown or asked again.** After a go-ahead on a sample,
   the lead builds it and speaks of it once more: when it is live, with where to find
   it. It offers no second look before the commit, and no file to open in place of the
-  real page. Added on 2026-12-05, with AP-77: in session 12 the human answered such an
-  offer with "why are you showing me this again?" and "I had approved this already".
-  What the human asked for or agreed on a sample also stays through later changes: a
-  change that would leave out or undo any of it names that to the human and asks,
-  before it is built. Widened on 2026-12-08 by retrospective 10, AP-202: on AP-199, a
-  question's options on Telegram go back to grey blocks, and on AP-182, a message on
-  Telegram names a session with its name, the lead built without a part of what the
-  human had chosen, or took it away with a later change, three times.
+  real page. What the human asked for or agreed on a sample also stays through later
+  changes: a change that would leave out or undo any of it names that to the human and
+  asks, before it is built.
 - **Before agents start on a work item, the lead says once how many steps it has** and
   that each takes minutes, so that the human does not have to ask how it is going.
 - **A question comes last in the reply, and stands on its own.** The human may read
   nothing else. A message holds three questions at most, each short, and each option is
   one short line that says what is done. No option names a work item by its id alone,
-  or a thing by its place, such as "the two things". Added on 2026-12-05, in session 11,
-  when the human answered a question placed in the middle of a reply with "make
-  questions properly". Changed on 2026-12-08 by retrospective 10, AP-202, from each
-  option saying what is done, what the human gets from it and what it pushes back: on
-  AP-28, the setup guide, and on AP-181, the pages write a session with its name, the
-  human asked for questions more concise, three short ones at most.
+  or a thing by its place, such as "the two things".
 
 ## How one work item is built
 
@@ -358,17 +321,12 @@ just give me what I need now". These rules are the lead's reading of that.
    the rest as open details, which go into the brief and are not recorded as findings.
    The block says what the thing does and the cases that are not plain; it holds no list of
    tests, except the lead's failing tests for `src/record/`. The developer writes the
-   other tests, as its definition says. Changed on 2026-12-07 by retrospective 2,
-   AP-150: lists of tests in prose were the commonest finding before code. The check was
-   added on 2026-12-05: on AP-7 a rule of the lead's own was found wrong only after the
-   code was built, and on AP-8 and AP-39 this check found the gaps first.
+   other tests, as its definition says.
 4. **The lead writes the brief** and starts one developer.
 5. **The developer writes the code** until `npm test` passes, then reports.
 6. **The lead does not run `npm test` here.** The developer ran it and reports its
    counts, and the reviewer runs it too. The lead runs it once for each work item, on
-   the commit as it will be pushed: "Committing and pushing" above, step 3. Changed on
-   2026-12-07 by retrospective 4, AP-169: until then the lead ran it here as well, and
-   on AP-118 the human found that wasteful.
+   the commit as it will be pushed: "Committing and pushing" above, step 3.
 7. **A fresh reviewer reads the whole diff,** not the lead. The lead gives it the work
    item, the design docs and no opinion of the code, and checks each finding before
    acting on it.
@@ -384,23 +342,16 @@ said,** in place of the older line. The lead adds no block of its own for the wo
 and no "Since AP-n" mark. The reviewer of step 3 reads the lines that changed, with
 `git diff`, in place of a block. The doc's table "Which work item built what" gains the
 work item's row. A doc is rewritten when its status line says so: so far
-[commits and pushes](../design/commits-and-pushes.md). Added on 2026-12-07, with AP-153,
-at the human's word: a design doc held one block for each work item and marked changes
-with "Since AP-n", 200 times, and a line left behind a change was 98 faults.
-[The review of the whole record](../retrospective/whole-record-review.md), change 4,
-has the figures.
+[commits and pushes](../design/commits-and-pushes.md).
 
 **Findings are recorded when they are found,** at steps 3, 7 and 8 alike, and when the
 human reports one. The lead checks each report, then records it with `finding` before
 anything goes back to be fixed: a fault with who found it and whose work it counts
-against, a report that does not hold as rejected, and, since AP-56, a remark that is
-true and belongs to later work as for later, with the work item it concerns. The time of
-the record is where rework is counted from. Added on 2026-12-05, with AP-36.
-[Review findings](../design/review-findings.md) has the rules.
+against, a report that does not hold as rejected, and a remark that is true and belongs to
+later work as for later, with the work item it concerns. The time of the record is where
+rework is counted from. [Review findings](../design/review-findings.md) has the rules.
 
-Steps 6 to 8 were changed on 2026-12-05. Until then the lead read every diff and made
-every check on a second portal itself, and one session's context was full after six work
-items. The lead's context is for the briefs, the decisions and the human.
+The lead's context is for the briefs, the decisions and the human.
 
 **What the lead keeps out of its own context:** whole diffs, whole answers of the API,
 and whole batches of reports. It asks an agent or a command for the figures that matter.
@@ -419,17 +370,9 @@ and whole batches of reports. It asks an agent or a command for the figures that
 
 An entry stays one sentence. The tester's other figures are not kept in the note.
 
-The faults themselves are not listed in the note: since AP-36 they are findings on the
-work item. The shape was changed on 2026-12-05, with AP-46: until then the note was one
-paragraph.
+The faults themselves are not listed in the note: they are findings on the work item.
 
 ## A change of look only
-
-Added on 2026-12-05, at the human's word, after AP-73, the Item page reads at a glance.
-That work item went the whole way of "How one work item is built" for a change of form
-alone: about 200 lines of rules, a check of them before any code, a reviewer of the code
-and a tester. The human asked whether that was overdoing it. It was. The tester found
-nothing, and the reviewer of the code found one small fault that a human could see.
 
 **A change of look only** is one where a page shows what it showed before, from the same
 answer of the API, and nothing under `src/record/`, `src/api/` or `src/mcp/` changes. A
@@ -450,13 +393,11 @@ For a change of look only, these steps stand in place of "How one work item is b
 5. **The lead does not run `npm test` here,** as in step 6 of the whole way.
 6. **A fresh reviewer reads the whole diff once,** against real answers of the portal.
    What it finds and is real is recorded and fixed. There is no second read.
-7. **The human tests it before any push.** Added on 2026-12-08, at the human's word,
-   with AP-201, a session's name is amber, a look the human did not choose: the lead
-   had pushed a look the human had not tried. The lead starts a second portal with the
-   built look on a copy of the real record, as [running](../running/running.md) says,
-   and gives the human its address as soon as it answers. It takes no pictures of it
-   first: the human is the one who looks. Each change the human asks for goes on the
-   second portal, for the human to test again.
+7. **The human tests it before any push.** The lead starts a second portal with the built
+   look on a copy of the real record, as [running](../running/running.md) says, and gives
+   the human its address as soon as it answers. It takes no pictures of it first: the
+   human is the one who looks. Each change the human asks for goes on the second portal,
+   for the human to test again.
 8. **Once the human says it is good, the lead commits, pushes and calls `finish`.** The
    choice of a look and the word to push are taken only from what the human types at
    the terminal: a tap on Telegram may have been meant for another session's question.
@@ -464,22 +405,18 @@ For a change of look only, these steps stand in place of "How one work item is b
 **Left out, against the whole way:** the check of the lead's rules before any code, the
 tester, and a test for each rule of style.
 
-**The lead looks at a page before it calls it done.** Added on 2026-12-06, with AP-20,
-the Quality page, at the human's word: the machine had no browser an agent could drive,
-so the human was the first to see how a page looked. `bash tools/page-picture.sh
+**The lead looks at a page before it calls it done.** `bash tools/page-picture.sh
 <address> <file.png> [width]` takes a picture of a whole page with a browser that has no
-window, and the lead reads the picture: words that overlap, a table wider than the page,
-a chart of the wrong size. It does so for each page that shows something new and for
-each change of look, on the page of the running portal after the restart, or of a
-second portal before it. A look that waits for the human's test, as step 7 of "A change
-of look only" has it, goes to the human first. The first run fetches the browser, about 130 MB, into
+window, and the lead reads the picture: words that overlap, a table wider than the page, a
+chart of the wrong size. It does so for each page that shows something new and for each
+change of look, on the page of the running portal after the restart, or of a second portal
+before it. A look that waits for the human's test, as step 7 of "A change of look only"
+has it, goes to the human first. The first run fetches the browser, about 130 MB, into
 `~/.cache`, outside the repository.
 
 ## The fast track
 
-Added on 2026-12-07, with AP-148, at the human's word. The lead fixed a test, had it
-reviewed, and committed, rebased and pushed it while the human waited to test it. The
-human wants a fast track for changes, and to test before anything goes further.
+The human wants a fast track for changes, and to test before anything goes further.
 
 For a change on the fast track, these steps stand in place of "How one work item is
 built":
@@ -495,19 +432,14 @@ built":
 
 **A change goes on the fast track when the human says so.**
 
-**No test loads the whole machine.** Added on 2026-12-07, with AP-148, at the human's
-word: the lead ran and then handed the human a script that kept every core busy to show
-a timing failure, which slows every other session's work and tests. A timing fault is
-shown by reading the test's limits, not by loading the machine.
+**No test loads the whole machine.** Loading it slows every other session's work and
+tests. A timing fault is shown by reading the test's limits, not by loading the machine.
 
 ## The lead's own check
 
 The lead goes through this list before it hands its rules to the reviewer, and the texts
 list below before it hands its texts. Each line names a risk that built something wrong
-or could not be built. Cut on 2026-12-07 by retrospective 2, AP-150, from about 270
-lines that grew by a line after each session while the faults against the lead stayed
-at 10 to 14 for each work item: [the review of the whole record](../retrospective/whole-record-review.md)
-has the figures. A session adds no line here; a retrospective changes the list.
+or could not be built. A session adds no line here; a retrospective changes the list.
 
 **Rules, before step 3 above:**
 
@@ -516,18 +448,14 @@ has the figures. A session adds no line here; a retrospective changes the list.
   what it writes for no data, how a tool is called and what it refuses. "Only a note can
   be of whitespace alone" was wrong: a finding and a handoff can be too. A done work item
   is never archived, a cost with no report is "no data", not 0, and a skill's call of a
-  tool that leaves out a field the tool needs is refused. Merged on 2026-12-06 by
-  retrospective 1, AP-145, from two lines: a rule that is wrong was 19 faults on the ten
-  newest work items done.
+  tool that leaves out a field the tool needs is refused.
 - **Two rules that meet are run through by hand:** the new rule with each older rule on
   the same thing, in each order.
 - **Every reader is named, in or out.** The lead searches the code for each place that
   reads the same list or count, and the block says whether the changed thing is in it.
 - **What another service, git, systemd or Node does is tried on this machine,** before it
   is written as a rule, and the block names the command it was tried with: its docs alone
-  are not enough. Changed on 2026-12-08 by retrospective 9, AP-191: a rule that is wrong
-  was 11 faults on the newest work items, among them what git does to a changed file and
-  what systemd leaves enabled.
+  are not enough.
 - **A pattern for a text from outside says which characters each part may hold,** and is
   tried on what must not pass.
 - **A rule that waits or tries again says what ends it,** and how long it can hold a lock
@@ -536,9 +464,7 @@ has the figures. A session adds no line here; a retrospective changes the list.
   rounded.
 - **Each step that a rule takes has its other outcomes:** a file that cannot be opened
   or written, a command that fails, and a run that stops part way. The block says what
-  is left after each, and what the next run does with it. Widened on 2026-12-08 by
-  retrospective 9, AP-191, from files alone: a rule with a gap was 10 faults on the
-  newest work items, most of them a script's step that fails or stops part way.
+  is left after each, and what the next run does with it.
 - **The rule says what an answer may cost,** how often it reads the record, and the lead
   measures it on a copy of the real record before the commit.
 - **Who may do it:** a done work item, one that another session holds, and a session
@@ -549,8 +475,7 @@ has the figures. A session adds no line here; a retrospective changes the list.
 - **A page's block is held against "Rules for every page"** in
   [the pages](../design/pages.md), after a real answer is read on the running portal,
   and against the sample the human agreed, in its saved form and not a later trial of
-  it. Widened on 2026-12-08 by retrospective 8, AP-189: three of the six newest
-  contradictions were between a block and the agreed sample of the timeline.
+  it.
 - **What the human chose is not added to in silence.** A column or a row that the choice
   did not name is said in the block, with the reason.
 
@@ -584,31 +509,22 @@ has the figures. A session adds no line here; a retrospective changes the list.
 - **Nothing says more than is true.** "Each", "every", "only" and "all" are checked
   against the work items the text is about.
 
-The three before these, the one on names and the one on numbers were added on
-2026-12-05, from the 15 faults that came back on AP-53, this build grouped into slices.
-The last three were added on the same day, from the 7 faults on AP-81, this build
-grouped into epics.
-
 **Whether it works is read from the record, by a retrospective.** The skill
 `/retrospective` sorts the faults into kinds, judges the changes made before by their
 figures, and changes the agents' rules, these two lists among them. `finish` and the
-briefing say when one is due. The lead no longer counts its faults by hand at the end of
-a session: AP-129 took that count out on 2026-12-06, after retrospective 1, AP-145, ran.
-[The retrospective](../design/retrospective.md) has the rules.
+briefing say when one is due. The lead does not count its faults by hand at the end of a
+session. [The retrospective](../design/retrospective.md) has the rules.
 
 **A reviewer's remark that is true and belongs to later work is not a rejected finding.**
-Rejected means the reviewer was wrong. Since AP-56, on 2026-12-06, the portal has an
-outcome of its own for such a remark: it is recorded with `finding` and `forLater`, the
-id of the work item it concerns, and the portal adds it to that work item as a note. A
-remark about work that no work item holds yet gets its work item first. A finding for
-later that is rejected or withdrawn afterwards keeps its note: the lead adds a note there
-that says so.
+Rejected means the reviewer was wrong. The portal has an outcome of its own for such a
+remark: it is recorded with `finding` and `forLater`, the id of the work item it concerns,
+and the portal adds it to that work item as a note. A remark about work that no work item
+holds yet gets its work item first. A finding for later that is rejected or withdrawn
+afterwards keeps its note: the lead adds a note there that says so.
 
 ## How a work item is written
 
-Added on 2026-12-05, with AP-41 and AP-46. The human reads the work items on the portal,
-without the repository open. Until then most of them said only where to look, such as
-"Slice 2 of docs/build/plan.md: to build", and their notes were one long block.
+The human reads the work items on the portal, without the repository open.
 
 [The texts](../design/texts.md) has the shape of every text an agent writes on the
 portal: the title, the description, the note, the closing note, the finding and the
@@ -618,8 +534,7 @@ build beyond them:
 - **The shapes hold however the work item is made:** with `claim`, with `defect`, or
   through REST.
 - **A work item that falls short is rewritten,** not left: `manage` with the action
-  `edit` changes its title, description or kind, since AP-25. Done work items keep the
-  words they had.
+  `edit` changes its title, description or kind. Done work items keep the words they had.
 - **The id a work item has in the build plan,** such as `S4-01`, goes under `More:`.
 
 ## The brief
@@ -642,19 +557,13 @@ item to the next:
   `Developer: sonnet`.
 - Only the lead commits.
 - **The lead pushes after each work item's commit,** to `origin`, on `main`, with
-  `git push origin HEAD:main`: "Several sessions at once" above has the steps. Changed on
-  2026-12-05, with AP-57, at the human's word: until then nothing was pushed unless the
-  human asked, and 13 commits had piled up on the machine. Only committed work is pushed,
-  and a work item is committed only once its checks pass.
+  `git push origin HEAD:main`: "Several sessions at once" above has the steps. Only
+  committed work is pushed, and a work item is committed only once its checks pass.
 
 ## Review
 
 Each work item is reviewed before it is committed, as step 7 above says. Then each slice
-ends with a work item that checks it as a whole, before the human sees it. Added on
-2026-12-07, with AP-152: of this build's first 25 defects, 16 were seen only on the real
-portal or by the review of a whole slice, which the check of one work item cannot see.
-[The review of the whole record](../retrospective/whole-record-review.md), part 2, has
-them.
+ends with a work item that checks it as a whole, before the human sees it.
 
 - **When a slice reads "to be checked",** the lead tells the human, and at the human's
   word claims a new task for it, with the title "The slice <its name> is checked as a
@@ -681,8 +590,5 @@ The task's steps:
    [epics and slices](../design/epics-and-slices.md) says, with what the tester saw for
    each entry. Then the task is finished. Until a slice can be closed, the task's
    closing note holds what was seen for each entry, and the slice stays "to be checked".
-   Added on 2026-12-07, with AP-155. Changed on the same day, with AP-25, the work item
-   that lets agents correct the record: this line said AP-25 would give a way to close a
-   slice, and it does not. Closing a slice comes with the portal's slice "You see an
-   agent check a slice, close it and say what it saw", whose other work items are not
-   created yet.
+   Closing a slice comes with the portal's slice "You see an agent check a slice, close it
+   and say what it saw", whose other work items are not created yet.
