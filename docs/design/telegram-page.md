@@ -2,7 +2,9 @@
 
 Status: agreed on 2026-12-07. Built so far: asking with the switch on or off, with
 AP-164, and what a turn of the switch does to a question that waits, with AP-165. The
-pages are not built yet.
+pages are not built yet. Changed on 2026-12-08, at the human's word, on a sample: the
+Activity page has no section of questions, and a question that waits is opened from the
+timeline or from "Work" and answered there with a click on an option.
 
 Part 13 of the design. It says how two things of the [scope](../scope/scope.md),
 "Telegram", work: a question is recorded with the switch on or off, and one page for the
@@ -88,29 +90,63 @@ off, or its session is found dead. A turn of the switch closes nothing any more.
 
 ## The Activity page
 
-**The section "Questions waiting for you"**
+Changed on 2026-12-08, at the human's word, on the sample
+[activity-questions-look.html](samples/activity-questions-look.html). Until then the
+page was to have a section "Questions waiting for you" first, and no answering. The
+human chose instead to open a question where the page already says that a session
+waits, and to answer it there.
 
-- **Where:** first on the page, under the head and above the timeline of the live
-  sessions and "Work". It is the only thing on the page that waits on you. The human
-  chose it above the timeline on 2026-12-07.
-- **Each open question of the project,** the one that has waited longest first:
-  - one line with its number, its session, its work item with the title, and how long
-    it has waited: `Question 4 · session 41, on AP-161 (A Telegram page, and every
-    question recorded) · waits for 12 min`. "on ..." is left out when the session
-    holds no work item;
-  - its text in full, as the agent wrote it, with its line breaks. The options are in
-    that text. The labels of the buttons are not shown apart;
-  - one line that says where to answer: `Answer at the terminal of session 41, or on
-    Telegram.` The last four words are there only while the question has a message on
-    Telegram with its buttons.
-- **With no open question** the section is one line: `No question waits for you.`
-- **It updates with the page,** every 5 seconds.
+**Where a question that waits is opened**
 
-**The section "Work"**
+- **The timeline:** the words in the lane's head, `? waits for your answer, for 3 min`,
+  open the question. They are there since AP-176.
+- **"Work":** a work item whose session has an open question says so under "Held by":
+  `waits for you for 3 min`. These words open the question too.
+- **Both look like a button when the pointer is on them:** a background and a border
+  of the colour of a question.
+- **There is no section of questions.** A session that waits is live, so its lane is
+  on the timeline, whether it holds a work item or not.
 
-- **A work item whose session has an open question says so** under "Held by": `waits
-  for you for 12 min`, with a link to the question in the section above.
-- **A question of a session that holds no work item** is in the section above alone.
+**The question, opened**
+
+- **A dialog over the page.** Its head is the question's line: `Question 63 · session
+  48, on AP-119 (title) · waits for 3 min`. "on ..." is left out when the session held
+  no work item when it asked.
+- **Then its text in full, line by line, as the agent wrote it.**
+- **An option is a line of the text that starts with a capital letter, a full stop and
+  a space,** such as `B. Put the folder first`. Each such line is in a box of its own,
+  with room between the boxes. A line that starts with a number and a full stop, such
+  as `2. Answering on the page:`, starts a numbered question, and the options under it
+  are its own.
+- **The option Z stands apart:** more room above it, a star before it and a dashed
+  border of the colour of a question.
+- **Under the text, one line:** `Click an option to answer. It goes to the session that
+  asked, as if typed at its terminal.`
+- **A question asked with no options, or whose text has no option line,** has no box
+  to click. The line under it reads `Answer at the terminal of session 48.`, with `, or
+  on Telegram` while it has a message there with its buttons.
+- **There is no box to type an answer in.** The human chose that on 2026-12-08.
+- **It closes** with its ×, with Esc, and with a click outside it.
+- **The page's update every 5 seconds leaves an open dialog as it is,** and the dialog
+  does not close or move while the page under it changes.
+
+**Answering**
+
+- **A click on an option answers at once,** as a tap on Telegram does, when the text
+  holds one question or none numbered: the answer is the letter, `B`.
+- **With several numbered questions,** a click chooses that question's option and
+  shows it chosen. The answer goes once every numbered question has one, as `1A, 2B`,
+  in the order of their numbers. A click on another option of the same question
+  changes the choice.
+- **A click on Z answers `Z` at once,** whatever else was chosen.
+- **The dialog then says what became of it:** `Answered: B. Session 48 goes on with
+  it.` When the question was no longer open, it says what the portal answers instead:
+  `It was answered already at the terminal: A.`, or `It was closed: session 48 handed
+  off.` The page shows the new state at its next update.
+- **The session that asked wakes as with an answer on Telegram:** its waiting command
+  ends with the answer, and the agent goes on as if the human had typed it.
+- **Telegram:** the question's message says it was answered on the page, and its
+  buttons answer nothing any more, as for an answer at the terminal.
 
 **The Telegram line**
 
@@ -118,12 +154,13 @@ off, or its session is found dead. A turn of the switch closes nothing any more.
 
 **The feed**
 
-Three sentences, each with the question's number and first words:
+Four sentences, each with the question's number and first words:
 
 - `session 41 asked question 4: Questions on the Activity page, and a Telegram…`
 - `session 41 was given the answer to question 4 at the terminal: z`
 - `question 4 of session 41 was answered on Telegram: Z`, which has no who, as a push
   has none: the record knows no human.
+- `question 4 of session 41 was answered on the page: B`, with no who, as on Telegram.
 
 These are not sent to Telegram as lines: the question itself is.
 
@@ -176,8 +213,10 @@ One row for each project, in the order of their keys:
 
 One part for each project that has a question, headed with the project.
 
-- **Those that wait first,** each as on the Activity page: its line, its text in full
-  and where to answer.
+- **Those that wait first,** each with its line, as the Activity page's dialog has it,
+  its text in full, and where to answer: `Answer at the terminal of session 41, or on
+  Telegram.` The last four words are there only while it has a message on Telegram
+  with its buttons.
 - **Then the 50 newest of the others,** newest first. Each is one line with its number,
   its session, its work item, when it was asked and its first words, and under it what
   became of it, in the words of the Item page. Its text in full opens under the line.
@@ -186,23 +225,27 @@ One part for each project that has a question, headed with the project.
 
 **What it changes**
 
-- **The switch, and nothing else.** A question is answered at the terminal or on
-  Telegram.
+- **The switch, and nothing else.** A question is answered at the terminal, on
+  Telegram, or since 2026-12-08 on the Activity page.
 
 ## The API
 
 - **`POST /projects/{project}/questions`** always records, but for the refusals above.
   Its answer no longer has a reason for not recording.
 - **The Activity answer gains `questions`:** the project's open questions, each with
-  its number, session, work item with the title, text, time asked, and whether it has
-  a message on Telegram with its buttons.
+  its number, session, work item with the title, text, options, time asked, and whether
+  it has a message on Telegram with its buttons.
+- **`POST /projects/{project}/questions/{number}/answer-on-page`,** new, takes
+  `{ answer }` and answers as the answer address does: `{ recorded, question }`. It
+  records the answer with `where` set to `page`, by no session, as an answer on
+  Telegram is. Added on 2026-12-08.
 - **A started work item in the Activity answer gains its session's open question:** the
   number and the time asked.
 - **`GET /api/telegram`,** new, is what the Telegram page shows: the connection, and
   for each project its switch, what is kept of not reaching Telegram, and its
   questions.
 - **The Item answer gains the work item's questions.**
-- **The feed gains the three sentences.**
+- **The feed gains the four sentences.**
 - **Not changed:** the answer address, the waiting address, the list of a project's
   questions and the address of the switch.
 
@@ -241,9 +284,10 @@ page how Telegram stands". They were made on the portal on the day this design w
    had one, and a tap or a reply with the switch off. The rule for closing was moved here from the first work
    item on 2026-12-07, when the build began, so that the record and Telegram agree after
    each of the two.
-3. **AP-119, the Activity page shows the questions that wait for you:** the section, the
-   line in "Work" and the feed's three sentences. Its description on the portal was
-   changed to this.
+3. **AP-119, the Activity page shows the questions that wait for you:** the dialog
+   opened from the timeline and from "Work", answering in it with a click, the address
+   that takes that answer, and the feed's four sentences. Changed to this on 2026-12-08;
+   until then it was a section of questions, with no answering.
 4. **AP-166, a work item's page shows its questions with their answers.** It was a
    part of AP-119.
 5. **AP-167, one answer of the API says how Telegram stands:** `GET /api/telegram`, and the reason kept.
@@ -252,7 +296,9 @@ page how Telegram stands". They were made on the portal on the day this design w
 
 ## Left out
 
-- **Answering on a page.** The scope has it under "Later".
+- **Typing an answer on a page.** The Activity page answers with a click on an
+  option. Until 2026-12-08 answering on a page was left out whole.
+- **Answering on the Telegram page and on the Item page.**
 - **The messages for what happens,** on the Telegram page. The Activity page's feed has
   what happened.
 - **A message that Telegram refused.** It counts as reached, as today, and the log has

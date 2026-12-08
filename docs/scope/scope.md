@@ -28,7 +28,8 @@ Agreed on 2026-12-04.
 - **How humans see it:** web pages that only show. Humans change things through agents or
   the API. Added on 2026-12-06: one switch on the Activity page is the first thing a
   human changes on a page, and Telegram is a second place to read and to answer. Added
-  on 2026-12-07: the Telegram page has the same switch.
+  on 2026-12-07: the Telegram page has the same switch. Added on 2026-12-08: a click on
+  an option answers an agent's question on the Activity page.
 
 ## In the first version
 
@@ -107,9 +108,11 @@ asks is asked at the terminal too, and the human may never answer on Telegram.
   the answer, when it came and where it was given. The time between the two counts as
   waiting on a human. Showing that apart stays in "Later", under "Waiting split by
   cause".
-- **The pages show it:** the Activity page lists the questions that wait for an answer,
-  each in full with its options, and says on a work item under way that it waits for the
-  human. The feed has a line for a question asked and for one answered, a work item's
+- **The pages show it:** on the Activity page, a question that waits opens from the
+  timeline and from a work item under way that says it waits for the human, in full
+  with its options, and a click on an option answers it. Changed on 2026-12-08, at the
+  human's word: until then the page was to list the questions in a section of their
+  own, and to answer none. The feed has a line for a question asked and for one answered, a work item's
   page shows its questions with their answers, and the Telegram page lists the questions
   of every project.
 - **With the switch on or off.** Every question is sent to the portal, recorded and
@@ -226,7 +229,7 @@ which of them were busy a moment ago and which had gone quiet.
 | New work given to an agent from Telegram | Added on 2026-12-06. The human answers and reads there first. An instruction that no agent asked for is a larger thing. |
 | Answering Claude Code's own prompts from Telegram | Added on 2026-12-06. They do not pass through the portal. |
 | Choosing which messages Telegram gets | Added on 2026-12-06. One fixed list first. |
-| Answering a question on a page | Added on 2026-12-07. The Activity page and the Telegram page list the questions. The answer is typed at the terminal or on Telegram. |
+| Typing an answer on a page, or answering on a page other than the Activity page | Added on 2026-12-07. Narrowed on 2026-12-08: the Activity page answers with a click on an option. |
 | A way other than Telegram to reach the human | Added on 2026-12-06. The questions and their answers are recorded on the portal, whatever carries them, so another way can be added. |
 | Lessons about one piece of code | Added on 2026-12-06. Such as a file that caused two defects, handed to the agent that changes it next. The portal keeps nothing of the code. |
 | Choosing or tuning what makes a retrospective due | Added on 2026-12-06. One fixed list first. |

@@ -242,8 +242,9 @@ Each changes the docs it touches.
 ## Left out
 
 - **Claude Code's own permission prompts.** The scope has them under "Later".
-- **Answering on the Activity page.** The page lists the questions; the answer is
-  typed at the terminal or on Telegram.
+- **Answering on the Activity page.** Left out until 2026-12-08: since then a click on
+  an option answers there, as [the Telegram page, and every question
+  recorded](telegram-page.md), "The Activity page", says.
 - **Pictures, voice and files** sent to the bot. They are ignored.
 - **A time limit on a question.**
 
