@@ -518,8 +518,11 @@ has the figures. A session adds no line here; a retrospective changes the list.
   or a human at most.
 - **A time that a rule names says which clock gives it,** at which moment, and how it is
   rounded.
-- **A file that a rule reads or writes has its two other outcomes:** it cannot be opened,
-  and it cannot be written.
+- **Each step that a rule takes has its other outcomes:** a file that cannot be opened
+  or written, a command that fails, and a run that stops part way. The block says what
+  is left after each, and what the next run does with it. Widened on 2026-12-08 by
+  retrospective 9, AP-191, from files alone: a rule with a gap was 10 faults on the
+  newest work items, most of them a script's step that fails or stops part way.
 - **The rule says what an answer may cost,** how often it reads the record, and the lead
   measures it on a copy of the real record before the commit.
 - **Who may do it:** a done work item, one that another session holds, and a session
