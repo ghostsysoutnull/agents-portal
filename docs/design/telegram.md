@@ -635,7 +635,8 @@ the first thing a page changes.
   shows.
 - **The page shows only the answer of its newest ask.** An answer that was asked for
   earlier and arrives later, as one of the 5 seconds' asks can after a turn, is
-  dropped.
+  dropped. So is an earlier ask that fails after a newer one was asked: only the newest ask's
+  failure shows that the portal has not answered. Added on 2026-12-07, with AP-159.
 - **The script listens for clicks on the whole page,** and not on the button, because
   the button is replaced every 5 seconds with the content around it.
 - **Without script the button does nothing.** The page is then a plain page, as its

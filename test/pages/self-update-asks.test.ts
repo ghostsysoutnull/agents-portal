@@ -10,10 +10,15 @@ type ShowPage = () => Promise<void>;
 class StandInPage {
 	readonly asks: PendingCall<Response>[] = [];
 	readonly shownMains: string[] = [];
+	readonly down = { hidden: true, querySelector: () => ({ innerHTML: "" }) };
 
 	showPageAsItIsNow(): ShowPage {
 		const main = {
 			querySelectorAll: () => [],
+			querySelector: (selector: string) =>
+				selector === ".freshness.down"
+					? this.down
+					: { hidden: false, querySelector: () => ({ innerHTML: "" }) },
 			replaceWith: (newMain: { text: string }) =>
 				this.shownMains.push(newMain.text),
 		};
@@ -75,4 +80,48 @@ test("of two asks, the answer of the later is shown when it arrives last", async
 	await later;
 
 	assert.deepEqual(page.shownMains, ["later"]);
+});
+
+function failed(): Response {
+	return new Response("", { status: 500 });
+}
+
+test("an earlier ask that fails after a later one was shown does not show the red line", async () => {
+	const page = new StandInPage();
+	const showPageAsItIsNow = page.showPageAsItIsNow();
+	const earlier = showPageAsItIsNow();
+	const later = showPageAsItIsNow();
+
+	page.asks[1]?.answer(new Response("later"));
+	await later;
+	page.asks[0]?.answer(failed());
+	await earlier;
+
+	assert.equal(page.down.hidden, true);
+});
+
+test("the newest ask failing shows the red line", async () => {
+	const page = new StandInPage();
+	const showPageAsItIsNow = page.showPageAsItIsNow();
+	const only = showPageAsItIsNow();
+
+	page.asks[0]?.answer(failed());
+	await only;
+
+	assert.equal(page.down.hidden, false);
+});
+
+test("an earlier ask failing while the later is pending shows no red line, and the later failing does", async () => {
+	const page = new StandInPage();
+	const showPageAsItIsNow = page.showPageAsItIsNow();
+	const earlier = showPageAsItIsNow();
+	const later = showPageAsItIsNow();
+
+	page.asks[0]?.answer(failed());
+	await earlier;
+	assert.equal(page.down.hidden, true);
+	page.asks[1]?.answer(failed());
+	await later;
+
+	assert.equal(page.down.hidden, false);
 });

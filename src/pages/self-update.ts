@@ -3,9 +3,10 @@ import { type Html, html } from "./html.ts";
 // A few lines of script that ask for the page again at each interval and put
 // its new <main> in place of the old; the head of the page is in <main>, so it
 // is new too. Only the answer of the newest ask is shown: one asked for
-// earlier that arrives later is dropped. A fold the human opened, found by its
-// id, stays open in the new content. At each update the head's dot pulses once
-// and its word "Live" fills again, unless the system asks for less motion.
+// earlier that arrives later, or fails later, is dropped. A fold the human
+// opened, found by its id, stays open in the new content. At each update the
+// head's dot pulses once and its word "Live" fills again, unless the system
+// asks for less motion.
 // When the portal does not answer, the content stays and the head says since
 // when, by the time of the last update it got, until an answer comes. Other
 // script of the page may show it as it is now at once, with
@@ -57,6 +58,9 @@ async function showPageAsItIsNow() {
 		showUpdate(page);
 		main.replaceWith(page.querySelector("main"));
 	} catch {
+		if (ask !== newestAsk) {
+			return;
+		}
 		showNotAnswering(document.querySelector("main"));
 	}
 }
