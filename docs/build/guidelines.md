@@ -264,7 +264,12 @@ stood, and said so four times: "speak clearly", "why can't you speak plainly", "
 just give me what I need now". These rules are the lead's reading of that.
 
 - **The answer comes first, in one plain sentence:** "No. It is not done." Then what is
-  so, in a few lines.
+  so, in ten lines at most, in the words of what the human sees: a page, a message, a
+  test run, not the work items and docs behind it. What needs more goes in a doc. The
+  lead hands the human nothing to run or to check that shows the human nothing, and
+  says what a thing handed over shows before the human runs it. Changed on 2026-12-07,
+  by retrospective 7: an assessment of 40 lines, a question about work items and a design
+  doc, and a script that loaded the whole machine all had to be corrected by the human.
 - **The lead decides what it can decide.** A question goes to the human only for what is
   the human's: what to build, in which order, and what a page should show. A step that
   every option contains is done, not asked about.
