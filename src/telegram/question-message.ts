@@ -1,4 +1,5 @@
 import {
+	cutFormatted,
 	type FormattedText,
 	joined,
 	plain,
@@ -46,9 +47,8 @@ export type QuestionChange = {
 };
 
 // The message on Telegram of a question: a first line, in bold, that says who
-// asks, the question's text with each option line in a quote, its letter in
-// bold, a blank line above the first option, and its numbered lines in bold,
-// and a button for each option, green for the one
+// asks, the question's text with its option lines in blocks of code and its
+// numbered lines in bold, and a button for each option, green for the one
 // preferred. The line that says what became of the question is in italic.
 // Sent as entities, so that nothing the asker wrote is escaped.
 export class QuestionMessage {
@@ -113,15 +113,15 @@ export class QuestionMessage {
 		});
 	}
 
-	// The limit counts the question's own text, so that the blank lines the
-	// styles add do not cut a question that is not too long.
 	#body(): FormattedText {
-		const { text, options } = this.#question;
-		if (text.length <= LONGEST_TEXT) {
-			return this.#text.styled();
+		const text = this.#text.styled();
+		if (text.text.length <= LONGEST_TEXT) {
+			return text;
 		}
-		const cut = new QuestionText(cutAfter(text, LONGEST_TEXT), options);
-		return joined([cut.styled(), styled("italic", REST_AT_TERMINAL)], "\n");
+		return joined(
+			[cutFormatted(text, LONGEST_TEXT), styled("italic", REST_AT_TERMINAL)],
+			"\n",
+		);
 	}
 
 	// A tap sends back "q:<key>:<number>:<index>", the option's place from 0.
