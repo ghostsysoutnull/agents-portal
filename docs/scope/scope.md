@@ -199,6 +199,10 @@ which of them were busy a moment ago and which had gone quiet.
 - **It comes from the record.** The agents do nothing for it, and the portal answers it
   through the API, as it does everything a page shows. It is a part of the portal: no
   program runs beside the portal for it.
+- **A session that waits for the human's answer shows it:** a "?" where it asked, a band
+  from there for as long as the question waits, a mark where the answer came, and in
+  the lane's head since when it waits. The human sees at a glance which sessions have
+  stopped for them. Agreed on 2026-12-07, on the sample.
 - **What it cannot show:** whether a run is working at this moment. A report comes after
   the work it tells of, so the last seconds of a run fill in when its report comes.
 - **Not on it:** the sessions that ended, and any stretch of time before the last 30

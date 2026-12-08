@@ -87,6 +87,11 @@ at `from` itself. That is accepted: the panel draws whole cells.
     of one moment are in the order they were recorded. A sub-agent's start and end are
     left out: the run's bar has its start and its latest end. There is no limit of 50. What no session did, such as a push or what
     an API caller did, is in no session's `happened`.
+  - **`questions`,** since AP-176: the session's questions to the human that wait, and
+    those that were answered or closed at or after `from`, oldest first, each as the
+    `questions` address gives it, without its `session` and its `options`. A question
+    asked before the window that still waits is among them. A session with none has an
+    empty list.
 
 **When a run reported**
 
@@ -256,6 +261,38 @@ that its script puts in place every 5 seconds.
   and as new. A place in time is read from the `left` the markup gives a cell, a mark
   or a bar, as a share of the width.
 
+## A session that waits for an answer
+
+The rules of AP-176, the timeline shows when a session waits for your answer, written on
+2026-12-07, when it was built, and agreed that day on the sample, whose markup and
+styles for it are taken over as they are: `tl-wait`, `tl-open`, `tl-q` and `tl-waits`.
+The panel is made from the `questions` of each session on `timeline`. The design first
+said it would come from the feed's lines of a question; it does not, because a question
+asked before the window that still waits would be in no line of the window.
+
+- **A band for each question** lies in the row "what happened", behind its marks, from
+  the question's `askedAt`, or the left edge, to its `answeredAt` or `closedAt`. The
+  band of a question that waits goes on 20 seconds past the right edge, as a running
+  run's bar does, and moves. Under the pointer it says, joined by " · ": "Question 47",
+  "waited 25 s", counted to its end or, while it waits, to `asOf`, and the first 140
+  characters of the first line of its text.
+- **A "?"** stands where the question was asked, when that is in the window. Under the
+  pointer: its clock time, "Question 47 asked", and the same first line.
+- **Where a question ended** stands "↵" for one that was answered, and "×" for one
+  closed with no answer. Under the pointer: its clock time, then "Question 45 answered
+  at the terminal: " or "Question 45 answered on Telegram: " and the first 140
+  characters of the answer, or "Question 45 closed with no answer".
+- **These marks** are amber and bold, flash when new as the other marks do, by their
+  own time, and take no part in the stepping up and down of marks close together.
+- **The lane's head** of a session with a question that waits says "? waits for your
+  answer, for 25 s", in amber, before "held for 44 min", counted from that question's
+  `askedAt` to `asOf`. A session that holds nothing says it too. A session has at most
+  one question that waits: asking again closes the one before.
+- **The legend** gains, before its last sentence: the band, "?", "a question waits for
+  your answer, to its answer" and "↵".
+- **With the system's setting for less motion** the band of a question that waits does
+  not move.
+
 ## What it cannot show
 
 These follow from [capture](capture.md), as "What 'live' cannot show" in
@@ -297,5 +334,6 @@ looks, and to show when a session waits for an answer. They are on the portal, i
    lane and a switch that hides it.
 3. **AP-176, the timeline shows when a session waits for your answer.** A mark where a question
    was asked and one where it was answered, and the time between as a band on the
-   session's lane. You see at a glance which sessions wait for you. It comes after the
-   feed has the lines of a question, and its rules are written then.
+   session's lane. You see at a glance which sessions wait for you. Its rules are in "A
+   session that waits for an answer". It does not wait for the feed's lines of a
+   question, as was first planned.

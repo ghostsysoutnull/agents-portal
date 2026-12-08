@@ -124,6 +124,11 @@ STYLE = """<style>
   background:repeating-linear-gradient(135deg, transparent 0 4px, var(--line) 4px 5px); }
 .tl-ev { position:absolute; top:1px; transform:translateX(-50%); font-size:.85rem; line-height:18px; cursor:default;
   text-shadow:0 0 3px #0f1216, 0 0 3px #0f1216; }
+.tl-wait { position:absolute; top:2px; bottom:2px; border-radius:3px; background:#ffc857; opacity:.22; }
+.tl-wait.tl-open { opacity:.4; background:repeating-linear-gradient(90deg, #ffc857 0 6px, #ffc85799 6px 12px);
+  background-size:24px 100%; animation:tl-flow 1.2s linear infinite reverse; }
+.tl-ev.tl-q { font-weight:700; color:#ffc857; }
+.tl-waits { color:#ffc857; font-weight:600; }
 .tl-ev.tl-up { top:-4px; }
 .tl-ev.tl-down { top:6px; }
 .tl-lane { border-top:1px solid #2a323d; padding:.45rem 0 .5rem; }
@@ -131,13 +136,15 @@ STYLE = """<style>
 .tl-who { display:flex; gap:.5em; align-items:baseline; margin-bottom:.15rem; white-space:nowrap; overflow:hidden; }
 .tl-who .tl-title { overflow:hidden; text-overflow:ellipsis; }
 .tl-who .tl-held { margin-left:auto; padding-left:1em; font-size:.8rem; }
+.tl-who .tl-waits { margin-left:auto; padding-left:1em; font-size:.8rem; }
+.tl-who .tl-waits + .tl-held { margin-left:0; padding-left:1.2em; }
 .tl-legend { border-top:1px solid #2a323d; padding-top:.55rem; font-size:.8rem; display:flex; gap:.3em 1.3em; flex-wrap:wrap; }
 .tl-legend .tl-swatch { display:inline-block; width:1.6em; height:.75em; vertical-align:baseline; position:relative;
   margin-right:.35em; }
 .tl-legend .tl-swatch i { position:absolute; inset:0; }
 @media (prefers-reduced-motion: reduce) {
   .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new,
-  .tl-model { animation:none; }
+  .tl-model, .tl-wait.tl-open { animation:none; }
 }
 </style>"""
 
@@ -219,6 +226,10 @@ class Watch:
     def ask(self):
         return json.loads(fetch(f"{self.portal}/api/projects/{self.project}/activity")[2])
 
+    def ask_questions(self):
+        """Every question the project's sessions asked the human, oldest first."""
+        return json.loads(fetch(f"{self.portal}/api/projects/{self.project}/questions")[2])["questions"]
+
     def take(self, answer):
         now = seconds_of(answer["asOf"])
         with self.lock:
@@ -279,6 +290,7 @@ class Timeline:
     def __init__(self, answer, watch, project, shown):
         window_min, models = shown
         self.answer = answer
+        self.questions = watch.ask_questions()
         self.watch = watch
         self.project = project
         self.window_min = window_min
@@ -393,9 +405,17 @@ class Timeline:
             held = f'<span class="tl-held muted">held for {length}</span>'
         beat = " tl-reporting" if any(self.reporting(run) for run in session["runs"]) else ""
         told = "A run of it reported in the last 15 seconds." if beat else "No run of it reported in the last 15 seconds."
+        # A session has at most one question that waits: asking again closes the one before.
+        waiting = [
+            question for question in self.questions if question["session"] == number and question["state"] == "open"
+        ]
+        waits = ""
+        if waiting:
+            length = length_of(self.end - seconds_of(waiting[-1]["askedAt"]))
+            waits = f'<span class="tl-waits">? waits for your answer, for {length}</span>'
         return (
             f'<div class="tl-who"><span class="tl-pulse{beat}" title="{told}"></span>'
-            f"<strong>Session {number}</strong> {holds}{held}</div>"
+            f"<strong>Session {number}</strong> {holds}{waits}{held}</div>"
         )
 
     def events_row(self, number):
@@ -426,9 +446,52 @@ class Timeline:
             )
         return (
             '<div class="tl-row tl-events"><div class="tl-label muted">what happened</div>'
-            f'<div class="tl-plot"><div class="tl-drift">{self.tick_lines()}{"".join(marks)}</div></div>'
+            f'<div class="tl-plot"><div class="tl-drift">{self.tick_lines()}{self.waits(number)}{"".join(marks)}</div></div>'
             '<div class="tl-last"></div></div>'
         )
+
+    def waits(self, number):
+        """A band for each question of the session, from when it was asked to its answer.
+
+        A question that still waits has a band that goes on past the right
+        edge, and moves. One that was closed with no answer ends with a cross.
+        """
+        drawn = []
+        for question in self.questions:
+            if question["session"] != number:
+                continue
+            asked = seconds_of(question["askedAt"])
+            ended_at = question.get("answeredAt") or question.get("closedAt")
+            ended = seconds_of(ended_at) if ended_at else None
+            if ended is not None and ended < self.start:
+                continue
+            start = max(asked, self.start)
+            until = ended if ended is not None else self.end + 4 * STEP_S
+            first_line = question["text"].strip().splitlines()[0][:140] if question["text"].strip() else ""
+            name = f"Question {question['number']}"
+            open_ = " tl-open" if ended is None else ""
+            waited = length_of((ended if ended is not None else self.end) - asked)
+            drawn.append(
+                f'<i class="tl-wait{open_}" style="left:{self.at(start):.3f}%;width:{self.at(until) - self.at(start):.3f}%" '
+                f'title="{html.escape(f"{name} · waited {waited} · {first_line}")}"></i>'
+            )
+            if asked >= self.start:
+                new = " tl-new" if self.end - asked <= NEW_S else ""
+                drawn.append(
+                    f'<span class="tl-ev tl-q{new}" style="left:{self.at(asked):.3f}%" '
+                    f'title="{html.escape(f"{clock_of(asked)} · {name} asked · {first_line}")}">?</span>'
+                )
+            if ended is not None:
+                answered = question["state"] == "answered"
+                sign = "↵" if answered else "×"
+                where = {"telegram": "on Telegram", "terminal": "at the terminal"}.get(question.get("where"), "")
+                said = f"answered {where}: {question.get('answer', '')[:140]}" if answered else "closed with no answer"
+                new = " tl-new" if self.end - ended <= NEW_S else ""
+                drawn.append(
+                    f'<span class="tl-ev tl-q{new}" style="left:{self.at(ended):.3f}%" '
+                    f'title="{html.escape(f"{clock_of(ended)} · {name} {said}")}">{sign}</span>'
+                )
+        return "".join(drawn)
 
     def run_row(self, number, run):
         name = run_name(run)
@@ -541,6 +604,8 @@ class Timeline:
             f"{signs}"
             '<span><span class="tl-swatch green" style="width:.75em;margin-right:.8em"><i class="tl-head tl-reporting" style="right:0"></i></span>'
             "it reported in the last 15 seconds</span>"
+            '<span><span class="tl-swatch"><i class="tl-wait tl-open" style="top:0;bottom:0"></i></span>'
+            '<span class="tl-waits">?</span> a question waits for your answer, to its answer <span class="tl-waits">↵</span></span>'
             "<span>The right edge is now. A report comes after the work it tells of.</span>"
             "</div>"
         )
