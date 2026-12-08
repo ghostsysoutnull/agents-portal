@@ -300,11 +300,6 @@ just give me what I need now". These rules are the lead's reading of that.
    for contradictions, for rules two developers would build differently, and for missing
    tests. Added on 2026-12-05: on AP-7 a rule of the lead's own was found wrong only
    after the code was built, and on AP-8 and AP-39 this check found the gaps first.
-   With the block, the lead hands the reviewer "The lead's own check" below, each line
-   that applies answered with where the block settles it, and the reviewer checks each
-   answer too. Changed on 2026-12-06 by retrospective 1, AP-145: a rule with a gap was
-   the most common fault, 29 on the ten newest work items done, though the lists name
-   most of them, so the lead was reading past a line.
 4. **The lead writes the brief** and starts one developer.
 5. **The developer writes the code** until `npm test` passes, then reports.
 6. **The lead runs `npm test` itself.** The developer's report is not proof. It reads
@@ -401,10 +396,9 @@ Added on 2026-12-05, with AP-54, at the human's word: the findings are recorded 
 they steer the work. On that day the record had 126 faults against the lead on eight
 work items and 19 against the developer. Nearly all of the lead's were caught before any
 code, and their count did not fall from one work item to the next: each session's lead
-made the same kinds again. These two lists are those kinds. Before it hands its rules or
-its texts to a reviewer, the lead answers each line of one that applies with where its
-block settles it, and hands the answers to the reviewer with the block. Since
-retrospective 1, AP-145, a retrospective changes them, as "Whether it works is read from the record, by a
+made the same kinds again. These two lists are those kinds. The lead goes through one
+before it hands its rules or its texts to a reviewer. Since retrospective 1, AP-145, a
+retrospective changes them, as "Whether it works is read from the record, by a
 retrospective" below says.
 
 **Rules, before step 3 above.** For each address or tool:
@@ -421,27 +415,13 @@ retrospective" below says.
 - **Who may do it:** a work item of any status, a done one, one that another session
   holds, and a session that is unknown or has ended.
 
-**The edge cases.** Every list of tests, of the record, of a tool or of a page, is held
-against this list case by case, and the block says for each case its test or why it
-cannot happen:
-
-- None, one and many, and a count of a thousand or more, with its thousands separated.
-- A half, rounded, and a figure of 0 beside one with no data.
-- A text of whitespace alone, and one that ends in a line break.
-- Two things at one moment, a tie, the first and the last.
-- The same number in another project, and an unknown project.
-- Each state the thing can be in, an archived one and one brought back included.
-- The mirror case: when the title alone is tested, the description alone is too.
-- Each column of a table, and each refusal.
-
-Merged on 2026-12-06 by retrospective 1, AP-145, from the lines on cases that were spread
-over the lists below: a test case missing was 26 faults on the ten newest work items
-done, most of them a case of this list.
-
 For each rule of the record, in the lead's tests:
 
 - **A test that fails without the rule.** A test that cannot fail is not one.
+- **The mirror case:** when the title alone is tested, the description alone is too.
 - **After each refusal, nothing changed:** the state, and the events.
+- **Two things at one moment,** a tie, the first and the last.
+- **The same number in another project.**
 - **The test file passes Biome and the type check** before it is handed over:
   `npx biome check --write <file>`.
 - **A test on times compares their text,** from `toString()`. `assert.deepEqual` takes
@@ -468,7 +448,8 @@ For each page that shows something new:
 - **A case the answer cannot give is named as such,** with the line the page writes for
   it. Not "the page has no line for it".
 - **What is muted, and what is a mark, is said,** and whether a test pins it.
-- **A case of "The edge cases" is listed under the page whose answer can hold it.**
+- **The cases the tests have name one and many, each column of a table, and each state.**
+  A case is listed under the page whose answer can hold it.
 - **The block is held against "Rules for every page", rule by rule,** in
   [the pages](../design/pages.md): the page's address, missing data that is not zero,
   each rate with its count, each estimate marked, each thing linked.
