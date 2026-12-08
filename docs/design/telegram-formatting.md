@@ -1,8 +1,8 @@
 # Research: how the Telegram messages could read better
 
 A study for AP-192, made on 2026-12-08 at the human's word: "the Telegram messages are too
-raw". It is not a design yet. It says how the messages look today, what Telegram offers,
-and a proposal for the human to choose from.
+raw". It says how the messages look today, what Telegram offers, the proposal, and what the
+human chose on real samples.
 
 ## How they look today
 
@@ -97,14 +97,21 @@ message. A small part of the code turns a line's parts into text and entities. T
 question's Markdown is read for bold, monospace and lists alone, and anything else is
 left as typed.
 
-## Choices for the human
+## What the human chose
 
-1. Which way of asking for the styles: entities (proposed), HTML, or a trial of rich
-   messages first.
-2. Whether the lines of what happens are grouped by session.
-3. Whether a mark stands before each kind of line, such as ✅ for a finish and ▶️ for a
-   claim, or only words, as today.
-4. Whether the ⭐ option's button is green.
+On 2026-12-08 the human chose from 11 samples sent to their Telegram. Telegram sets no space between lines and no colour of a
+background, so space comes from blank lines and a box from a block of code.
 
-A real message of each kind, sent to the human's Telegram from a trial portal, would
-settle these better than this page can.
+- **What happens:** grouped by session, as above, with a mark for each kind of line (✅ a
+  finish, ▶️ a claim, ⬆️ a push) and a blank line between entries. A finish's closing
+  note is in a quote that opens on a tap.
+- **A question:** the bold first line, the question in bold, then each option in a grey
+  block of its own, one under the other, and the letter buttons below, the ⭐ option's
+  button green. Once settled, the buttons go and a line in italic says how.
+- **How:** with entities, as proposed, so that nothing an agent wrote is escaped.
+- **Left open:** the marks for the other kinds of line, such as a session found dead,
+  and how a question's own Markdown is read, settle in the design of the work item that
+  builds it.
+
+More: the samples were sent by a script in the session's scratch folder, not kept; the
+look is the one written above.
