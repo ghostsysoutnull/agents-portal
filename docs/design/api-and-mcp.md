@@ -227,7 +227,7 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 | Tool | Takes | REST calls |
 | --- | --- | --- |
 | `lead` | `agent`, and `claudeCodeSessionId` if there is one | `POST .../lead` |
-| `claim` | `session`, and `item`, or else `kind`, `title` and `description` for a new one | `POST .../items/{item}/claim`, or `POST .../items` with `claim` |
+| `claim` | `session`, and `item`, or else `kind`, `title` and `description` for a new one. Since AP-179, `sessionName` if the claim names the session: [session names](session-names.md). | `POST .../items/{item}/claim`, or `POST .../items` with `claim` |
 | `finish` | `session`, and `closingNote` and `cause` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finish` |
 | `defect` | `session`, `title`, `description` | `POST .../items` |
 | `finding` | `session`, `foundBy`, `text`, and one of `countsAgainst` and `rejected`, and `foundByRun` and `countsAgainstRun` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finding`. Since AP-56, one of the three: these two and `forLater`. |
@@ -252,7 +252,8 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
   with nothing after it.
 - **An item's detail** is its id, kind, status, title and description, then its notes,
   its cause and the defects it caused. It leaves the history out. `claim` answers it
-  without the defects it caused; `look_up` has them. Since AP-89, the detail's
+  without the defects it caused; `look_up` has them. Since AP-179, `claim`'s text ends
+  with one line on the session's name: [session names](session-names.md), "The tools". Since AP-89, the detail's
   first line in `look_up` also says who holds the work item: "Who holds a work item"
   below.
 - **A refusal** is REST's one line, marked as an error. For an unknown project it is
@@ -290,7 +291,7 @@ detail's first line is the second line of the answer.
 
 | The work item | The detail's first line |
 | --- | --- |
-| A claim on it has not ended | `AP-58 feature, started, held by session 15: {title}` |
+| A claim on it has not ended | `AP-58 feature, started, held by session 15: {title}`. Since AP-179, a session with a name is written with it: `held by session 15 "commits shown"`. |
 | No claim on it is open, and its status is `started` | `AP-58 feature, started, not held: {title}` |
 | No claim on it is open, and its status is `open` or `done` | `AP-58 feature, open: {title}`, as before |
 | It is archived. Added on 2026-12-06, with AP-27. | `AP-58 feature, archived: {title}` |
@@ -499,8 +500,8 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | --- | --- | --- |
 | `POST /projects` | `key`, `name` | `project` |
 | `POST .../lead` | `agent`, and `claudeCodeSessionId` if there is one | `session`, the number, and `briefing` |
-| `POST .../items` | `kind`, `title`, `description`, and `session` and `claim` if wanted | `item`, with its notes |
-| `POST .../items/{item}/claim` | `session` | `item`, with its notes |
+| `POST .../items` | `kind`, `title`, `description`, and `session` and `claim` if wanted. Since AP-179, `sessionName` with `claim`. | `item`, with its notes. Since AP-179, `sessionName` when the session has a name. |
+| `POST .../items/{item}/claim` | `session`. Since AP-179, `sessionName` if wanted. | `item`, with its notes. Since AP-179, `sessionName` when the session has a name. |
 | `POST .../items/{item}/finish` | `session`, and `closingNote` and `cause` if any | `item`, and since AP-124 `retrospectiveDue` when a retrospective is due |
 | `POST .../items/{item}/edit` | Any of `title`, `description` and `kind`, at least one, and `session` if there is one | `item` |
 | `POST .../items/{item}/note` | `text`, and `session` if there is one | `item`, with its notes |
@@ -673,7 +674,8 @@ Added on 2026-12-05, with AP-21, for the Item page.
 
 - **A work item** has `asOf`, the time of the answer, and `claims`: the claims it was
   held under, oldest first by when they began. Each is `session`, `beganAt`, and
-  `endedAt` once it has ended. The work item goes without saying and is left out, as
+  `endedAt` once it has ended, and since AP-179 `sessionName` when its session has a
+  name. The work item goes without saying and is left out, as
   the session is from a run on a session.
 - **A claim ends** as the record ends it: when the work item is finished, when its
   session claims another work item or hands off, and, for a session found dead, at the

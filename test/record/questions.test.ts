@@ -1018,6 +1018,7 @@ const DETAILS_OF_EVERY_KIND_THAT_LEAVES_OPEN: {
 		description: "",
 	},
 	"item-claimed": { item: "AP-1" },
+	"session-named": { name: "session names" },
 	"item-finished": { item: "AP-1" },
 	"item-edited": { item: "AP-1", title: "The first task, renamed" },
 	"slice-created": { slice: 1, title: "A slice", description: "" },

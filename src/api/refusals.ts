@@ -22,6 +22,7 @@ import { QuestionOfAnotherSessionError } from "../record/question-of-another-ses
 import { RetrospectiveNotHeldError } from "../record/retrospective-not-held-error.ts";
 import { SectionTooLongError } from "../record/section-too-long-error.ts";
 import { SessionEndedError } from "../record/session-ended-error.ts";
+import { SessionNameDoesNotFitError } from "../record/session-name-does-not-fit-error.ts";
 import { SliceOrderDoesNotFitError } from "../record/slice-order-does-not-fit-error.ts";
 import { SuggestionDoesNotFitError } from "../record/suggestion-does-not-fit-error.ts";
 import { SuggestionJudgedTooSoonError } from "../record/suggestion-judged-too-soon-error.ts";
@@ -72,6 +73,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[KindDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[FindingListedTwiceError, INPUT_DOES_NOT_FIT],
 	[SuggestionDoesNotFitError, INPUT_DOES_NOT_FIT],
+	[SessionNameDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[HostNotAllowedError, HOST_NOT_ALLOWED],
 	[UnknownProjectError, DOES_NOT_EXIST],
 	[UnknownWorkItemError, DOES_NOT_EXIST],

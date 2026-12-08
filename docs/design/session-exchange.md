@@ -43,6 +43,10 @@ The briefing has a fixed shape and stays about one page long.
 | Started items | Kind and title of every item that was started and is not done. Since AP-27, built on 2026-12-06, an archived item is in neither this list nor the next. |
 | Open items | Kind and title of the first open items in the project's order of open work, and a count of the rest. |
 
+Since AP-179, a session that has a name is written with it in the last handoff, the dead
+sessions and the claims, such as `session 37 "telegram answers"`:
+[session names](session-names.md), "The tools".
+
 The briefing carries titles only. The full detail of one item is fetched with a separate
 call, and only when the agent needs it. Each item comes with its id. The open items shown
 are the first ten. Since AP-26, built on 2026-12-06, their order is the one an order

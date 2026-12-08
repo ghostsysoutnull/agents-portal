@@ -237,6 +237,7 @@ test("a work item's detail is read back as the design's example shows it", async
 			"",
 			"  Next: the page's History section.",
 			"- session 8: Done.",
+			"Session 8 has no name yet: pass sessionName with a claim, also with one on the work item you hold.",
 		].join("\n"),
 	);
 });

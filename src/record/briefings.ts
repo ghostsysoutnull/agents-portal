@@ -11,10 +11,15 @@ export type BriefingItem = {
 	readonly title: string;
 };
 
-export type BriefingClaim = BriefingItem & { readonly heldBy: number };
+// The names are absent for a session with none.
+export type BriefingClaim = BriefingItem & {
+	readonly heldBy: number;
+	readonly heldByName?: string;
+};
 
 export type DeadSession = {
 	readonly session: number;
+	readonly name?: string;
 	readonly lastSignOfLife: Temporal.Instant;
 	// Present when the session held a work item when it fell silent.
 	readonly item?: BriefingItem;
@@ -33,13 +38,18 @@ export type Briefing = {
 	readonly startedItems: readonly BriefingItem[];
 	readonly openItems: readonly BriefingItem[];
 	readonly openItemsNotShown: number;
-	readonly lastHandoff?: Handoff;
+	readonly lastHandoff?: BriefingHandoff;
 };
+
+export type BriefingHandoff = Handoff & { readonly sessionName?: string };
 
 export type BriefingWithoutOpenWork = Omit<
 	Briefing,
 	"openItems" | "openItemsNotShown"
 >;
+
+// The name of each session that has one, by its number.
+type SessionNames = ReadonlyMap<number, string>;
 
 const OPEN_ITEMS_SHOWN = 10;
 
@@ -73,18 +83,29 @@ export class Briefings {
 	// For a reader that works the open work out on its own.
 	getWithoutOpenWork(projectKey: string): BriefingWithoutOpenWork {
 		const lastHandoff = this.#handoffs.getAll(projectKey)[0];
+		const names = this.#sessions.getNames(projectKey);
 		return {
 			deadSessions: this.#deadSessions(projectKey, lastHandoff),
-			claims: this.#claims.getHeld(projectKey).map((claim) => ({
-				...toBriefingItem(this.#workItems.get(claim.item)),
-				heldBy: claim.session,
-			})),
+			claims: this.#claimsOf(projectKey, names),
 			startedItems: this.#workItems
 				.getAll(projectKey)
 				.filter((item) => item.status === "started")
 				.map(toBriefingItem),
-			...(lastHandoff === undefined ? {} : { lastHandoff }),
+			...(lastHandoff === undefined
+				? {}
+				: { lastHandoff: withSessionName(lastHandoff, names) }),
 		};
+	}
+
+	#claimsOf(projectKey: string, names: SessionNames): BriefingClaim[] {
+		return this.#claims.getHeld(projectKey).map(({ item, session }) => {
+			const heldByName = names.get(session);
+			return {
+				...toBriefingItem(this.#workItems.get(item)),
+				heldBy: session,
+				...(heldByName === undefined ? {} : { heldByName }),
+			};
+		});
 	}
 
 	// Only the sessions found dead after the last handoff, which the agent that
@@ -97,10 +118,11 @@ export class Briefings {
 			.filter(({ lastSignOfLife }) =>
 				isAfterHandoff(this.#sessions.foundDeadAt(lastSignOfLife), lastHandoff),
 			)
-			.map(({ number, lastSignOfLife }) => {
+			.map(({ number, name, lastSignOfLife }) => {
 				const heldItem = lapsed.find(({ session }) => session === number)?.item;
 				return {
 					session: number,
+					...(name === undefined ? {} : { name }),
 					lastSignOfLife,
 					...(heldItem === undefined
 						? {}
@@ -112,6 +134,14 @@ export class Briefings {
 
 function isAfterHandoff(time: Temporal.Instant, handoff?: Handoff): boolean {
 	return handoff === undefined || compareTimes(time, handoff.at) > 0;
+}
+
+function withSessionName(
+	handoff: Handoff,
+	names: SessionNames,
+): BriefingHandoff {
+	const sessionName = names.get(handoff.session);
+	return sessionName === undefined ? handoff : { ...handoff, sessionName };
 }
 
 export function toBriefingItem({ id, kind, title }: WorkItem): BriefingItem {

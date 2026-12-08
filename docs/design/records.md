@@ -359,6 +359,7 @@ Each fact has one kind, so the state learns each fact from one place.
 | `session-seen` | a session makes a call that changes nothing else | none |
 | `item-created` | an item is created or a defect is filed | item, kind, title, description |
 | `item-claimed` | a session claims an item | item |
+| `session-named` | a session gives itself a name, with a claim | name. Added on 2026-12-07, with AP-179: [session names](session-names.md), "A session is given a name when it claims work (AP-179)". |
 | `item-released` | a claim is released by hand | item |
 | `item-finished` | an item is marked done | item |
 | `item-edited` | the title, description or kind changes | item, and of the three the new values that differ from the old ones |
@@ -376,6 +377,10 @@ A call that records several facts adds one event for each. They are added togeth
 of them, or none.
 
 - **A claim that creates the item** adds `item-created` and `item-claimed`.
+- **A claim that gives the session a name it does not have** adds `session-named` right
+  before `item-claimed`, on a work item that exists and on a new one. A session that
+  claims the work item it holds, with such a name, adds `session-named` alone. Since
+  AP-179: [session names](session-names.md).
 - **A start of a retrospective** adds `item-created`, `item-claimed` and
   `retrospective-started`, and a takeover `item-claimed` alone. Since AP-123:
   [the retrospective](retrospective.md), "Started, taken over and closed (AP-123)".

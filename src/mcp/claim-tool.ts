@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { text, workItemId, workItemKind } from "../api/fields.ts";
-import type { WorkItemDetail } from "./answers.ts";
+import { sessionName, text, workItemId, workItemKind } from "../api/fields.ts";
+import type { ClaimedAnswer } from "./answers.ts";
 import type { ProjectApi } from "./project-api.ts";
 import { sessionField, type Tool } from "./tool.ts";
 import type { ToolAnswers } from "./tool-answers.ts";
@@ -13,6 +13,7 @@ const newItemOnly = "For a new work item";
 
 type Claim = {
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly item?: string;
 	readonly kind?: string;
 	readonly title?: string;
@@ -23,6 +24,11 @@ export class ClaimTool implements Tool {
 	addTo(server: McpServer, answers: ToolAnswers): void {
 		const inputSchema = {
 			session: sessionField,
+			sessionName: sessionName
+				.optional()
+				.describe(
+					"A name for your session, two or three words that say what it works on, given with your first claim and again only when its work has changed.",
+				),
 			item: workItemId.optional().describe("Work item id"),
 			kind: workItemKind.optional().describe(newItemOnly),
 			title: text
@@ -46,7 +52,7 @@ export class ClaimTool implements Tool {
 			(claim) =>
 				answers.answer(
 					{ tool: NAME, session: claim.session, input: claim },
-					async (api) => writeDetail(await claimIn(api, claim)),
+					async (api) => writeClaimed(claim.session, await claimIn(api, claim)),
 				),
 		);
 	}
@@ -56,9 +62,24 @@ export class ClaimTool implements Tool {
 async function claimIn(
 	api: ProjectApi,
 	{ item, ...claim }: Claim,
-): Promise<WorkItemDetail> {
+): Promise<ClaimedAnswer> {
 	if (item === undefined) {
 		return api.post(["items"], { ...claim, claim: true });
 	}
-	return api.post(["items", item, "claim"], { session: claim.session });
+	const { session, sessionName } = claim;
+	return api.post(["items", item, "claim"], { session, sessionName });
+}
+
+// The detail, then a line on the session's name.
+function writeClaimed(session: number, claimed: ClaimedAnswer): string {
+	return [
+		writeDetail(claimed),
+		writeNameLine(session, claimed.sessionName),
+	].join("\n");
+}
+
+function writeNameLine(session: number, name: string | undefined): string {
+	return name === undefined
+		? `Session ${session} has no name yet: pass sessionName with a claim, also with one on the work item you hold.`
+		: `Session ${session} is named "${name}".`;
 }

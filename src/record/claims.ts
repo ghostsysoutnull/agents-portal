@@ -6,6 +6,7 @@ import { noteEvent } from "./notes.ts";
 import { isOpenOrStarted, requireOpenOrStarted } from "./open-or-started.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { ProjectReadings } from "./project-readings.ts";
+import { requireSessionNameFits } from "./session-name-fit.ts";
 import type { Sessions } from "./sessions.ts";
 import { WorkItemHeldError } from "./work-item-held-error.ts";
 import { WorkItemNotHeldError } from "./work-item-not-held-error.ts";
@@ -20,9 +21,11 @@ export type Claim = {
 // A claim as the record tells it: ended, or still held and with no end.
 export type ClaimOfWorkItem = Claim & { readonly endedAt?: Temporal.Instant };
 
+// A name given with the claim names the session that claims.
 export type NewClaim = {
 	readonly item: string;
 	readonly session: number;
+	readonly sessionName?: string;
 };
 
 export type Finish = {
@@ -56,22 +59,35 @@ export class Claims {
 		this.#finishRules = new FinishRules(workItems);
 	}
 
-	begin({ item, session }: NewClaim): void {
+	// A session that claims the work item it holds adds no claim, but is named.
+	begin({ item, session, sessionName }: NewClaim): void {
+		requireSessionNameFits(sessionName);
 		const project = projectKeyOf(item);
 		const workItem = this.#workItems.get(item);
 		this.#sessions.requireNotEnded(project, session);
 		requireOpenOrStarted(workItem);
 		const holder = this.findHolder(item);
-		if (holder === undefined) {
-			this.#log.add(claimEvent(item, session));
-		} else if (holder !== session) {
-			throw new WorkItemHeldError(item, holder);
+		if (holder !== undefined && holder !== session) {
+			throw this.#heldError(item, holder);
 		}
+		const claim = holder === undefined ? [claimEvent(item, session)] : [];
+		this.#log.addAll([
+			...this.#draftNaming(project, session, sessionName),
+			...claim,
+		]);
 	}
 
 	// Answers with the id because the caller has no other way to learn it.
-	beginOnNewItem(newWorkItem: NewWorkItem, session: number): string {
-		const { id, events } = this.draftBeginOnNewItem(newWorkItem, session);
+	beginOnNewItem(
+		newWorkItem: NewWorkItem,
+		session: number,
+		sessionName?: string,
+	): string {
+		const { id, events } = this.draftBeginOnNewItem(
+			newWorkItem,
+			session,
+			sessionName,
+		);
 		this.#log.addAll(events);
 		return id;
 	}
@@ -80,15 +96,22 @@ export class Claims {
 	draftBeginOnNewItem(
 		newWorkItem: NewWorkItem,
 		session: number,
+		sessionName?: string,
 	): DraftedCreation {
-		this.#sessions.requireNotEnded(newWorkItem.project, session);
+		requireSessionNameFits(sessionName);
+		const { project } = newWorkItem;
+		this.#sessions.requireNotEnded(project, session);
 		const created = this.#workItems.draftCreation(newWorkItem, {
 			kind: "session",
 			session,
 		});
 		return {
 			id: created.id,
-			events: [...created.events, claimEvent(created.id, session)],
+			events: [
+				...created.events,
+				...this.#draftNaming(project, session, sessionName),
+				claimEvent(created.id, session),
+			],
 		};
 	}
 
@@ -165,6 +188,21 @@ export class Claims {
 					event.actor.session === session &&
 					event.details.item === item,
 			);
+	}
+
+	#heldError(item: string, holder: number): WorkItemHeldError {
+		const holderName = this.#sessions.get(projectKeyOf(item), holder).name;
+		return new WorkItemHeldError(item, holder, holderName);
+	}
+
+	#draftNaming(
+		projectKey: string,
+		session: number,
+		sessionName: string | undefined,
+	): NewEvent[] {
+		return sessionName === undefined
+			? []
+			: this.#sessions.draftNaming(projectKey, session, sessionName);
 	}
 
 	#read(projectKey: string): ClaimReading {

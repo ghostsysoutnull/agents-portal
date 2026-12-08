@@ -1,5 +1,5 @@
 import type { DeathRule } from "./death-watch.ts";
-import type { RecordedEvent } from "./event.ts";
+import type { NewEvent, RecordedEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
 import { SessionEndedError } from "./session-ended-error.ts";
@@ -9,6 +9,8 @@ import { UnknownSessionError } from "./unknown-session-error.ts";
 
 export type Session = {
 	readonly number: number;
+	// The name of the newest session-named it did, absent when it did none.
+	readonly name?: string;
 	readonly agent: string;
 	readonly claudeCodeSessionId?: string;
 	readonly startedAt: Temporal.Instant;
@@ -76,6 +78,27 @@ export class Sessions {
 		return session;
 	}
 
+	// The name of each session that has one, by its number.
+	getNames(projectKey: string): ReadonlyMap<number, string> {
+		this.#projects.get(projectKey);
+		return namesIn(this.#log.getEvents(projectKey));
+	}
+
+	// None when the name is the one the session has: equal is the same string.
+	draftNaming(projectKey: string, number: number, name: string): NewEvent[] {
+		if (this.get(projectKey, number).name === name) {
+			return [];
+		}
+		return [
+			{
+				project: projectKey,
+				actor: { kind: "session", session: number },
+				kind: "session-named",
+				details: { name },
+			},
+		];
+	}
+
 	// In whichever project it was opened.
 	findLastOpenedBy(claudeCodeSessionId: string): ProjectSession | undefined {
 		const started = this.#log
@@ -118,9 +141,10 @@ function sessionsIn(
 	silence: DeathRule,
 ): Session[] {
 	const endings = endingsIn(events);
+	const names = namesIn(events);
 	const signsOfLife = lastSignsOfLifeIn(events);
 	return events.flatMap((event) =>
-		toSessions(event, { endings, signsOfLife, now, silence }),
+		toSessions(event, { endings, names, signsOfLife, now, silence }),
 	);
 }
 
@@ -134,6 +158,17 @@ function endingsIn(
 		}
 	}
 	return endings;
+}
+
+// The newest name of each session, as events are read oldest first.
+function namesIn(events: readonly RecordedEvent[]): Map<number, string> {
+	const names = new Map<number, string>();
+	for (const event of events) {
+		if (event.kind === "session-named" && event.actor.kind === "session") {
+			names.set(event.actor.session, event.details.name);
+		}
+	}
+	return names;
 }
 
 function lastSignsOfLifeIn(
@@ -153,6 +188,7 @@ function lastSignsOfLifeIn(
 
 type Reading = {
 	readonly endings: ReadonlyMap<number, Temporal.Instant>;
+	readonly names: ReadonlyMap<number, string>;
 	readonly signsOfLife: ReadonlyMap<number, Temporal.Instant>;
 	readonly now: Temporal.Instant;
 	readonly silence: DeathRule;
@@ -166,9 +202,11 @@ function toSessions(event: RecordedEvent, reading: Reading): Session[] {
 	}
 	const number = event.actor.session;
 	const endedAt = reading.endings.get(number);
+	const name = reading.names.get(number);
 	const lastSignOfLife = reading.signsOfLife.get(number) ?? event.at;
 	const session = {
 		number,
+		...(name === undefined ? {} : { name }),
 		...event.details,
 		startedAt: event.at,
 		lastSignOfLife,

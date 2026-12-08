@@ -1,3 +1,4 @@
+import { writeSession } from "../session-text.ts";
 import type { ClaimAnswer, WorkItemDetail } from "./answers.ts";
 import {
 	writeFinding,
@@ -30,16 +31,22 @@ function writeStatus({ item, claims }: WorkItemDetail): string {
 	if (claims === undefined) {
 		return item.status;
 	}
-	return writeHeldStatus(item.status, claims.find(isOpen)?.session);
+	const open = claims.find(isOpen);
+	const holder =
+		open === undefined
+			? undefined
+			: writeSession(open.session, open.sessionName);
+	return writeHeldStatus(item.status, holder);
 }
 
-// Such as: started, held by session 31; started, not held; done.
+// Such as: started, held by session 31 "commits shown"; started, not held;
+// done. The holder is the session as written.
 export function writeHeldStatus(
 	status: string,
-	heldBy: number | undefined,
+	holder: string | undefined,
 ): string {
-	if (heldBy !== undefined) {
-		return `${status}, held by session ${heldBy}`;
+	if (holder !== undefined) {
+		return `${status}, held by ${holder}`;
 	}
 	return status === "started" ? `${status}, not held` : status;
 }

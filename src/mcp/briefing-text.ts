@@ -1,4 +1,5 @@
-import type { BriefingAnswer, HandoffAnswer, LeadAnswer } from "./answers.ts";
+import { writeSession } from "../session-text.ts";
+import type { BriefingAnswer, LeadAnswer } from "./answers.ts";
 import { writeRetrospectiveInBriefing } from "./retrospective-text.ts";
 import { writeSuggestionsWatched } from "./suggestion-text.ts";
 import { writeItemLine, writeListUnder, writeSection } from "./text.ts";
@@ -15,7 +16,8 @@ export function writeBriefing({ session, briefing }: LeadAnswer): string {
 		...writeSection(
 			"Claims",
 			briefing.claims.map(
-				(claim) => `${writeItemLine(claim)}, held by session ${claim.heldBy}`,
+				(claim) =>
+					`${writeItemLine(claim)}, held by ${writeSession(claim.heldBy, claim.heldByName)}`,
 			),
 		),
 		...writeSection("Started items", briefing.startedItems.map(writeItemLine)),
@@ -23,12 +25,14 @@ export function writeBriefing({ session, briefing }: LeadAnswer): string {
 	].join("\n");
 }
 
-function writeLastHandoff(handoff: HandoffAnswer | undefined): string[] {
+function writeLastHandoff(
+	handoff: BriefingAnswer["lastHandoff"] | undefined,
+): string[] {
 	if (handoff === undefined) {
 		return ["Last handoff: none"];
 	}
 	return [
-		`Last handoff: session ${handoff.session}, at ${handoff.at}`,
+		`Last handoff: ${writeSession(handoff.session, handoff.sessionName)}, at ${handoff.at}`,
 		writeListUnder("Done", handoff.done),
 		writeListUnder("Left", handoff.left),
 		writeListUnder("Learned", handoff.learned),
@@ -37,11 +41,12 @@ function writeLastHandoff(handoff: HandoffAnswer | undefined): string[] {
 
 function writeDead({
 	session,
+	name,
 	lastSignOfLife,
 	item,
 }: BriefingAnswer["deadSessions"][number]): string {
 	const held = item === undefined ? "" : `, held ${writeItemLine(item)}`;
-	return `session ${session}, silent since ${lastSignOfLife}${held}`;
+	return `${writeSession(session, name)}, silent since ${lastSignOfLife}${held}`;
 }
 
 function writeOpenItems({

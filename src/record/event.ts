@@ -88,6 +88,10 @@ export type EventBody =
 			readonly details: { readonly item: string };
 	  }
 	| {
+			readonly kind: "session-named";
+			readonly details: { readonly name: string };
+	  }
+	| {
 			readonly kind: "item-finished";
 			readonly details: { readonly item: string };
 	  }

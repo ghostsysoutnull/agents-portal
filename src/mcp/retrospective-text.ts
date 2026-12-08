@@ -1,4 +1,5 @@
 import { dueSignsText } from "../retrospective-words.ts";
+import { writeSession } from "../session-text.ts";
 import type {
 	BriefingRetrospectiveAnswer,
 	FaultKindAnswer,
@@ -88,7 +89,8 @@ function writeRetrospective({
 	status,
 	heldBy,
 }: RetrospectiveAnswer): string {
-	return `Retrospective ${number}, ${item}, by session ${session}: ${writeHeldStatus(status, heldBy)}.`;
+	const holder = heldBy === undefined ? undefined : writeSession(heldBy);
+	return `Retrospective ${number}, ${item}, by session ${session}: ${writeHeldStatus(status, holder)}.`;
 }
 
 // The line after the line of finish.

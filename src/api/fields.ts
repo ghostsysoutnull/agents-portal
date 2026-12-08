@@ -23,6 +23,9 @@ export const WHOLE_NUMBER_FROM_ONE = /^[1-9][0-9]*$/;
 
 export const sessionNumber = z.int().positive();
 
+// What fits a name is the record's to judge.
+export const sessionName = z.string();
+
 export const questionNumber = z.int().positive();
 
 export const sliceNumber = z.int().positive();

@@ -37,14 +37,19 @@ export type HandoffAnswer = {
 	readonly at: string;
 };
 
+// Each name is absent for a session with none.
 export type BriefingAnswer = {
-	readonly lastHandoff?: HandoffAnswer;
+	readonly lastHandoff?: HandoffAnswer & { readonly sessionName?: string };
 	readonly deadSessions: readonly {
 		readonly session: number;
+		readonly name?: string;
 		readonly lastSignOfLife: string;
 		readonly item?: WorkItemLine;
 	}[];
-	readonly claims: readonly (WorkItemLine & { readonly heldBy: number })[];
+	readonly claims: readonly (WorkItemLine & {
+		readonly heldBy: number;
+		readonly heldByName?: string;
+	})[];
 	readonly startedItems: readonly WorkItemLine[];
 	readonly openItems: readonly WorkItemLine[];
 	readonly openItemsNotShown: number;
@@ -76,6 +81,7 @@ export type LeadAnswer = {
 
 export type ClaimAnswer = {
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly beganAt: string;
 	readonly endedAt?: string;
 };
@@ -91,6 +97,9 @@ export type WorkItemDetail = {
 	readonly cause?: WorkItemAnswer;
 	readonly defectsCaused?: readonly WorkItemAnswer[];
 };
+
+// What a claim answers: the name is absent while the session has none.
+export type ClaimedAnswer = WorkItemDetail & { readonly sessionName?: string };
 
 // What recording a finding answers, with the finding it recorded.
 export type FindingRecordedAnswer = WorkItemDetail & {

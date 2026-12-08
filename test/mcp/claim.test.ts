@@ -20,6 +20,7 @@ test("a claim answers with the work item's detail and its notes", async () => {
 			"Description: none",
 			"Notes:",
 			"- API caller: Begin here.",
+			"Session 1 has no name yet: pass sessionName with a claim, also with one on the work item you hold.",
 		].join("\n"),
 	);
 });
@@ -94,7 +95,7 @@ test("a claimed defect shows that no cause is recorded yet", async () => {
 		item: "AP-3",
 	});
 
-	assert.match(answer.text, /\nCause: none recorded$/);
+	assert.match(answer.text, /\nCause: none recorded\nSession 1 has no name/);
 });
 
 test("a claim leaves the work item's findings out", async () => {

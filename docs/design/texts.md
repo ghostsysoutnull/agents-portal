@@ -330,6 +330,9 @@ Notes:
 - session 8: Done.
 ```
 
+Since AP-179, the text that `claim` answers has one more line at its end, on the
+session's name: [session names](session-names.md), "The tools".
+
 ```
 Last handoff: session 8, at 2026-12-05T22:10:00Z
 Done:

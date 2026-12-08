@@ -12,6 +12,7 @@ import {
 	cause,
 	epicNumber,
 	searchText,
+	sessionName,
 	sessionNumber,
 	sliceNumber,
 	text,
@@ -45,13 +46,21 @@ const NewWorkItem = z
 		epic: epicNumber.optional(),
 		session: sessionNumber.optional(),
 		claim: z.boolean().optional(),
+		sessionName: sessionName.optional(),
 	})
 	.refine((body) => body.claim !== true || body.session !== undefined, {
 		message: "a claim needs the session that claims",
 		path: ["session"],
+	})
+	.refine((body) => body.claim === true || body.sessionName === undefined, {
+		message: "a name comes with a claim",
+		path: ["sessionName"],
 	});
 
-const NewClaim = z.object({ session: sessionNumber });
+const NewClaim = z.object({
+	session: sessionNumber,
+	sessionName: sessionName.optional(),
+});
 
 const NewFinish = z.object({
 	session: sessionNumber,
@@ -125,7 +134,7 @@ export class WorkItemAddresses {
 
 	async #create(context: ProjectContext): Promise<Response> {
 		const project = context.req.param("project");
-		const { session, claim, ...described } = await readBody(
+		const { session, claim, sessionName, ...described } = await readBody(
 			context,
 			NewWorkItem,
 		);
@@ -133,9 +142,9 @@ export class WorkItemAddresses {
 		const newWorkItem = { project, ...described };
 		const id =
 			claim === true && session !== undefined
-				? this.#record.claims.beginOnNewItem(newWorkItem, session)
+				? this.#record.claims.beginOnNewItem(newWorkItem, session, sessionName)
 				: this.#record.workItems.create(newWorkItem, actorFor(session));
-		return this.#answerWithNotes(context, id);
+		return this.#answerWithSessionName(context, { id, session });
 	}
 
 	#get(context: WorkItemContext): Response {
@@ -145,7 +154,6 @@ export class WorkItemAddresses {
 			workItems,
 			notes,
 			findingModels,
-			claims,
 			runs,
 			times,
 			rework,
@@ -159,7 +167,7 @@ export class WorkItemAddresses {
 			...sliceAndEpicOf(this.#record, workItem),
 			notes: notes.getAll(workItem.id),
 			findings: findingModels.getFindingsOfWorkItem(workItem.id),
-			claims: claims.getOfWorkItem(workItem.id).map(claimAnswer),
+			claims: this.#claimsOf(workItem.id),
 			history: workItems.getHistory(workItem.id),
 			...(workItem.cause === undefined
 				? {}
@@ -174,12 +182,21 @@ export class WorkItemAddresses {
 		});
 	}
 
+	// Each with the name its session has now, if it has one.
+	#claimsOf(item: string) {
+		const names = this.#record.sessions.getNames(projectKeyOf(item));
+		return this.#record.claims
+			.getOfWorkItem(item)
+			.map((claim) => claimAnswer(claim, names.get(claim.session)));
+	}
+
 	async #claim(context: WorkItemContext): Promise<Response> {
-		const { session } = await readBody(context, NewClaim);
+		const newClaim = await readBody(context, NewClaim);
+		const { session } = newClaim;
 		recordSignOfLifeIfNamed(context, this.#record, session);
 		const { id } = this.#getInProject(context);
-		this.#record.claims.begin({ item: id, session });
-		return this.#answerWithNotes(context, id);
+		this.#record.claims.begin({ item: id, ...newClaim });
+		return this.#answerWithSessionName(context, { id, session });
 	}
 
 	async #finish(context: WorkItemContext): Promise<Response> {
@@ -250,14 +267,43 @@ export class WorkItemAddresses {
 	}
 
 	#answerWithNotes(context: ProjectContext, id: string): Response {
+		return answer(context, this.#withNotes(id));
+	}
+
+	// With the name the session of the body has after the write, if it has one.
+	#answerWithSessionName(
+		context: ProjectContext,
+		{ id, session }: WrittenBy,
+	): Response {
+		const project = context.req.param("project");
+		const sessionName =
+			session === undefined
+				? undefined
+				: this.#record.sessions.get(project, session).name;
+		return answer(context, {
+			...this.#withNotes(id),
+			...(sessionName === undefined ? {} : { sessionName }),
+		});
+	}
+
+	#withNotes(id: string) {
 		const item = this.#record.workItems.get(id);
-		return answer(context, { item, notes: this.#record.notes.getAll(id) });
+		return { item, notes: this.#record.notes.getAll(id) };
 	}
 }
 
+// A work item written, and the session of the body, if it names one.
+type WrittenBy = {
+	readonly id: string;
+	readonly session: number | undefined;
+};
+
 // On a work item the claim's work item goes without saying.
-function claimAnswer({ item: _item, ...claim }: ClaimOfWorkItem) {
-	return claim;
+function claimAnswer(
+	{ item: _item, ...claim }: ClaimOfWorkItem,
+	sessionName: string | undefined,
+) {
+	return sessionName === undefined ? claim : { ...claim, sessionName };
 }
 
 // A work item as an address names it: by its project and its id.
