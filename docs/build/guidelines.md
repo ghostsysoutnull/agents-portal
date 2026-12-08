@@ -33,7 +33,7 @@ dead after 30 minutes of silence.
 
 | Role | Agent | Defined in | What it does |
 | --- | --- | --- | --- |
-| Lead | The main session, on Fable | This doc and the `/lead` skill | Talks to the human. Writes each work item's brief. Writes the failing tests for the record's rules. Runs `npm test`, checks the findings, commits and finishes the work item on the portal. |
+| Lead | The main session, on Fable | This doc and the `/lead` skill | Talks to the human. Writes each work item's brief. Writes the failing tests for the record's rules. Checks the findings, commits, runs `npm test` once before the push, and finishes the work item on the portal. |
 | Developer | A sub-agent on Sonnet or Opus | `.claude/agents/developer.md` | Writes the code for one work item until the checks pass. |
 | Reviewer | A fresh sub-agent on Opus | `.claude/agents/reviewer.md` | Reviews each work item before it is committed, and a whole slice before the human sees it. Changes nothing. |
 | Tester | A sub-agent on Sonnet | `.claude/agents/tester.md` | Tries a work item on a second portal with real Claude Code sessions, and reports what it saw. Changes nothing. |
@@ -174,18 +174,21 @@ In every folder, once the work item's checks pass:
 
 1. **Commit,** as "Commits" below says. The work is then safe in a commit, whatever the
    next steps meet.
-2. **See whether another session pushed since:** `git fetch origin`, then
-   `git log --oneline HEAD..origin/main`. When it lists a commit: `git rebase origin/main`,
-   then `npm test` again, on this session's commit and theirs together.
-3. **Push:** `git push origin HEAD:main`. It is the same command in every folder.
-4. **A push that is refused** means another session pushed in between. Go back to
+2. **Take in what another session pushed since:** `git fetch origin`, then
+   `git log --oneline HEAD..origin/main`. When it lists a commit: `git rebase origin/main`.
+3. **Run `npm test`, on the commit as it is now.** It is the lead's one run for the work
+   item: the developer's report is not proof, and this run checks this session's commit
+   and the others' together. The lead reads the output cut down to the counts and the
+   failures.
+4. **Push:** `git push origin HEAD:main`. It is the same command in every folder.
+5. **A push that is refused** means another session pushed in between. Go back to
    step 2. With many sessions that can happen more than once for one work item.
 
 - **A conflict in the rebase is settled by the session that meets it,** so that what
   each side changed is kept, then `git rebase --continue`. When it cannot tell what the
   other change meant, it undoes the rebase with `git rebase --abort`, which leaves its
   commit as it was, and asks the human.
-- **Tests that fail after the rebase** are fixed in the same commit, with
+- **Tests that fail in that run** are fixed in the same commit, with
   `git commit --amend`, before the push. A work item still has one commit.
 - **A rebase writes the commit anew.** The portal keeps the one from before, as "no
   longer on a branch". That is expected. Taking in the others' commits before each claim
@@ -307,8 +310,11 @@ just give me what I need now". These rules are the lead's reading of that.
    code was built, and on AP-8 and AP-39 this check found the gaps first.
 4. **The lead writes the brief** and starts one developer.
 5. **The developer writes the code** until `npm test` passes, then reports.
-6. **The lead runs `npm test` itself.** The developer's report is not proof. It reads
-   the output cut down to the counts and the failures.
+6. **The lead does not run `npm test` here.** The developer ran it and reports its
+   counts, and the reviewer runs it too. The lead runs it once for each work item, on
+   the commit as it will be pushed: "Committing and pushing" above, step 3. Changed on
+   2026-12-07 by retrospective 4, AP-169: until then the lead ran it here as well, and
+   on AP-118 the human found that wasteful.
 7. **A fresh reviewer reads the whole diff,** not the lead. The lead gives it the work
    item, the design docs and no opinion of the code, and checks each finding before
    acting on it.
@@ -387,7 +393,7 @@ For a change of look only, these steps stand in place of "How one work item is b
    are in the sample, and then in the code.
 4. **One developer builds it** from the sample and those rules, and writes its tests. A
    test pins what the page decides and says. A style gets no test.
-5. **The lead runs `npm test` itself.**
+5. **The lead does not run `npm test` here,** as in step 6 of the whole way.
 6. **A fresh reviewer reads the whole diff once,** against real answers of the portal.
    What it finds and is real is recorded and fixed. There is no second read.
 7. **The lead commits, pushes and calls `finish`.** The human looks at the real page and
