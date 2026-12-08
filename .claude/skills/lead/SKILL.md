@@ -57,6 +57,10 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
   line of `text`. Each side is `human`, `main` for the session's main agent, or a
   sub-agent's name such as `reviewer`. For a sub-agent, also pass the id Claude Code gave
   you when you started it, as `foundByRun` or `countsAgainstRun`.
+- **When the human corrects how you work,** such as how you talk, ask or pace the work,
+  record it with `finding` on the work item you hold: `foundBy` `human`,
+  `countsAgainst` `main`, and one line that says what was wrong. A finding needs a held
+  work item: when you hold none, record it on the next one you claim.
 - **A report that you checked and found not real** is recorded too, with `rejected` set
   to true in place of `countsAgainst`. What an agent catches in its own work is not
   recorded.
