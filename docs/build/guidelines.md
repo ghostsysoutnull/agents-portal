@@ -297,7 +297,9 @@ just give me what I need now". These rules are the lead's reading of that.
    through "The lead's own check" below. The reviewer checks them before the tests are
    final and before any code. The lead writes them into the design doc and gives the
    reviewer that block, the design docs and the code that reads the same events. The
-   block says what the thing does and the cases that are not plain; it holds no list of
+   reviewer reports faults by the bar in its definition, "The check of the rules", and
+   the rest as open details, which go into the brief and are not recorded as findings.
+   The block says what the thing does and the cases that are not plain; it holds no list of
    tests, except the lead's failing tests for `src/record/`. The developer writes the
    other tests, as its definition says. Changed on 2026-12-07 by retrospective 2,
    AP-150: lists of tests in prose were the commonest finding before code. The check was
@@ -734,7 +736,8 @@ item to the next:
 - the work item's id and what "done" means for it;
 - the design docs to read, by path;
 - the files it may change;
-- the tests the lead wrote for it, if any.
+- the tests the lead wrote for it, if any;
+- the open details from the check of the rules, for the developer to settle and report.
 
 ## Commits
 
