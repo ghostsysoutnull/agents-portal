@@ -142,10 +142,14 @@ The code is object-oriented. The things in the design are its classes.
   - a half, rounded, and a figure of 0 beside one with no data;
   - a text of whitespace alone, and one that ends in a line break;
   - two things at one moment, a tie, the first and the last;
-  - the same number in another project, and an unknown project;
+  - the same number in another project, an unknown project, and an unknown project
+    with the rest of the address wrong too;
+  - an address with a word where a number stands, and a fixed address beside it that
+    the same pattern takes, such as `since-last` beside a number;
   - each state the thing can be in, an archived one and one brought back included;
   - the mirror case: when the title alone is tested, the description alone is too;
-  - each column of a table, and each refusal, with nothing changed after it;
+  - each column of a table and each sentence a page shows, word for word as the design
+    or the page beside it writes it, and each refusal, with nothing changed after it;
   - an older test that compares a whole answer, which a new key breaks.
 - **One concept in each test,** laid out as arrange, act, assert, and named after the
   rule it checks.
