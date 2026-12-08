@@ -13,8 +13,12 @@ export class GroupLinks {
 		this.#project = project;
 	}
 
-	// Such as "slice 3", as a sentence names it.
-	link(number: number): Html {
+	// Such as "slice 3", as a sentence names it: with its title under the
+	// pointer when the sentence has it.
+	link(number: number, title?: string): Html {
+		if (title !== undefined) {
+			return this.titledLink({ number, title });
+		}
 		return html`<a href="${this.#pathOf(number)}">${this.#kind.word} ${number}</a>`;
 	}
 

@@ -240,7 +240,68 @@ test("the Activity page links the slices of its feed", async () => {
 
 	assert.match(
 		text,
-		/placed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span> in <a href="\/projects\/AP\/slices\/2">slice 2<\/a>/,
+		/placed <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span> in <a href="\/projects\/AP\/slices\/2" title="You see the second thing">slice 2<\/a>/,
+	);
+});
+
+test("the Activity page titles the slice of a creation", async () => {
+	const portal = await portalWithTwoSlices();
+
+	const text = await page(portal, "/projects/AP/activity");
+
+	assert.ok(
+		text.includes(
+			'created <a href="/projects/AP/slices/1" title="You see the first thing">slice 1</a>',
+		),
+	);
+});
+
+test("the Activity page titles both slices of a move and the slice of a taking out", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-1", 1);
+	await place(portal, "AP-1", 2);
+	await portal.post("/projects/AP/items/AP-1/place", { slice: null });
+
+	const text = await page(portal, "/projects/AP/activity");
+
+	assert.deepEqual(
+		[
+			text.includes(
+				'from <a href="/projects/AP/slices/1" title="You see the first thing">slice 1</a> to <a href="/projects/AP/slices/2" title="You see the second thing">slice 2</a>',
+			),
+			text.includes(
+				'out of <a href="/projects/AP/slices/2" title="You see the second thing">slice 2</a>',
+			),
+		],
+		[true, true],
+	);
+});
+
+test("the Item page's history titles a slice under the pointer of its link", async () => {
+	const portal = await portalWithTwoSlices();
+	await place(portal, "AP-1", 1);
+	await place(portal, "AP-1", 2);
+
+	const { text } = await portal.getPage("/projects/AP/items/AP-1");
+
+	assert.ok(
+		sectionOf(text, "History").includes(
+			'moved it from <a href="/projects/AP/slices/1" title="You see the first thing">slice 1</a> to <a href="/projects/AP/slices/2" title="You see the second thing">slice 2</a>',
+		),
+	);
+});
+
+test("the Activity page shows the title a slice has now in the sentence that edited it", async () => {
+	const portal = await portalWithTwoSlices();
+	await portal.post(`${SLICES}/1/edit`, { description: "Changed." });
+	await portal.post(`${SLICES}/1/edit`, { title: "You see more" });
+
+	const text = await page(portal, "/projects/AP/activity");
+
+	assert.ok(
+		text.includes(
+			'changed the title of <a href="/projects/AP/slices/1" title="You see more">slice 1</a>',
+		),
 	);
 });
 
@@ -255,6 +316,18 @@ async function portalWithMarkupSlice(): Promise<Portal> {
 	await place(portal, "AP-1", 1);
 	return portal;
 }
+
+test("the Activity page escapes a slice's title under the pointer of its sentence", async () => {
+	const portal = await portalWithMarkupSlice();
+
+	const text = await page(portal, "/projects/AP/activity");
+
+	assert.ok(
+		text.includes(
+			`in <a href="/projects/AP/slices/1" title="${ESCAPED}">slice 1</a>`,
+		),
+	);
+});
 
 test("a slice's title arrives escaped in the rows of Slices", async () => {
 	const portal = await portalWithMarkupSlice();

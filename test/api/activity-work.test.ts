@@ -101,6 +101,32 @@ test("a started work item in a slice and an epic has both, by number and title",
 	assert.deepEqual([started.slice, started.epic], [SLICE, EPIC]);
 });
 
+test("the last entry of a work item just placed in a slice has the slice and its title", async () => {
+	const portal = await portalWithGroups();
+	await claim(portal, "AP-1", 1);
+	await place(portal, "AP-1", { slice: 1, session: 1 });
+
+	const [started] = (await workOf(portal)).started;
+
+	assert.deepEqual(
+		[started.last.slice, started.last.sliceTitle],
+		[1, SLICE.title],
+	);
+});
+
+test("the last entry of a work item just placed in an epic has the epic and its title", async () => {
+	const portal = await portalWithGroups();
+	await claim(portal, "AP-1", 1);
+	await place(portal, "AP-1", { epic: 1, session: 1 });
+
+	const [started] = (await workOf(portal)).started;
+
+	assert.deepEqual(
+		[started.last.epic, started.last.epicTitle],
+		[1, EPIC.title],
+	);
+});
+
 test("a started work item in a slice alone has no epic", async () => {
 	const portal = await portalWithGroups();
 	await place(portal, "AP-1", { slice: 1 });

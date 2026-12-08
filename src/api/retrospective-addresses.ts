@@ -7,6 +7,7 @@ import { UnknownRetrospectiveError } from "../record/unknown-retrospective-error
 import { UnknownSuggestionError } from "../record/unknown-suggestion-error.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
 import { commitId, sessionNumber, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
+import { groupTitlesOf } from "./group-titles-of.ts";
 import { readBody } from "./input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -146,13 +147,14 @@ export class RetrospectiveAddresses {
 			retrospectiveNumberIn(context),
 		);
 		const names = sessionNamesOf(this.#record, project);
+		const titles = groupTitlesOf(this.#record, project);
 		return answer(context, {
 			asOf: log.now(),
 			...detail,
 			retrospective: withNames(detail.retrospective, names),
 			history: detail.history.map((entry) =>
 				"actor" in entry
-					? names.withActorName(entry)
+					? names.withActorName(titles.withTitlesIn(entry))
 					: names.withSessionName(entry),
 			),
 		});

@@ -240,13 +240,18 @@ test("an epic is read with its state and its history, in the shape a work item's
 				at: "2026-12-04T12:00:00Z",
 				actor: { kind: "api" },
 				kind: "epic-created",
-				details: { epic: 2, title: "Second purpose", description: "" },
+				details: {
+					epic: 2,
+					epicTitle: "New purpose",
+					title: "Second purpose",
+					description: "",
+				},
 			},
 			{
 				at: "2026-12-04T12:05:00Z",
 				actor: bySessionOne,
 				kind: "epic-edited",
-				details: { epic: 2, title: "New purpose" },
+				details: { epic: 2, epicTitle: "New purpose", title: "New purpose" },
 			},
 		],
 	);
@@ -472,8 +477,9 @@ test("the activity's feed has the epics created and edited", async () => {
 			what: "epic-edited",
 			session: 1,
 			epic: 1,
+			epicTitle: "New purpose",
 			changed: ["title", "description"],
 		},
-		{ at, what: "epic-created", epic: 3 },
+		{ at, what: "epic-created", epic: 3, epicTitle: "Third purpose" },
 	]);
 });

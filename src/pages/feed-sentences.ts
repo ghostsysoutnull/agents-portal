@@ -23,6 +23,13 @@ export type PlacingEnds<End> =
 	| { readonly into: End; readonly from?: End }
 	| { readonly into?: undefined; readonly from: End };
 
+// A slice or an epic as a sentence names it: its number, and its title now
+// when the entry has it.
+export type PlaceNamed = {
+	readonly number: number;
+	readonly title?: string;
+};
+
 // Writes one plain sentence for each thing that happened, for the feed and for
 // a work item's history alike. Each work item it names links to its Item page,
 // except the one the page is about, which goes without saying, each slice to
@@ -86,17 +93,17 @@ export class FeedSentences {
 			case "item-placed-in-epic":
 				return this.#placedInEpic(entry);
 			case "slice-created":
-				return html`created ${this.#slices.link(entry.slice)}`;
+				return html`created ${this.#slices.link(entry.slice, entry.sliceTitle)}`;
 			case "slice-edited":
-				return html`${changedText(entry.changed)} of ${this.#slices.link(entry.slice)}`;
+				return html`${changedText(entry.changed)} of ${this.#slices.link(entry.slice, entry.sliceTitle)}`;
 			case "slices-ordered":
 				return html`put the slices in order`;
 			case "order-set":
 				return html`put ${workItemsText(entry.items.length)} first in the open work`;
 			case "epic-created":
-				return html`created ${this.#epics.link(entry.epic)}`;
+				return html`created ${this.#epics.link(entry.epic, entry.epicTitle)}`;
 			case "epic-edited":
-				return html`${changedText(entry.changed)} of ${this.#epics.link(entry.epic)}`;
+				return html`${changedText(entry.changed)} of ${this.#epics.link(entry.epic, entry.epicTitle)}`;
 			case "sub-agent-started":
 				return html`${aSubAgent(entry.subAgentType)} started`;
 			case "sub-agent-finished":
@@ -140,7 +147,7 @@ export class FeedSentences {
 		const ends = sliceEndsOf(placing);
 		return this.#placed(
 			placing,
-			namedEnds(ends, (slice) => this.#slices.link(slice)),
+			namedEnds(ends, ({ number, title }) => this.#slices.link(number, title)),
 		);
 	}
 
@@ -148,7 +155,7 @@ export class FeedSentences {
 		const ends = epicEndsOf(placing);
 		return this.#placed(
 			placing,
-			namedEnds(ends, (epic) => this.#epics.link(epic)),
+			namedEnds(ends, ({ number, title }) => this.#epics.link(number, title)),
 		);
 	}
 
@@ -188,23 +195,47 @@ export function changedText(changed: readonly EditedField[]): string {
 	return `changed ${listText(changed.map((field) => `the ${field}`))}`;
 }
 
-export function sliceEndsOf(placing: ItemPlacedDetails): PlacingEnds<number> {
-	return "slice" in placing
-		? { into: placing.slice, from: placing.from }
-		: placing;
+export function sliceEndsOf(
+	placing: ItemPlacedDetails,
+): PlacingEnds<PlaceNamed> {
+	if (!("slice" in placing)) {
+		return { from: placeNamed(placing.from, placing.fromTitle) };
+	}
+	return {
+		into: placeNamed(placing.slice, placing.sliceTitle),
+		...leftBy(placing),
+	};
 }
 
 export function epicEndsOf(
 	placing: ItemPlacedInEpicDetails,
-): PlacingEnds<number> {
-	return "epic" in placing
-		? { into: placing.epic, from: placing.from }
-		: placing;
+): PlacingEnds<PlaceNamed> {
+	if (!("epic" in placing)) {
+		return { from: placeNamed(placing.from, placing.fromTitle) };
+	}
+	return {
+		into: placeNamed(placing.epic, placing.epicTitle),
+		...leftBy(placing),
+	};
+}
+
+function leftBy({
+	from,
+	fromTitle,
+}: {
+	readonly from?: number;
+	readonly fromTitle?: string;
+}): { readonly from?: PlaceNamed } {
+	return from === undefined ? {} : { from: placeNamed(from, fromTitle) };
+}
+
+function placeNamed(number: number, title?: string): PlaceNamed {
+	return { number, title };
 }
 
 function namedEnds(
-	ends: PlacingEnds<number>,
-	nameOf: (number: number) => Html | string,
+	ends: PlacingEnds<PlaceNamed>,
+	nameOf: (place: PlaceNamed) => Html | string,
 ): PlacingEnds<Html | string> {
 	if (ends.into === undefined) {
 		return { from: nameOf(ends.from) };

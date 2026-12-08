@@ -429,7 +429,43 @@ test("a work item's history has its placings in epics", async () => {
 	const { body } = await portal.get(`${ITEMS}/AP-1`);
 
 	assert.equal(body.history.at(-1).kind, "item-placed-in-epic");
-	assert.deepEqual(body.history.at(-1).details, { item: "AP-1", epic: 2 });
+	assert.deepEqual(body.history.at(-1).details, {
+		item: "AP-1",
+		epic: 2,
+		epicTitle: "The second purpose",
+	});
+});
+
+test("a work item's history titles both ends of a move between epics and a taking out", async () => {
+	const portal = await portalWithEpics();
+	await portal.post(placeAddress("AP-1"), { epic: 2 });
+	await portal.post(placeAddress("AP-1"), { epic: 3 });
+	await portal.post(placeAddress("AP-1"), { epic: null });
+
+	const { body } = await portal.get(`${ITEMS}/AP-1`);
+
+	assert.deepEqual(
+		body.history.slice(-2).map((event: { details: object }) => event.details),
+		[
+			{
+				item: "AP-1",
+				epic: 3,
+				epicTitle: "The third purpose",
+				from: 2,
+				fromTitle: "The second purpose",
+			},
+			{ item: "AP-1", from: 3, fromTitle: "The third purpose" },
+		],
+	);
+});
+
+test("an epic's title in a history is the one of its own project", async () => {
+	const portal = await portalWithEpics();
+	await portal.post(placeAddress("AP-1"), { epic: 1 });
+
+	const { body } = await portal.get(`${ITEMS}/AP-1`);
+
+	assert.equal(body.history.at(-1).details.epicTitle, "The first purpose");
 });
 
 test("the work items of a list have their epic", async () => {
@@ -536,6 +572,7 @@ test("the activity's feed has the placings in epics, with the epic placed in and
 			item: "AP-1",
 			itemTitle: "The first task",
 			from: 3,
+			fromTitle: "The third purpose",
 		},
 		{
 			at,
@@ -543,7 +580,9 @@ test("the activity's feed has the placings in epics, with the epic placed in and
 			item: "AP-1",
 			itemTitle: "The first task",
 			epic: 3,
+			epicTitle: "The third purpose",
 			from: 2,
+			fromTitle: "The second purpose",
 		},
 		{
 			at,
@@ -551,6 +590,7 @@ test("the activity's feed has the placings in epics, with the epic placed in and
 			item: "AP-1",
 			itemTitle: "The first task",
 			epic: 2,
+			epicTitle: "The second purpose",
 			session: 1,
 		},
 	]);

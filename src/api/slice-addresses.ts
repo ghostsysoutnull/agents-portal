@@ -4,6 +4,7 @@ import { SLICE_KIND, type SliceNamed } from "../record/slices.ts";
 import { actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
 import { sessionNumber, sliceNumber } from "./fields.ts";
+import { groupTitlesOf } from "./group-titles-of.ts";
 import { readBody } from "./input.ts";
 import { namedAmong } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
@@ -68,13 +69,14 @@ export class SliceAddresses {
 		const { slices, sliceStandings } = this.#record;
 		const standing = sliceStandings.getOf(named);
 		const names = sessionNamesOf(this.#record, named.project);
+		const titles = groupTitlesOf(this.#record, named.project);
 		return answer(context, {
 			asOf: this.#record.log.now(),
 			slice: {
 				...withState(slices.get(named), standing),
 				history: slices
 					.getHistory(named)
-					.map((event) => names.withActorName(event)),
+					.map((event) => names.withActorName(titles.withTitlesIn(event))),
 			},
 			items: standing.workItems,
 			epics: namedAmong(

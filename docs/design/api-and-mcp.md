@@ -598,7 +598,8 @@ S4-02: until then an edit was made through REST. Since AP-25, built on 2026-12-0
 *Where an edit is shown*
 
 - **`history` on a work item's address has the event as it was recorded,** with the new
-  values. The Item page's History leaves the values out.
+  values. The Item page's History leaves the values out. Since AP-60, an event that
+  names a slice or an epic has its title now in `details` too.
 - **The feed has an entry for an edit,** with what it changed and without the values:
   "The `activity` address" below, and [the pages](pages.md), "Settled while building the
   Item page".
@@ -1315,8 +1316,12 @@ has what the page writes.
   `epic` as numbers.
 - **`deadSessions` stay as they are,** and so do the live sessions of `GET
   /projects/{project}`, which have no `slice` and no `epic`.
-- **A work item's `history` stays as it is,** and so do the histories of a slice and of
-  an epic: their events are not feed entries and gain no key.
+- **A work item's `history` gains neither `itemSlice` nor `itemEpic`,** and neither do
+  the histories of a slice and of an epic: their events are not feed entries. Since
+  AP-60, an event
+  that names a slice or an epic by its number gains its title in its `details`, and so
+  does the feed's entry: [epics and slices](epics-and-slices.md), "A slice and an epic
+  named in a sentence (AP-60, AP-84)".
 - **The money needs no new key.** Each total of a run's `usage` has `costUsd` already.
 - **Nothing is recorded for it.** The keys are read from events the log has already, so
   the feed of a record made before AP-102 has them too. Reading `activity` stays a sign

@@ -469,7 +469,23 @@ test("in the history a work item links to its Item page and another epic to its 
 
 	assert.match(
 		sectionOf(page, "History"),
-		/<td>moved <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span> into it from <a href="\/projects\/AP\/epics\/1">epic 1<\/a><\/td>/,
+		/<td>moved <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span> into it from <a href="\/projects\/AP\/epics\/1" title="The first purpose">epic 1<\/a><\/td>/,
+	);
+});
+
+test("in the history the other epic of a move out has its title under the pointer, escaped", async () => {
+	const portal = await portalWithThreeEpics();
+	await portal.post(`${EPICS}/3/edit`, { title: MARKUP });
+	await place(portal, "AP-1", { epic: 2 });
+	await place(portal, "AP-1", { epic: 3 });
+
+	const page = await epicPage(portal);
+
+	assert.match(
+		sectionOf(page, "History"),
+		new RegExp(
+			`out of it to <a href="/projects/AP/epics/3" title="${ESCAPED}">epic 3</a>`,
+		),
 	);
 });
 

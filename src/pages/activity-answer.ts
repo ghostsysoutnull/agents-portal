@@ -130,8 +130,13 @@ type CauseEntry = NamedWorkItem & {
 // from one, or taken out of one. It has the slice placed in, the slice left,
 // or both.
 export type ItemPlacedDetails = { readonly item: string } & (
-	| { readonly slice: number; readonly from?: number }
-	| { readonly from: number }
+	| {
+			readonly slice: number;
+			readonly sliceTitle?: string;
+			readonly from?: number;
+			readonly fromTitle?: string;
+	  }
+	| { readonly from: number; readonly fromTitle?: string }
 );
 
 type ItemPlacedEntry = { readonly what: "item-placed" } & ItemPlacedDetails &
@@ -141,8 +146,13 @@ type ItemPlacedEntry = { readonly what: "item-placed" } & ItemPlacedDetails &
 // moved from one, or taken out of one. It has the epic placed in, the epic
 // left, or both.
 export type ItemPlacedInEpicDetails = { readonly item: string } & (
-	| { readonly epic: number; readonly from?: number }
-	| { readonly from: number }
+	| {
+			readonly epic: number;
+			readonly epicTitle?: string;
+			readonly from?: number;
+			readonly fromTitle?: string;
+	  }
+	| { readonly from: number; readonly fromTitle?: string }
 );
 
 type ItemPlacedInEpicEntry = {
@@ -153,11 +163,15 @@ type ItemPlacedInEpicEntry = {
 type SliceCreatedEntry = {
 	readonly what: "slice-created";
 	readonly slice: number;
+	// The slice's title now.
+	readonly sliceTitle?: string;
 };
 
 type SliceEditedEntry = {
 	readonly what: "slice-edited";
 	readonly slice: number;
+	// The slice's title now.
+	readonly sliceTitle?: string;
 	readonly changed: readonly EditedField[];
 };
 
@@ -174,11 +188,15 @@ type OrderSetEntry = {
 type EpicCreatedEntry = {
 	readonly what: "epic-created";
 	readonly epic: number;
+	// The epic's title now.
+	readonly epicTitle?: string;
 };
 
 type EpicEditedEntry = {
 	readonly what: "epic-edited";
 	readonly epic: number;
+	// The epic's title now.
+	readonly epicTitle?: string;
 	readonly changed: readonly EditedField[];
 };
 

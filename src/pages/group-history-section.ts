@@ -2,6 +2,7 @@ import { EDITED_FIELDS } from "./activity-answer.ts";
 import {
 	changedText,
 	epicEndsOf,
+	type PlaceNamed,
 	type PlacingEnds,
 	sliceEndsOf,
 } from "./feed-sentences.ts";
@@ -101,17 +102,17 @@ ${this.renderTable(history)}`;
 	}
 
 	// The one the page is about is the one placed in or the one left.
-	#placed(placedItem: string, ends: PlacingEnds<number>): Html {
+	#placed(placedItem: string, ends: PlacingEnds<PlaceNamed>): Html {
 		const item = this.#itemNamed(placedItem);
 		if (ends.into === undefined) {
 			return html`took ${item} out of it`;
 		}
-		if (ends.into !== this.#own.number) {
-			return html`moved ${item} out of it to ${this.#links.link(ends.into)}`;
+		if (ends.into.number !== this.#own.number) {
+			return html`moved ${item} out of it to ${this.#links.link(ends.into.number, ends.into.title)}`;
 		}
 		if (ends.from === undefined) {
 			return html`placed ${item} in it`;
 		}
-		return html`moved ${item} into it from ${this.#links.link(ends.from)}`;
+		return html`moved ${item} into it from ${this.#links.link(ends.from.number, ends.from.title)}`;
 	}
 }

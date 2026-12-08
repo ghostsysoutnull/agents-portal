@@ -1,6 +1,7 @@
 import type { Context, Hono } from "hono";
 import { EPIC_KIND, type EpicNamed } from "../record/epics.ts";
 import { answer } from "./came-back.ts";
+import { groupTitlesOf } from "./group-titles-of.ts";
 import { namedAmong } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -53,13 +54,14 @@ export class EpicAddresses {
 		const { epics, epicStandings } = this.#record;
 		const standing = epicStandings.getOf(named);
 		const names = sessionNamesOf(this.#record, named.project);
+		const titles = groupTitlesOf(this.#record, named.project);
 		return answer(context, {
 			asOf: this.#record.log.now(),
 			epic: {
 				...withState(epics.get(named), standing),
 				history: epics
 					.getHistory(named)
-					.map((event) => names.withActorName(event)),
+					.map((event) => names.withActorName(titles.withTitlesIn(event))),
 			},
 			items: standing.workItems,
 			slices: namedAmong(

@@ -183,6 +183,42 @@ test("the first cell has the id in bold and linked, the kind as a mark and the t
 	);
 });
 
+test("the last thing that happened, a placing, has the title of the slice under the pointer", () => {
+	const cell = lastCellOf({
+		at: "2026-12-04T11:57:00Z",
+		what: "item-placed",
+		session: 19,
+		item: "AP-56",
+		itemTitle: "The title",
+		slice: 15,
+		sliceTitle: `"<Titled>"`,
+	});
+
+	assert.match(
+		cell,
+		/placed it in <a href="\/projects\/AP\/slices\/15" title="&quot;&lt;Titled&gt;&quot;">slice 15<\/a>/,
+	);
+});
+
+test("the last thing that happened, a move between epics, has both titles under the pointer", () => {
+	const cell = lastCellOf({
+		at: "2026-12-04T11:57:00Z",
+		what: "item-placed-in-epic",
+		session: 19,
+		item: "AP-56",
+		itemTitle: "The title",
+		epic: 11,
+		epicTitle: "Telegram",
+		from: 10,
+		fromTitle: "Quality",
+	});
+
+	assert.match(
+		cell,
+		/moved it from <a href="\/projects\/AP\/epics\/10" title="Quality">epic 10<\/a> to <a href="\/projects\/AP\/epics\/11" title="Telegram">epic 11<\/a>/,
+	);
+});
+
 test("a work item in a slice and an epic has both on a second line, the slice first", () => {
 	const section = render({
 		started: [startedItem({ slice: SLICE, epic: EPIC })],

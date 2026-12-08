@@ -170,6 +170,7 @@ test("a slice is read with its history, in the shape a work item's has", async (
 				kind: "slice-created",
 				details: {
 					slice: 2,
+					sliceTitle: "You see more",
 					title: "You see the second thing",
 					description: "",
 				},
@@ -178,7 +179,11 @@ test("a slice is read with its history, in the shape a work item's has", async (
 				at: "2026-12-04T12:05:00Z",
 				actor: bySessionOne,
 				kind: "slice-edited",
-				details: { slice: 2, title: "You see more" },
+				details: {
+					slice: 2,
+					sliceTitle: "You see more",
+					title: "You see more",
+				},
 			},
 		],
 	);
@@ -445,8 +450,14 @@ test("the activity's feed has the slices created, edited and put in order", asyn
 			what: "slice-edited",
 			session: 1,
 			slice: 1,
+			sliceTitle: "You see more",
 			changed: ["title", "description"],
 		},
-		{ at, what: "slice-created", slice: 3 },
+		{
+			at,
+			what: "slice-created",
+			slice: 3,
+			sliceTitle: "You see the third thing",
+		},
 	]);
 });

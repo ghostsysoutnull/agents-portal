@@ -42,8 +42,12 @@ show the difference because it knows only single work items.
 
 - **The number is a name, not a place.** It is given when the epic or the slice is
   created and never changes, as a session's number does not. The order of the slices can
-  change, so slice 3 may come before slice 2. A page always writes the title beside the
-  number.
+  change, so slice 3 may come before slice 2. A page writes the title beside the number
+  where slices or epics are listed, in a heading, in the head of a page and in a row
+  that has the room for it, and under the pointer of its link in the other rows and in
+  a sentence about something else. Narrowed on
+  2026-12-05 by the human, and built with AP-60: "A slice and an epic named in a
+  sentence (AP-60, AP-84)" has the rule.
 
 ## The states
 
@@ -826,11 +830,12 @@ line.
   a row, in a heading and in every sentence. The one exception is the epic an Epic page
   is about, which is not linked on its own page.
 - **In a row of a table, the link has the epic's title** as the text shown under the
-  pointer, as a slice's link has. In a sentence of the feed or of a history it has none.
-  Since AP-102, the place of a work item on the Activity page is written as a row names
-  it, with the title, for the slice and for the epic alike: after a sentence of the feed,
-  and in the line of what a live session holds. The slice or the epic that a sentence
-  itself names, such as "placed AP-7 in epic 2", still has none.
+  pointer, as a slice's link has. Since AP-102, the place of a work item on the Activity
+  page is written as a row names it, with the title, for the slice and for the epic
+  alike: after a sentence of the feed, and in the line of what a live session holds.
+  Since AP-60, the slice or the epic that a sentence of the feed or of a history itself
+  names, such as "placed AP-7 in epic 2", has its title under the pointer too: "A slice
+  and an epic named in a sentence (AP-60, AP-84)" below.
 - **Its state reads** "open", "under way" or "all done". As a mark, open is grey, under
   way blue and all done green.
 - **How far it is reads** as for a slice: "2 of 5 work items done", "1 of 1 work item
@@ -909,6 +914,83 @@ Slice page's, so its list of pages ends "/projects/{project}/items/{item},
 and the working time of each work item in the Epic page's table, the epic's own figures,
 and the defects it caused. The design's "Where they are shown" asks for them on the Epic
 page, as it does on the Slice page, which has none of them yet either.
+
+### A slice and an epic named in a sentence (AP-60, AP-84)
+
+Settled on 2026-12-05 by the human, for slices, and the same day for epics, with AP-84;
+built with AP-60. Until then a sentence of the feed or of a history wrote "slice 3" and
+"epic 2" as links with nothing under the pointer, against "What is kept about each",
+which said that a page always writes the title beside the number.
+
+**The rule, for every page**
+
+- **Beside the number:** where slices or epics are listed, in a heading, in the head of
+  a page, and in a row that has the room for it, as the table of the work items under
+  way on the Activity page does. "slice 3: You see …", "Slice 3:" and the title, "Epic
+  2" and the title, "slice 3, You see …".
+- **Under the pointer:** in the other rows and in a sentence about something else,
+  "slice 3" and "epic 2" are links with the title as the text shown under the pointer,
+  and nothing beside them. Those rows did so already, and since AP-60 a sentence does
+  too.
+- **The title is the one it has now,** not the one it had when the sentence's event
+  happened, as a work item's title in the feed is. "changed the title of slice 3" shows
+  the new title under the pointer.
+
+**What the answers gain**
+
+- **An entry of the feed** gains `sliceTitle` when it has `slice`, `epicTitle` when it
+  has `epic`, and `fromTitle` when it has `from`: the title, now, of the slice or the
+  epic that the number names. They are the kinds `slice-created`, `slice-edited`,
+  `item-placed`, `epic-created`, `epic-edited` and `item-placed-in-epic`. `from` is a
+  slice on `item-placed` and an epic on `item-placed-in-epic`. The entries are those of
+  `feed` in `GET /projects/{project}/activity`, `last` of each work item under way in
+  its `work`, and `happened` of each session in `GET /projects/{project}/timeline`,
+  which have the keys and the values the feed gives an entry. The timeline writes no
+  sentence, so no page changes for it.
+- **An event of a history** gains the same three keys in its `details`, beside the
+  number each titles, on the same six kinds. The histories are those of
+  `GET /projects/{project}/items/{item}`, of the retrospective's answer, which holds its
+  work item's history, of `GET /projects/{project}/slices/{slice}` and of
+  `GET /projects/{project}/epics/{epic}`.
+- **No other key changes,** and no other kind of entry or event gains one. `itemSlice`
+  and `itemEpic` stay as they are: they say where the work item is now. On a placing
+  they may hold the same title as a new key; the sentence reads the new keys, and the
+  page goes on not reading `itemSlice` and `itemEpic` on a placing.
+- **On `slice-created` and `epic-created`,** `details` keeps the `title` given at the
+  creation beside the new key, the title now. "created the slice" on its own page reads
+  neither.
+- **The titles are those of the event's own project:** slice 3 of AP and slice 3 of
+  another project are two slices.
+- **A number with no slice or epic of that number** gets no title key. It cannot happen
+  today: a slice or an epic is never removed, and an event names only one that exists.
+  The page then writes the link with nothing under the pointer.
+- **What it costs:** the titles are read once for each answer, from the slices and the
+  epics of the project, as `itemSlice` is read for the feed; no answer reads the log
+  again for each entry.
+
+**What the pages write**
+
+- **The feed's sentences on the Activity page:** "created slice 3", "changed the title
+  of epic 2", "placed AP-7 in slice 3", "moved AP-7 from slice 2 to slice 3" and "took
+  AP-7 out of epic 1". Each slice and each epic in them has its title under the pointer,
+  both ends of a move included.
+- **The last thing that happened to a work item under way,** on the Activity page,
+  which is a placing when it names a slice or an epic: "placed it in slice 3", "moved it
+  from epic 1 to epic 2", with the same titles.
+- **The History of the Item page and of the Retrospective page:** "placed it in slice
+  3", "moved it from epic 1 to epic 2", "took it out of slice 2", with the same titles.
+- **The History of the Slice page and of the Epic page:** the other slice or epic of a
+  move, "moved AP-7 into it from slice 2" and "moved AP-7 out of it to epic 3", has its
+  title under the pointer. The one the page is about is "it", or is left out, as
+  before.
+- **As it is written in the page,** as a row writes it:
+  `<a href="/projects/AP/slices/3" title="You see what the work is for">slice 3</a>`.
+
+**What AP-60 leaves as it is:** the briefing, the MCP tools, the messages on Telegram,
+every place that writes the title beside the number already, such as the Item page's
+head and the headings of Open on the Project page, and every row and place of a work
+item that has the title under the pointer already, such as the Slice column of the Epic
+page and the place after a sentence of the feed.
 
 ## Tried on this build's own work
 

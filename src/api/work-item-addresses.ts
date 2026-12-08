@@ -20,6 +20,7 @@ import {
 	workItemKind,
 	workItemStatus,
 } from "./fields.ts";
+import { groupTitlesOf } from "./group-titles-of.ts";
 import { readBody, readQuery } from "./input.ts";
 import { sliceAndEpicOf } from "./number-and-title.ts";
 import type {
@@ -183,6 +184,7 @@ export class WorkItemAddresses {
 	#partsNamingSessions(id: string) {
 		const { notes, claims, workItems, commits } = this.#record;
 		const names = sessionNamesOf(this.#record, projectKeyOf(id));
+		const titles = groupTitlesOf(this.#record, projectKeyOf(id));
 		return {
 			notes: notes.getAll(id).map((note) => names.withActorName(note)),
 			claims: claims
@@ -190,7 +192,7 @@ export class WorkItemAddresses {
 				.map((claim) => names.withSessionName(claimAnswer(claim))),
 			history: workItems
 				.getHistory(id)
-				.map((event) => names.withActorName(event)),
+				.map((event) => names.withActorName(titles.withTitlesIn(event))),
 			commits: commits
 				.getOfWorkItem(id)
 				.map((commit) => names.withSessionName(commitAnswer(commit))),

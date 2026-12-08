@@ -318,7 +318,43 @@ test("a work item's history has its placings", async () => {
 	assert.deepEqual(body.history.at(-1).details, {
 		item: "AP-1",
 		slice: 2,
+		sliceTitle: "You see the second thing",
 	});
+});
+
+test("a work item's history titles both ends of a move between slices and a taking out", async () => {
+	const portal = await portalWithSlices();
+	await portal.post(placeAddress("AP-1"), { slice: 2 });
+	await portal.post(placeAddress("AP-1"), { slice: 3 });
+	await portal.post(placeAddress("AP-1"), { slice: null });
+
+	const { body } = await portal.get(`${ITEMS}/AP-1`);
+
+	assert.deepEqual(
+		body.history.slice(-2).map((event: { details: object }) => event.details),
+		[
+			{
+				item: "AP-1",
+				slice: 3,
+				sliceTitle: "You see the third thing",
+				from: 2,
+				fromTitle: "You see the second thing",
+			},
+			{ item: "AP-1", from: 3, fromTitle: "You see the third thing" },
+		],
+	);
+});
+
+test("a slice's title in a history is the one of its own project", async () => {
+	const portal = await portalWithSlices();
+	await portal.post(placeAddress("AP-1"), { slice: 1 });
+
+	const { body } = await portal.get(`${ITEMS}/AP-1`);
+
+	assert.equal(
+		body.history.at(-1).details.sliceTitle,
+		"You see the first thing",
+	);
 });
 
 test("the work items of a list have their slice", async () => {
@@ -415,6 +451,7 @@ test("the activity's feed has the placings, with the slice placed in and the sli
 			item: "AP-1",
 			itemTitle: "The first task",
 			from: 3,
+			fromTitle: "You see the third thing",
 		},
 		{
 			at,
@@ -422,7 +459,9 @@ test("the activity's feed has the placings, with the slice placed in and the sli
 			item: "AP-1",
 			itemTitle: "The first task",
 			slice: 3,
+			sliceTitle: "You see the third thing",
 			from: 2,
+			fromTitle: "You see the second thing",
 		},
 		{
 			at,
@@ -430,6 +469,7 @@ test("the activity's feed has the placings, with the slice placed in and the sli
 			item: "AP-1",
 			itemTitle: "The first task",
 			slice: 2,
+			sliceTitle: "You see the second thing",
 			session: 1,
 		},
 	]);

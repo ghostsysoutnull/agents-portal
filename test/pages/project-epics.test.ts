@@ -144,7 +144,7 @@ test("the Item page's history links the epics of a placing", async () => {
 
 	assert.match(
 		sectionOf(text, "History"),
-		/moved it from <a href="\/projects\/AP\/epics\/1">epic 1<\/a> to <a href="\/projects\/AP\/epics\/2">epic 2<\/a>/,
+		/moved it from <a href="\/projects\/AP\/epics\/1" title="The first purpose">epic 1<\/a> to <a href="\/projects\/AP\/epics\/2" title="The second purpose">epic 2<\/a>/,
 	);
 });
 
@@ -156,7 +156,7 @@ test("the Item page's history links the epic a work item is placed in", async ()
 
 	assert.match(
 		sectionOf(text, "History"),
-		/placed it in <a href="\/projects\/AP\/epics\/2">epic 2<\/a>/,
+		/placed it in <a href="\/projects\/AP\/epics\/2" title="The second purpose">epic 2<\/a>/,
 	);
 });
 
@@ -169,7 +169,7 @@ test("the Item page's history links the epic a work item is taken out of", async
 
 	assert.match(
 		sectionOf(text, "History"),
-		/took it out of <a href="\/projects\/AP\/epics\/1">epic 1<\/a>/,
+		/took it out of <a href="\/projects\/AP\/epics\/1" title="The first purpose">epic 1<\/a>/,
 	);
 });
 
@@ -207,12 +207,60 @@ test("the Activity page links the epics of its feed", async () => {
 
 	assert.deepEqual(
 		[
-			text.includes('created <a href="/projects/AP/epics/1">epic 1</a>'),
 			text.includes(
-				'(The first task)</span> in <a href="/projects/AP/epics/2">epic 2</a>',
+				'created <a href="/projects/AP/epics/1" title="The first purpose">epic 1</a>',
+			),
+			text.includes(
+				'(The first task)</span> in <a href="/projects/AP/epics/2" title="The second purpose">epic 2</a>',
 			),
 		],
 		[true, true],
+	);
+});
+
+test("the Activity page titles both epics of a move and the epic of a taking out", async () => {
+	const portal = await portalWithTwoEpics();
+	await place(portal, "AP-1", { epic: 1 });
+	await place(portal, "AP-1", { epic: 2 });
+	await place(portal, "AP-1", { epic: null });
+
+	const text = await page(portal, "/projects/AP/activity");
+
+	assert.deepEqual(
+		[
+			text.includes(
+				'from <a href="/projects/AP/epics/1" title="The first purpose">epic 1</a> to <a href="/projects/AP/epics/2" title="The second purpose">epic 2</a>',
+			),
+			text.includes(
+				'out of <a href="/projects/AP/epics/2" title="The second purpose">epic 2</a>',
+			),
+		],
+		[true, true],
+	);
+});
+
+test("the Activity page shows the title an epic has now in the sentence that created it", async () => {
+	const portal = await portalWithTwoEpics();
+	await portal.post(`${EPICS}/1/edit`, { title: "The renamed purpose" });
+
+	const text = await page(portal, "/projects/AP/activity");
+
+	assert.ok(
+		text.includes(
+			'created <a href="/projects/AP/epics/1" title="The renamed purpose">epic 1</a>',
+		),
+	);
+});
+
+test("the Activity page escapes an epic's title under the pointer of its sentence", async () => {
+	const portal = await portalWithMarkupEpic();
+
+	const text = await page(portal, "/projects/AP/activity");
+
+	assert.ok(
+		text.includes(
+			`created <a href="/projects/AP/epics/1" title="${ESCAPED}">epic 1</a>`,
+		),
 	);
 });
 

@@ -151,6 +151,36 @@ test("a lane has its runs and what happened, with times as text", async () => {
 	);
 });
 
+test("what happened in a lane titles the slice and the epic its entries name, as they are now", async () => {
+	const portal = await portalWithHeldItem();
+	await portal.post("/projects/AP/slices", {
+		title: "You see it",
+		description: "",
+	});
+	await portal.post("/projects/AP/slices/1/edit", { title: "You see more" });
+	await portal.post("/projects/AP/epics", {
+		title: "Quality",
+		description: "",
+	});
+	await portal.post("/projects/AP/items/AP-1/place", { slice: 1, session: 1 });
+	await portal.post("/projects/AP/items/AP-1/place", { epic: 1, session: 1 });
+
+	const { body } = await portal.get(TIMELINE);
+
+	assert.deepEqual(
+		body.sessions[0].happened
+			.filter(({ what }: { what: string }) => what.startsWith("item-placed"))
+			.map(({ sliceTitle, epicTitle }: Record<string, string>) => [
+				sliceTitle,
+				epicTitle,
+			]),
+		[
+			["You see more", undefined],
+			[undefined, "Quality"],
+		],
+	);
+});
+
 test("a session that handed off has no lane", async () => {
 	const portal = await portalWithHeldItem();
 	await portal.post("/projects/AP/sessions/2/handoff", handoffSections());

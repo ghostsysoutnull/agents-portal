@@ -13,6 +13,7 @@ import {
 	type WorkItemKind,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { type GroupTitleKeys, GroupTitles } from "./group-titles.ts";
 import { compareTimes, isBefore } from "./is-before.ts";
 import type { ProjectReadings } from "./project-readings.ts";
 import {
@@ -69,7 +70,7 @@ export type FeedWhat =
 	| "kind-created";
 
 // A field that does not apply to an entry is absent.
-export type FeedEntry = {
+export type FeedEntry = GroupTitleKeys & {
 	readonly at: Temporal.Instant;
 	readonly what: FeedWhat;
 	readonly session?: number;
@@ -226,6 +227,7 @@ export class ActivityFeed {
 		const events = this.#log.getEvents(project);
 		const kept = this.#readings.getWorkItems(project);
 		const workItems = workItemsNowIn(events, kept);
+		const groupTitles = new GroupTitles(events);
 		const now = this.#log.now();
 		const commitEntries = new CommitFeedEntries(
 			events,
@@ -242,7 +244,10 @@ export class ActivityFeed {
 				.toReversed()
 				.sort(newestFirst),
 			asNow: (entry) =>
-				withWorkItemsNow(commitEntries.withCommitAsNow(entry), workItems),
+				withGroupTitles(
+					withWorkItemsNow(commitEntries.withCommitAsNow(entry), workItems),
+					groupTitles,
+				),
 		};
 	}
 
@@ -347,6 +352,11 @@ function withWorkItemsNow(
 		...findNow(entry.item, workItems),
 		...(causeTitle === undefined ? {} : { causeTitle }),
 	};
+}
+
+// With the titles, as they are now, of the slice or the epic it names.
+function withGroupTitles(entry: FeedEntry, titles: GroupTitles): FeedEntry {
+	return { ...entry, ...titles.keysFor(entry.what, entry) };
 }
 
 function findNow(

@@ -1988,7 +1988,8 @@ One row for each entry of `work.started`, in the answer's order. Its head is "Wo
     entry, which leaves the work item out: "claimed", "recorded a finding", "changed the
     description". The row names the work item already.
   - **A placing reads as History writes it too:** "placed it in slice 3", "moved it
-    from slice 2 to slice 3", and the same for an epic.
+    from slice 2 to slice 3", and the same for an epic. Since AP-60, each slice and
+    each epic in it has its title under the pointer.
   - **Under it, the first words** of a note, of a fault, and of a finding that was
     rejected or withdrawn, as the feed writes them under its sentence, in the same
     cell. A handoff has first words in the feed and is never a work item's `last`.

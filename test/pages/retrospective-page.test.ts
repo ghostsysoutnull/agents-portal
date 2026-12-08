@@ -50,6 +50,35 @@ async function portalWithFirstUnderWay(): Promise<Portal> {
 	return portal;
 }
 
+test("the History writes the title of the slice and of the epic its work item is placed in under the pointer", async () => {
+	const portal = await portalWithFirstUnderWay();
+	await portal.post("/projects/AP/slices", {
+		title: "You see it",
+		description: "",
+	});
+	await portal.post("/projects/AP/epics", {
+		title: "Quality",
+		description: "",
+	});
+	await portal.post("/projects/AP/items/AP-3/place", { slice: 1 });
+	await portal.post("/projects/AP/items/AP-3/place", { epic: 1 });
+
+	const { text } = await pageOf(portal);
+
+	const history = sectionOf(text, "History");
+	assert.deepEqual(
+		[
+			history.includes(
+				'<a href="/projects/AP/slices/1" title="You see it">slice 1</a>',
+			),
+			history.includes(
+				'<a href="/projects/AP/epics/1" title="Quality">epic 1</a>',
+			),
+		],
+		[true, true],
+	);
+});
+
 async function portalWithFirstDone(): Promise<Portal> {
 	const portal = await portalWithFirstUnderWay();
 	await portal.post("/projects/AP/items/AP-3/finish", {

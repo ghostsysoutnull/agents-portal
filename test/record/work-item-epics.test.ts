@@ -284,6 +284,7 @@ test("the feed has a placing in an epic with its work item, the epic placed in a
 			itemTitle: "A task",
 			itemEpic: { number: 2, title: "A purpose" },
 			epic: 2,
+			epicTitle: "A purpose",
 			session: 1,
 		},
 	]);
@@ -302,19 +303,23 @@ test("the feed has a move with the epic left, and a taking out without an epic p
 			item: "AP-1",
 			itemTitle: "A task",
 			from: 3,
+			fromTitle: "A purpose",
 		},
 		{
 			what: "item-placed-in-epic",
 			item: "AP-1",
 			itemTitle: "A task",
 			epic: 3,
+			epicTitle: "A purpose",
 			from: 2,
+			fromTitle: "A purpose",
 		},
 		{
 			what: "item-placed-in-epic",
 			item: "AP-1",
 			itemTitle: "A task",
 			epic: 2,
+			epicTitle: "A purpose",
 		},
 	]);
 });
@@ -336,8 +341,13 @@ test("the feed's entries of a placing in a slice and of one in an epic keep the 
 		itemEpic: { number: 2, title: "A purpose" },
 	};
 	assert.deepEqual(placings.toSorted(byWhat), [
-		{ what: "item-placed", ...now, slice: 3 },
-		{ what: "item-placed-in-epic", ...now, epic: 2 },
+		{ what: "item-placed", ...now, slice: 3, sliceTitle: "You see a thing" },
+		{
+			what: "item-placed-in-epic",
+			...now,
+			epic: 2,
+			epicTitle: "A purpose",
+		},
 	]);
 });
 

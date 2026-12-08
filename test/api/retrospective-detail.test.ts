@@ -426,6 +426,34 @@ test("a retrospective that judged nothing has no judged", async () => {
 
 // History
 
+test("the history titles the slice and the epic its work item is placed in", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post("/projects/AP/slices", {
+		title: "You see it",
+		description: "",
+	});
+	await portal.post("/projects/AP/epics", {
+		title: "Quality",
+		description: "",
+	});
+	await portal.post(RETROSPECTIVES, { session: 1 });
+	await portal.post("/projects/AP/items/AP-3/place", { slice: 1 });
+	await portal.post("/projects/AP/items/AP-3/place", { epic: 1 });
+
+	const { history } = await detailOf(portal, 1);
+
+	const titles = history
+		.filter(({ kind }: { kind?: string }) => kind?.startsWith("item-placed"))
+		.map(({ details }: { details: Record<string, string> }) => [
+			details.sliceTitle,
+			details.epicTitle,
+		]);
+	assert.deepEqual(titles, [
+		["You see it", undefined],
+		[undefined, "Quality"],
+	]);
+});
+
 test("the history is oldest first: the work item's events, and the kinds made, findings sorted and suggestions made", async () => {
 	const portal = await portalWithTwoSessions();
 	await portal.post(RETROSPECTIVES, { session: 1 });

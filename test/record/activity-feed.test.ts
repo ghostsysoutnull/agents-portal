@@ -569,6 +569,7 @@ test("a slice that is created is listed with its number", () => {
 		what: "slice-created",
 		session: 1,
 		slice: 1,
+		sliceTitle: "You see it",
 	});
 });
 
@@ -578,7 +579,12 @@ test("a slice created by an API caller is listed with no session", () => {
 	record.slices.create(slice(), api);
 
 	assert.deepEqual(record.activityFeed.getOf("AP").map(readable), [
-		{ at: "2026-12-04T12:00:00Z", what: "slice-created", slice: 1 },
+		{
+			at: "2026-12-04T12:00:00Z",
+			what: "slice-created",
+			slice: 1,
+			sliceTitle: "You see it",
+		},
 	]);
 });
 
@@ -597,6 +603,7 @@ test("an edit of a slice is listed with what it changed, title before descriptio
 		what: "slice-edited",
 		session: 1,
 		slice: 1,
+		sliceTitle: "You see more",
 		changed: ["title", "description"],
 	});
 });
@@ -641,6 +648,7 @@ test("an epic that is created is listed with its number", () => {
 		what: "epic-created",
 		session: 1,
 		epic: 1,
+		epicTitle: "Quality",
 	});
 });
 
@@ -650,7 +658,12 @@ test("an epic created by an API caller is listed with no session", () => {
 	record.epics.create(epic(), api);
 
 	assert.deepEqual(record.activityFeed.getOf("AP").map(readable), [
-		{ at: "2026-12-04T12:00:00Z", what: "epic-created", epic: 1 },
+		{
+			at: "2026-12-04T12:00:00Z",
+			what: "epic-created",
+			epic: 1,
+			epicTitle: "Quality",
+		},
 	]);
 });
 
@@ -669,6 +682,7 @@ test("an edit of an epic is listed with what it changed, title before descriptio
 		what: "epic-edited",
 		session: 1,
 		epic: 1,
+		epicTitle: "Cost",
 		changed: ["title", "description"],
 	});
 });
@@ -716,8 +730,18 @@ test("an epic and a slice of the same number are listed apart, each as what it i
 	record.slices.create(slice(), api);
 
 	assert.deepEqual(record.activityFeed.getOf("AP").map(readable), [
-		{ at: "2026-12-04T12:01:00Z", what: "slice-created", slice: 1 },
-		{ at: "2026-12-04T12:00:00Z", what: "epic-created", epic: 1 },
+		{
+			at: "2026-12-04T12:01:00Z",
+			what: "slice-created",
+			slice: 1,
+			sliceTitle: "You see it",
+		},
+		{
+			at: "2026-12-04T12:00:00Z",
+			what: "epic-created",
+			epic: 1,
+			epicTitle: "Quality",
+		},
 	]);
 });
 

@@ -4,6 +4,9 @@ import { Portal, portalWithTwoSessions, task } from "../api/portal.ts";
 
 const SLICES = "/projects/AP/slices";
 
+const MARKUP = `<script>"x"</script> & co`;
+const ESCAPED = "&lt;script&gt;&quot;x&quot;&lt;/script&gt; &amp; co";
+
 // The portal of portalWithTwoSessions, with the slices 1 to 3 of AP, created
 // by an API caller at noon.
 async function portalWithThreeSlices(): Promise<Portal> {
@@ -408,7 +411,23 @@ test("in the history a work item links to its Item page and another slice to its
 
 	assert.match(
 		sectionOf(page, "History"),
-		/<td>moved <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span> into it from <a href="\/projects\/AP\/slices\/1">slice 1<\/a><\/td>/,
+		/<td>moved <a href="\/projects\/AP\/items\/AP-1">AP-1<\/a> <span class="muted">\(The first task\)<\/span> into it from <a href="\/projects\/AP\/slices\/1" title="You see the first thing">slice 1<\/a><\/td>/,
+	);
+});
+
+test("in the history the other slice of a move out has its title under the pointer, escaped", async () => {
+	const portal = await portalWithThreeSlices();
+	await portal.post(`${SLICES}/3/edit`, { title: MARKUP });
+	await portal.post("/projects/AP/items/AP-1/place", { slice: 2 });
+	await portal.post("/projects/AP/items/AP-1/place", { slice: 3 });
+
+	const page = await slicePage(portal);
+
+	assert.match(
+		sectionOf(page, "History"),
+		new RegExp(
+			`out of it to <a href="/projects/AP/slices/3" title="${ESCAPED}">slice 3</a>`,
+		),
 	);
 });
 
@@ -423,9 +442,6 @@ test("the slice the page is about is not linked in its own history", async () =>
 		/href="\/projects\/AP\/slices\/2"/,
 	);
 });
-
-const MARKUP = `<script>"x"</script> & co`;
-const ESCAPED = "&lt;script&gt;&quot;x&quot;&lt;/script&gt; &amp; co";
 
 test("a slice's title arrives escaped in the head and in the tab's title", async () => {
 	const portal = await portalWithThreeSlices();
