@@ -37,6 +37,7 @@ dead after 30 minutes of silence.
 | Developer | A sub-agent on Sonnet or Opus | `.claude/agents/developer.md` | Writes the code for one work item until the checks pass. |
 | Reviewer | A fresh sub-agent on Opus | `.claude/agents/reviewer.md` | Reviews each work item before it is committed, and a whole slice before the human sees it. Changes nothing. |
 | Tester | A sub-agent on Sonnet | `.claude/agents/tester.md` | Tries a work item on a second portal with real Claude Code sessions, and reports what it saw. Changes nothing. |
+| Operator | A sub-agent on Haiku | `.claude/agents/operator.md` | Ends a session: runs the tests, takes in and pushes commits, restarts the portal when that is due, and records the lead's handoff when all of it is clean. Edits no file and makes no commit of its own. |
 
 In one folder, developers run one at a time, because the work items of a slice build on
 each other. Sub-agents save cost here, not time. Sessions that build at the same time,
@@ -82,22 +83,60 @@ held a session, the lead says so in one line of its first reply, and goes on. Ad
 
 ## At the end of a session
 
-Before `/handoff`, which records the handoff on the portal and ends the session:
+`/handoff` records the handoff on the portal and ends the session. In this build the
+lead does two steps itself, and the operator, a sub-agent on Haiku, does the rest:
 
-1. **Run the tests** and report the result as it is. Failing tests go into "left".
-2. **Update the docs table** in `CLAUDE.md` if a doc was added, moved or removed.
-3. **Commit locally** what is finished and not yet committed, under its work item's id.
-   What stays uncommitted goes into "left". Push what is committed, as "Commits" below
-   says.
-4. **Restart the portal** when `src/` changed and the portal runs as a service:
-   `bash tools/portal-service.sh restart`. It does not pick up new code by itself. When it
-   runs in the human's terminal, say in "left" that it still runs the older code.
-   [Running the portal](../running/running.md) has the commands. Added on 2026-12-05.
-   A session in a folder other than the main one does not restart it: "Several sessions
-   at once" below says what it does in place of this step.
+1. **Update the docs table** in `CLAUDE.md` if a doc was added, moved or removed.
+2. **Commit locally** what is finished and not yet committed, under its work item's id.
+   What stays uncommitted goes into "left".
+3. **Start the operator, in place of the `handoff` call,** with the session's number,
+   the number of the session whose handoff the briefing showed, and the handoff as the
+   skill shapes it: `done`, `left`, `learned`, and `itemsDone` and `itemsLeft` when
+   there are any. The lead runs no test and no git command of its own here. The
+   operator:
+   - runs the tests;
+   - takes in what other sessions pushed, and pushes what is committed, as "Committing
+     and pushing" below says;
+   - restarts the portal when the code changed after the service started, in the main
+     folder only: "Restarting the portal" below has the rules, and
+     [Running the portal](../running/running.md) the commands;
+   - reads the handoffs of other sessions, as "Handing off" below says;
+   - when all of that is clean, makes the `handoff` call with the lead's words,
+     unchanged, and sets the tab's title.
 
-After `/handoff`, the lead's last reply ends with one line: type `/clear` before the next
-`/lead`. Added on 2026-12-06, with AP-88.
+   [Its definition](../../.claude/agents/operator.md) has its steps and says when a
+   check is clean.
+4. **When the operator made no call,** its report names the check that is not clean.
+   The lead does what the entry below says for it, then makes the `handoff` call itself,
+   as the skill's steps 3 to 5 say. It does not start the operator again.
+   - Changes that are not committed, a conflict in the rebase, tests that fail or were
+     cancelled: into "left", as they are.
+   - Commits that are not pushed: the lead pushes them when the tests passed and nothing
+     waits to be taken in, as "Committing and pushing" below says. Otherwise into "left".
+   - Commits pushed from a folder other than the main one that change `src/`: the lead
+     asks the session in the main folder for the restart, as "Restarting the portal"
+     below says.
+   - A restart that failed: into "left", with what it printed.
+   - A service that does not run: the portal runs in the human's terminal, or not at
+     all. When this session's commits changed `src/`, "left" says that a portal in a
+     terminal still runs the older code. When no portal answers, the lead tells the
+     human: no handoff can be recorded.
+   - A handoff of another session: its entries that still hold go into this session's
+     "left" and "learned", as "Handing off" below says.
+   - A number for the briefing's handoff that the portal does not list: the lead reads
+     the newer handoffs itself, with the command of "Handing off" and the right number.
+
+Changed on 2026-12-08, with AP-190, at the human's word. Until then the lead ran the
+tests, the push and the restart itself and made the call: on 18 handoffs that took 3 to
+9 requests of the lead, each reading its whole context again. With the operator it takes
+3 when every check is clean: the start, one line while it runs, and the word to the
+human. A sub-agent runs in the background, which is why the operator makes the call: a
+report that the lead waits for before its own call costs a fourth request.
+
+After the handoff is recorded, the lead's last reply ends with one line: type `/clear`
+before the next `/lead`. Added on 2026-12-06, with AP-88. It is the reply after the
+operator's report, never the line the lead writes while the operator runs: a human who
+clears then loses the report.
 
 ## Several sessions at once
 
@@ -235,11 +274,14 @@ time.
 A session that starts is shown only the last handoff. Until AP-70, handoffs of sessions
 that worked at the same time are all shown, is built:
 
-- **Before `/handoff`, the session reads every handoff newer than the one it was shown
-  at its start,** with the command below. `SHOWN` is the number of the session whose
-  handoff the briefing showed. For each newer handoff the command prints the session and
-  the time, then its "left" and its "learned". It prints nothing when no session handed
-  off in between.
+- **Before a handoff is recorded, every handoff newer than the one the session was
+  shown at its start is read,** with the command below. The operator runs it, as "At the
+  end of a session" above says, and when it prints anything the operator makes no
+  `handoff` call and gives the lead what it printed. `SHOWN` is the number of the
+  session whose handoff the briefing showed. For each newer handoff the command prints
+  the session and the time, then its "left" and its "learned". It prints nothing when no
+  session handed off in between, and one line that says so when the portal lists no
+  handoff of that session.
 - **This session's "left" and "learned" take over each entry of them that still holds,**
   and name the session it comes from.
 - **The newest alone is not enough.** Two sessions that hand off minutes apart do not
@@ -254,9 +296,14 @@ that worked at the same time are all shown, is built:
 SHOWN=17
 curl -s http://127.0.0.1:4270/api/projects/AP/handoffs | python3 -c "
 import json, sys
+newer = []
 for handoff in json.load(sys.stdin)['handoffs']:
     if handoff['session'] == int(sys.argv[1]):
         break
+    newer.append(handoff)
+else:
+    sys.exit('No handoff of session ' + sys.argv[1] + ' is listed: the number is wrong.')
+for handoff in newer:
     print('session', handoff['session'], 'at', handoff['at'])
     print('Left:', handoff['left'], 'Learned:', handoff['learned'], sep='\n')" "$SHOWN"
 ```
