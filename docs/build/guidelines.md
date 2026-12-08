@@ -507,8 +507,11 @@ has the figures. A session adds no line here; a retrospective changes the list.
   the same thing, in each order.
 - **Every reader is named, in or out.** The lead searches the code for each place that
   reads the same list or count, and the block says whether the changed thing is in it.
-- **What another service, git or Node does is tried, or read in its docs,** before it is
-  written as a rule.
+- **What another service, git, systemd or Node does is tried on this machine,** before it
+  is written as a rule, and the block names the command it was tried with: its docs alone
+  are not enough. Changed on 2026-12-08 by retrospective 9, AP-191: a rule that is wrong
+  was 11 faults on the newest work items, among them what git does to a changed file and
+  what systemd leaves enabled.
 - **A pattern for a text from outside says which characters each part may hold,** and is
   tried on what must not pass.
 - **A rule that waits or tries again says what ends it,** and how long it can hold a lock
