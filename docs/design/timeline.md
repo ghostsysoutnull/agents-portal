@@ -12,17 +12,18 @@ built, as in parts 10 and 11.
 
 ## The sample
 
-- **Live:** `python3 tools/activity-timeline-sample.py`, then
-  `http://127.0.0.1:4290/projects/AP/activity`. It shows the running portal's Activity
-  page with the panel added, and changes nothing. The portal's own page, on port 4270,
-  does not have the panel until it is built. It is a thing to look at until then, and no
-  service: the portal needs no program beside it.
+- **Live, until 2026-12-08:** a small program beside the portal, on port 4290, drew the
+  panel onto the portal's Activity page, for the human to look at and change until the
+  portal had it. It was no service: the portal needs no program beside it. It was
+  removed with AP-185, once the human had the whole of it on the portal's own page. Its
+  last form is `git show 05f53d3:tools/activity-timeline-sample.py`.
 - **Saved:** [samples/activity-timeline-look.html](samples/activity-timeline-look.html),
   as it was when the human agreed it, and saved again on 2026-12-07 with each run's
   model and effort, which the human agreed then. Open it in a browser; nothing in it
   updates.
-- **Its spacing, sizes, colours and motion are the rules.** This doc has only what the
-  sample cannot show.
+- **Its spacing, sizes, colours and motion were the rules** the panel was built from.
+  Since the panel is built, its own styles, in `src/pages/timeline-styles.ts`, are the
+  look, and a change to the look is agreed on the running page or on a new sample.
 
 **Where the portal differs from the sample**
 
@@ -152,9 +153,9 @@ are in `test/record/timeline.test.ts`, and those of the questions in
 
 The rules of AP-175, the Activity page shows a timeline of the live sessions, written on
 2026-12-07, when it was built. The sample has the look and the motion: its markup, its
-styles and its sizes are taken over as they are, from the saved sample and from
-`tools/activity-timeline-sample.py` as committed with these rules, but for "Where the
-portal differs from the sample" above.
+styles and its sizes are taken over as they are, from the saved sample and from the
+sample's program as it was then, but for "Where the portal differs from the sample"
+above.
 
 It is the first panel of the Activity page, above Work, inside the part of the page
 that its script puts in place every 5 seconds.
@@ -348,8 +349,8 @@ looks, and to show when a session waits for an answer. They are on the portal, i
    on the portal, so that the timeline is never gone from the human's sight: on
    2026-12-07 the human said not to remove the graph, and that the portal should need
    no program beside it. The panel is live once a session in the main folder restarts
-   the portal; a work item of its own removes the program then. The saved sample
-   stays. Built on 2026-12-07, with each run's model and effort as text inside its
+   the portal; a work item of its own removes the program then: AP-185, on 2026-12-08.
+   The saved sample stays. Built on 2026-12-07, with each run's model and effort as text inside its
    lane and a switch that hides it.
 3. **AP-176, the timeline shows when a session waits for your answer.** A mark where a question
    was asked and one where it was answered, and the time between as a band on the

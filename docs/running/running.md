@@ -75,20 +75,6 @@ Pass the same `PORTAL_SERVICE` to the other commands, and remove it with `uninst
 when you are done. "Where the portal listens" in
 [the API design](../design/api-and-mcp.md) has the portal's settings.
 
-## The timeline's sample
-
-Added on 2026-12-07, with AP-170. The sample of [the timeline](../design/timeline.md) is
-a small program beside the portal, to look at until the timeline is a part of the portal.
-It shows the portal's Activity page with the panel "Timeline" added, and changes
-nothing. The portal's own page, on port 4270, does not have the panel until it is built.
-
-- **Run it:** `python3 tools/activity-timeline-sample.py`, then open
-  `http://127.0.0.1:4290/projects/AP/activity`. Ctrl+C stops it.
-- **It is no service,** at the human's word: the portal is to need no program beside it.
-  Started by a session of Claude Code, the sample stops when that session ends.
-- **How busy a run was** is known to it only from when it started.
-- **It goes when the panel is live on the portal.**
-
 ## Timing the answers
 
 `bash tools/time-answers.sh <record> <size>` times each answer of the portal on a copy
