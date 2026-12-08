@@ -443,3 +443,53 @@ question of the project, by what it keeps of it for this chat and this bot:
   note above its blocks.
 - [Telegram](telegram.md), where it says when Telegram is called with the switch off.
 
+### A work item's page shows its questions (AP-166)
+
+Written on 2026-12-07, before the code. Not checked by a reviewer yet, and not built:
+the session that wrote it handed off before the check ended.
+
+**The Item answer**
+
+- **`GET /projects/{project}/items/{item}` gains `questions`:** the questions of the
+  project whose work item is this one, in the order of their numbers. Each is the
+  question as `GET /projects/{project}/questions` gives it. A work item with none has
+  an empty list.
+- **A question's work item is the one its session held when it asked,** as the record
+  keeps it: `src/record/event.ts`, `QuestionAskedDetails`. A question asked while the
+  session held none is on no work item's page.
+- **What it costs:** one reading of the project's questions for each Item answer. The
+  reading goes over the project's events each time, as the sender's does every 5
+  seconds. The answer is timed on a copy of the real record before and after.
+
+**The section "Questions"**
+
+- **Where:** after "Notes" and "Findings", which stand side by side, and before "Time".
+- **With no question:** `No questions asked.`, muted, as "Defects caused" shows `No
+  defects caused.`
+- **Each question,** in the order of their numbers:
+  - a line with its number, its session with a link to the Session page, and when it
+    was asked, as the page writes a time: `Question 4 · session 41 · 7 Dec 14:02`;
+  - its text in full, with its line breaks, escaped;
+  - one line for what became of it, below.
+- **What became of it:**
+  - open: `Waits for you for 12 min.`
+  - answered at the terminal: `Answered at the terminal after 3 min:` and the answer.
+  - answered on Telegram: `Answered on Telegram after 3 min:` and the answer.
+  - closed: `Closed after 12 min: session 41 asked again.`, `... handed off.` or `...
+    was found dead.`
+- **The answer is shown in full,** with its line breaks, escaped. An answer of one line
+  stands on the line after the colon. A longer one stands under it.
+- **A length of time** is written as the page writes one elsewhere, with `lengthText`:
+  from when the question was asked to when it was answered or closed, and for an open
+  question to the time of the answer, `asOf`.
+- **The page is as of loading,** as every Item page: it does not update itself.
+
+**Rules for every page**
+
+- It only shows, it reads from the Item answer alone, and each session named links to
+  its page. Nothing here is a figure, a rate or an estimate.
+
+**The other docs**
+
+- [The pages](pages.md), "4. Item", and [the API](api-and-mcp.md), the Item answer.
+
