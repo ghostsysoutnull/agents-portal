@@ -327,6 +327,12 @@ just give me what I need now". These rules are the lead's reading of that.
   it. It offers no second look before the commit, and no file to open in place of the
   real page. Added on 2026-12-05, with AP-77: in session 12 the human answered such an
   offer with "why are you showing me this again?" and "I had approved this already".
+  What the human asked for or agreed on a sample also stays through later changes: a
+  change that would leave out or undo any of it names that to the human and asks,
+  before it is built. Widened on 2026-12-08 by retrospective 10, AP-202: on AP-199, a
+  question's options on Telegram go back to grey blocks, and on AP-182, a message on
+  Telegram names a session with its name, the lead built without a part of what the
+  human had chosen, or took it away with a later change, three times.
 - **Before agents start on a work item, the lead says once how many steps it has** and
   that each takes minutes, so that the human does not have to ask how it is going.
 - **A question comes last in the reply, and stands on its own.** The human may read
