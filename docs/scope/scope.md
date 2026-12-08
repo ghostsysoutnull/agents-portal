@@ -12,6 +12,7 @@ and agreed on 2026-12-07.
 The timeline of the live sessions was added and agreed on 2026-12-07, on a sample the
 human agreed.
 Session names were added and agreed on 2026-12-07.
+The public site and the public repository were added and agreed on 2026-12-08.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -211,6 +212,91 @@ which of them were busy a moment ago and which had gone quiet.
 - **Not on it:** the sessions that ended, and any stretch of time before the last 30
   minutes. The pages of a session and of a work item have those.
 
+## The public site and the public repository
+
+Added and agreed on 2026-12-08, with AP-208. It orders "The portal shown to the
+world" in the [vision](../vision/vision.md): what is done before the repository is
+opened, what the site's first version holds, what comes later and what stays out. The
+human chose the licence, the pictures and what happens to the history on 2026-12-08.
+
+**Before the repository is opened**
+
+- **A readme at the top of the repository.** It opens with the sentence that carries
+  the site, from the vision, and shows one picture of a real page. It says what the
+  portal needs to run, gives the steps to run it and the line that puts a repository on
+  it, and links to the site and to the docs.
+- **The MIT licence,** as a file at the top of the repository, in the human's name.
+  Chosen by the human over Apache 2.0 and AGPL.
+- **The history stays as it is.** The commits made so far are public with the rest, and
+  each names its author: the human's name and email address. Chosen by the human over a
+  repository that starts from one new commit, and over a history rewritten with another
+  address. With either of those, the links from the portal's pages to this build's
+  commits on GitHub would lead nowhere.
+- **Every commit is searched for tokens, keys and passwords,** and what the search found
+  is written down. A secret that is found is made worthless where it came from, such as
+  a new token from Telegram, before the repository is opened.
+- **The human reads what the repository says about them.** The docs and the messages of
+  the commits quote the human's words to the agents. The lead lists where, and the human
+  says what stays.
+- **The steps of the readme are tried by an agent that knows nothing of this build,**
+  until the portal runs and one repository is on it. The trial runs where no portal
+  is: on another machine, or as another user of this one. Beside the real portal it
+  would put the real service on the trial's code. What fails is put right in the readme
+  or in the scripts, and the trial is run again.
+- **The site is made and the human has seen it,** on this machine, with every picture
+  on it.
+- **The repository's page on GitHub says what it is:** a description of one line, its
+  topics and the site's address. Its wiki is turned off. Its issues stay on, so that a
+  stranger can report a fault, and nothing is promised about an answer.
+- **The repository is opened at the human's word at the terminal,** when everything
+  above is done. It is hard to undo: what was public once may be kept by others.
+- **The site is published right after,** and the opening is done when its address
+  answers. Whether GitHub publishes a site from a private repository depends on the
+  account, so the site is not counted on before.
+
+**The site**
+
+- **One page,** at the address GitHub Pages gives the repository,
+  `https://ghostsysoutnull.github.io/agents-portal/`. It is in English.
+- **It opens with the sentence that carries the site,** who the portal is for, and a
+  picture of a real page, all on the first screen.
+- **Then the six things the vision promises,** each with a picture of where it is kept:
+  a real page of the portal for five of them, and a real chat on Telegram for the
+  answer from the phone.
+- **Then the proof:** this build's own figures on a day the site names. They are its
+  sessions, its work items done, its defects with their causes and the faults caught in
+  review, and, from the day the portal counted them, what the work cost and how long it
+  took, with what of both went to fixing defects and to rework after a review.
+- **Then how to install it:** what the portal needs, the steps, and the line to say to
+  an agent. They are the readme's steps, word for word.
+- **It ends with links** to the repository and to its docs.
+- **The pictures are of this build's own record,** each with the day it was taken.
+  Chosen by the human over a copy of the pages that a visitor clicks through. The human
+  sees each picture before it is public, since the pages and the chat hold the human's
+  words.
+- **One command takes the pictures of the pages again,** so that the site follows the
+  portal when a page changes.
+- **The site is part of the repository.** Its text and its pictures are files there.
+- **It reads well on a phone and on a wide screen.**
+- **A link to the site shows a title, one line and a picture** where it is shared, such
+  as in a chat or in a post.
+
+**What installing takes, and the site says so**
+
+- **A machine with Linux, or Windows with WSL,** with systemd, git, nvm with Node 26,
+  Python 3.9 or newer and Claude Code. The portal is tried on nothing else.
+- **The steps of today:** clone the repository with git, install what it depends on,
+  install the service, then say one line to an agent in a repository of one's own. No
+  installer and no package.
+- **One more step for the answer from the phone:** a bot of one's own on Telegram, and
+  one command that connects the portal to it. The portal runs without it.
+
+**Not on the site**
+
+- No sign-up, no form and no counting of visitors.
+- No page, figure or quote that is made up.
+- No promise of support, or of dates.
+
 ## Later
 
 | What | Why it waits |
@@ -231,6 +317,12 @@ which of them were busy a moment ago and which had gone quiet.
 | Choosing which messages Telegram gets | Added on 2026-12-06. One fixed list first. |
 | Typing an answer on a page, or answering on a page other than the Activity page | Added on 2026-12-07. Narrowed on 2026-12-08: the Activity page answers with a click on an option. |
 | A way other than Telegram to reach the human | Added on 2026-12-06. The questions and their answers are recorded on the portal, whatever carries them, so another way can be added. |
+| A copy of this build's pages that a visitor clicks through | Added on 2026-12-08. Pictures of the real pages show the portal first. A copy is much more work, and each of its pages must be read by the human before it is public. |
+| An installer or a package, and machines other than Linux and WSL | Added on 2026-12-08. The site gives the steps of today. The service is built on systemd, and nothing else is tried. |
+| A domain of its own for the site | Added on 2026-12-08. The address GitHub Pages gives is enough to start with. |
+| A film of the portal at work | Added on 2026-12-08. The pictures come first. |
+| How strangers take part: a guide for changes, and what happens to their reports and pull requests | Added on 2026-12-08. The repository is opened to be read and installed first. |
+| Telling the world about the site, such as in a post | Added on 2026-12-08. The human does that when the site is there. |
 | Lessons about one piece of code | Added on 2026-12-06. Such as a file that caused two defects, handed to the agent that changes it next. The portal keeps nothing of the code. |
 | Choosing or tuning what makes a retrospective due | Added on 2026-12-06. One fixed list first. |
 | A retrospective over several projects | Added on 2026-12-06. Each project's record is read by itself first. |
