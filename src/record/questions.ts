@@ -10,7 +10,6 @@ import {
 import { QuestionOfAnotherSessionError } from "./question-of-another-session-error.ts";
 import { readQuestions } from "./question-reading.ts";
 import type { Sessions } from "./sessions.ts";
-import type { TelegramSwitch } from "./telegram-switch.ts";
 import { UnknownQuestionError } from "./unknown-question-error.ts";
 
 export type AnswerPlace = QuestionAnsweredDetails["where"];
@@ -49,10 +48,6 @@ export type NewQuestion = QuestionAsked & {
 	readonly session: number;
 };
 
-export type AskOutcome =
-	| { readonly recorded: true; readonly question: Question }
-	| { readonly recorded: false; readonly because: "off" | "not-connected" };
-
 // A question that was not open is answered as it holds.
 export type AnswerOutcome = {
 	readonly recorded: boolean;
@@ -79,7 +74,6 @@ export type QuestionCollaborators = {
 	readonly log: EventLog;
 	readonly sessions: Sessions;
 	readonly claims: Claims;
-	readonly telegramSwitch: TelegramSwitch;
 	readonly readings: ProjectReadings;
 };
 
@@ -89,32 +83,24 @@ export class Questions {
 	readonly #log: EventLog;
 	readonly #sessions: Sessions;
 	readonly #claims: Claims;
-	readonly #telegramSwitch: TelegramSwitch;
 	readonly #readings: ProjectReadings;
 
 	constructor(collaborators: QuestionCollaborators) {
 		this.#log = collaborators.log;
 		this.#sessions = collaborators.sessions;
 		this.#claims = collaborators.claims;
-		this.#telegramSwitch = collaborators.telegramSwitch;
 		this.#readings = collaborators.readings;
 	}
 
 	// Answers with the question, because the caller has no other way to learn
-	// its number. The connection is outside the record, so the caller reads it.
-	ask(asking: NewQuestion, connected: boolean): AskOutcome {
+	// its number.
+	ask(asking: NewQuestion): Question {
 		const { project, session } = asking;
 		this.#sessions.requireNotEnded(project, session);
 		requireQuestionFits(asking);
-		if (!this.#telegramSwitch.isOn(project)) {
-			return { recorded: false, because: "off" };
-		}
-		if (!connected) {
-			return { recorded: false, because: "not-connected" };
-		}
 		const number = this.getAll(project).length + 1;
 		this.#log.add(this.#askedEvent(asking, number));
-		return { recorded: true, question: this.get(project, number) };
+		return this.get(project, number);
 	}
 
 	answerAtTerminal({ session, ...given }: TerminalAnswer): AnswerOutcome {

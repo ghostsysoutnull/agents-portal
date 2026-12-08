@@ -252,9 +252,9 @@ export type QuestionAnswer = {
 		| "found-dead";
 };
 
-export type AskAnswer =
-	| { readonly recorded: true; readonly question: QuestionAnswer }
-	| { readonly recorded: false; readonly because: "off" | "not-connected" };
+export type AskAnswer = {
+	readonly question: QuestionAnswer;
+};
 
 // A question that was not open is answered as it holds.
 export type AnsweredAnswer = {

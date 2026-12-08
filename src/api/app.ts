@@ -185,7 +185,6 @@ function buildApi({
 	new TelegramAddress({ record, telegram, notReached, logger }).addTo(api);
 	new QuestionAddresses({
 		record,
-		connectionFile: telegram.connectionFile,
 		hold: new QuestionHold(questionWait),
 	}).addTo(api);
 	api.notFound(answerNoAddress);

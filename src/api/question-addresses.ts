@@ -1,7 +1,6 @@
 import type { Context, Hono } from "hono";
 import { z } from "zod";
 import { UnknownQuestionError } from "../record/unknown-question-error.ts";
-import type { ConnectionReader } from "../telegram/telegram-setup.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
 import { sessionNumber, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
 import { readBody } from "./input.ts";
@@ -37,9 +36,6 @@ type WaitContext = Context<
 
 export type QuestionAddressesSetup = {
 	readonly record: PortalRecord;
-	// Read anew at each question, so that a connection made or removed
-	// meanwhile needs no restart.
-	readonly connectionFile: ConnectionReader;
 	readonly hold: QuestionHold;
 };
 
@@ -48,12 +44,10 @@ export type QuestionAddressesSetup = {
 // project's questions are read.
 export class QuestionAddresses {
 	readonly #record: PortalRecord;
-	readonly #connectionFile: ConnectionReader;
 	readonly #hold: QuestionHold;
 
-	constructor({ record, connectionFile, hold }: QuestionAddressesSetup) {
+	constructor({ record, hold }: QuestionAddressesSetup) {
 		this.#record = record;
-		this.#connectionFile = connectionFile;
 		this.#hold = hold;
 	}
 
@@ -76,12 +70,8 @@ export class QuestionAddresses {
 		const { session, ...asked } = await readBody(context, NewQuestionInput);
 		const project = context.req.param("project");
 		recordSignOfLife(context, this.#record.signsOfLife, { project, session });
-		const isConnected = this.#connectionFile.read().kind === "connected";
-		const outcome = this.#record.questions.ask(
-			{ project, session, ...asked },
-			isConnected,
-		);
-		return answer(context, outcome);
+		const question = this.#record.questions.ask({ project, session, ...asked });
+		return answer(context, { question });
 	}
 
 	async #answer(context: QuestionContext): Promise<Response> {

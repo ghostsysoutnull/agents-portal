@@ -69,9 +69,8 @@ type Asking = {
 function ask(
 	record: PortalRecord,
 	{ project = "AP", session = 1, text = "Which?", options = [] }: Asking,
-	connected = true,
 ) {
-	return record.questions.ask({ project, session, text, options }, connected);
+	return record.questions.ask({ project, session, text, options });
 }
 
 function handoffOf(session: number) {
@@ -168,7 +167,7 @@ function assertRefusedWithNothingAdded(
 
 // Asking
 
-test("a question asked with the switch on and connected is recorded, open, with every detail", () => {
+test("a question asked is recorded, open, with every detail", () => {
 	const { record } = recordWithQuestionsOn();
 	record.claims.begin({ item: "AP-2", session: 1 });
 
@@ -186,8 +185,7 @@ test("a question asked with the switch on and connected is recorded, open, with 
 		askedAt: noon.toString(),
 		state: "open",
 	};
-	assert.equal(outcome.recorded, true);
-	assert.deepEqual(outcome.recorded && shown(outcome.question), expected);
+	assert.deepEqual(shown(outcome), expected);
 	assert.deepEqual(shownQuestion(record, 1), expected);
 	assert.deepEqual(questionEvents(record), [
 		{
@@ -228,57 +226,59 @@ test("the work item is the one held at the moment it asks, not one claimed later
 	assert.equal(record.questions.get("AP", 1).item, "AP-1");
 });
 
-test("with the switch off nothing is recorded, and the answer says off", () => {
+test("a question asked with the switch off is recorded and open, as with it on", () => {
 	const { record } = recordWithQuestionsOn();
 	record.telegramSwitch.turn({ project: "AP", on: false }, api);
 	const eventsBefore = record.log.getAllEvents().length;
 
-	const outcome = ask(record, {});
+	const asked = ask(record, {});
 
-	assert.deepEqual(outcome, { recorded: false, because: "off" });
-	assert.equal(record.log.getAllEvents().length, eventsBefore);
-	assert.deepEqual(record.questions.getAll("AP"), []);
+	assert.equal(asked.number, 1);
+	assert.equal(stateOf(record, 1), "open");
+	assert.equal(record.log.getAllEvents().length, eventsBefore + 1);
 });
 
-test("a project that was never switched on is off", () => {
+test("a project that was never switched on records its question", () => {
 	const { record } = recordWithQuestionsOn();
 	record.projects.create({ key: "NEW", name: "A new project" }, api);
 	record.sessions.open({ project: "NEW", agent: "Claude Code" });
 
-	assert.deepEqual(ask(record, { project: "NEW" }), {
-		recorded: false,
-		because: "off",
-	});
+	const asked = ask(record, { project: "NEW" });
+
+	assert.equal(asked.number, 1);
+	assert.equal(stateOf(record, 1, "NEW"), "open");
 });
 
-test("with no connection nothing is recorded, and the answer says not connected", () => {
-	const { record } = recordWithQuestionsOn();
-	const eventsBefore = record.log.getAllEvents().length;
-
-	const outcome = ask(record, {}, false);
-
-	assert.deepEqual(outcome, { recorded: false, because: "not-connected" });
-	assert.equal(record.log.getAllEvents().length, eventsBefore);
-});
-
-test("off and not connected at once says off", () => {
+test("asking again with the switch off closes the question before as asked-again", () => {
 	const { record } = recordWithQuestionsOn();
 	record.telegramSwitch.turn({ project: "AP", on: false }, api);
-
-	assert.deepEqual(ask(record, {}, false), {
-		recorded: false,
-		because: "off",
-	});
-});
-
-test("an open question stays open when the session asks again with no connection", () => {
-	const { record } = recordWithQuestionsOn();
 	ask(record, {});
 
-	ask(record, {}, false);
+	ask(record, {});
+
+	assert.equal(stateOf(record, 1), "closed asked-again");
+	assert.equal(stateOf(record, 2), "open");
+});
+
+test("a question asked with the switch off stays open when the switch is turned on", () => {
+	const { record } = recordWithQuestionsOn();
+	record.telegramSwitch.turn({ project: "AP", on: false }, api);
+	ask(record, {});
+
+	record.telegramSwitch.turn({ project: "AP", on: true }, api);
 
 	assert.equal(stateOf(record, 1), "open");
-	assert.equal(record.questions.getAll("AP").length, 1);
+});
+
+test("a question asked with the switch off is closed as switched-off by a turn off after a turn on", () => {
+	const { record } = recordWithQuestionsOn();
+	record.telegramSwitch.turn({ project: "AP", on: false }, api);
+	ask(record, {});
+	record.telegramSwitch.turn({ project: "AP", on: true }, api);
+
+	record.telegramSwitch.turn({ project: "AP", on: false }, api);
+
+	assert.equal(stateOf(record, 1), "closed switched-off");
 });
 
 // Numbers
@@ -307,9 +307,9 @@ test("another project numbers its own questions from 1", () => {
 	ask(record, { session: 1 });
 	ask(record, { session: 2 });
 
-	const outcome = ask(record, { project: "XY", session: 1, text: "Of XY?" });
+	const asked = ask(record, { project: "XY", session: 1, text: "Of XY?" });
 
-	assert.equal(outcome.recorded && outcome.question.number, 1);
+	assert.equal(asked.number, 1);
 	assert.deepEqual(
 		record.questions.getAll("XY").map(({ number, text }) => ({ number, text })),
 		[{ number: 1, text: "Of XY?" }],
@@ -328,9 +328,9 @@ test("a project with no question has an empty list", () => {
 test("a text at the limit of 10,000 characters is recorded", () => {
 	const { record } = recordWithQuestionsOn();
 
-	const outcome = ask(record, { text: "a".repeat(10_000) });
+	const asked = ask(record, { text: "a".repeat(10_000) });
 
-	assert.equal(outcome.recorded, true);
+	assert.equal(asked.state, "open");
 });
 
 test("a text of 10,001 characters is refused with its length, and nothing is added", () => {
@@ -362,7 +362,7 @@ test("8 options are recorded, and 9 are refused", () => {
 	const { record } = recordWithQuestionsOn();
 	const nine = ["A", "B", "C", "D", "E", "F", "G", "H", "Z"];
 
-	assert.equal(ask(record, { options: nine.slice(0, 8) }).recorded, true);
+	assert.equal(ask(record, { options: nine.slice(0, 8) }).state, "open");
 	assertRefusedWithNothingAdded(record, () => ask(record, { options: nine }), {
 		error: QuestionDoesNotFitError,
 		message: "A question has at most 8 options, and this one has 9.",
@@ -372,7 +372,7 @@ test("8 options are recorded, and 9 are refused", () => {
 test("an option of 10 characters is recorded, and one of 11 is refused", () => {
 	const { record } = recordWithQuestionsOn();
 
-	assert.equal(ask(record, { options: ["abcdefghij"] }).recorded, true);
+	assert.equal(ask(record, { options: ["abcdefghij"] }).state, "open");
 	assertRefusedWithNothingAdded(
 		record,
 		() => ask(record, { options: ["A", "abcdefghijk"] }),
@@ -410,7 +410,7 @@ test("an option given twice is refused, and the same means the exact text", () =
 			message: 'The option "A" is given twice.',
 		},
 	);
-	assert.equal(ask(record, { options: ["A", "a", "A "] }).recorded, true);
+	assert.equal(ask(record, { options: ["A", "a", "A "] }).state, "open");
 });
 
 test("the checks come in their order: the text before the count of options", () => {
@@ -447,17 +447,15 @@ test("a question that does not fit is refused with the switch off too", () => {
 	const { record } = recordWithQuestionsOn();
 	record.telegramSwitch.turn({ project: "AP", on: false }, api);
 
-	assertRefusedWithNothingAdded(
-		record,
-		() => ask(record, { text: "" }, false),
-		{ error: QuestionDoesNotFitError },
-	);
+	assertRefusedWithNothingAdded(record, () => ask(record, { text: "" }), {
+		error: QuestionDoesNotFitError,
+	});
 });
 
 test("a character is a UTF-16 code unit: 5,000 emoji fit and 5,001 do not", () => {
 	const { record } = recordWithQuestionsOn();
 
-	assert.equal(ask(record, { text: "😀".repeat(5000) }).recorded, true);
+	assert.equal(ask(record, { text: "😀".repeat(5000) }).state, "open");
 	assertRefusedWithNothingAdded(
 		record,
 		() => ask(record, { text: "😀".repeat(5001) }),
@@ -472,7 +470,7 @@ test("a character is a UTF-16 code unit: 5,000 emoji fit and 5,001 do not", () =
 test("an option of 5 emoji fits and one of 6 does not", () => {
 	const { record } = recordWithQuestionsOn();
 
-	assert.equal(ask(record, { options: ["😀".repeat(5)] }).recorded, true);
+	assert.equal(ask(record, { options: ["😀".repeat(5)] }).state, "open");
 	assertRefusedWithNothingAdded(
 		record,
 		() => ask(record, { options: ["😀".repeat(6)] }),

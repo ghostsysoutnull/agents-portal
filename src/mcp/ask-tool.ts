@@ -7,11 +7,6 @@ import type { ToolAnswers } from "./tool-answers.ts";
 
 const NAME = "ask";
 
-const WRITE_IT_LAST =
-	"write the question in full at the terminal as the last message of your turn";
-
-const AT_THE_TERMINAL_ALONE = `${WRITE_IT_LAST}, and the human answers there.`;
-
 // The text and the options are checked by the REST API.
 type Asking = {
 	readonly session: number;
@@ -35,7 +30,7 @@ export class AskTool implements Tool {
 			NAME,
 			{
 				description:
-					"Give the portal a copy of a question for the human, with its options when it has lettered ones, so that it reaches the human on Telegram. The human reads the question at the terminal: write it there in full too, with all its parts and options, as the last message of your turn.",
+					"Give the portal a copy of a question for the human, with its options when it has lettered ones: it is recorded, and it reaches the human on Telegram while Telegram is on. The human reads the question at the terminal: write it there in full too, with all its parts and options, as the last message of your turn.",
 				inputSchema,
 			},
 			(asking) =>
@@ -47,13 +42,7 @@ export class AskTool implements Tool {
 	}
 }
 
-// Such as: Recorded question 4. Start the waiting command, then ...
 async function askIn(api: ProjectApi, asking: Asking): Promise<string> {
-	const outcome = await api.post<AskAnswer>(["questions"], asking);
-	if (outcome.recorded) {
-		return `Recorded question ${outcome.question.number}. Start the waiting command, then ${WRITE_IT_LAST}: the human reads it there.`;
-	}
-	return outcome.because === "off"
-		? `Telegram is off for ${api.getProjectKey()}: ${AT_THE_TERMINAL_ALONE}`
-		: `The portal is not connected to Telegram: ${AT_THE_TERMINAL_ALONE}`;
+	const { question } = await api.post<AskAnswer>(["questions"], asking);
+	return `Recorded question ${question.number}. Start the waiting command, then write the question in full at the terminal as the last message of your turn: the human reads it there.`;
 }

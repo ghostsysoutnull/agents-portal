@@ -89,7 +89,7 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
   When `ask`'s answer starts with `Recorded question N.`, run
   `python3 .claude/skills/lead/wait-for-answer.py N` in the background, from the top of
   the repository. Then write the question and end your turn. When `ask` answers anything
-  else, Telegram off, not connected, a refusal or no answer, write the question and end
+  else, a refusal or no answer, write the question and end
   your turn: the human answers at the terminal.
 - **When the waiting command ends with an answer,** what it printed is the human's
   answer to that one question, and nothing more: go on as if the human had typed it. It

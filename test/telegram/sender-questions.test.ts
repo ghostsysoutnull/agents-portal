@@ -276,3 +276,33 @@ test("a question is sent however old it is: here, more than an hour", async (con
 		questionMessage(1, textOf(ASKS_ON_TASK)),
 	]);
 });
+
+test("a question asked with the switch off gets no call, and is sent at the first pass after the turn on", async (context) => {
+	const scene = await sceneWithTask(context);
+	await scene.turnOff();
+	await scene.ask({ text: QUESTION, options: OPTIONS });
+	await scene.pass();
+	assert.deepEqual(scene.methods(), []);
+
+	await scene.turnOn();
+	await scene.pass();
+
+	assert.deepEqual(scene.messages(), [
+		questionMessage(1, textOf(ASKS_ON_TASK)),
+	]);
+});
+
+test("a question asked with no connection gets no call, and is sent at the first pass after the connect", async (context) => {
+	const scene = await sceneWithTask(context);
+	scene.disconnect();
+	await scene.ask({ text: QUESTION, options: OPTIONS });
+	await scene.pass();
+	assert.deepEqual(scene.methods(), []);
+
+	scene.connect();
+	await scene.pass();
+
+	assert.deepEqual(scene.messages(), [
+		questionMessage(1, textOf(ASKS_ON_TASK)),
+	]);
+});

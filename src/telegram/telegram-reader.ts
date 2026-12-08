@@ -34,7 +34,7 @@ export type NextRound = "at once" | "after the wait";
 // an answer from Telegram.
 export type ReaderRecord = {
 	readonly projects: Pick<Projects, "getAll">;
-	readonly telegramSwitch: Pick<TelegramSwitch, "isOn">;
+	readonly telegramSwitch: Pick<TelegramSwitch, "isOn" | "onSince">;
 	readonly questions: Pick<Questions, "getAll" | "answerOnTelegram">;
 };
 

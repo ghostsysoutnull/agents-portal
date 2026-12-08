@@ -19,10 +19,12 @@ function recordWithQuestionAsked(): PortalRecord {
 	record.projects.create({ key: "AP", name: "Agents Portal" }, api);
 	record.sessions.open({ project: "AP", agent: "Claude Code" });
 	record.telegramSwitch.turn({ project: "AP", on: true }, api);
-	record.questions.ask(
-		{ project: "AP", session: 1, text: "Which?", options: [] },
-		true,
-	);
+	record.questions.ask({
+		project: "AP",
+		session: 1,
+		text: "Which?",
+		options: [],
+	});
 	return record;
 }
 

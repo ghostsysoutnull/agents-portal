@@ -73,7 +73,7 @@ test("a field the addresses do not know is ignored", async (context) => {
 	const asked = await scene.ask({ ...asking, slice: 1 });
 	const answered = await scene.answer(1, { session: 1, answer: "B", item: 2 });
 
-	assert.equal(asked.body.recorded, true);
+	assert.equal(asked.body.question.state, "open");
 	assert.equal(answered.body.recorded, true);
 });
 
@@ -152,23 +152,18 @@ for (const [changed, line] of QUESTIONS_THAT_DO_NOT_FIT) {
 
 // Asking: what is recorded
 
-test("an ask with the switch off records nothing but the sign of life, and says off", async (context) => {
-	const scene = await connected(context);
-	scene.turnTelegram(false);
-	const before = await scene.events();
-
-	const answer = await scene.ask(asking);
-
-	assert.deepEqual(answer, {
-		status: 200,
-		body: { recorded: false, because: "off" },
-	});
-	assert.deepEqual(await scene.kindsAfter(before), [seenOfSessionOne]);
-});
-
-const NOT_CONNECTED_PORTALS: ReadonlyArray<
+const PORTALS_ASKED: ReadonlyArray<
 	readonly [string, (context: TestContext) => Promise<QuestionPortal>]
 > = [
+	["connected, with the switch on", connected],
+	[
+		"connected, with the switch off",
+		async (context) => {
+			const scene = await connected(context);
+			scene.turnTelegram(false);
+			return scene;
+		},
+	],
 	["with no connection's file", (context) => QuestionPortal.start(context)],
 	[
 		"with a file that cannot be read",
@@ -184,8 +179,8 @@ const NOT_CONNECTED_PORTALS: ReadonlyArray<
 	],
 ];
 
-for (const [what, startPortal] of NOT_CONNECTED_PORTALS) {
-	test(`an ask on a portal ${what} records nothing but the sign of life, and says not connected`, async (context) => {
+for (const [what, startPortal] of PORTALS_ASKED) {
+	test(`an ask on a portal ${what} records the question after the sign of life, and answers it`, async (context) => {
 		const scene = await startPortal(context);
 		const before = await scene.events();
 
@@ -193,41 +188,27 @@ for (const [what, startPortal] of NOT_CONNECTED_PORTALS) {
 
 		assert.deepEqual(answer, {
 			status: 200,
-			body: { recorded: false, because: "not-connected" },
+			body: {
+				question: {
+					number: 1,
+					session: 1,
+					text: "Which?",
+					options: ["A", "B"],
+					askedAt: "2026-12-04T12:00:00Z",
+					state: "open",
+				},
+			},
 		});
-		assert.deepEqual(await scene.kindsAfter(before), [seenOfSessionOne]);
+		assert.deepEqual((await scene.events()).slice(before.length), [
+			{ kind: "session-seen", actor: bySessionOne, details: {} },
+			{
+				kind: "question-asked",
+				actor: bySessionOne,
+				details: { question: 1, text: "Which?", options: ["A", "B"] },
+			},
+		]);
 	});
 }
-
-test("an ask while connected and on records the question, and answers it", async (context) => {
-	const scene = await connected(context);
-	const before = await scene.events();
-
-	const answer = await scene.ask(asking);
-
-	assert.deepEqual(answer, {
-		status: 200,
-		body: {
-			recorded: true,
-			question: {
-				number: 1,
-				session: 1,
-				text: "Which?",
-				options: ["A", "B"],
-				askedAt: "2026-12-04T12:00:00Z",
-				state: "open",
-			},
-		},
-	});
-	assert.deepEqual((await scene.events()).slice(before.length), [
-		{ kind: "session-seen", actor: bySessionOne, details: {} },
-		{
-			kind: "question-asked",
-			actor: bySessionOne,
-			details: { question: 1, text: "Which?", options: ["A", "B"] },
-		},
-	]);
-});
 
 test("options left out are an empty list", async (context) => {
 	const scene = await connected(context);

@@ -136,7 +136,6 @@ export function assembleRecord(
 			log,
 			sessions,
 			claims,
-			telegramSwitch,
 			readings,
 		}),
 	};

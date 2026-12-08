@@ -43,7 +43,7 @@ AP-123, and `ask` and `answered` on the same day, with AP-115.
 | `defect` | Files a defect without claiming it. | The new item's id. |
 | `finding` | Records a finding on the held item: a fault that a review or a check caught, or a report of one that was rejected. | A one-line confirmation, with the finding's number. Since AP-56, or a true remark about later work, with `forLater`. |
 | `look_up` | Returns one item's detail by id, or searches by text. The search was built on 2026-12-06, with AP-24: "Search" below. | The detail, or a short capped list of matches. |
-| `ask` | Gives the portal a copy of a question the agent writes in full at the terminal, with its options, so that it reaches the human on Telegram. Added with AP-115: [questions on Telegram](telegram-questions.md) has its rules. | The question's number, or a line that says Telegram is off or not connected and nothing was recorded. |
+| `ask` | Gives the portal a copy of a question the agent writes in full at the terminal, with its options: it is recorded, since AP-164 with the Telegram switch on or off, and reaches the human on Telegram while the switch is on. Added with AP-115: [questions on Telegram](telegram-questions.md) has its rules. | The question's number. Until AP-164, with Telegram off or not connected, a line that said so and that nothing was recorded. |
 | `answered` | Records the answer the human typed at the terminal to a question given with `ask`. Added with AP-115. | A one-line confirmation, or the answer that holds, or why the question was closed. |
 | `handoff` | Records done, left and learned, marks the finished items done, and ends the session. | A one-line confirmation. |
 | `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive and since AP-27 bring back, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
@@ -505,7 +505,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../items/{item}/note` | `text`, and `session` if there is one | `item`, with its notes |
 | `POST .../items/{item}/finding` | `foundBy`, `text`, one of `countsAgainst` and `rejected`, and `foundByRun`, `countsAgainstRun` and `session` if any | `item`, with its notes and its findings, and `finding`: the one it recorded. Since AP-56, one of the three: these two and `forLater`, the id of the work item a remark for later concerns, which gets a note. |
 | `POST .../items/{item}/findings/{number}/reject` and `.../withdraw` | `session` if there is one | `item`, with its notes and its findings |
-| `POST .../questions` | `session`, `text`, and `options` if any; added with AP-115 | `recorded`, and `question` when true or `because`, `off` or `not-connected`, when false |
+| `POST .../questions` | `session`, `text`, and `options` if any; added with AP-115 | `question`. Since AP-164 every question is recorded, with the Telegram switch on or off; until then `recorded`, with `because` when it was false |
 | `POST .../questions/{number}/answer` | `session`, `answer`; added with AP-115 | `recorded`, and `question`, which holds the answer that holds or why it was closed |
 | `POST .../questions/{number}/wait` | `{}`; added with AP-116 | `question`, once it is no longer open or the hold ends |
 | `POST .../sessions/{session}/handoff` | `done`, `left`, `learned`, `itemsDone`, `itemsLeft` | `handoff` |

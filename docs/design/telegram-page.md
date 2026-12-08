@@ -1,6 +1,7 @@
 # Design: the Telegram page, and every question recorded
 
-Status: agreed on 2026-12-07. Nothing of it is built.
+Status: agreed on 2026-12-07. Built so far: asking with the switch on or off, with
+AP-164. The rest is not built yet.
 
 Part 13 of the design. It says how two things of the [scope](../scope/scope.md),
 "Telegram", work: a question is recorded with the switch on or off, and one page for the
@@ -231,12 +232,13 @@ Six, in this order. The first four are in slice 16, "You answer an agent's quest
 from Telegram". The last two are in a slice of their own, slice 18, "You see on one
 page how Telegram stands". They were made on the portal on the day this design was agreed.
 
-1. **AP-164, every question is recorded, with Telegram on or off:** the record's rule for
-   closing, `ask` and its address, and the `/lead` skill.
-2. **AP-165, a turn of the switch keeps the questions that wait:** the message at a turn off, the
-   questions sent at a turn on, and a tap or a reply with the switch off. It comes after
-   AP-118, a tap or a reply on Telegram answers an agent's question, which changes the
-   same code.
+1. **AP-164, every question is recorded, with Telegram on or off:** `ask`, its address
+   and its tool, and the `/lead` skill. A turn off still closes the questions that wait.
+2. **AP-165, a turn of the switch keeps the questions that wait:** the record's rule for
+   closing, the message at a turn off, a new message at a turn on for a question that
+   had one, and a tap or a reply with the switch off. The rule for closing was moved here from the first work
+   item on 2026-12-07, when the build began, so that the record and Telegram agree after
+   each of the two.
 3. **AP-119, the Activity page shows the questions that wait for you:** the section, the
    line in "Work" and the feed's three sentences. Its description on the portal was
    changed to this.
@@ -258,3 +260,90 @@ page how Telegram stands". They were made on the portal on the day this design w
 - **When the portal was connected.** Nothing keeps it.
 - **A page that updates itself.** The Telegram page is as of loading.
 - **More than the 50 newest answered questions** on the page. The API has them all.
+
+## The rules in full
+
+### Every question is recorded (AP-164)
+
+Written on 2026-12-07, before the code. What a turn of the switch does stays as it is
+until AP-165: a turn off closes every open question of the project as `switched-off`.
+
+**Asking, in the record**
+
+- **`ask` takes the asking alone and answers with the question.** It no longer reads the
+  switch, and the connection is no longer passed to it.
+- **It refuses what it refused,** in the order it did: a session that is not known or
+  has ended, then a text or options that do not fit. Nothing is added then.
+- **So a question is recorded** with the switch off, in a project that was never
+  switched on, and with no connection, open, with the next number of its project.
+- **Every ask closes its session's earlier open question as `asked-again`.** Until now
+  an ask that recorded nothing left it open. That case is gone.
+- **A question asked with the switch off stays open at a turn on.** A turn off after
+  that closes it as `switched-off`, as it closes every open question. With the switch
+  off all along nothing closes it but an answer, its session asking again, a handoff or
+  a death: a turn to what the switch is already adds no event, in
+  `src/record/telegram-switch.ts`, `turn`.
+
+**The address**
+
+- **`POST /projects/{project}/questions` answers `{ question }`,** as the waiting
+  address does. `recorded` and `because` are gone from this answer. The answer address
+  keeps its `{ recorded, question }`.
+- **It no longer reads the connection file.** The session's sign of life is recorded
+  first, as before, also for an ask that is refused.
+
+**The tool**
+
+- **`ask` answers one line for every question recorded:** `Recorded question N. Start
+  the waiting command, then write the question in full at the terminal as the last
+  message of your turn: the human reads it there.` Its two lines for Telegram off and
+  for no connection are gone.
+- **Its description:** "Give the portal a copy of a question for the human, with its
+  options when it has lettered ones: it is recorded, and it reaches the human on
+  Telegram while Telegram is on. The human reads the question at the terminal: write it
+  there in full too, with all its parts and options, as the last message of your turn."
+
+**On Telegram**
+
+- **The sender is not changed.** It sends an open question only while the project's
+  switch is on and the portal is connected, when it keeps no message for it:
+  `src/telegram/question-pass.ts`, `#take`. So a question asked with the switch off is
+  sent at the first pass after the switch is turned on, and one asked with no
+  connection at the first pass after `connect`, however old it is.
+- **A typed message that is no reply counts only the open questions of projects whose
+  switch is on, and was turned on no later than the second the message was written.**
+  Today it counts those of every project: `src/telegram/question-lookup.ts`,
+  `findOpenAskedBefore`. The record has the time of the turn:
+  `src/record/telegram-switch.ts`, `onSince`. It is held against Telegram's date of the
+  message, which is in whole seconds: a turn on within that second, after its start,
+  does not count, so that a message is rather not taken than taken wrongly.
+- **Why the time of the turn:** with the switch off the portal reads nothing, and
+  Telegram keeps what was typed for 24 hours. Without it, a message typed while the
+  switch was off would answer a question asked with the switch off, once the switch is
+  turned on and the message is read. The rule that a question counts only when it was
+  asked before the message stays beside this one.
+- **With no question counted the bot says `No question is open.`,** as it does today.
+- **A question of a project whose switch is off can have a message on Telegram, with
+  its buttons, in one narrow case.** The sender reads the switch at the start of a
+  project's pass and the questions some seconds later, after it sent what happened:
+  `src/telegram/telegram-sender.ts`, `#passProject`. A question asked in those seconds,
+  just after a turn off, is sent. A tap or a reply then answers it, when another
+  project's switch is on and the portal reads. AP-164 leaves this as it is: AP-165
+  takes the buttons off such a message at the next pass, and lets a tap or a reply for
+  it answer nothing.
+
+**The `/lead` skill, here and in the templates**
+
+- **"When `ask` answers anything else, Telegram off, not connected, a refusal or no
+  answer,"** becomes "When `ask` answers anything else, a refusal or no answer,".
+  `test/templates/lead-skill-files.test.ts` holds the words.
+- **The line on `Telegram was turned off` stays** until AP-165.
+
+**The other docs**
+
+- [Questions and answers on Telegram](telegram-questions.md): "The tools", `ask` with
+  the switch off and an ask that leaves the question before open; "What is recorded",
+  only while the switch is on; and the blocks of AP-115, AP-146 and AP-118, where they
+  give the lines for Telegram off and no connection and count the open questions of
+  every project.
+- [The API](api-and-mcp.md): the answer of the address and the tool's lines.

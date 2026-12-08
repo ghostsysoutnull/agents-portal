@@ -14,9 +14,6 @@ const NO_QUESTION_OPEN = "No question is open.";
 
 const MILLISECONDS_IN_A_SECOND = 1000;
 
-// Telegram's date is in whole seconds, and the record's time is finer.
-const DATE_STEP = Temporal.Duration.from({ seconds: 1 });
-
 export type TypedAnsweringSetup = {
 	readonly lookup: QuestionLookup;
 	readonly answers: TelegramAnswers;
@@ -62,11 +59,14 @@ export class TypedAnswering {
 			: this.#answers.give({ ...found, answer: text });
 	}
 
-	// Only a question asked before the message was written is counted, so
-	// that a message read late never answers a question asked after it. A
-	// question whose message did not reach the chat is counted too.
+	// Only a question asked before the message was written, of a project
+	// whose switch has been on since then, is counted: a message read late
+	// never answers a question asked after it, and a message typed while the
+	// switch was off, when nothing was read, answers nothing once it is
+	// turned on. A question whose message did not reach the chat is counted
+	// too.
 	#answerTheOneOpen(text: string, date: number): string | undefined {
-		const open = this.#lookup.findOpenAskedBefore(writtenBefore(date));
+		const open = this.#lookup.findOpenForMessageIn(secondOf(date));
 		const [first] = open;
 		if (first === undefined) {
 			return NO_QUESTION_OPEN;
@@ -84,9 +84,9 @@ function isMeantAsAnswer(text: string): boolean {
 	return !text.startsWith(MENU_MARK) && HAS_NON_WHITE_SPACE.test(text);
 }
 
-// The moment before which a message of Telegram's date was written.
-function writtenBefore(date: number): Temporal.Instant {
+// The start of the second Telegram's date names.
+function secondOf(date: number): Temporal.Instant {
 	return Temporal.Instant.fromEpochMilliseconds(
 		date * MILLISECONDS_IN_A_SECOND,
-	).add(DATE_STEP);
+	);
 }

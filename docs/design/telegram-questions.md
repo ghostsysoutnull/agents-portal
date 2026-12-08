@@ -48,15 +48,16 @@ built, as in part 10.
 
 - **`ask`** takes the session, the question's text, and up to 8 options, each a short
   label such as "A" or "Z". It answers with the question's number.
-- **With the switch off, or the portal not connected,** `ask` records nothing and says
-  so in one line: the agent asks at the terminal alone. Since AP-146 the line says to
-  write the question in full at the terminal, last: the AP-146 block has its words. It
-  is not an error, so an agent
-  calls `ask` for every question and needs to know nothing of the switch.
+- **`ask` records the question whatever the switch says,** and with or without a
+  connection, since AP-164: [part 13](telegram-page.md), "Every question is recorded
+  (AP-164)". The switch decides only whether the question goes to Telegram. Its answer
+  starts with `Recorded question N.` for every question recorded, so an agent calls
+  `ask` for every question and needs to know nothing of the switch. Until AP-164, with
+  the switch off or the portal not connected, `ask` recorded nothing and said so in one
+  line.
 - **The work item of a question** is the one its session holds when it asks, or none.
 - **A session has one open question.** When it asks again, the question before is
-  closed. Since AP-115: an ask that records nothing, with the switch on and no
-  connection, leaves it open.
+  closed. Since AP-164 every ask records, so every ask closes the one before.
 - **`answered`** takes the session, the question's number and the answer you typed at
   the terminal.
 - **The answer that reaches the portal first holds.** `answered` for a question that
@@ -191,7 +192,7 @@ is. A question that is closed stays closed: a session that comes back asks again
 - **Telegram's own number of a message,** which the portal needs to change the message
   and to match a reply, is kept outside the record, with what was sent. Without it a
   button still works, since it carries the project and the question's number.
-- **Only while the switch is on,** as the scope says.
+- **With the switch on or off,** since AP-164, as the scope says since 2026-12-07.
 
 ## The API and the pages
 
@@ -243,6 +244,20 @@ Each changes the docs it touches.
 - **A time limit on a question.**
 
 ## The rules in full
+
+Each block below is as it was written when its work item was built. AP-164, every
+question an agent asks is recorded, with Telegram on or off, changed these of their
+lines on 2026-12-07: [part 13](telegram-page.md), "Every question is recorded (AP-164)",
+has the rules that hold.
+
+- **In the block of AP-115:** `question-asked` is added with the switch off and with no
+  connection too, the address of asking answers `{ question }`, and its outcomes for
+  the switch off and for no connection are gone, with the tool's two lines for them.
+- **In the blocks of AP-116 and AP-146:** the `/lead` skill's sentence no longer names
+  Telegram off and not connected, and the tool's two lines for them are gone.
+- **In the block of AP-118:** a typed message that is no reply counts only the open
+  questions of projects whose switch is on, and was turned on no later than the second
+  the message was written.
 
 ### A question is asked, answered and closed on the portal (AP-115)
 

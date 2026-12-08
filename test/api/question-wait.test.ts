@@ -210,6 +210,47 @@ test("an open question answered while held is answered with the answer, within t
 	assert.ok(elapsedMs < WELL_WITHIN_A_SECOND_MS);
 });
 
+// What is done to a portal with Telegram on for AP and no connection,
+// before its question is asked.
+const WITHOUT_TELEGRAM: ReadonlyArray<
+	readonly [string, (scene: QuestionPortal) => void]
+> = [
+	[
+		"the switch off",
+		(scene) => {
+			scene.connect();
+			scene.turnTelegram(false);
+		},
+	],
+	["no connection", () => {}],
+];
+
+for (const [what, setUp] of WITHOUT_TELEGRAM) {
+	test(`a question asked with ${what} is held, with its session's sign of life, until its answer`, async (context) => {
+		const scene = await QuestionPortal.start(context, {
+			questionWait: LONG_WAIT,
+		});
+		setUp(scene);
+		await scene.ask(asking);
+		const before = await scene.events();
+		const waiting = scene.wait(1);
+		await sleep(WHILE_HELD_MS);
+
+		await scene.answer(1, { session: 1, answer: "B" });
+		const answer = await waiting;
+
+		assert.equal(answer.status, 200);
+		assert.equal(answer.body.question.state, "answered");
+		assert.equal(answer.body.question.answer, "B");
+		// The wait's sign of life, then the answer's and the answer.
+		assert.deepEqual(await scene.kindsAfter(before), [
+			seenOfSessionOne,
+			seenOfSessionOne,
+			{ kind: "question-answered", actor: bySessionOne },
+		]);
+	});
+}
+
 test("a held request records one sign of life of the question's session, at the time the request came", async (context) => {
 	const scene = await withQuestionAsked(context);
 	scene.atMinute(5);

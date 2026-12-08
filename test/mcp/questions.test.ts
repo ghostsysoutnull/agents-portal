@@ -40,14 +40,14 @@ function answerOne(scene: QuestionPortal, given = "B") {
 
 // ask
 
-test("ask's description says to write the question in full at the terminal, last", async (context) => {
+test("ask's description says the question is recorded, reaches Telegram while it is on, and is written in full at the terminal, last", async (context) => {
 	const scene = await connected(context);
 
 	const ask = await askAsListed(scene);
 
 	assert.equal(
 		ask.description,
-		"Give the portal a copy of a question for the human, with its options when it has lettered ones, so that it reaches the human on Telegram. The human reads the question at the terminal: write it there in full too, with all its parts and options, as the last message of your turn.",
+		"Give the portal a copy of a question for the human, with its options when it has lettered ones: it is recorded, and it reaches the human on Telegram while Telegram is on. The human reads the question at the terminal: write it there in full too, with all its parts and options, as the last message of your turn.",
 	);
 	assert.equal(ask.description.includes("you have just written"), false);
 });
@@ -88,19 +88,16 @@ test("ask records the question, answers with its number and says to write the qu
 	assert.deepEqual(answer, { text: RECORDED, isError: false });
 });
 
-test("ask with the switch off says to write the question at the terminal, where the human answers", async (context) => {
+test("ask with the switch off records the question and says so as with it on", async (context) => {
 	const scene = await connected(context);
 	scene.turnTelegram(false);
 
 	const answer = await client(scene).call("ask", asking);
 
-	assert.deepEqual(answer, {
-		text: "Telegram is off for AP: write the question in full at the terminal as the last message of your turn, and the human answers there.",
-		isError: false,
-	});
+	assert.deepEqual(answer, { text: RECORDED, isError: false });
 });
 
-test("ask with no connection says to write the question at the terminal, where the human answers", async (context) => {
+test("ask with no connection records the question and says so as when connected", async (context) => {
 	const scene = await QuestionPortal.start(context);
 
 	const answer = await client(scene).call("ask", {
@@ -108,10 +105,7 @@ test("ask with no connection says to write the question at the terminal, where t
 		text: "Which?",
 	});
 
-	assert.deepEqual(answer, {
-		text: "The portal is not connected to Telegram: write the question in full at the terminal as the last message of your turn, and the human answers there.",
-		isError: false,
-	});
+	assert.deepEqual(answer, { text: RECORDED, isError: false });
 });
 
 test("ask of a session that came back starts with the came-back line", async (context) => {

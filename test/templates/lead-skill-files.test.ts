@@ -77,7 +77,7 @@ for (const skill of LEAD_SKILLS) {
 
 const QUESTION_IN_FULL_LINES = [
 	"**Write every question in full at the terminal, always,** with all its parts and options, as the last message of your turn: the human reads it there, and Telegram carries only a copy. A line that says the question is on Telegram is not the question.",
-	`**Before you write it, call \`ask\`** with the same text. Pass the letters as \`options\` when the question has lettered options. When the message holds several numbered questions and ends with an option Z, pass the one option \`Z\`. Otherwise pass none. When \`ask\`'s answer starts with \`Recorded question N.\`, run \`${WAITING_COMMAND}\` in the background, from the top of the repository. Then write the question and end your turn. When \`ask\` answers anything else, Telegram off, not connected, a refusal or no answer, write the question and end your turn: the human answers at the terminal.`,
+	`**Before you write it, call \`ask\`** with the same text. Pass the letters as \`options\` when the question has lettered options. When the message holds several numbered questions and ends with an option Z, pass the one option \`Z\`. Otherwise pass none. When \`ask\`'s answer starts with \`Recorded question N.\`, run \`${WAITING_COMMAND}\` in the background, from the top of the repository. Then write the question and end your turn. When \`ask\` answers anything else, a refusal or no answer, write the question and end your turn: the human answers at the terminal.`,
 	"for `Telegram was turned off` or `was found dead`, ask again, as a new question.",
 	"**Every turn you end while a question waits ends with that question in full,** as its last message, whatever woke you: a sub-agent, a message or the waiting command.",
 ];
