@@ -2,7 +2,8 @@
 
 Design part 13. Agreed on 2026-12-07, with AP-170. The `timeline` address is built, with
 AP-174, and the panel with AP-175, with each run's model and effort and the switch that
-hides them, which the human added on the sample that day. The
+hides them, which the human added on the sample that day. A session that waits for
+the human's answer is shown since AP-176, built on 2026-12-08. The
 [scope](../scope/scope.md), "The timeline", says what it is, and this doc says how it
 works. Its look and its motion were agreed on 2026-12-07 on a sample, with AP-163.
 
@@ -91,7 +92,13 @@ at `from` itself. That is accepted: the panel draws whole cells.
     those that were answered or closed at or after `from`, oldest first, each as the
     `questions` address gives it, without its `session` and its `options`. A question
     asked before the window that still waits is among them. A session with none has an
-    empty list.
+    empty list. The record's `getOf` gives each question whole, and the address leaves
+    the two keys out. The questions are read in the pass over the record that reads the
+    steps, not in one more, and the cost is measured again.
+  - **A question's lines of the feed are in no `happened`,** as a sub-agent's start and
+    end are not: once [the Telegram page's design](telegram-page.md), "The feed", is
+    built, the feed has a line for a question asked and one for its answer, and the
+    question's own marks say both.
 
 **When a run reported**
 
@@ -116,10 +123,11 @@ record could tell, would change that look, and is a later choice.
 **Where it is read.** The record has one class for it, `Timeline`, in
 `src/record/timeline.ts`, which `assembleRecord` puts into the record as `timeline`. Its
 `getOf(project, minutes)` answers `asOf`, `from` and, for each live session, its number,
-its `runs` and its `happened`. The address reads the live sessions once more, as
+its `runs`, its `happened` and, since AP-176, its `questions`. The address reads the live sessions once more, as
 `activity` does, and answers a lane for each session that both reads have, with its
 `session`, `item` and `heldSince` from that read. The lead's failing tests
-are in `test/record/timeline.test.ts`.
+are in `test/record/timeline.test.ts`, and those of the questions in
+`test/record/timeline-questions.test.ts`.
 
 **What it may cost**
 
@@ -136,6 +144,9 @@ are in `test/record/timeline.test.ts`.
   100,000, for `timeline?minutes=30`, as the middle of five: 0.15 seconds by the
   developer, and 0.28 seconds by the lead with the machine busy, in a run in which
   `activity` took 0.30 seconds where it takes 0.13 on a quiet machine.
+- **Measured again on 2026-12-08,** with the questions of AP-176 read in the same pass,
+  on a copy of 39,229 entries grown to 100,000: 0.15 seconds by the lead, in a run in
+  which `activity` took 0.18, and 0.13 by the reviewer.
 
 ## The panel
 
@@ -274,20 +285,27 @@ asked before the window that still waits would be in no line of the window.
   the question's `askedAt`, or the left edge, to its `answeredAt` or `closedAt`. The
   band of a question that waits goes on 20 seconds past the right edge, as a running
   run's bar does, and moves. Under the pointer it says, joined by " · ": "Question 47",
-  "waited 25 s", counted to its end or, while it waits, to `asOf`, and the first 140
-  characters of the first line of its text.
+  "waited 25 s", counted from its `askedAt`, also when that is before the window, to
+  its end or, while it waits, to `asOf`, and the first 140 characters of the first
+  line of its text, with the white space at the text's start taken off first, so that
+  the line is never empty.
 - **A "?"** stands where the question was asked, when that is in the window. Under the
   pointer: its clock time, "Question 47 asked", and the same first line.
 - **Where a question ended** stands "↵" for one that was answered, and "×" for one
   closed with no answer. Under the pointer: its clock time, then "Question 45 answered
   at the terminal: " or "Question 45 answered on Telegram: " and the first 140
-  characters of the answer, or "Question 45 closed with no answer".
+  characters of the answer, or "Question 45 closed with no answer". A question closed
+  because its session asked again has no end mark: the "?" of the next question stands
+  at that very moment, and a "×" would lie under it. Its band ends there all the same.
+  So a lane has a "×" only for a session that was found dead and came back. A question asked and answered in the same second has a band with no
+  width, and its end mark is written after its "?" and lies on it.
 - **These marks** are amber and bold, flash when new as the other marks do, by their
   own time, and take no part in the stepping up and down of marks close together.
 - **The lane's head** of a session with a question that waits says "? waits for your
   answer, for 25 s", in amber, before "held for 44 min", counted from that question's
-  `askedAt` to `asOf`. A session that holds nothing says it too. A session has at most
-  one question that waits: asking again closes the one before.
+  `askedAt` to `asOf`. A session that holds nothing says it too, after "holds nothing"
+  and at the right. A session has at most one question that waits: asking again closes
+  the one before.
 - **The legend** gains, before its last sentence: the band, "?", "a question waits for
   your answer, to its answer" and "↵".
 - **With the system's setting for less motion** the band of a question that waits does
@@ -303,7 +321,8 @@ These follow from [capture](capture.md), as "What 'live' cannot show" in
   comes, and then one cell lights where it came.
 - **A sub-agent's first seconds.** Its run begins with its first report.
 - **A session that waits for the human** looks like one that thinks: a bar with no lit
-  cell. The third work item below changes that.
+  cell. Since AP-176 its question's band and the words in its lane's head tell the two
+  apart.
 - **What the pointer said** is gone at the next update, 5 seconds later at most.
 
 ## Left out
@@ -336,4 +355,4 @@ looks, and to show when a session waits for an answer. They are on the portal, i
    was asked and one where it was answered, and the time between as a band on the
    session's lane. You see at a glance which sessions wait for you. Its rules are in "A
    session that waits for an answer". It does not wait for the feed's lines of a
-   question, as was first planned.
+   question, as was first planned. Built on 2026-12-08.

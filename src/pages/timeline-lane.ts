@@ -2,7 +2,10 @@ import type { WorkItemAnswer } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { kindMark } from "./marks.ts";
 import { sessionLink } from "./session-link.ts";
-import type { TimelineSessionAnswer } from "./timeline-answer.ts";
+import type {
+	TimelineQuestionAnswer,
+	TimelineSessionAnswer,
+} from "./timeline-answer.ts";
 import type { TimelineGround } from "./timeline-ground.ts";
 import { HappenedRow } from "./timeline-happened-row.ts";
 import { isReporting } from "./timeline-reporting.ts";
@@ -29,14 +32,15 @@ export class TimelineLane {
 		const quiet = lane.item === undefined ? " tl-quiet" : "";
 		return html`<div class="tl-lane${quiet}">
 ${this.#head(lane)}
-${this.#happenedRow.render(lane.happened)}
+${this.#happenedRow.render(lane.happened, lane.questions)}
 ${lane.runs.map(
 	(run) => html`${this.#runRow.render(run)}
 `,
 )}</div>`;
 	}
 
-	#head({ session, item, heldSince, runs }: TimelineSessionAnswer): Html {
+	#head(lane: TimelineSessionAnswer): Html {
+		const { session, item, heldSince, runs } = lane;
 		const { project, scale, times } = this.#ground;
 		const reports = runs.some((run) => isReporting(run, scale));
 		const pulse = reports
@@ -48,9 +52,19 @@ ${lane.runs.map(
 			`Session ${session.number}`,
 		);
 		if (item === undefined || heldSince === undefined) {
-			return html`<div class="tl-who">${pulse}<strong>${name}</strong> <span class="muted">holds nothing</span></div>`;
+			return html`<div class="tl-who">${pulse}<strong>${name}</strong> <span class="muted">holds nothing</span>${this.#waits(lane.questions)}</div>`;
 		}
-		return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${this.#holds(item)}<span class="tl-held muted">held for ${times.elapsedSince(heldSince)}</span></div>`;
+		return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${this.#holds(item)}${this.#waits(lane.questions)}<span class="tl-held muted">held for ${times.elapsedSince(heldSince)}</span></div>`;
+	}
+
+	// A session has at most one question that waits.
+	#waits(questions: readonly TimelineQuestionAnswer[]): Html {
+		const waiting = questions.find(({ state }) => state === "open");
+		if (waiting === undefined) {
+			return html``;
+		}
+		const length = this.#ground.times.elapsedSince(waiting.askedAt);
+		return html`<span class="tl-waits">? waits for your answer, for ${length}</span>`;
 	}
 
 	#holds({ id, kind, title }: WorkItemAnswer): Html {

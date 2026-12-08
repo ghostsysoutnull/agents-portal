@@ -12,10 +12,6 @@ import { requestsText } from "./timeline-requests-text.ts";
 import { FULL_WIDTH, percentText } from "./timeline-scale.ts";
 import { countText } from "./tokens-figure.ts";
 
-// A running run's bar goes on this far past the right edge, so that the
-// drift of the panel opens no gap.
-const BAR_OVERHANG_MS = 20_000;
-
 // The share of the window, from its right edge, over which dashes flow.
 const FLOW_SHARE = 40;
 
@@ -25,8 +21,6 @@ const NONE_OPACITY = 0.45;
 const LITTLE_OPACITY = 0.65;
 const SOME_OPACITY = 0.85;
 const MUCH_OPACITY = 1;
-
-const LEFT_EDGE = 0;
 
 const REPORTED = "It reported in the last 15 seconds.";
 const NOT_REPORTED = "Running, with no report in the last 15 seconds.";
@@ -58,11 +52,7 @@ export class TimelineRunRow {
 
 	#bar(run: TimelineRunAnswer, reports: boolean): Html {
 		const { scale } = this.#ground;
-		const left = Math.max(scale.placeOf(run.startedAt), LEFT_EDGE);
-		const right =
-			run.finishedAt === undefined
-				? FULL_WIDTH + scale.shareOfMs(BAR_OVERHANG_MS)
-				: scale.placeOf(run.finishedAt);
+		const { left, right } = scale.barBetween(run.startedAt, run.finishedAt);
 		const bar = html`<i class="tl-bar" style="left:${percentText(left)};width:${percentText(right - left)}"></i>`;
 		if (!reports) {
 			return bar;

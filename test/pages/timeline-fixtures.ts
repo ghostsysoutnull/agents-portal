@@ -66,6 +66,7 @@ export function laneOf(
 		heldSince: "2026-12-04T11:16:00Z",
 		runs: [],
 		happened: [],
+		questions: [],
 		...changes,
 	};
 }

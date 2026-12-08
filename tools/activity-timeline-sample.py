@@ -481,7 +481,8 @@ class Timeline:
                     f'<span class="tl-ev tl-q{new}" style="left:{self.at(asked):.3f}%" '
                     f'title="{html.escape(f"{clock_of(asked)} · {name} asked · {first_line}")}">?</span>'
                 )
-            if ended is not None:
+            # Asking again closes the question before at the same moment: the next "?" stands there.
+            if ended is not None and question.get("closedBecause") != "asked-again":
                 answered = question["state"] == "answered"
                 sign = "↵" if answered else "×"
                 where = {"telegram": "on Telegram", "terminal": "at the terminal"}.get(question.get("where"), "")

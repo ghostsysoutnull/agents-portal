@@ -312,7 +312,7 @@ since when Telegram was not reached, while the last try to send failed.
 
 | Section | What it shows |
 | --- | --- |
-| Timeline | Since AP-175: a lane for each live session over the last 2, 5, 10 or 30 minutes, as the page's first panel, with each run's model and effort and a switch that hides them. The page's address takes `minutes` and `models`. [The timeline](timeline.md) has it. |
+| Timeline | Since AP-175: a lane for each live session over the last 2, 5, 10 or 30 minutes, as the page's first panel, with each run's model and effort and a switch that hides them. Since AP-176 a session that waits for the human's answer shows it, with a band and in its lane's head. The page's address takes `minutes` and `models`. [The timeline](timeline.md) has it. |
 | Work | Since AP-40, the Activity page as a live dashboard: each work item under way, with the session that holds it and for how long, the runs at work on it now and the last thing that happened to it; the work items finished today; and how many are open. "The section 'Work'" below has it. |
 | Sessions | Each live session: which agent, the item it holds and for how long, its last sign of life, and its tokens so far. Sessions found dead since the last handoff. Since AP-102, the item it holds is followed by its slice and its epic, and the tokens by the session's money. |
 | Runs | Under each live session, its runs: the main agent and each sub-agent. For each one: type, model and effort, when it started, whether it is still running or when it finished, since AP-97 with how long it has run or ran, when its last report came, its last tool run, and its tokens so far. Since AP-102, its money too. |

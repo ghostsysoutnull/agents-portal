@@ -53,6 +53,11 @@ export const TIMELINE_STYLES = `
 @keyframes tl-sway { from { left:4px; transform:translateX(0); } to { left:calc(100% - 20px); transform:translateX(-100%); } }
 .tl-ev { position:absolute; top:1px; transform:translateX(-50%); font-size:.85rem; line-height:18px; cursor:default;
   text-shadow:0 0 3px #0f1216, 0 0 3px #0f1216; }
+.tl-wait { position:absolute; top:2px; bottom:2px; border-radius:3px; background:#ffc857; opacity:.22; }
+.tl-wait.tl-open { opacity:.4; background:repeating-linear-gradient(90deg, #ffc857 0 6px, #ffc85799 6px 12px);
+  background-size:24px 100%; animation:tl-flow 1.2s linear infinite reverse; }
+.tl-ev.tl-q { font-weight:700; color:#ffc857; }
+.tl-waits { color:#ffc857; font-weight:600; }
 .tl-ev.tl-up { top:-4px; }
 .tl-ev.tl-down { top:6px; }
 .tl-lane { border-top:1px solid #2a323d; padding:.45rem 0 .5rem; }
@@ -60,6 +65,8 @@ export const TIMELINE_STYLES = `
 .tl-who { display:flex; gap:.5em; align-items:baseline; margin-bottom:.15rem; white-space:nowrap; overflow:hidden; }
 .tl-who .tl-title { overflow:hidden; text-overflow:ellipsis; }
 .tl-who .tl-held { margin-left:auto; padding-left:1em; font-size:.8rem; }
+.tl-who .tl-waits { margin-left:auto; padding-left:1em; font-size:.8rem; }
+.tl-who .tl-waits + .tl-held { margin-left:0; padding-left:1.2em; }
 .tl-legend { border-top:1px solid #2a323d; padding-top:.55rem; font-size:.8rem; display:flex; gap:.3em 1.3em; flex-wrap:wrap; }
 .tl-legend .tl-swatch { display:inline-block; width:1.6em; height:.75em; vertical-align:baseline; position:relative;
   margin-right:.35em; }
@@ -67,6 +74,6 @@ export const TIMELINE_STYLES = `
 .tl-lane.tl-quiet .tl-who strong a { color:inherit; }
 @media (prefers-reduced-motion: reduce) {
   .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new,
-  .tl-model { animation:none; }
+  .tl-model, .tl-wait.tl-open { animation:none; }
 }
 `;

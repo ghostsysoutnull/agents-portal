@@ -124,6 +124,7 @@ test("a session that holds nothing has no item and no held since", async () => {
 
 	assert.deepEqual(Object.keys(body.sessions[1]).sort(), [
 		"happened",
+		"questions",
 		"runs",
 		"session",
 	]);

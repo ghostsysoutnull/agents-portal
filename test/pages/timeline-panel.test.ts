@@ -162,7 +162,7 @@ test("the legend says its words, in its order, without the hatching", () => {
 
 	assert.equal(
 		legend,
-		"a run, from its start to its endit reported in those 5 seconds, brighter with more output▶ claimed ✓ done ◆ finding ▲ defect ● commit ✎ note it reported in the last 15 secondsThe right edge is now. A report comes after the work it tells of.",
+		"a run, from its start to its endit reported in those 5 seconds, brighter with more output▶ claimed ✓ done ◆ finding ▲ defect ● commit ✎ note it reported in the last 15 seconds? a question waits for your answer, to its answer ↵The right edge is now. A report comes after the work it tells of.",
 	);
 	assert.doesNotMatch(markup, /tl-unknown|A sample/);
 });

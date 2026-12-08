@@ -1,5 +1,6 @@
 import type { Hono } from "hono";
 import { z } from "zod";
+import type { Question } from "../record/questions.ts";
 import { STEP_SECONDS } from "../record/report-steps.ts";
 import type { Session } from "../record/sessions.ts";
 import type { TimelineSession } from "../record/timeline.ts";
@@ -26,7 +27,12 @@ type LaneAnswer = {
 	readonly heldSince?: Temporal.Instant;
 	readonly runs: TimelineSession["runs"];
 	readonly happened: TimelineSession["happened"];
+	readonly questions: readonly QuestionOnTimeline[];
 };
+
+// A question as the `questions` address gives it, with neither its session,
+// which the lane has, nor its options, which the panel does not show.
+type QuestionOnTimeline = Omit<Question, "session" | "options">;
 
 // The last minutes of a project's live sessions, step by step, as the
 // Activity page shows them. Reading it adds no event.
@@ -81,6 +87,15 @@ function laneAnswer(
 					}),
 			runs: lane.runs,
 			happened: lane.happened,
+			questions: lane.questions.map(onTimeline),
 		},
 	];
+}
+
+function onTimeline({
+	session,
+	options,
+	...question
+}: Question): QuestionOnTimeline {
+	return question;
 }

@@ -29,12 +29,27 @@ export type TimelineRunAnswer = {
 	readonly steps: readonly TimelineStepAnswer[];
 };
 
+// A question the session put to the human: waiting, answered or closed. Its
+// end, when it has one, is its `answeredAt` or its `closedAt`.
+export type TimelineQuestionAnswer = {
+	readonly number: number;
+	readonly text: string;
+	readonly askedAt: string;
+	readonly state: "open" | "answered" | "closed";
+	readonly answer?: string;
+	readonly where?: "terminal" | "telegram";
+	readonly answeredAt?: string;
+	readonly closedAt?: string;
+	readonly closedBecause?: "asked-again" | "handed-off" | "found-dead";
+};
+
 export type TimelineSessionAnswer = {
 	readonly session: { readonly number: number };
 	readonly item?: WorkItemAnswer;
 	readonly heldSince?: string;
 	readonly runs: readonly TimelineRunAnswer[];
 	readonly happened: readonly ActivityEntry[];
+	readonly questions: readonly TimelineQuestionAnswer[];
 };
 
 export type TimelineAnswer = {

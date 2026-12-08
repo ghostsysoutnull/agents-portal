@@ -1,13 +1,15 @@
 import type { ActivityEntry } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
+import type { TimelineQuestionAnswer } from "./timeline-answer.ts";
 import { eventMarkOf } from "./timeline-event-marks.ts";
 import { NEW_MS, type TimelineGround } from "./timeline-ground.ts";
+import { firstCharacters } from "./timeline-pointer-text.ts";
+import { QuestionMarks } from "./timeline-question-marks.ts";
 import { percentText } from "./timeline-scale.ts";
 
 // Marks closer than this share of the width would lie on each other.
 const CLOSE_SHARE = 1.6;
 const LEVELS = ["", " tl-up", " tl-down"] as const;
-const POINTER_TEXT_LIMIT = 140;
 const CLOSING_NOTE_MS = 1_000;
 
 // What an entry may say of itself, which the kinds of entry share by name.
@@ -22,14 +24,19 @@ type Saying = {
 // The row "what happened" of a session's lane: a mark for each entry.
 export class HappenedRow {
 	readonly #ground: TimelineGround;
+	readonly #questionMarks: QuestionMarks;
 
 	constructor(ground: TimelineGround) {
 		this.#ground = ground;
+		this.#questionMarks = new QuestionMarks(ground);
 	}
 
-	render(happened: readonly ActivityEntry[]): Html {
+	render(
+		happened: readonly ActivityEntry[],
+		questions: readonly TimelineQuestionAnswer[],
+	): Html {
 		const entries = withoutClosingNotes(happened);
-		return html`<div class="tl-row tl-events"><div class="tl-label muted">what happened</div><div class="tl-plot"><div class="tl-drift">${this.#ground.tickLines}${this.#marks(entries)}</div></div><div class="tl-last"></div></div>`;
+		return html`<div class="tl-row tl-events"><div class="tl-label muted">what happened</div><div class="tl-plot"><div class="tl-drift">${this.#ground.tickLines}${this.#questionMarks.render(questions)}${this.#marks(entries)}</div></div><div class="tl-last"></div></div>`;
 	}
 
 	#marks(entries: readonly ActivityEntry[]): Html[] {
@@ -64,9 +71,7 @@ export class HappenedRow {
 			this.#ground.times.timeOfDay(entry.at),
 			word,
 			saying.item ?? saying.items?.join(", "),
-			said === undefined
-				? undefined
-				: [...said].slice(0, POINTER_TEXT_LIMIT).join(""),
+			said === undefined ? undefined : firstCharacters(said),
 		]
 			.filter((part) => part !== undefined && part !== "")
 			.join(" · ");

@@ -2,6 +2,8 @@ import type { ActivityFeed, FeedEntry } from "./activity-feed.ts";
 import type { EventLog } from "./event-log.ts";
 import { isBefore } from "./is-before.ts";
 import type { ProjectReadings } from "./project-readings.ts";
+import { QuestionReading } from "./question-reading.ts";
+import type { Question } from "./questions.ts";
 import { ReportSteps, type TimelineStep } from "./report-steps.ts";
 import type { RunAsRead } from "./run-reading.ts";
 import type { Sessions } from "./sessions.ts";
@@ -34,6 +36,7 @@ export type TimelineSession = {
 	readonly session: number;
 	readonly runs: readonly TimelineRun[];
 	readonly happened: readonly FeedEntry[];
+	readonly questions: readonly Question[];
 };
 
 export type TimelineAnswer = {
@@ -56,9 +59,10 @@ const LEFT_OUT_OF_HAPPENED: ReadonlySet<FeedEntry["what"]> = new Set([
 ]);
 
 // The last minutes of a project's live sessions: their runs, the steps in
-// which each run reported, and what each session did. Nothing is kept: the
-// runs come from what the readings keep, and the reports and the feed's
-// entries are read from the log on each answer.
+// which each run reported, what each session did and the questions it put to
+// the human. Nothing is kept: the runs come from what the readings keep, and
+// the reports, the questions and the feed's entries are read from the log on
+// each answer, the reports and the questions in one pass.
 export class Timeline {
 	readonly #log: EventLog;
 	readonly #readings: ProjectReadings;
@@ -79,7 +83,7 @@ export class Timeline {
 			.getAll(project)
 			.filter(({ state }) => state === "live");
 		const { runs } = this.#readings.readWork(project);
-		const steps = this.#readSteps(project, { from, to: asOf });
+		const { steps, questions } = this.#readLog(project, { from, to: asOf });
 		const happened = this.#activityFeed
 			.getSince(project, from)
 			.filter(({ what }) => !LEFT_OUT_OF_HAPPENED.has(what));
@@ -92,20 +96,45 @@ export class Timeline {
 					.filter((run) => run.session === number && isInWindow(run, from))
 					.map((run) => timelineRunOf(run, steps)),
 				happened: happened.filter(({ session }) => session === number),
+				questions: questionsOf(questions, number, from),
 			})),
 		};
 	}
 
-	#readSteps(
+	#readLog(
 		project: string,
 		window: { from: Temporal.Instant; to: Temporal.Instant },
 	) {
 		const steps = new ReportSteps(window);
+		const questions = new QuestionReading(this.#readings);
 		for (const event of this.#log.getEvents(project)) {
 			steps.take(event);
+			questions.apply(event);
 		}
-		return steps;
+		questions.findDeadAt(window.to);
+		return { steps, questions: questions.getAll() };
 	}
+}
+
+// The session's questions that wait, and those that ended at or after the
+// window's start, oldest first.
+function questionsOf(
+	questions: readonly Question[],
+	session: number,
+	from: Temporal.Instant,
+): readonly Question[] {
+	return questions.filter(
+		(question) => question.session === session && !endedBefore(question, from),
+	);
+}
+
+// A question that waits has no end.
+function endedBefore(
+	{ answeredAt, closedAt }: Question,
+	time: Temporal.Instant,
+): boolean {
+	const end = answeredAt ?? closedAt;
+	return end !== undefined && isBefore(end, time);
 }
 
 // A run that has not finished, or finished at or after the window's start.

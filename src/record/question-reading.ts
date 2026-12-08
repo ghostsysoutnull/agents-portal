@@ -25,8 +25,10 @@ export function readQuestions(
 }
 
 // Works the questions out from the events, read oldest first. A session has
-// one open question at most, and a question once closed stays closed.
-class QuestionReading implements DeathListener {
+// one open question at most, and a question once closed stays closed. It is
+// shared with the reads that already go through the events, so that they need
+// no second pass.
+export class QuestionReading implements DeathListener {
 	// The question numbered n is at n - 1.
 	readonly #questions: Question[] = [];
 	readonly #openBySession = new Map<number, number>();
