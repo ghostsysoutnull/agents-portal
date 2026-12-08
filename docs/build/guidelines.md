@@ -425,8 +425,11 @@ has the figures. A session adds no line here; a retrospective changes the list.
   tool that leaves out a field the tool needs is refused. Merged on 2026-12-06 by
   retrospective 1, AP-145, from two lines: a rule that is wrong was 19 faults on the ten
   newest work items done.
-- **Two rules that meet are run through by hand:** the new rule with each older rule on
-  the same thing, in each order.
+- **Each case is followed through by hand until it comes out one way:** one input, such
+  as a tap with no data, through every rule of the block, each older rule on the same
+  thing and the lead's own tests, in each order. Changed on 2026-12-07 by
+  retrospective 4, AP-169, from a line on two rules that meet: four of the newest
+  contradictions were inside one block, or between a block and the lead's own test.
 - **Every reader is named, in or out.** The lead searches the code for each place that
   reads the same list or count, and the block says whether the changed thing is in it.
 - **What another service, git or Node does is tried, or read in its docs,** before it is
