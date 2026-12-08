@@ -215,3 +215,24 @@ test("a closing note of 400 characters is cut to 300 and its quote ends with the
 	assert.equal((quote?.offset ?? 0) + (quote?.length ?? 0), line.text.length);
 	assert.equal(quote?.length, 300);
 });
+
+test("who is the session's number and its name when the entry has the name", () => {
+	const named = { ...claim("AP-7", "T"), sessionName: "telegram formatting" };
+
+	assert.equal(
+		lines.write(named, undefined).who,
+		"Session 56 · telegram formatting",
+	);
+});
+
+test("a line with nobody has no name either", () => {
+	const push = {
+		at: AT,
+		what: "push-recorded",
+		count: 1,
+		branches: [{ name: "main" }],
+		sessionName: "x",
+	} as ActivityEntry;
+
+	assert.equal(lines.write(push, undefined).who, "");
+});

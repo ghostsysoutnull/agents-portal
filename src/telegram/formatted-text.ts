@@ -41,7 +41,10 @@ export function withStyleOver(
 ): FormattedText {
 	return {
 		...formatted,
-		entities: [...formatted.entities, { type, offset, length }],
+		// In the order of their offsets, as Telegram reads them.
+		entities: [...formatted.entities, { type, offset, length }].toSorted(
+			(one, other) => one.offset - other.offset,
+		),
 	};
 }
 

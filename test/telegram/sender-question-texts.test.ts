@@ -150,3 +150,19 @@ test("an archived work item's title is read as any other", async (context) => {
 		"AP · session 1 asks, on AP-3 (A title)",
 	);
 });
+
+test("a question's first line writes the name of its session after its number", async (context) => {
+	const scene = await sceneWithTask(context);
+	await scene.portal.post("/projects/AP/items/AP-1/claim", {
+		session: 1,
+		sessionName: "telegram formatting",
+	});
+	await scene.ask({ text: "Which?" });
+
+	await scene.pass();
+
+	assert.equal(
+		firstLineOf(scene.sentTexts()[0] ?? ""),
+		'AP · session 1 "telegram formatting" asks, on AP-1 (The first task)',
+	);
+});

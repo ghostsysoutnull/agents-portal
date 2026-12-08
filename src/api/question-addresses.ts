@@ -73,8 +73,11 @@ export class QuestionAddresses {
 
 	#getAll(context: ProjectContext): Response {
 		const project = context.req.param("project");
+		const names = sessionNamesOf(this.#record, project);
 		return answer(context, {
-			questions: this.#record.questions.getAll(project),
+			questions: this.#record.questions
+				.getAll(project)
+				.map((question) => names.withSessionName(question)),
 		});
 	}
 

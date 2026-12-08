@@ -24,9 +24,9 @@ export class FeedLines {
 		return new FeedLines(project, (entry) => entry);
 	}
 
-	// The lines with each session by its number alone, as the messages on
-	// Telegram write them until AP-182, a message on Telegram names a session
-	// with its name.
+	// The lines with each session by its number alone. The messages on
+	// Telegram start from these, and write the session's name on the session's
+	// own line above them.
 	static withSessionNumbers(project: string): FeedLines {
 		return new FeedLines(project, withoutSessionName);
 	}

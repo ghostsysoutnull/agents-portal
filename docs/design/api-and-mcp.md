@@ -395,7 +395,7 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/retrospectives` | The project's retrospectives, in the order of their numbers, and since AP-124 whether one is due and why. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". Since AP-125, also its kinds of fault with their counts, and the findings under no kind, 200 at a time. Since AP-126, also its suggestions with their states and figures. Since AP-142, also each done retrospective's summary, its closing note. |
 | `GET /projects/{project}/retrospectives/since-last` | The defects that got a cause and the work items finished since the last retrospective, each work item with its cost, working time and findings. Added on 2026-12-06, with AP-144: [the retrospective](retrospective.md), "The rules in full". |
 | `GET /projects/{project}/retrospectives/{retrospective}` | One retrospective: what it read in its period, the findings it sorted under each kind, its suggestions, the older suggestions it judged, and its history; the Retrospective page reads it. Added on 2026-12-07, with AP-154: [the retrospective](retrospective.md), "The Retrospective page (AP-154)". |
-| `GET /projects/{project}/questions` | Every question of the project, in the order of their numbers, each with its state. Added on 2026-12-06, with AP-115: [questions on Telegram](telegram-questions.md) has its rules. |
+| `GET /projects/{project}/questions` | Every question of the project, in the order of their numbers, each with its state, and since AP-182 with `sessionName` beside `session` when the session has a name. Added on 2026-12-06, with AP-115: [questions on Telegram](telegram-questions.md) has its rules. |
 
 ### Writing
 

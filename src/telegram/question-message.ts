@@ -1,3 +1,4 @@
+import { writeSession } from "../session-text.ts";
 import {
 	type FormattedText,
 	joined,
@@ -45,10 +46,10 @@ export type QuestionChange = {
 	readonly lastLine: string;
 };
 
-// The message on Telegram of a question: a first line, in bold, that says who
-// asks, the question's text with each option line in a quote, its letter in
-// bold, a blank line above the first option, and its numbered lines in bold,
-// and a button for each option, green for the one
+// The message on Telegram of a question: a first line that says who asks,
+// with the session's name in bold, the question's text with each option line
+// in a grey block of code, a blank line above each run of options, and its
+// numbered lines in bold, and a button for each option, green for the one
 // preferred. The line that says what became of the question is in italic.
 // Sent as entities, so that nothing the asker wrote is escaped.
 export class QuestionMessage {
@@ -92,9 +93,11 @@ export class QuestionMessage {
 		return joined([this.#firstLine(), this.#body()], PARAGRAPH_BREAK);
 	}
 
-	// Such as "AP · session 56 asks, on AP-192 (title)", the id in monospace.
+	// Such as "AP · session 56 asks, on AP-192 (title)", with the session's name
+	// after its number when it has one, the id in monospace.
 	#firstLine(): FormattedText {
-		const asks = `${this.#project} · session ${this.#question.session} asks`;
+		const { session, sessionName } = this.#question;
+		const asks = `${this.#project} · ${writeSession(session, sessionName)} asks`;
 		const line =
 			this.#item === undefined
 				? plain(asks)
@@ -106,11 +109,13 @@ export class QuestionMessage {
 						],
 						"",
 					);
-		return withStyleOver(line, {
-			type: "bold",
-			offset: 0,
-			length: line.text.length,
-		});
+		return sessionName === undefined
+			? line
+			: withStyleOver(line, {
+					type: "bold",
+					offset: line.text.indexOf(`"${sessionName}"`) + 1,
+					length: sessionName.length,
+				});
 	}
 
 	// The limit counts the question's own text, so that the blank lines the

@@ -64,7 +64,7 @@ export class TelegramLines {
 		const line = lineOf(entry, plainTextOf(sentence));
 		const firstWords = findSaidWith(entry, nextOlder);
 		return {
-			who: capitalized(plainTextOf(who)),
+			who: whoLineOf(entry, capitalized(plainTextOf(who))),
 			lines:
 				firstWords === undefined
 					? line
@@ -86,6 +86,21 @@ function lineOf(entry: ActivityEntry, said: string): FormattedText {
 
 function quoteOf(firstWords: string): FormattedText {
 	return styled("expandable_blockquote", cutTo(firstWords, LONGEST_LINE));
+}
+
+// The feed's entries have the name of their session beside its number, when
+// the session has one.
+type NamedSession = {
+	readonly session?: number;
+	readonly sessionName?: string;
+};
+
+// Such as "Session 56 · telegram formatting", where the session has a name.
+function whoLineOf(entry: ActivityEntry, who: string): string {
+	const { session, sessionName } = entry as ActivityEntry & NamedSession;
+	return session === undefined || sessionName === undefined || who === ""
+		? who
+		: `Session ${session} · ${sessionName}`;
 }
 
 function capitalized(text: string): string {

@@ -461,3 +461,21 @@ test("a title with <b>, & and two spaces in a row reads as written, with one spa
 		whatHappened("Session 1\n▶️ claimed AP-1 (Show <b> & &amp; as text)"),
 	]);
 });
+
+test("a session's line has its name after its number, as the record has it now", async (context) => {
+	const scene = await sceneAfter(context, nothing, async (portal) => {
+		await portal.post("/projects/AP/items", task("The first task"));
+		await portal.post("/projects/AP/items/AP-1/claim", {
+			session: 1,
+			sessionName: "telegram formatting",
+		});
+	});
+
+	await scene.pass();
+
+	assert.deepEqual(scene.sentTexts(), [
+		whatHappened(
+			"Session 1 · telegram formatting\n▶️ claimed AP-1 (The first task)",
+		),
+	]);
+});

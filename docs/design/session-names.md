@@ -2,7 +2,7 @@
 
 Design part 15. Agreed on 2026-12-07, with AP-177. The name given with a claim is built,
 with AP-179, the terminal's tab reads it, with AP-180, and the pages write it, with
-AP-181; the messages on Telegram do not yet. The
+AP-181, and the messages on Telegram write it, with AP-182. The
 [scope](../scope/scope.md), row "Session names", says what a name is for, and this doc
 says how it works.
 
@@ -118,7 +118,7 @@ question. The checks come in this order, and the first that applies is the one n
 | The feed of the Activity page | out: it has no entry, as the feed's rule for a kind it does not know |
 | The histories of a work item, a slice and an epic | out: it names none of them |
 | The Session page | out with AP-179; in since AP-181, the pages write a session with its name, which reads each naming for the sentences under the page's head |
-| The messages on Telegram | out until AP-182, a message on Telegram names a session with its name |
+| The messages on Telegram | in since AP-182: a session's line reads `Session 56 · telegram formatting`, and a question's first line `session 56 "telegram formatting"`, its name in bold; docs/design/telegram-formatting.md has the rules |
 | The text search | out: a name is not searched |
 
 **Through REST**
@@ -566,6 +566,7 @@ a session with no name. Each name is the one the session has when the answer is 
 | `GET .../retrospectives/{number}` | the same on `retrospective`; in `history`, `sessionName` in the `actor` of an event that a session did, and on an entry that has `session` |
 | `GET .../slices/{number}`, `GET .../epics/{number}` | `sessionName` in the `actor` of each of `history` that a session did |
 | `POST .../questions/{number}/answer-on-page` | `sessionName` on `question` |
+| `GET .../questions` | `sessionName` on each question whose session has a name, since AP-182, for the question's message on Telegram |
 
 - **Every other answer is as before:** the `runs` of a work item, whose session the
   page writes by its number alone, the findings, whose session no page writes, the

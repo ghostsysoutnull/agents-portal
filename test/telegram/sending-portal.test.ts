@@ -80,7 +80,7 @@ test("once started, a question arrives at the chat with its buttons, with no pas
 			body: {
 				chat_id: CHAT,
 				text: QUESTION_MESSAGE,
-				entities: [{ type: "bold", offset: 0, length: 19 }],
+				entities: [],
 				reply_markup: {
 					inline_keyboard: [[{ text: "A", callback_data: "q:AP:1:0" }]],
 				},

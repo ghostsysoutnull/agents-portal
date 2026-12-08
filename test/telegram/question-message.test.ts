@@ -51,24 +51,25 @@ function greenButtons(message: QuestionMessage): string[] {
 	return row.filter(({ style }) => style === "success").map(({ text }) => text);
 }
 
-test("the first line is bold, with the work item's id in monospace", () => {
+test("the first line of a question of a session with no name has the work item's id in monospace and nothing in bold", () => {
 	const sent = sentWith(WITH_OPTIONS);
 
 	assert.deepEqual(coveredBy(sent, "code").slice(0, 1), ["AP-192"]);
-	assert.equal(
-		coveredBy(sent, "bold")[0],
-		"AP · session 56 asks, on AP-192 (The Telegram look)",
+	assert.deepEqual(coveredBy(sent, "bold").slice(0, 1), ["1. What next?"]);
+	assert.ok(
+		sent.text.startsWith("AP · session 56 asks, on AP-192 (The Telegram look)"),
 	);
 });
 
-test("a question with no work item has a bold first line and no monospace", () => {
+test("a question with no work item and no session name has a first line with no style", () => {
 	const sent = new QuestionMessage({
 		project: "AP",
 		question: questionOf(WITH_OPTIONS, OPTIONS),
 	}).toSend();
 
-	assert.equal(coveredBy(sent, "bold")[0], "AP · session 56 asks");
+	assert.ok(sent.text.startsWith("AP · session 56 asks\n\n"));
 	assert.deepEqual(coveredBy(sent, "code"), []);
+	assert.equal(coveredBy(sent, "bold")[0], "1. What next?");
 });
 
 test("each option line is a grey block of code of its own, and a numbered line is bold", () => {
@@ -79,7 +80,7 @@ test("each option line is a grey block of code of its own, and a numbered line i
 		"B. The second.",
 		"Z. All my preferences (A).",
 	]);
-	assert.deepEqual(coveredBy(sent, "bold").slice(1), ["1. What next?"]);
+	assert.deepEqual(coveredBy(sent, "bold"), ["1. What next?"]);
 });
 
 test("the options that follow each other are one line break apart, and the question's line has a blank line after it", () => {
@@ -115,7 +116,7 @@ test("an indented option line and a numbered line with leading space are told as
 	const sent = sentWith("  3. Which?\n  A. one\nA.two");
 
 	assert.deepEqual(coveredBy(sent, "pre"), ["  A. one"]);
-	assert.deepEqual(coveredBy(sent, "bold").slice(1), ["  3. Which?"]);
+	assert.deepEqual(coveredBy(sent, "bold"), ["  3. Which?"]);
 });
 
 test("a lower-case letter, or a number, is not an option line", () => {
@@ -124,18 +125,18 @@ test("a lower-case letter, or a number, is not an option line", () => {
 	assert.deepEqual(coveredBy(sent, "pre"), ["A. one"]);
 });
 
-test("a question with no options recorded is plain text under its bold first line", () => {
+test("a question with no options recorded is plain text under its first line", () => {
 	const sent = messageOf(WITH_OPTIONS, []).toSend();
 
 	assert.deepEqual(coveredBy(sent, "pre"), []);
-	assert.deepEqual(coveredBy(sent, "bold").length, 1);
+	assert.deepEqual(coveredBy(sent, "bold"), []);
 	assert.equal(sent.reply_markup, undefined);
 });
 
-test("a question whose text has no option line is plain text under its bold first line, and keeps its buttons", () => {
+test("a question whose text has no option line is plain text under its first line, and keeps its buttons", () => {
 	const sent = sentWith("1. Which one?\nSay.", ["A"]);
 
-	assert.deepEqual(coveredBy(sent, "bold").length, 1);
+	assert.deepEqual(coveredBy(sent, "bold"), []);
 	assert.deepEqual(coveredBy(sent, "pre"), []);
 	assert.equal(sent.reply_markup?.inline_keyboard[0]?.length, 1);
 });
@@ -259,7 +260,7 @@ test("an emoji before an option line leaves the offsets of the grey block right"
 	const sent = sentWith("🙂 Which?\nA. one");
 
 	assert.deepEqual(coveredBy(sent, "pre"), ["A. one"]);
-	assert.deepEqual(coveredBy(sent, "bold").length, 1);
+	assert.deepEqual(coveredBy(sent, "bold"), []);
 	assert.ok(sent.text.endsWith("🙂 Which?\n\nA. one"));
 });
 
@@ -273,4 +274,41 @@ test("a cut that would fall inside an emoji keeps one unit fewer, and no style r
 	for (const { offset, length } of sent.entities ?? []) {
 		assert.ok(offset + length <= sent.text.length);
 	}
+});
+
+test("the first line writes the session's name after its number in quotation marks, and only the name is bold", () => {
+	const sent = new QuestionMessage({
+		project: "AP",
+		question: {
+			...questionOf("Which?", []),
+			sessionName: "telegram formatting",
+		},
+		item: ITEM,
+	}).toSend();
+
+	assert.ok(
+		sent.text.startsWith(
+			'AP · session 56 "telegram formatting" asks, on AP-192 (The Telegram look)',
+		),
+	);
+	assert.deepEqual(coveredBy(sent, "bold"), ["telegram formatting"]);
+	assert.deepEqual(coveredBy(sent, "code"), ["AP-192"]);
+});
+
+test("the entities of a sent question are in the order of their offsets", () => {
+	const sent = new QuestionMessage({
+		project: "AP",
+		question: {
+			...questionOf(WITH_OPTIONS, OPTIONS),
+			sessionName: "telegram formatting",
+		},
+		item: ITEM,
+	}).toSend();
+
+	const offsets = (sent.entities ?? []).map(({ offset }) => offset);
+	assert.ok(offsets.length > 3);
+	assert.deepEqual(
+		offsets,
+		offsets.toSorted((one, other) => one - other),
+	);
 });

@@ -5,6 +5,7 @@ import type { AnswerPlace, ClosedBecause } from "../record/questions.ts";
 export type AskedQuestion = {
 	readonly number: number;
 	readonly session: number;
+	readonly sessionName?: string;
 	readonly item?: string;
 	readonly text: string;
 	readonly options: readonly string[];

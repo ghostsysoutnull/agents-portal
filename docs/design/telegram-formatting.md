@@ -135,10 +135,11 @@ what the samples cannot show. "A change of look only" in
 
 - **The first line is the project, in bold:** its key and name, such as
   `AP · Agents Portal`, as the switch's message names them. Then a blank line.
-- **A session's lines stand under a line with its number, in bold,** such as
-  `Session 56`. That line comes again each time the session changes from the line
-  before, so the lines stay in the order they happened. A line with nobody, such as a
-  push, has no such line above it. The session's name joins its number with AP-182.
+- **A session's lines stand under a line with its number and name, in bold,** such as
+  `Session 56 · telegram formatting`, or `Session 56` for a session with no name (AP-182).
+  That line comes again each time the session changes from the line before, so the
+  lines stay in the order they happened. A line with nobody, such as a push, has no
+  such line above it.
 - **Each line starts with a mark for its kind:** 👋 took the lead, 🏁 handed off, ⚠️
   found dead, ↩️ came back, ▶️ claimed, ✅ finished, 🐞 filed a defect, ⬆️ pushed. The
   "who" that the line started with is in the session's line above it instead.
@@ -151,15 +152,19 @@ what the samples cannot show. "A change of look only" in
 
 **A question**
 
-- **The first line is bold:** `AP · session 56 asks, on AP-192 (title)`, with the id in
-  monospace.
+- **The first line names who asks:** `AP · session 56 "telegram formatting" asks, on
+  AP-192 (title)`. Only the session's name, between the double quotes, is bold, and the
+  id is in monospace. A session with no name has nothing bold there. Agreed by the human
+  on a test message on 2026-12-08, with AP-182.
 - **Option lines and numbered lines are told as the Activity page tells them:** an
   option line matches `^\s*[A-Z]\.\s`, a numbered line `^\s*[0-9]+\.\s`
   ([the Telegram page](telegram-page.md)).
-- **Each option line is a block of code of its own,** a grey box, one under the other.
-  A numbered line is bold. Every other line is as typed.
+- **Each option line is a block of code of its own,** a grey box, one under the other;
+  Telegram shows "copy code" on each, and no bot can take it off. A line that is not an
+  option line and stands right above one gets a blank line after it (AP-200). A
+  numbered line is bold. Every other line is as typed.
 - **A question with no options recorded, or whose text has no option line,** is plain
-  text under its bold first line.
+  text under its first line.
 - **The button of each option whose line holds ⭐ is green** (`style` set to `success`).
   When no option line holds ⭐, the Z button is green, if there is one. The other
   buttons have no colour.
