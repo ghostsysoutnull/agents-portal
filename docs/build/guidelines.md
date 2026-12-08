@@ -397,93 +397,14 @@ second portal before it. The first run fetches the browser, about 130 MB, into
 
 ## The lead's own check
 
-Added on 2026-12-05, with AP-54, at the human's word: the findings are recorded so that
-they steer the work. On that day the record had 126 faults against the lead on eight
-work items and 19 against the developer. Nearly all of the lead's were caught before any
-code, and their count did not fall from one work item to the next: each session's lead
-made the same kinds again. These two lists are those kinds. The lead goes through one
-before it hands its rules or its texts to a reviewer. Since retrospective 1, AP-145, a
-retrospective changes them, as "Whether it works is read from the record, by a
-retrospective" below says.
+The lead goes through this list before it hands its rules to the reviewer, and the texts
+list below before it hands its texts. Each line names a risk that built something wrong
+or could not be built. Cut on 2026-12-07 by retrospective 2, AP-150, from about 270
+lines that grew by a line after each session while the faults against the lead stayed
+at 10 to 14 for each work item: [the review of the whole record](../retrospective/whole-record-review.md)
+has the figures. A session adds no line here; a retrospective changes the list.
 
-**Rules, before step 3 above.** For each address or tool:
-
-- **What it takes:** each field, whether it is needed, and what a missing one or one of
-  the wrong type gets.
-- **What it answers,** key by key, and its status as a number.
-- **Each refusal:** its status, whether it comes before or after the sign of life, which
-  comes first when two apply, and its line word for word when a test pins it.
-- **What "the same" and "differs" mean:** the exact text, with nothing trimmed.
-- **What it records when nothing changes.** Not "nothing is recorded" or "adds no
-  event": with a session named, the sign of life is still recorded. The rule names the
-  kind of event that is not added.
-- **Who may do it:** a work item of any status, a done one, one that another session
-  holds, and a session that is unknown or has ended.
-
-For each rule of the record, in the lead's tests:
-
-- **A test that fails without the rule.** A test that cannot fail is not one.
-- **The mirror case:** when the title alone is tested, the description alone is too.
-- **After each refusal, nothing changed:** the state, and the events.
-- **Two things at one moment,** a tie, the first and the last.
-- **The same number in another project.**
-- **The test file passes Biome and the type check** before it is handed over:
-  `npx biome check --write <file>`.
-- **A test on times compares their text,** from `toString()`. `assert.deepEqual` takes
-  any two `Temporal.Instant`s as equal, so a test that compares the times themselves
-  cannot fail.
-- **A rule that no test can see says so,** with who checks it in place of a test.
-
-For each rule of a tool or of a script:
-
-- **The session that asks is a case of its own.** One that was taken for dead comes back
-  with the call: it may get its work item back, and its answer starts with another line.
-- **A rule that waits or tries again says what ends it:** what the tries are counted
-  for, what starts the count anew, and how long it can hold a lock or a human at most.
-- **Everything else that runs the same code is named,** with what it does now: `install`
-  beside `send`. The lead reads who calls the function before it writes the rule.
-- **Each rule of a new block has a case in its list of tests,** and each case can be
-  written with the helpers the tests have. What the helpers lack is named in the block,
-  and so are the settings every test runs with.
-
-For each page that shows something new:
-
-- **A case said for one page is said for each page that shows the same thing.** An
-  empty message in the feed's line is an empty message in the Item page's table too.
-- **A case the answer cannot give is named as such,** with the line the page writes for
-  it. Not "the page has no line for it".
-- **What is muted, and what is a mark, is said,** and whether a test pins it.
-- **The cases the tests have name one and many, each column of a table, and each state.**
-  A case is listed under the page whose answer can hold it.
-- **The block is held against "Rules for every page", rule by rule,** in
-  [the pages](../design/pages.md): the page's address, missing data that is not zero,
-  each rate with its count, each estimate marked, each thing linked.
-- **A real answer is read before the rules are written,** on the running portal: each
-  key that may be missing, each figure of 0, each row with no model. The block says what
-  the page writes for each.
-- **Each cell and each line has its words, word for word:** one and many, what stands
-  between two things in one cell, and whether a line ends with a full stop. An example
-  is not a rule: two examples that differ are two readings.
-- **One thing has one wording in every table of the page,** and the wording of the page
-  that shows it already.
-- **What the address does first is read in its code,** when the page hands a thing on to
-  it: which of two refusals comes first.
-- **A row that the period cuts says so.** A row of a thing that began before the period
-  holds only what fell in it, and reads as the whole unless the page marks it.
-- **What the human chose is not added to in silence.** A column or a row that the choice
-  did not name is said in the block, with the reason.
-
-For the docs:
-
-- **Every doc that states the changed thing changes with it:** the records, the API, the
-  pages, the texts, the skills and their examples.
-- **The older blocks of the same doc too.** A line that an earlier work item wrote, and
-  that the new block changes, is changed there or gets a "Since AP-n" beside it. The
-  lead searches the doc for each address, key and section the new block names.
-- **A count in an older line is searched for too:** "three kinds", "all three", "the
-  three events". A new kind makes each of them wrong.
-
-For each rule that leans on something outside the rules:
+**Rules, before step 3 above:**
 
 - **Each fact about the portal that a rule leans on is read in its code or tried on a
   record, and the block says where.** A state the portal can reach, what it takes in,
@@ -493,173 +414,31 @@ For each rule that leans on something outside the rules:
   tool that leaves out a field the tool needs is refused. Merged on 2026-12-06 by
   retrospective 1, AP-145, from two lines: a rule that is wrong was 19 faults on the ten
   newest work items done.
-- **What a command of git prints is tried before it is written as a rule,** in a scratch
-  clone, with the case the rule is about.
-- **A pattern for a text from outside says which characters each part may hold,** and
-  the lead tries it on what must not pass: another host, a part of "." or "..", a
-  letter that only looks like the plain one, a mark that ends the part early.
-- **What another service or Node does is tried, or read in its docs, before it is
-  written as a rule:** how Telegram counts the characters of a message, which of its
-  codes means "try later", what `fetch` throws and where its code sits. A few lines of
-  Node against a local port show the last.
-- **A time that a rule names says which clock gives it, at which moment, and how it is
-  rounded.** A test stops the portal's clock, so a length of time measured with it
-  reads 0.
-- **A file that a rule reads or writes has its two other outcomes:** what happens when
-  it cannot be opened, and when it cannot be written. A write that fails every 5
-  seconds must not repeat what came before it every 5 seconds.
-- **The older tests that the new rule breaks are named,** with their files: a test that
-  compares a whole answer breaks with each new key.
-- **So does a test that writes an answer by hand,** which no longer fits the answer's
-  type. The lead searches `test/` for a key the answer has already, such as
-  `deadSessions`, and names each file that has it.
-
-The line on the older blocks and the one on the sign of life were added on 2026-12-05,
-after session 13. They were 6 of the 22 faults against the lead on AP-78, AP-79 and
-AP-80, the three work items that built epics: older lines left as they were came back
-on AP-79 and AP-80, and the sign of life on AP-78 and AP-79.
-
-The lines on a page were added on 2026-12-06, after session 15. They were 6 of the 9
-faults against the lead on AP-58, commits and pushes shown on the pages. Two more of the
-9 were older lines of a doc left as they were, which the list had already.
-
-The lines on a tool or a script were added on 2026-12-06, after session 16. They were 13
-of the 18 faults against the lead on AP-89, `look_up` names the session that holds a
-work item, and AP-90, the repository's script tries again when the portal is not
-reached.
-
-The lines on what is outside the rules, and the one on a count, were added on
-2026-12-06, after session 18. They were 12 of the 33 faults against the lead on AP-93,
-each line of the Activity feed names its work item, AP-94, a commit's id leads to the
-commit on GitHub, and AP-97, the Activity page says how long each run took. Of the other
-21, 13 were kinds the lists had already: older lines of a doc left as they were, and a
-rule with no case in its list of tests.
-
-For a rule that changes what a list or a count holds:
-
-- **Every reader is named, in or out.** The lead searches the code for each place that
-  reads the same things, and the block says for each list, count and place whether the
-  changed thing is in it. A figure that is not built yet is named as left to the work
-  item that builds it.
 - **Two rules that meet are run through by hand:** the new rule with each older rule on
-  the same thing, in each order. "It comes back at the place it had" met "an order that
-  changes nothing is not recorded", and did not hold.
-- **A read that names a session has its refusals in order too:** the input, the
-  project, the session, and only then the thing read.
-- **A tool's own refusal comes before any call of the API,** so it records no sign of
-  life. The rule says so.
-
-For the brief:
-
-- **A test on a real answer is asked for,** for each page and each tool, and a test
-  that every other list stays as it was.
-- **Each figure the block names has a test asked for,** with a period of days where the
-  figure has one.
-- **The brief asks for nothing the developer's rules forbid.** The lead reads
-  `.claude/agents/developer.md` against each thing it tells the developer how to build,
-  such as where a value is kept.
-
-The lines on a list or a count and on the brief were added on 2026-12-06, after session
-17. The faults against the lead did not fall: 9 on AP-26, the order of open work, 4 on
-AP-47, an empty part of the last handoff reads "none", 20 on AP-24, the search by text,
-and 17 on AP-27, a work item can be archived and brought back. Older lines of a doc
-left as they were came back on all four, though the list has them: the search of the
-docs must be for each status, list and count the block names, not only for its
-addresses.
-
-The five lines on a block held against the rules for every page, on a real answer and
-on words were added on 2026-12-06, after session 19. The faults against the lead did not
-fall: 10 on AP-37, the Quality page's figures for sub-agents and for defects, 9 on
-AP-44, its figures for faults caught, 8 on AP-38, its figures for each week, and 15 on
-AP-20, the Quality page. On the three work items of figures they were a rule with no
-case in its list of tests, older lines of a doc left as they were, a tie or an edge not
-settled, and an older test that breaks and was not named: kinds the lists had already.
-On the page, 9 of the 15 were of the five kinds above.
-
-The three lines on a row that the period cuts, on what the human chose and on a state
-the portal can reach were added later on the same day, in session 19. The faults against
-the lead still did not fall: 12 on AP-56, a reviewer's remark about later work has an
-outcome of its own, and 15 on AP-55, the faults caught for each work item. On both, about
-half were kinds the lists had already: older lines of a doc left as they were, a rule
-with no case in its list of tests, and words not given word for word. The lists are long
-enough that the lead reads past a line; the next thing to try is a reviewer of the rules
-that is handed the lists themselves and asked to tick each line off.
-
-For an answer that a page asks for again and again:
-
-- **The rule says what the answer may cost:** how often it reads the record, and that it
-  does so once for an answer and not once for each thing listed. Every read of the
-  record goes through the whole log of the project. Since AP-33 the log is in memory,
-  and a read still goes through every event of it. Since AP-120 the claims, the runs
-  and the work items are kept too, and `bash tools/time-answers.sh` times every answer
-  on a record of any size.
-- **The lead measures it on a copy of the real record before the commit,** each part of
-  the answer by itself, and writes the figures into the design. The copy is made by
-  reading the record's file, and is removed after.
-- **An aim of time is checked against the profile before it is a rule:** the parts the
-  rules keep must add up to it. On AP-120 the rules asked 0.3 seconds of the Quality
-  page and kept too little to reach it.
-- **A figure not measured yet is written in no doc as so.** "It stays under 0.3
-  seconds" waits for the measure; until then the doc says where the figure will be.
-- **A tool the rules describe is listed as work,** each option it gains included. The
-  rules of AP-120 described an option the command did not have.
-
-The lines on a test that writes an answer by hand and on what an answer may cost were
-added on 2026-12-06, after session 23. AP-40, the section "Work" on the Activity page,
-had 12 faults against the lead, up from 8 on AP-102. Two were older tests not named. One
-was the cost: as first built, the new part of the answer read the record about 60 times
-and added 4.5 seconds to each update of the page, which no test and no check on a second
-portal showed, since their records are small.
-
-The three lines on an aim of time, a figure not measured and a tool the rules describe
-were added on 2026-12-06, after session 29. AP-120, answers stay fast on a record of
-100,000 entries, had 22 faults against the lead, up from 19 on AP-33. Most of the others
-were kinds the lists had already: cases the test did not have, and older lines of a doc.
-
-The two lines on a test on times and on a rule no test can see, and the line on what the
-brief asks for, were added on 2026-12-06, after session 26. AP-33, every answer is
-worked out in about a tenth of the time, had 19 faults against the lead, up from 8 on
-AP-96, the search box on the Project page. Three were of these kinds. Of the other 16,
-most were kinds the lists had already: 4 older lines of a doc left as they were, 5 rules
-with no case in the tests, and a list of tests that did not match the test file.
-
-The three lines on another service, on a clock and on a file were added on 2026-12-06,
-after session 21, which built Telegram. Its faults against the lead did not fall: 10 on
-AP-104, the design of step 1, then 21, 14, 11, 19, 7 and 8 on the six work items it
-built, and 11 on AP-114, the design of questions and answers. All but 5 were caught
-before any code. Two kinds the lists had already came back on nearly every one: older
-lines of a doc left as they were, and cases missing from the list of tests. The worst
-two were rules that an older rule defeats: a form's POST against the door's check for
-JSON, and a question with no time limit against a session found dead after 30 minutes.
-"Two rules that meet are run through by hand" names that kind.
-
-Session 31 added no line. AP-123, a retrospective can be started, taken over and
-closed, had 12 faults against the lead, and AP-124, the portal says when one is due,
-had 9. All but 2 were caught before any code. They were kinds the lists have already:
-older lines of a doc left as they were, on both; cases missing from the list of tests,
-on both; and what the code already does read wrongly, such as a task's creation
-believed to reach Telegram and a cause believed to be recorded only by `finish`.
-
-Session 33 added no line either: the first retrospective was due to sort these findings
-into kinds, and did so as retrospective 1, AP-145, in session 34. AP-128, the Quality page shows retrospectives and kinds of fault,
-had 23 faults against the lead, and AP-142, its second part, 31. All but 2 were caught
-before any code. Most were kinds the lists have already: older lines of a doc left as
-they were, cases missing from the list of tests, and test helpers the cases need not
-named. New on AP-142: a rule that leaned on code without reading it, the closing note
-believed found the same way by the page, the record and Telegram, and a key named as one
-the feed already treats in its own way.
-
-Session 30 added no line either: a retrospective is due, and sorts its findings. It built
-questions on Telegram. Its faults against the lead: 13 on AP-115, a question is recorded,
-answered and closed; 9 on AP-116, the waiting command; 8 on AP-117, the question reaches
-the chat; 5 on AP-133, which doings close a question; and 5 on AP-146, the question
-always written at the terminal. All but 4 were caught before any code. Most were kinds
-the lists have: older lines of a doc left as they were, on every one, and cases or the
-older tests that break missing from the list. New: a thing kept that a later work item
-needs, dropped (a message's number, which a reply on Telegram is matched by); a key that
-is not one across the things it names (a chat's number is the same for every bot); and
-words an agent reads read as an agent reads them, the last first (a tool's answer that
-said to end the turn before the waiting command was started).
+  the same thing, in each order.
+- **Every reader is named, in or out.** The lead searches the code for each place that
+  reads the same list or count, and the block says whether the changed thing is in it.
+- **What another service, git or Node does is tried, or read in its docs,** before it is
+  written as a rule.
+- **A pattern for a text from outside says which characters each part may hold,** and is
+  tried on what must not pass.
+- **A rule that waits or tries again says what ends it,** and how long it can hold a lock
+  or a human at most.
+- **A time that a rule names says which clock gives it,** at which moment, and how it is
+  rounded.
+- **A file that a rule reads or writes has its two other outcomes:** it cannot be opened,
+  and it cannot be written.
+- **The rule says what an answer may cost,** how often it reads the record, and the lead
+  measures it on a copy of the real record before the commit.
+- **Who may do it:** a done work item, one that another session holds, and a session
+  that is unknown, has ended or was taken for dead.
+- **Every doc that states the changed thing changes with it,** older blocks of the same
+  doc included: the lead searches the docs for each address, key, count and section the
+  block names.
+- **A page's block is held against "Rules for every page"** in
+  [the pages](../design/pages.md), after a real answer is read on the running portal.
+- **What the human chose is not added to in silence.** A column or a row that the choice
+  did not name is said in the block, with the reason.
 
 **Texts, before a reviewer reads them with no file open:**
 
