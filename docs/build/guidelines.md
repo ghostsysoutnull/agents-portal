@@ -137,13 +137,17 @@ hold.
 
 **Choosing work**
 
-- **The human says which session builds what.** With no word on it, a session takes
-  work from a slice that no other session builds in. A session builds in the slice of
-  the work item it holds, and while it holds none, in the slice of the one it held last.
-  When every slice with open work has a session in it, it asks the human.
+- **The human says which session builds what.** With no word on it, a session claims
+  nothing, a work item it would create included: it asks, and names the work item it
+  would take and what the human gets from it. A go-ahead on a scope or a design is no
+  word to build it. A retrospective that is due starts as `/lead` says. Changed on
+  2026-12-08 by retrospective 8, AP-189, from a line that let a session take work from
+  a slice that no other session builds in: on AP-186, the timeline's slice checked as a
+  whole, and on AP-188, the tab's title checked with a real session, the human stopped
+  a lead that had claimed or built without being told.
 - **Before a claim, the session reads what the others hold,** in its briefing or on the
   Activity page. When its work item and one of theirs would change the same file under
-  `src/` or `test/`, it takes other work, or asks the human.
+  `src/` or `test/`, it tells the human, who chooses other work for it.
 - **A file that several sessions must change,** such as the table in `CLAUDE.md` or this
   doc, is not a reason to wait. It is settled when the commits meet, as below.
 
@@ -587,9 +591,10 @@ portal or by the review of a whole slice, which the check of one work item canno
 [The review of the whole record](../retrospective/whole-record-review.md), part 2, has
 them.
 
-- **When a slice reads "to be checked",** the lead claims a new task for it, with the
-  title "The slice <its name> is checked as a whole". It is not placed in the slice, so
-  the slice still reads "to be checked" while it is done.
+- **When a slice reads "to be checked",** the lead tells the human, and at the human's
+  word claims a new task for it, with the title "The slice <its name> is checked as a
+  whole". It is not placed in the slice, so the slice still reads "to be checked" while
+  it is done.
 - **One session checks a slice.** Before it claims, the lead searches for the task with
   `look_up`. A task that is held by another session, or done, means other work: until a
   slice can be closed, a done task is how a slice reads as checked.
