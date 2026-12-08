@@ -443,8 +443,16 @@ For a change of look only, these steps stand in place of "How one work item is b
 5. **The lead does not run `npm test` here,** as in step 6 of the whole way.
 6. **A fresh reviewer reads the whole diff once,** against real answers of the portal.
    What it finds and is real is recorded and fixed. There is no second read.
-7. **The lead commits, pushes and calls `finish`.** The human looks at the real page and
-   says what is wrong. That is a new work item, or a defect.
+7. **The human tests it before any push.** Added on 2026-12-08, at the human's word,
+   with AP-201, a session's name is amber, a look the human did not choose: the lead
+   had pushed a look the human had not tried. The lead starts a second portal with the
+   built look on a copy of the real record, as [running](../running/running.md) says,
+   and gives the human its address as soon as it answers. It takes no pictures of it
+   first: the human is the one who looks. Each change the human asks for goes on the
+   second portal, for the human to test again.
+8. **Once the human says it is good, the lead commits, pushes and calls `finish`.** The
+   choice of a look and the word to push are taken only from what the human types at
+   the terminal: a tap on Telegram may have been meant for another session's question.
 
 **Left out, against the whole way:** the check of the lead's rules before any code, the
 tester, and a test for each rule of style.
@@ -456,7 +464,8 @@ so the human was the first to see how a page looked. `bash tools/page-picture.sh
 window, and the lead reads the picture: words that overlap, a table wider than the page,
 a chart of the wrong size. It does so for each page that shows something new and for
 each change of look, on the page of the running portal after the restart, or of a
-second portal before it. The first run fetches the browser, about 130 MB, into
+second portal before it. A look that waits for the human's test, as step 7 of "A change
+of look only" has it, goes to the human first. The first run fetches the browser, about 130 MB, into
 `~/.cache`, outside the repository.
 
 ## The fast track

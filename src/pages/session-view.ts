@@ -1,6 +1,6 @@
 import type { ProjectIdentity } from "./activity-head.ts";
 import { HandoffCard } from "./handoff-card.ts";
-import { type Html, html, plainTextOf } from "./html.ts";
+import { type Html, html } from "./html.ts";
 import { controlledHead } from "./location-head.ts";
 import { sessionEndMark } from "./marks.ts";
 import { framedPage } from "./page-frame.ts";
@@ -8,7 +8,7 @@ import { panel } from "./panel.ts";
 import { pathLinksTo } from "./path-links.ts";
 import type { SessionDetailAnswer } from "./session-answer.ts";
 import { SessionClaimsSection } from "./session-claims-section.ts";
-import { sessionHeadWords } from "./session-link.ts";
+import { nameBox, sessionHeadText, sessionHeadWords } from "./session-link.ts";
 import { SessionRunsTable } from "./session-runs-table.ts";
 import { sessionTimeSection } from "./session-time-section.ts";
 import { TimeText } from "./time-text.ts";
@@ -36,7 +36,7 @@ export class SessionView {
 
 	render(): Html {
 		return framedPage({
-			title: plainTextOf(sessionHeadWords(this.#answer.session)),
+			title: sessionHeadText(this.#answer.session),
 			main: this.#main(),
 			mainClass: "wide",
 		});
@@ -83,11 +83,11 @@ ${this.#handoff()}`;
 	}
 
 	// Such as "Named itself "session names" at 09:02:44.", oldest first. Only
-	// the name stays on one line, and is amber.
+	// the name stays on one line, in its box.
 	#namings(): Html[] {
 		return this.#answer.namings.map(
 			({ name, at }) =>
-				html` Named itself <span class="s-name">${`"${name}"`}</span> at ${this.#clock(at)}.`,
+				html` Named itself ${nameBox(name)} at ${this.#clock(at)}.`,
 		);
 	}
 

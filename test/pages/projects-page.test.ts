@@ -297,7 +297,7 @@ test("a last handoff of a session with a name reads the name after the number, i
 
 	assert.ok(
 		page.includes(
-			`<a href="/projects/AP/sessions/52">session 52 <span class="s-name">&quot;portal&#39;s own folder&quot;</span></a>, 11:00:00`,
+			`<a class="s-link" href="/projects/AP/sessions/52"><span class="s-num">session 52</span> <span class="s-name">portal&#39;s own folder</span></a>, 11:00:00`,
 		),
 	);
 });

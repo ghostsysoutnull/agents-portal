@@ -10,23 +10,38 @@ export type WrittenSession = {
 
 // A session linked to its Session page: the words for its number, "session 6"
 // unless the caller's own place has others, such as "Session 6" or "6", then
-// its name between quotation marks, inside the same link. The name stays on
-// one line but where the page lets it break.
+// its name in a box beside it, inside the same link. The link's underline runs
+// under the number alone. With no name the link is the number alone.
 export function sessionLink(
 	project: string,
 	session: WrittenSession,
 	numberWords = `session ${session.number}`,
 ): Html {
-	return html`<a href="${sessionPath(project, session.number)}">${numberWords}${nameAfter(session.name)}</a>`;
+	const href = sessionPath(project, session.number);
+	return session.name === undefined
+		? html`<a href="${href}">${numberWords}</a>`
+		: html`<a class="s-link" href="${href}">${numberAndName(numberWords, session.name)}</a>`;
 }
 
-// A session as a head writes it, such as Session 6 "session names".
+// A session as a head writes it: Session 6 and its name in a box.
 export function sessionHeadWords({ number, name }: WrittenSession): Html {
-	return html`Session ${number}${nameAfter(name)}`;
+	return name === undefined
+		? html`Session ${number}`
+		: html`<span class="s-link">${numberAndName(`Session ${number}`, name)}</span>`;
 }
 
-function nameAfter(name: string | undefined): Html {
-	return name === undefined
-		? html``
-		: html` <span class="s-name">${`"${name}"`}</span>`;
+// A session as a head reads in a tab's title, where no box can stand: the name
+// stays between quotation marks, as writeSession has it.
+export function sessionHeadText({ number, name }: WrittenSession): string {
+	const numberWords = `Session ${number}`;
+	return name === undefined ? numberWords : `${numberWords} "${name}"`;
+}
+
+// The name stays on one line but where the page lets it break.
+export function nameBox(name: string): Html {
+	return html`<span class="s-name">${name}</span>`;
+}
+
+function numberAndName(numberWords: string, name: string): Html {
+	return html`<span class="s-num">${numberWords}</span> ${nameBox(name)}`;
 }

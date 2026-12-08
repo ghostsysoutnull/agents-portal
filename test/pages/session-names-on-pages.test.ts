@@ -24,15 +24,17 @@ import {
 // escapes as any text of the record.
 
 const NAME = "R&D <b>'s page";
-const WRITTEN_NAME = "&quot;R&amp;D &lt;b&gt;&#39;s page&quot;";
+const WRITTEN_NAME = "R&amp;D &lt;b&gt;&#39;s page";
+const QUOTED_WRITTEN_NAME = `&quot;${WRITTEN_NAME}&quot;`;
 const OLDER_NAME = "the design";
 
 // A session's link as a page writes it, with the words for its number and
 // the name it has, if any, after them inside the link.
 function linkOf(session: number, numberWords: string, name?: string): string {
-	const named =
-		name === undefined ? "" : ` <span class="s-name">${name}</span>`;
-	return `<a href="/projects/AP/sessions/${session}">${numberWords}${named}</a>`;
+	const href = `/projects/AP/sessions/${session}`;
+	return name === undefined
+		? `<a href="${href}">${numberWords}</a>`
+		: `<a class="s-link" href="${href}"><span class="s-num">${numberWords}</span> <span class="s-name">${name}</span></a>`;
 }
 
 const SESSION_2 = linkOf(2, "session 2", WRITTEN_NAME);
@@ -228,7 +230,7 @@ async function portalWithDeadAndHandedOff(): Promise<Portal> {
 	return portal;
 }
 
-const DEAD_SESSION_3 = `<td>${linkOf(3, "3", "&quot;feed groups&quot;")}</td>`;
+const DEAD_SESSION_3 = `<td>${linkOf(3, "3", "feed groups")}</td>`;
 
 test("the table of the dead sessions of the Activity page writes each with its name", async () => {
 	const page = await pageOf(await portalWithDeadAndHandedOff(), "/activity");
@@ -239,7 +241,7 @@ test("the table of the dead sessions of the Activity page writes each with its n
 
 // The Project page
 
-test("the tables of Now write each live and each dead session with its name, and the live one may break", async () => {
+test("the tables of Now write each live and each dead session with its name", async () => {
 	const page = await pageOf(await portalWithDeadAndHandedOff(), "");
 
 	const now = sectionOf(page, "Now");
@@ -250,8 +252,6 @@ test("the tables of Now write each live and each dead session with its name, and
 		),
 	);
 	assert.ok(now.includes(DEAD_SESSION_3));
-	assert.ok(page.includes("table.live .s-name { white-space:normal; }"));
-	assert.ok(page.includes(".s-name { color:#ffc857; white-space:nowrap; }"));
 });
 
 function escapedForRegExp(text: string): string {
@@ -263,7 +263,7 @@ test("the card of the last handoff writes its session with its name", async () =
 
 	assert.ok(
 		page.includes(
-			`<span class="name">${linkOf(4, "Session 4", "&quot;design docs&quot;")}</span><span class="muted">handed off at</span>`,
+			`<span class="name">${linkOf(4, "Session 4", "design docs")}</span><span class="muted">handed off at</span>`,
 		),
 	);
 });
@@ -328,7 +328,7 @@ test("Time writes the holder with its name in its column and in the pointer of i
 
 	const time = sectionOf(page, "Time");
 	assert.ok(time.includes(`<tr><td>${SESSION_2}</td>`));
-	assert.ok(time.includes(`title="session 2 ${WRITTEN_NAME}"`));
+	assert.ok(time.includes(`title="session 2 ${QUOTED_WRITTEN_NAME}"`));
 });
 
 test("Commits writes the session of a commit with its name", async () => {
@@ -370,10 +370,10 @@ test("the Session page's tab, head and handoff write the session with its name, 
 
 	const page = await pageOf(portal, "/sessions/2");
 
-	assert.ok(page.includes(`<title>Session 2 ${WRITTEN_NAME}</title>`));
+	assert.ok(page.includes(`<title>Session 2 ${QUOTED_WRITTEN_NAME}</title>`));
 	assert.ok(
 		page.includes(
-			`<h2 class="subject-title">Session 2 <span class="s-name">${WRITTEN_NAME}</span> <span class="muted">Claude Code</span></h2>`,
+			`<h2 class="subject-title"><span class="s-link"><span class="s-num">Session 2</span> <span class="s-name">${WRITTEN_NAME}</span></span> <span class="muted">Claude Code</span></h2>`,
 		),
 	);
 	assert.ok(page.includes('<span class="where">Session 2</span>'));
@@ -389,7 +389,7 @@ test("the Session page says each naming in a sentence, oldest first, after how t
 
 	assert.ok(
 		page.includes(
-			`, 0 s ago. Named itself <span class="s-name">&quot;${OLDER_NAME}&quot;</span> at <span class="time">12:00:00</span>. Named itself <span class="s-name">${WRITTEN_NAME}</span> at <span class="time">12:01:00</span>.</p>`,
+			`, 0 s ago. Named itself <span class="s-name">${OLDER_NAME}</span> at <span class="time">12:00:00</span>. Named itself <span class="s-name">${WRITTEN_NAME}</span> at <span class="time">12:01:00</span>.</p>`,
 		),
 	);
 });

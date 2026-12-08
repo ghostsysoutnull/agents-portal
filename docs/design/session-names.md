@@ -195,7 +195,8 @@ no slower than before by more than 0.05 s each.
 ## Where it is shown
 
 - **How it is written:** the number, then the name in quotation marks:
-  `session 44 "session names"`. On a page the link to the Session page covers both.
+  `session 44 "session names"`. On a page the link to the Session page covers both,
+  and since AP-201 the name stands there in a small box, with no quotation marks.
 - **Everywhere a session is written in full:** the Activity page's live sessions, its
   feed and its timeline's lanes, the Project page, the Item page, the Session page's
   head, the Quality page, the briefing, `look_up`, a refused claim, and the messages on
@@ -424,38 +425,52 @@ The sample is [samples/session-names-look.html](samples/session-names-look.html)
 real pages of 2026-12-08, stacked in one file, with each name written in. The human
 agreed it on 2026-12-08. Spacing and colours are the sample's. Its amber on a name was
 meant as the sample's own mark, to find the names, and was not built with AP-181. The
-human had taken it for the look, and it is the look since AP-196: "The name is amber"
-below.
+human had taken it for the look. The look is another since AP-201: "The name stands in
+a small rounded box" below.
 
 **How a page writes a session**
 
 - **A session written in words is followed by its name:** after `session 44` or
-  `Session 44` come a space and the name between quotation marks, inside the same link:
-  `session 44 "session names"`. The capital is the place's own, as before.
+  `Session 44` come a space and the name, inside the same link. This doc writes it as
+  plain text does, between quotation marks: `session 44 "session names"`. On a page the
+  name stands in a box, with no quotation marks, as below. The capital is the place's
+  own, as before.
 - **The name is the newest one,** on every line, older lines too.
 - **A session with no name is written as before.**
 - **A name is escaped as any text of the record.** It may hold `<`, `&` and `'`, and
   never `"`: "What fits a name" above.
 - **A name stays on one line,** as in the sample. The table "Now" is the one place
   where it may break, since its panel is half a page wide.
-- **The name is amber,** the amber of the pages' marks, and the number keeps the colour
-  it had: the link's blue, or the head's white on the Session page. The quotation marks
-  are amber with the name. Nothing else of the name changes: where the place is bold,
-  the name is bold too, and the link's underline runs under both. Changed on 2026-12-08,
-  with AP-196, a session's name reads in the same bold and colour as its number: as
-  AP-181 built it, the number and the name read as one blue block. The human chose
-  amber among five looks on the sample
+- **The name stands in a small rounded box beside the number,** with no quotation
+  marks: with the name in the page's white, not bold, a little smaller than the number,
+  and not underlined. The number keeps the colour and
+  the weight it had, and the link's underline runs under the number alone. The link
+  still covers both, so a click on the box opens the Session page too. Changed on
+  2026-12-08, with AP-201, a session's name is amber, a look the human did not choose:
+  the human chose the box among five looks on the sample
   [samples/session-name-apart-look.html](samples/session-name-apart-look.html), its
-  look A.
-- **The question dialog keeps one colour on each of its lines.** Its four lines that
-  write a session are sentences in the dialog's own colours, grey for its head and
-  green for what it says after an answer, and its script writes each as plain text. The
-  name there reads in the line's colour, between its quotation marks. The sample of
-  AP-196 did not show the dialog.
-- **In a sentence on a naming, only the name is amber.** The words `Named itself` and
-  the time read as the paragraph does, and the sentence breaks between words as any
-  text; the name in it stays on one line. Changed with AP-196 too: as AP-181 built it,
-  the whole sentence was marked as a name.
+  look D. Before it, AP-196, a session's name reads in the same bold and colour as its
+  number, had built amber on an answer tapped on Telegram that was not the human's
+  choice, and AP-181 had built the number and the name as one blue block.
+- **The box is green, like the Matrix, and it glows and gleams.** The human asked for
+  it on a second portal on 2026-12-08, after the sample, which shows a plain grey box:
+  a dark green box with a green edge and a soft green halo, always. A band of green
+  light crosses the box once each time the page shows new content: every 5 seconds on
+  the Activity page, with the pulse of the word "Live", and once when another page
+  opens. Under the pointer the edge and the halo of a link's box get brighter. When
+  the system asks for less motion, the band does not run. At rest the band's edge stays
+  in the box, as a faint green tint at its right end: the human tested the look with
+  it. A style gets no test, so none pins the box, the band or the underline. The
+  colours are in the code.
+- **In the table "Now" the box stands under the number,** on a line of its own, and
+  the name may break inside it, as the sample has it.
+- **Where a session is written as plain text, the name keeps its quotation marks,**
+  since no box can stand there: the pointer of a stretch of the Item page's Time bar,
+  the browser tab's title of the Session page, and the four lines of the question
+  dialog, which its script writes as plain text in the line's own colour.
+- **In a sentence on a naming, the name stands in its box,** with no quotation marks:
+  `Named itself` and the time read as the paragraph does, and the sentence breaks
+  between words as any text.
 
 **The places that write the name**
 
