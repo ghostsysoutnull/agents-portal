@@ -9,6 +9,8 @@ Telegram was added and agreed on 2026-12-06.
 The retrospective was added and agreed on 2026-12-06.
 The Telegram page, and questions recorded whether the switch is on or off, were added
 and agreed on 2026-12-07.
+The timeline of the live sessions was added and agreed on 2026-12-07, on a sample the
+human agreed.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -43,7 +45,7 @@ Agreed on 2026-12-04.
 | Cost | Model, effort and tokens for each session and each sub-agent, captured without agent effort. |
 | Time | Elapsed time, agent working time and waiting, for each work item and each session. How long a defect lived before it was found. The share of time that goes to fixing defects. |
 | Overhead | The portal's own share of each session's tokens. |
-| Human views | Pages that show: where a project stands, what is happening in it now, each defect with its cause, and cost, time and defects for each kind of work by model and effort. The page of what is happening now updates itself. |
+| Human views | Pages that show: where a project stands, what is happening in it now, each defect with its cause, and cost, time and defects for each kind of work by model and effort. The page of what is happening now updates itself. Added on 2026-12-07: that page has a timeline of the live sessions, for when several work at once. "The timeline" below has it in full. |
 | Access | An MCP server for agents. A REST API that covers everything the pages show and everything agents do. |
 | Projects | Several projects in one flat list. |
 | Setup by agents | An agent creates a project and sets up its repository. The human's only steps belong to Claude Code: approving the repository's MCP server once, and switching telemetry on once per machine. Every other action in the portal is open to agents too. Rare actions such as setup add no weight to an ordinary session. |
@@ -170,6 +172,31 @@ does.
 2. Questions and answers.
 3. The menu.
 
+## The timeline
+
+Added on 2026-12-07, at the human's word, on a sample the human agreed. With six or seven
+sessions at work at once, the page of what is happening now was a table and a card for
+each session, all of the present moment. Nothing showed the sessions side by side, or
+which of them were busy a moment ago and which had gone quiet.
+
+- **The page of what is happening now has a timeline as its first panel:** a lane for
+  each live session, side by side, over the last minutes. The right edge is now.
+- **A lane shows** the work item the session holds, a line for each of its runs, the
+  main agent and each sub-agent, when each run reported, and a mark for each thing
+  that happened: a claim, a finish, a finding, a defect, a commit, a note.
+- **It is for the recent activity:** the last 2 minutes when the page opens, and the
+  last 5, 10 or 30 at a click.
+- **It moves.** It updates every 5 seconds with the rest of the page, the lanes flow
+  left between two updates, a run that has just reported beats, and what is new shows
+  itself once.
+- **It comes from the record.** The agents do nothing for it, and the portal answers it
+  through the API, as it does everything a page shows. It is a part of the portal: no
+  program runs beside the portal for it.
+- **What it cannot show:** whether a run is working at this moment. A report comes after
+  the work it tells of, so the last seconds of a run fill in when its report comes.
+- **Not on it:** the sessions that ended, and any stretch of time before the last 30
+  minutes. The pages of a session and of a work item have those.
+
 ## Later
 
 | What | Why it waits |
@@ -179,6 +206,7 @@ does.
 | The files a commit changed, and the lines it added and removed | The first line of its message says what it is for. |
 | Commits on a slice's page | Each of the slice's work items shows its own. |
 | Groups of projects, their nesting and roll-up | One human with a few projects can read them one by one. |
+| A timeline of a past stretch of time, or of sessions that ended | Added on 2026-12-07. The timeline shows the live sessions and the last 30 minutes at most. A session's own page tells what it did. |
 | Waiting split by cause | The first version shows waiting as one total. Showing waiting on a human apart comes next. |
 | Several humans, accounts and permissions | The first version has one human. |
 | Pages where humans create and edit work | The first version's pages only show. |
