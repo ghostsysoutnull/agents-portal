@@ -544,8 +544,9 @@ them.
 - **When a slice reads "to be checked",** the lead claims a new task for it, with the
   title "The slice <its name> is checked as a whole". It is not placed in the slice, so
   the slice still reads "to be checked" while it is done.
-- **One session checks a slice.** A session that finds the task held by another takes
-  other work.
+- **One session checks a slice.** Before it claims, the lead searches for the task with
+  `look_up`. A task that is held by another session, or done, means other work: until a
+  slice can be closed, a done task is how a slice reads as checked.
 
 The task's steps:
 
@@ -562,4 +563,7 @@ The task's steps:
    slice is shown, and the task is claimed again after it.
 5. **The slice is closed,** as "Checking and closing a slice" in
    [epics and slices](../design/epics-and-slices.md) says, with what the tester saw for
-   each entry. Then the task is finished.
+   each entry. Then the task is finished. Until AP-25, the work item that lets agents
+   correct the record, gives a way to close a slice, the task's closing note holds what
+   was seen for each entry, and the slice stays "to be checked". Added on 2026-12-07,
+   with AP-155.
