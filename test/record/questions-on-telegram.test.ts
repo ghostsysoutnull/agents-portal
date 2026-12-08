@@ -116,14 +116,33 @@ test("an answer on Telegram to a question answered at the terminal records nothi
 	assert.equal(record.log.getAllEvents().length, eventsBefore);
 });
 
-test("an answer on Telegram to a question that was closed records nothing, and says why", () => {
+test("an answer on Telegram with the switch off is recorded: the record does not hold it back", () => {
 	const record = recordWithQuestionAsked();
 	record.telegramSwitch.turn({ project: "AP", on: false }, api);
+
+	const outcome = answerOnTelegram(record, 1, "A");
+
+	assert.equal(outcome.recorded, true);
+	assert.equal(outcome.question.state, "answered");
+	assert.equal(outcome.question.where, "telegram");
+});
+
+test("an answer on Telegram to a question that was closed records nothing, and says why", () => {
+	const record = recordWithQuestionAsked();
+	record.handoffs.record({
+		project: "AP",
+		session: 1,
+		done: "Done.",
+		left: "Left.",
+		learned: "Learned.",
+		itemsDone: [],
+		itemsLeft: [],
+	});
 	const eventsBefore = record.log.getAllEvents().length;
 
 	const outcome = answerOnTelegram(record, 1, "A");
 
 	assert.equal(outcome.recorded, false);
-	assert.equal(outcome.question.closedBecause, "switched-off");
+	assert.equal(outcome.question.closedBecause, "handed-off");
 	assert.equal(record.log.getAllEvents().length, eventsBefore);
 });

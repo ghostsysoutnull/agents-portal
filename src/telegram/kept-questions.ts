@@ -39,7 +39,7 @@ export class KeptQuestions {
 	}
 
 	// The question whose message this is, in the chat and through the bot,
-	// whether its message was changed since or not.
+	// whether it is its newest or an older one, changed since or not.
 	findByMessage(
 		{ bot, chat }: ChatOfBot,
 		message: number,
@@ -49,8 +49,7 @@ export class KeptQuestions {
 				const isIt =
 					kept.bot === bot &&
 					kept.chat === chat &&
-					"message" in kept &&
-					kept.message === message;
+					messagesOf(kept).includes(message);
 				if (isIt) {
 					return { project, question };
 				}
@@ -66,4 +65,10 @@ export class KeptQuestions {
 		this.#kept.set(project, questions);
 		this.#writing.write(() => this.#file.write(this.#kept));
 	}
+}
+
+function messagesOf(kept: KeptQuestion): readonly number[] {
+	return "message" in kept
+		? [...kept.olderMessages, kept.message]
+		: kept.olderMessages;
 }

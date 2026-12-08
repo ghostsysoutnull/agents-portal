@@ -374,15 +374,15 @@ test("an answer to a question answered on Telegram records nothing but the sign 
 	assert.deepEqual(await scene.kindsAfter(before), [seenOfSessionOne]);
 });
 
-test("an answer to a question closed by a turn off says so, since the switch is not read", async (context) => {
+test("an answer at the terminal after a turn off is recorded, since the switch is not read", async (context) => {
 	const scene = await withQuestionAsked(context);
 	scene.turnTelegram(false);
 
 	const answer = await scene.answer(1, { session: 1, answer: "B" });
 
-	assert.equal(answer.body.recorded, false);
-	assert.equal(answer.body.question.state, "closed");
-	assert.equal(answer.body.question.closedBecause, "switched-off");
+	assert.equal(answer.body.recorded, true);
+	assert.equal(answer.body.question.state, "answered");
+	assert.equal(answer.body.question.where, "terminal");
 });
 
 // Reading

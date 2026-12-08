@@ -173,6 +173,7 @@ test("a question refused is logged, kept as refused and not sent again", async (
 	assert.deepEqual(scene.questionFile().read().get("AP")?.get(1), {
 		bot: BOT,
 		chat: CHAT,
+		olderMessages: [],
 		refused: true,
 	});
 });
@@ -225,6 +226,7 @@ for (const messageId of ["seven", 0]) {
 		assert.deepEqual(scene.questionFile().read().get("AP")?.get(1), {
 			bot: BOT,
 			chat: CHAT,
+			olderMessages: [],
 			refused: true,
 		});
 	});
@@ -248,6 +250,7 @@ test("a change refused is logged, kept as changed and not tried again", async (c
 	assert.deepEqual(scene.questionFile().read().get("AP")?.get(1), {
 		bot: BOT,
 		chat: CHAT,
+		olderMessages: [],
 		message: 77,
 		changed: true,
 	});

@@ -293,15 +293,22 @@ test("a claim by the question's session while held does not end the hold", async
 	);
 });
 
-test("an open question closed while held by a turn off is answered as switched-off", async (context) => {
-	const scene = await withQuestionAsked(context, { questionWait: LONG_WAIT });
-	const waiting = scene.wait(1);
-	await sleep(WHILE_HELD_MS);
+test("a turn off while held does not end the hold: the question stays open", async (context) => {
+	const scene = await withQuestionAsked(context);
 
-	scene.turnTelegram(false);
+	const { answer, elapsedMs } = await timed(
+		(async () => {
+			const waiting = scene.wait(1);
+			await sleep(WHILE_HELD_MS);
+			scene.turnTelegram(false);
+			return waiting;
+		})(),
+	);
 
-	const answer = await waiting;
-	assert.equal(answer.body.question.closedBecause, "switched-off");
+	assert.equal(answer.body.question.state, "open");
+	assert.ok(
+		elapsedMs >= SHORT_WAIT.hold.total("milliseconds") - TIMER_MARGIN_MS,
+	);
 });
 
 test("a hold that ends with the question open answers it open, and records nothing more", async (context) => {

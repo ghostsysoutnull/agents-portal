@@ -174,8 +174,12 @@ A question is open from `ask` until the first of these:
   as `went-on`.
 - **Its session is found dead.** A session that waits is not: its script keeps it
   alive. A session that was closed is, 30 minutes after its script stopped.
-- **The project's switch is turned off.** The message on Telegram says to answer at
-  the terminal, and the script ends and says so.
+
+A turn of the switch closes no question, since AP-165: [part 13](telegram-page.md), "A
+turn of the switch keeps the questions that wait (AP-165)". At a turn off the message
+on Telegram loses its buttons and says to answer at the terminal, the question stays
+open, and the script waits on. At a turn on the question is sent again. Until AP-165 a
+turn off closed every open question of the project.
 
 Closing has no event of its own. It is worked out from the events, as a dead session
 is. A question that is closed stays closed: a session that comes back asks again.
@@ -258,6 +262,20 @@ has the rules that hold.
 - **In the block of AP-118:** a typed message that is no reply counts only the open
   questions of projects whose switch is on, and was turned on no later than the second
   the message was written.
+
+AP-165, a turn of the Telegram switch keeps the questions that wait, changed these on
+the same day: [part 13](telegram-page.md), "A turn of the switch keeps the questions
+that wait (AP-165)".
+
+- **In the blocks of AP-115 and AP-133:** a turn off closes no question, and
+  `switched-off` is no reason any more, in the record, the answers, the waiting script
+  and the tool `answered`.
+- **In the block of AP-116:** the script has no line for `Telegram was turned off`, and
+  the `/lead` skill asks again only for `was found dead`.
+- **In the block of AP-117:** the sender follows the table of part 13: a message of an
+  open question is changed at a turn off, and the question is sent again at a turn on.
+- **In the block of AP-118:** a tap or a reply for an open question of a project whose
+  switch is off answers nothing.
 
 ### A question is asked, answered and closed on the portal (AP-115)
 

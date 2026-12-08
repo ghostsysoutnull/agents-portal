@@ -199,7 +199,6 @@ test("answered at the terminal: its line, and the answer of several lines whole"
 const CLOSINGS: ReadonlyArray<readonly [string, string]> = [
 	["asked-again", "session 21 asked again"],
 	["handed-off", "session 21 handed off"],
-	["switched-off", "Telegram was turned off for AP"],
 	["found-dead", "session 21 was found dead"],
 ];
 
@@ -276,6 +275,10 @@ const NOT_REACHED: ReadonlyArray<readonly [string, Reply]> = [
 	[
 		"a 200 with a question closed for a reason it does not know",
 		closedReply("went-on"),
+	],
+	[
+		"a 200 with a question closed as switched-off, a reason no more",
+		closedReply("switched-off"),
 	],
 ];
 

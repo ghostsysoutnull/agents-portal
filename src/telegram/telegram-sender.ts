@@ -114,7 +114,7 @@ export class TelegramSender {
 
 	// The questions are not taken when the message for what happens did not
 	// reach Telegram. A project whose switch is off still has the messages of
-	// its closed questions changed.
+	// its questions changed.
 	async #passProject(project: string, chat: TelegramChat): Promise<void> {
 		const answer = await readAnswer<ActivityAnswer>(
 			this.#api,

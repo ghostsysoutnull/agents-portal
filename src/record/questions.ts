@@ -14,11 +14,7 @@ import { UnknownQuestionError } from "./unknown-question-error.ts";
 
 export type AnswerPlace = QuestionAnsweredDetails["where"];
 
-export type ClosedBecause =
-	| "asked-again"
-	| "handed-off"
-	| "switched-off"
-	| "found-dead";
+export type ClosedBecause = "asked-again" | "handed-off" | "found-dead";
 
 export type QuestionClosing = {
 	readonly closedBecause: ClosedBecause;

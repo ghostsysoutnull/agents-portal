@@ -7,27 +7,26 @@ const LONGEST_ANSWER = 300;
 
 const LINE_BREAK = /\r\n|\r|\n/;
 
-type Closing = { readonly project: string; readonly session: number };
-
 const CLOSED_LINES: Readonly<
-	Record<ClosedBecause, (closing: Closing) => string>
+	Record<ClosedBecause, (session: number) => string>
 > = {
-	"asked-again": ({ session }) => `Closed: session ${session} asked again.`,
-	"handed-off": ({ session }) => `Closed: session ${session} handed off.`,
-	"found-dead": ({ session }) =>
+	"asked-again": (session) => `Closed: session ${session} asked again.`,
+	"handed-off": (session) => `Closed: session ${session} handed off.`,
+	"found-dead": (session) =>
 		`Closed: session ${session} was found dead. Answer at the terminal.`,
-	"switched-off": ({ project }) =>
-		`Closed: Telegram was turned off for ${project}. Answer at the terminal.`,
 };
+
+// The last line of an open question's message once its project's switch is
+// turned off, and what the bot says to a tap or a reply for it then.
+export function turnedOffLine(project: string): string {
+	return `Telegram was turned off for ${project}. Answer at the terminal.`;
+}
 
 // The last line of a question's message once it is no longer open: where it
 // was answered, or why it was closed.
-export function lastLineOf(project: string, question: SettledQuestion): string {
+export function lastLineOf(question: SettledQuestion): string {
 	if (question.state === "closed") {
-		return CLOSED_LINES[question.closedBecause]({
-			project,
-			session: question.session,
-		});
+		return CLOSED_LINES[question.closedBecause](question.session);
 	}
 	return question.where === "terminal"
 		? "Answered at the terminal."
@@ -36,11 +35,8 @@ export function lastLineOf(project: string, question: SettledQuestion): string {
 
 // The last line of a question as the record reads it, for the reader, which
 // reaches the record directly. Throws for an open question, which has none.
-export function lastLineOfRecorded(
-	project: string,
-	question: Question,
-): string {
-	return lastLineOf(project, settledOf(question));
+export function lastLineOfRecorded(question: Question): string {
+	return lastLineOf(settledOf(question));
 }
 
 function settledOf({

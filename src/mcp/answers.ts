@@ -245,11 +245,7 @@ export type QuestionAnswer = {
 	readonly state: "open" | "answered" | "closed";
 	readonly answer?: string;
 	readonly where?: "terminal" | "telegram";
-	readonly closedBecause?:
-		| "asked-again"
-		| "handed-off"
-		| "switched-off"
-		| "found-dead";
+	readonly closedBecause?: "asked-again" | "handed-off" | "found-dead";
 };
 
 export type AskAnswer = {

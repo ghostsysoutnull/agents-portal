@@ -9,10 +9,12 @@ import type { ChatOfBot } from "./telegram-chat.ts";
 const ENDING = ".telegram-questions.json";
 
 // What is kept of a question sent to a chat through a bot: the message
-// Telegram made of it, and whether that message was changed once the question
-// was closed; or that Telegram refused it.
-export type KeptQuestion = ChatOfBot &
-	(
+// Telegram made of it, and whether that message was changed; or that Telegram
+// refused it. A question sent again after a turn off and a turn on keeps its
+// older messages, oldest first, so that a reply to any of them finds it.
+export type KeptQuestion = ChatOfBot & {
+	readonly olderMessages: readonly number[];
+} & (
 		| { readonly message: number; readonly changed: boolean }
 		| { readonly refused: true }
 	);
@@ -23,16 +25,20 @@ export type KeptProjectQuestions = ReadonlyMap<number, KeptQuestion>;
 // What is kept, by the project's key.
 export type KeptQuestionsOfProjects = ReadonlyMap<string, KeptProjectQuestions>;
 
-// A group's chat is below 0. Telegram numbers a bot's messages from 1.
-const CHAT_OF_BOT = { bot: z.string(), chat: z.number().int() };
+// Telegram numbers a bot's messages from 1.
+const MESSAGE = z.number().int().min(1);
+
+// A group's chat is below 0. A file written before the older messages were
+// kept has none.
+const SENT_TO = {
+	bot: z.string(),
+	chat: z.number().int(),
+	olderMessages: z.array(MESSAGE).optional(),
+};
 
 const EntryInput = z.union([
-	z.object({
-		...CHAT_OF_BOT,
-		message: z.number().int().min(1),
-		changed: z.boolean().optional(),
-	}),
-	z.object({ ...CHAT_OF_BOT, refused: z.literal(true) }),
+	z.object({ ...SENT_TO, message: MESSAGE, changed: z.boolean().optional() }),
+	z.object({ ...SENT_TO, refused: z.literal(true) }),
 ]);
 
 const QUESTION_NUMBER = /^[1-9][0-9]*$/;
@@ -89,9 +95,10 @@ function keptOf(fileInput: z.infer<typeof FileInput>): KeptQuestionsOfProjects {
 }
 
 function keptQuestionOf(entry: FileEntry): KeptQuestion {
+	const olderMessages = entry.olderMessages ?? [];
 	return "refused" in entry
-		? entry
-		: { ...entry, changed: entry.changed ?? false };
+		? { ...entry, olderMessages }
+		: { ...entry, olderMessages, changed: entry.changed ?? false };
 }
 
 function textOf(kept: KeptQuestionsOfProjects): string {
@@ -109,11 +116,17 @@ function textOf(kept: KeptQuestionsOfProjects): string {
 	return `${JSON.stringify(json, null, "\t")}\n`;
 }
 
-// "changed" is written only once it is true.
+// "changed" is written only once it is true, and the older messages only
+// when there are any, so that a file reads as it did before them.
 function entryOf(question: KeptQuestion): FileEntry {
+	const { bot, chat, olderMessages } = question;
+	const sentTo =
+		olderMessages.length === 0
+			? { bot, chat }
+			: { bot, chat, olderMessages: [...olderMessages] };
 	if ("refused" in question) {
-		return question;
+		return { ...sentTo, refused: true };
 	}
-	const { bot, chat, message, changed } = question;
-	return changed ? { bot, chat, message, changed } : { bot, chat, message };
+	const { message, changed } = question;
+	return changed ? { ...sentTo, message, changed } : { ...sentTo, message };
 }

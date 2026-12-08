@@ -153,6 +153,18 @@ test("answered after its session's claim records the answer", async (context) =>
 	});
 });
 
+test("answered after a turn off records the answer", async (context) => {
+	const scene = await withQuestionAsked(context);
+	scene.turnTelegram(false);
+
+	const answer = await answerOne(scene);
+
+	assert.deepEqual(answer, {
+		text: "Recorded the answer to question 1.",
+		isError: false,
+	});
+});
+
 test("answered after an answer on Telegram tells the answer that holds, whole and as given", async (context) => {
 	const scene = await withQuestionAsked(context);
 	scene.answerOnTelegram(1, "A, and\n  quickly. ");
@@ -177,31 +189,17 @@ test("answered after an answer at the terminal says it was given there", async (
 	);
 });
 
-const CLOSINGS: ReadonlyArray<
-	readonly [string, (scene: QuestionPortal) => Promise<unknown>, string]
-> = [
-	[
-		"asked again",
-		(scene) => scene.ask(asking),
-		"Question 1 was closed when session 1 asked again.",
-	],
-	[
-		"Telegram turned off",
-		async (scene) => scene.turnTelegram(false),
-		"Question 1 was closed when Telegram was turned off for AP.",
-	],
-];
+test("answered to a question closed when its session asked again says why", async (context) => {
+	const scene = await withQuestionAsked(context);
+	await scene.ask(asking);
 
-for (const [closedWhen, close, line] of CLOSINGS) {
-	test(`answered to a question closed when ${closedWhen} says why`, async (context) => {
-		const scene = await withQuestionAsked(context);
-		await close(scene);
+	const answer = await answerOne(scene);
 
-		const answer = await answerOne(scene);
-
-		assert.deepEqual(answer, { text: line, isError: false });
+	assert.deepEqual(answer, {
+		text: "Question 1 was closed when session 1 asked again.",
+		isError: false,
 	});
-}
+});
 
 test("answered of a session found dead that came back starts with the came-back line, then says why it was closed", async (context) => {
 	const scene = await withQuestionAsked(context);

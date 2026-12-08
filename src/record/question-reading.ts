@@ -44,8 +44,6 @@ class QuestionReading implements DeathListener {
 			this.#ask(event);
 		} else if (event.kind === "question-answered") {
 			this.#answer(event);
-		} else if (event.kind === "telegram-switched" && !event.details.on) {
-			this.#closeAll({ closedBecause: "switched-off", closedAt: event.at });
 		} else if (event.kind === "handoff-recorded") {
 			this.#handOff(event);
 		}
@@ -98,12 +96,6 @@ class QuestionReading implements DeathListener {
 				answeredAt: event.at,
 			};
 			this.#openBySession.delete(question.session);
-		}
-	}
-
-	#closeAll(closing: QuestionClosing): void {
-		for (const session of this.#openBySession.keys()) {
-			this.#closeOf(session, closing);
 		}
 	}
 

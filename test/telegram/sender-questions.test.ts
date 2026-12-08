@@ -154,16 +154,6 @@ test("closed when its session was found dead: its last line says so", async (con
 	);
 });
 
-test("closed when Telegram was turned off: its last line says so", async (context) => {
-	const scene = await sceneWithQuestionSent(context);
-	await scene.turnOff();
-
-	assert.equal(
-		await changeTextAfter(scene),
-		"Closed: Telegram was turned off for AP. Answer at the terminal.",
-	);
-});
-
 test("answered on Telegram: its last line has the answer", async (context) => {
 	const scene = await sceneWithQuestionSent(context);
 	scene.answerOnTelegram(1, "B");
@@ -235,20 +225,17 @@ test("a message for what happens and a question in one pass: the message is sent
 	]);
 });
 
-test("closed by a turn off: the change is made though the switch is off, and nothing new is sent", async (context) => {
+test("answered with the switch off: the change is made though the switch is off, and nothing new is sent", async (context) => {
 	const scene = await sceneWithQuestionSent(context);
 	scene.portal.atMinute(1);
 	await scene.portal.post("/projects/AP/lead", { agent: "Claude Code" });
 	await scene.turnOff();
+	await scene.answerAtTerminal(1);
 
 	await scene.pass();
 
 	assert.deepEqual(scene.methods(), ["editMessageText"]);
-	assert.deepEqual(scene.edits(), [
-		changeOfQuestion(
-			"Closed: Telegram was turned off for AP. Answer at the terminal.",
-		),
-	]);
+	assert.deepEqual(scene.edits(), [changeOfQuestion(ANSWERED_AT_TERMINAL)]);
 });
 
 test("a question closed before it was sent gets no call at all", async (context) => {

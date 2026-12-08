@@ -1,7 +1,8 @@
 # Design: the Telegram page, and every question recorded
 
 Status: agreed on 2026-12-07. Built so far: asking with the switch on or off, with
-AP-164. The rest is not built yet.
+AP-164, and what a turn of the switch does to a question that waits, with AP-165. The
+pages are not built yet.
 
 Part 13 of the design. It says how two things of the [scope](../scope/scope.md),
 "Telegram", work: a question is recorded with the switch on or off, and one page for the
@@ -89,8 +90,9 @@ off, or its session is found dead. A turn of the switch closes nothing any more.
 
 **The section "Questions waiting for you"**
 
-- **Where:** first on the page, under the head and above "Work". It is the only thing
-  on the page that waits on you.
+- **Where:** first on the page, under the head and above the timeline of the live
+  sessions and "Work". It is the only thing on the page that waits on you. The human
+  chose it above the timeline on 2026-12-07.
 - **Each open question of the project,** the one that has waited longest first:
   - one line with its number, its session, its work item with the title, and how long
     it has waited: `Question 4 · session 41, on AP-161 (A Telegram page, and every
@@ -265,8 +267,10 @@ page how Telegram stands". They were made on the portal on the day this design w
 
 ### Every question is recorded (AP-164)
 
-Written on 2026-12-07, before the code. What a turn of the switch does stays as it is
-until AP-165: a turn off closes every open question of the project as `switched-off`.
+Written on 2026-12-07, before the code. This block left a turn of the switch as it
+was, closing every open question of the project as `switched-off`. AP-165, the block
+after this one, changed that on the same day: where this block says `switched-off` or
+"until AP-165", that block holds.
 
 **Asking, in the record**
 
@@ -347,3 +351,95 @@ until AP-165: a turn off closes every open question of the project as `switched-
   give the lines for Telegram off and no connection and count the open questions of
   every project.
 - [The API](api-and-mcp.md): the answer of the address and the tool's lines.
+
+### A turn of the switch keeps the questions that wait (AP-165)
+
+Written on 2026-12-07, before the code.
+
+**In the record**
+
+- **A turn of the switch closes no question.** The question reading no longer reads
+  `telegram-switched`: `src/record/question-reading.ts`, `apply`. A question is closed
+  by its session asking again, its handoff or its death, and by nothing else.
+- **`switched-off` is no reason any more.** It leaves the reasons a question can be
+  closed for, and every text for it goes: the last line of a message on Telegram, the
+  waiting script's line `Telegram was turned off for AP`, and the same words in what
+  the tool `answered` says of a question that is closed.
+- **Older events are read by the new rule.** A question that a turn off closed before
+  reads as open from that turn on, until what its session did next: closed as
+  `asked-again`, `handed-off` or `found-dead` at the time of that, or answered when an
+  answer was recorded for it. On 2026-12-07 the real record had 33 questions, and one
+  of them closed by a turn off.
+- **An answer for a question that is open is recorded whatever the switch says:**
+  `answered` at the terminal with the switch off records, with where `terminal`. The
+  record does not hold back an answer given on Telegram either. The reader does: "A
+  tap, a reply and a typed message" below.
+
+**The message on Telegram, at each pass of the sender**
+
+The sender passes a project whose switch is off too, as it does today. For each
+question of the project, by what it keeps of it for this chat and this bot:
+
+| The question | The switch | Kept for it | What the sender does |
+| --- | --- | --- | --- |
+| open | on | nothing | Sends it, as today. |
+| open | on | a message with its buttons | Nothing. |
+| open | on | a message already changed | Sends it again, as a new message with its buttons and a sound. It keeps the new message, and the older one beside it. |
+| open | on | refused | Nothing: a question that Telegram refused is not sent again. |
+| open | off | a message with its buttons | Changes it: the buttons go, and its last line reads `Telegram was turned off for AP. Answer at the terminal.` It is then kept as changed. |
+| open | off | anything else | Nothing. |
+| not open | on or off | a message with its buttons | Changes it with the line for its answer or its closing, as today. |
+| not open | on or off | anything else | Nothing. A message changed at a turn off keeps that line when its question is answered or closed later. |
+
+- **A message of an open question is changed only at a turn off,** so "already changed"
+  for an open question means that. A change that Telegram refused counts as changed,
+  as today, and is not tried again.
+- **The older messages of a question are kept with it,** so that a reply to any of them
+  finds the question. They are of the same chat and bot as its newest message: what is
+  kept for another chat or bot counts as nothing kept, as today, and is replaced whole.
+  A file kept before this work item has none, and reads as before.
+- **Two narrow cases are left as they are.** A turn off and a turn on within one pass,
+  or while Telegram is not reached, leave the first message with its buttons, and no
+  new one is sent. A turn off in the seconds between the sender's read of the switch
+  and its read of the questions can send a question once more, with a sound, and the
+  next pass takes its buttons off.
+- **A call that does not reach Telegram** is tried again at the next pass, as today,
+  for the change at a turn off and for the new message at a turn on alike.
+- **The narrow case of AP-164** ends here: a question sent just after a turn off is an
+  open question with the switch off and a message with its buttons, and the next pass
+  changes it.
+
+**A tap, a reply and a typed message**
+
+- **A tap for an open question of a project whose switch is off answers nothing.** The
+  bot answers the tap with `Telegram was turned off for AP. Answer at the terminal.`
+- **A reply to a message of such a question answers nothing,** and the bot says the same
+  line.
+- **Both are judged by the switch as it is when the portal reads them.** A tap or a
+  reply made while the switch was off and read after a turn on answers the question: it
+  names its question, as a typed message with no reply does not.
+- **A typed message that is no reply** keeps the rule of AP-164.
+- **A reply to an older message of a question answers it** as a reply to its newest
+  message does.
+- **For a question that is not open** the bot says what it says today: where it was
+  answered, or why it was closed. That comes before the switch: the line for the
+  switch is for an open question alone. A tap that names no option of a question
+  still gets `This button answers no question.`
+
+**The waiting command and the `/lead` skill**
+
+- **The waiting address is not changed.** A turn off no longer ends a wait: the
+  question stays open, and the script waits on.
+- **The script loses its line for `switched-off`,** in this repository and in the
+  templates.
+- **The skill's line** "for `Telegram was turned off` or `was found dead`, ask again, as
+  a new question" becomes "for `was found dead`, ask again, as a new question", in both
+  places.
+
+**The other docs**
+
+- [Questions and answers on Telegram](telegram-questions.md): "When a question is
+  closed", "On Telegram" for the lines after a turn off, "The waiting command", and the
+  note above its blocks.
+- [Telegram](telegram.md), where it says when Telegram is called with the switch off.
+

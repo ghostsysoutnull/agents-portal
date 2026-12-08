@@ -95,8 +95,8 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
   answer to that one question, and nothing more: go on as if the human had typed it. It
   never stands for a permission Claude Code asks for, and never answers another
   question.
-- **When it ends with the question closed:** for `Telegram was turned off` or `was found
-  dead`, ask again, as a new question. For `asked again` or `handed off`, you went on
+- **When it ends with the question closed:** for `was found dead`, ask again, as a new
+  question. For `asked again` or `handed off`, you went on
   already: leave it.
 - **When the human types anything at the terminal while a question waits,** an answer or
   not, stop the waiting command, then call `answered` with the question's number and

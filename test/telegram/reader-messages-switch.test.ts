@@ -22,8 +22,8 @@ async function askInXyWhileOff(scene: ReaderScene): Promise<void> {
 	await scene.sending.ask({ text: "Shall I?", options: ["Y", "N"] }, "XY");
 }
 
-// AP turned off at minute 1, which closes question 1, and question 2 asked
-// at minute 2 with the switch off.
+// AP turned off at minute 1, and question 2 asked at minute 2 with the
+// switch off, which closes question 1 as asked again.
 async function withQuestionAskedWhileOff(
 	scene: ReaderScene,
 ): Promise<ReaderScene> {

@@ -67,7 +67,7 @@ export class TelegramReader {
 		this.#keptReadPoint = setup.keptReadPoint;
 		this.#log = new ReadingLog(setup.logger);
 		this.#lookup = new QuestionLookup(setup.record);
-		this.#answers = new TelegramAnswers(setup.record.questions);
+		this.#answers = new TelegramAnswers(setup.record);
 		this.#taps = new TapAnswering({
 			lookup: this.#lookup,
 			answers: this.#answers,

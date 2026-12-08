@@ -270,7 +270,7 @@ test("a question asked with the switch off stays open when the switch is turned 
 	assert.equal(stateOf(record, 1), "open");
 });
 
-test("a question asked with the switch off is closed as switched-off by a turn off after a turn on", () => {
+test("a question asked with the switch off stays open through a turn on and a turn off", () => {
 	const { record } = recordWithQuestionsOn();
 	record.telegramSwitch.turn({ project: "AP", on: false }, api);
 	ask(record, {});
@@ -278,7 +278,7 @@ test("a question asked with the switch off is closed as switched-off by a turn o
 
 	record.telegramSwitch.turn({ project: "AP", on: false }, api);
 
-	assert.equal(stateOf(record, 1), "closed switched-off");
+	assert.equal(stateOf(record, 1), "open");
 });
 
 // Numbers
@@ -698,18 +698,16 @@ test("an answer that does not fit is refused before a question that is not open 
 	);
 });
 
-test("a question closed by a turn off answers recorded false, switched-off", () => {
+test("an answer at the terminal after a turn off is recorded", () => {
 	const { record } = recordWithQuestionsOn();
 	ask(record, {});
 	record.telegramSwitch.turn({ project: "AP", on: false }, api);
-	const eventsBefore = record.log.getAllEvents().length;
 
 	const outcome = answer(record, 1);
 
-	assert.equal(outcome.recorded, false);
-	assert.equal(outcome.question.state, "closed");
-	assert.equal(outcome.question.closedBecause, "switched-off");
-	assert.equal(record.log.getAllEvents().length, eventsBefore);
+	assert.equal(outcome.recorded, true);
+	assert.equal(outcome.question.state, "answered");
+	assert.equal(outcome.question.where, "terminal");
 });
 
 test("another session's empty answer is refused for the session, not for the answer", () => {
@@ -795,7 +793,7 @@ test("its session's handoff closes it as handed-off", () => {
 	);
 });
 
-test("a turn off closes every open question of the project as switched-off, and none of another", () => {
+test("a turn off closes no question, of the project or of another", () => {
 	const { record, atMinute } = recordWithQuestionsOn();
 	ask(record, { session: 1 });
 	ask(record, { session: 2 });
@@ -805,16 +803,13 @@ test("a turn off closes every open question of the project as switched-off, and 
 	record.telegramSwitch.turn({ project: "AP", on: false }, api);
 
 	for (const number of [1, 2]) {
-		assert.equal(stateOf(record, number), "closed switched-off");
-		assert.equal(
-			record.questions.get("AP", number).closedAt?.toString(),
-			noon.add({ minutes: 5 }).toString(),
-		);
+		assert.equal(stateOf(record, number), "open");
+		assert.equal(record.questions.get("AP", number).closedAt, undefined);
 	}
 	assert.equal(stateOf(record, 1, "XY"), "open");
 });
 
-test("a turn off by the session itself closes it as switched-off", () => {
+test("a turn off by the session itself leaves its question open", () => {
 	const { record } = recordWithQuestionsOn();
 	ask(record, {});
 
@@ -823,17 +818,25 @@ test("a turn off by the session itself closes it as switched-off", () => {
 		{ kind: "session", session: 1 },
 	);
 
-	assert.equal(stateOf(record, 1), "closed switched-off");
+	assert.equal(stateOf(record, 1), "open");
 });
 
-test("a turn back on does not open it again", () => {
-	const { record } = recordWithQuestionsOn();
+test("a question open through a turn off and a turn on is closed by what its session does next, at that time", () => {
+	const { record, atMinute } = recordWithQuestionsOn();
 	ask(record, {});
+	atMinute(1);
 	record.telegramSwitch.turn({ project: "AP", on: false }, api);
-
+	atMinute(2);
 	record.telegramSwitch.turn({ project: "AP", on: true }, api);
+	atMinute(3);
 
-	assert.equal(stateOf(record, 1), "closed switched-off");
+	ask(record, {});
+
+	assert.equal(stateOf(record, 1), "closed asked-again");
+	assert.equal(
+		record.questions.get("AP", 1).closedAt?.toString(),
+		noon.add({ minutes: 3 }).toString(),
+	);
 });
 
 test("a claim, a finish, a finding, a note and a defect filed by the session leave it open", () => {
@@ -1216,11 +1219,28 @@ test("an earlier reason wins over a later one", () => {
 	const { record, atMinute } = recordWithQuestionsOn();
 	ask(record, {});
 	atMinute(1);
-	record.telegramSwitch.turn({ project: "AP", on: false }, api);
+	ask(record, {});
 	atMinute(2);
 	record.handoffs.record(handoffOf(1));
 
-	assert.equal(stateOf(record, 1), "closed switched-off");
+	assert.equal(stateOf(record, 1), "closed asked-again");
+	assert.equal(stateOf(record, 2), "closed handed-off");
+});
+
+test("a turn off before a handoff is no reason: the handoff closes the question, at its time", () => {
+	const { record, atMinute } = recordWithQuestionsOn();
+	ask(record, {});
+	atMinute(1);
+	record.telegramSwitch.turn({ project: "AP", on: false }, api);
+	atMinute(2);
+
+	record.handoffs.record(handoffOf(1));
+
+	assert.equal(stateOf(record, 1), "closed handed-off");
+	assert.equal(
+		record.questions.get("AP", 1).closedAt?.toString(),
+		noon.add({ minutes: 2 }).toString(),
+	);
 });
 
 // What other readers make of it

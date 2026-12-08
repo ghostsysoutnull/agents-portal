@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import { QuestionFile } from "../../src/telegram/question-file.ts";
 import {
 	ASKS_ON_TASK,
@@ -11,7 +11,7 @@ import {
 	textOf,
 } from "./question-scenes.ts";
 import type { SenderScene } from "./sender-scene.ts";
-import { answered } from "./stand-in-telegram.ts";
+import { answered, refused } from "./stand-in-telegram.ts";
 import { CHAT } from "./telegram-portal.ts";
 import { BOT } from "./telegram-scene.ts";
 
@@ -106,6 +106,93 @@ test("an entry with changed false is read as not changed: its change is made", a
 	assert.equal(scene.edits()[0].message_id, 77);
 });
 
+test("an entry written before the older messages were kept reads with none", async (context) => {
+	const scene = await sceneWithQuestionSent(context);
+	writeFileOf(scene, { AP: { 1: SENT_AS_77 } });
+
+	const kept = scene.questionFile().read().get("AP")?.get(1);
+
+	assert.deepEqual(kept, { ...SENT_AS_77, olderMessages: [], changed: false });
+});
+
+test("after a restart the older messages are read, and each finds its question", async (context) => {
+	const scene = await sceneWithQuestionSent(context);
+	writeFileOf(scene, {
+		AP: { 1: { ...SENT_AS_77, olderMessages: [75, 76] } },
+	});
+	scene.makeSenderAnew();
+
+	const found = [75, 76, 77].map((message) =>
+		scene.keptQuestions().findByMessage({ bot: BOT, chat: CHAT }, message),
+	);
+
+	assert.deepEqual(found, [
+		{ project: "AP", question: 1 },
+		{ project: "AP", question: 1 },
+		{ project: "AP", question: 1 },
+	]);
+});
+
+test("an older message of another chat finds no question", async (context) => {
+	const scene = await sceneWithQuestionSent(context);
+	writeFileOf(scene, { AP: { 1: { ...SENT_AS_77, olderMessages: [76] } } });
+	scene.makeSenderAnew();
+
+	const found = scene
+		.keptQuestions()
+		.findByMessage({ bot: BOT, chat: OTHER_CHAT }, 76);
+
+	assert.equal(found, undefined);
+});
+
+// As sceneWithQuestionSent, then message 77 changed at a turn off, and the
+// question sent again at a turn on, which Telegram refuses; then a restart.
+async function sceneRefusedWhenSentAgain(
+	context: TestContext,
+): Promise<SenderScene> {
+	const scene = await sceneWithQuestionSent(context);
+	await scene.turnOff();
+	await scene.pass();
+	await scene.turnOn();
+	scene.replyToMethodWith("sendMessage", refused(400, "Bad Request: no"));
+	await scene.pass();
+	scene.replyAsSent();
+	scene.forgetCalls();
+	scene.makeSenderAnew();
+	return scene;
+}
+
+test("a question refused when sent again is read back after a restart as refused, with its older message", async (context) => {
+	const scene = await sceneRefusedWhenSentAgain(context);
+
+	const kept = scene.questionFile().read().get("AP")?.get(1);
+
+	assert.deepEqual(kept, {
+		bot: BOT,
+		chat: CHAT,
+		olderMessages: [77],
+		refused: true,
+	});
+});
+
+test("a question refused when sent again is not sent again after a restart", async (context) => {
+	const scene = await sceneRefusedWhenSentAgain(context);
+
+	await scene.pass();
+
+	assert.deepEqual(scene.methods(), []);
+});
+
+test("a question refused when sent again is still found by its older message after a restart", async (context) => {
+	const scene = await sceneRefusedWhenSentAgain(context);
+
+	const found = scene
+		.keptQuestions()
+		.findByMessage({ bot: BOT, chat: CHAT }, 77);
+
+	assert.deepEqual(found, { project: "AP", question: 1 });
+});
+
 const UNREADABLE: ReadonlyArray<readonly [string, (path: string) => void]> = [
 	["missing", (path) => rmSync(path)],
 	["not JSON", (path) => writeFileSync(path, "not JSON")],
@@ -131,6 +218,14 @@ const UNREADABLE: ReadonlyArray<readonly [string, (path: string) => void]> = [
 			writeFileSync(
 				path,
 				JSON.stringify({ AP: { 1: { ...SENT_AS_77, message: 0 } } }),
+			),
+	],
+	[
+		"with an older message that is not a whole number from 1",
+		(path) =>
+			writeFileSync(
+				path,
+				JSON.stringify({ AP: { 1: { ...SENT_AS_77, olderMessages: [0] } } }),
 			),
 	],
 	[

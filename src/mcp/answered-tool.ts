@@ -18,12 +18,10 @@ type ClosedBecause = NonNullable<QuestionAnswer["closedBecause"]>;
 
 // What closed a question, as the end of "Question 4 was closed when ...".
 const CLOSED_WHEN: Readonly<
-	Record<ClosedBecause, (session: number, project: string) => string>
+	Record<ClosedBecause, (session: number) => string>
 > = {
 	"asked-again": (session) => `session ${session} asked again`,
 	"handed-off": (session) => `session ${session} handed off`,
-	"switched-off": (_session, project) =>
-		`Telegram was turned off for ${project}`,
 	"found-dead": (session) => `session ${session} was found dead`,
 };
 
@@ -67,17 +65,17 @@ async function answerIn(
 	);
 	return outcome.recorded
 		? `Recorded the answer to question ${question}.`
-		: writeNotOpen(outcome.question, api.getProjectKey());
+		: writeNotOpen(outcome.question);
 }
 
 // The answer that holds, whole, or why the question was closed.
-function writeNotOpen(question: QuestionAnswer, project: string): string {
+function writeNotOpen(question: QuestionAnswer): string {
 	const { number, session, answer, where, closedBecause } = question;
 	if (answer !== undefined && where !== undefined) {
 		return `Question ${number} was answered ${GIVEN_WHERE[where]} already. Tell the human, and ask again if the two differ. The answer that holds:\n${answer}`;
 	}
 	if (closedBecause !== undefined) {
-		return `Question ${number} was closed when ${CLOSED_WHEN[closedBecause](session, project)}.`;
+		return `Question ${number} was closed when ${CLOSED_WHEN[closedBecause](session)}.`;
 	}
 	throw new Error(
 		`Question ${number} is open, yet its answer was not recorded.`,

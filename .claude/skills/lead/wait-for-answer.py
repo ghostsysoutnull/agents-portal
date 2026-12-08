@@ -59,7 +59,6 @@ PLACES = {"telegram": "on Telegram", "terminal": "at the terminal"}
 CLOSINGS = {
     "asked-again": "session {session} asked again",
     "handed-off": "session {session} handed off",
-    "switched-off": "Telegram was turned off for {project}",
     "found-dead": "session {session} was found dead",
 }
 
@@ -84,7 +83,7 @@ def main(arguments: list[str]) -> int:
     except Stop as stop:
         print(stop.line, file=sys.stderr)
         return stop.status
-    print(text_of(question, number, registration.project))
+    print(text_of(question, number))
     return ENDED
 
 
@@ -218,7 +217,7 @@ def is_readable(question: dict) -> bool:
     if question["state"] == "open":
         return True
     with contextlib.suppress(KeyError, TypeError, AttributeError, ValueError):
-        text_of(question, "", "")
+        text_of(question, "")
         return True
     return False
 
@@ -236,12 +235,12 @@ def seconds_from(variable: str, default: float) -> float:
     return default
 
 
-def text_of(question: dict, number: str, project: str) -> str:
+def text_of(question: dict, number: str) -> str:
     """For an answer, a line and the answer whole on the lines after it; else one line."""
     opening = f'Question {number}, "{first_words(question["text"])}", was'
     if question["state"] == "answered":
         return f'{opening} answered {PLACES[question["where"]]}:\n{question["answer"]}'
-    closing = CLOSINGS[question["closedBecause"]].format(session=question["session"], project=project)
+    closing = CLOSINGS[question["closedBecause"]].format(session=question["session"])
     return f"{opening} closed when {closing}."
 
 

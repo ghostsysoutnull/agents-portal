@@ -844,7 +844,8 @@ with "|" between them, each as the answer has it, and empty where the entry has 
 - **With `TELEGRAM_API_URL` not set, the real Telegram is called,** and only when a
   project's switch is on and the portal is connected. A second portal has no
   connection, so its passes end at step 1. Since AP-117, also to change the message of
-  a question closed by a turn off, while that project's switch is off.
+  a question while that project's switch is off: since AP-165 that question stays
+  open, and its message loses its buttons.
 
 **What it costs the portal.** A pass with no connection reads one small file. A pass
 with a connection reads the Activity answer of every project, and since AP-117 its
