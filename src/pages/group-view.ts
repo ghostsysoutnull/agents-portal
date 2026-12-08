@@ -8,6 +8,7 @@ import { type Html, html } from "./html.ts";
 import { groupStateMark } from "./marks.ts";
 import { framedPage } from "./page-frame.ts";
 import { panel } from "./panel.ts";
+import type { PathLinks } from "./path-links.ts";
 import { textInParts } from "./text-in-parts.ts";
 import type { TimeText } from "./time-text.ts";
 
@@ -20,6 +21,8 @@ export type GroupPage = {
 	readonly group: WholeGroup;
 	// In the order of their numbers.
 	readonly items: readonly GroupedWorkItem[];
+	// How the paths in its description are linked.
+	readonly links: PathLinks;
 };
 
 // What sets the Slice page apart from the Epic page.
@@ -83,7 +86,10 @@ ${panel(html`History`, this.#history().renderTable(group.history))}`;
 	#description(text: string): Html {
 		return text === ""
 			? noDescriptionLine()
-			: textInParts(text, this.#look.labels);
+			: textInParts(text, {
+					labels: this.#look.labels,
+					links: this.#page.links,
+				});
 	}
 
 	#workItems(): Html {

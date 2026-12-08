@@ -14,6 +14,9 @@ export type EpicAnswer = {
 	readonly items: readonly GroupedWorkItem[];
 	// The slices its work items are in, in the slices' order.
 	readonly slices: readonly NumberAndTitle[];
+	// The web address of the project's repository on GitHub, absent while
+	// the portal has no remote of the project.
+	readonly repositoryWeb?: string;
 };
 
 // What GET /projects/{project}/epics answers, as the Epic page reads it: every

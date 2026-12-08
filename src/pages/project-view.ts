@@ -3,6 +3,7 @@ import { type Html, html } from "./html.ts";
 import { LastHandoffSection } from "./last-handoff-section.ts";
 import { NowSection } from "./now-section.ts";
 import { framedPage } from "./page-frame.ts";
+import { pathLinksTo } from "./path-links.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
 import { ProjectHead } from "./project-head.ts";
 import { RecentSessionsSection } from "./recent-sessions-section.ts";
@@ -49,7 +50,7 @@ export class ProjectView {
 ${this.#search === undefined ? html`` : new SearchSection(this.#times, key).render(this.#searchText, this.#search)}
 <div class="two">
 ${new NowSection(this.#times, key).render(answer.sessions, answer.deadSessions)}
-${new LastHandoffSection(this.#times).render(answer.lastHandoff)}
+${new LastHandoffSection(this.#times, pathLinksTo(answer.repositoryWeb)).render(answer.lastHandoff)}
 </div>
 <div class="two">
 ${new GroupsSection(SLICES, key).render(answer.slices)}

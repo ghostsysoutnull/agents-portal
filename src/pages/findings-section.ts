@@ -5,6 +5,7 @@ import { joinedHtml } from "./joined-html.ts";
 import { whoMark } from "./marks.ts";
 import { modelAndEffortText } from "./model-and-effort-text.ts";
 import { panel } from "./panel.ts";
+import type { PathLinks } from "./path-links.ts";
 import { spentText } from "./spent-text.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
@@ -28,10 +29,12 @@ const FOR_LATER = html`<span class="muted">for later</span>`;
 export class FindingsSection {
 	readonly #times: TimeText;
 	readonly #project: string;
+	readonly #links: PathLinks;
 
-	constructor(times: TimeText, project: string) {
+	constructor(times: TimeText, project: string, links: PathLinks) {
 		this.#times = times;
 		this.#project = project;
+		this.#links = links;
 	}
 
 	render(findings: readonly FindingAnswer[], rework: ReworkAnswer): Html {
@@ -56,7 +59,7 @@ ${reworkLine}
 	}
 
 	#row(finding: FindingAnswer): Html {
-		return html`<tr><td class="number">${finding.number}</td><td class="text">${finding.text}</td><td>${this.#countsAgainstCell(finding)}</td><td>${sideMark(foundBySide(finding))}</td><td class="time">${this.#times.clockTime(finding.at)}</td></tr>
+		return html`<tr><td class="number">${finding.number}</td><td class="text">${this.#links.render(finding.text)}</td><td>${this.#countsAgainstCell(finding)}</td><td>${sideMark(foundBySide(finding))}</td><td class="time">${this.#times.clockTime(finding.at)}</td></tr>
 `;
 	}
 

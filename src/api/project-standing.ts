@@ -5,6 +5,7 @@ import type { StandingOf } from "../record/standings.ts";
 import type { WorkItem } from "../record/work-items.ts";
 import { liveSessionsOf } from "./live-sessions.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import { repositoryWebOf } from "./repository-web.ts";
 
 const RECENTLY_DONE_SHOWN = 10;
 const RECENT_SESSIONS_SHOWN = 20;
@@ -12,7 +13,7 @@ const RECENT_SESSIONS_SHOWN = 20;
 // Where a project stands, as the Project page shows it: the briefing an agent
 // gets, with nothing cut short and each work item with its slice, the
 // project's slices and epics, the recent work and sessions, and the commits
-// not pushed.
+// not pushed, and the repository's web address.
 export class ProjectStanding {
 	readonly #record: PortalRecord;
 
@@ -47,6 +48,7 @@ export class ProjectStanding {
 				RECENT_SESSIONS_SHOWN,
 			),
 			...(commitsNotPushed === undefined ? {} : { commitsNotPushed }),
+			...repositoryWebOf(this.#record, project),
 		};
 	}
 

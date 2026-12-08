@@ -4,7 +4,7 @@ import type { EventLog } from "./event-log.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import type { ProjectReadings } from "./project-readings.ts";
 import type { Projects } from "./projects.ts";
-import type { Remote } from "./remotes.ts";
+import { type Remote, remotesOf } from "./remotes.ts";
 import {
 	type Commit,
 	type CommitsNotPushed,
@@ -70,6 +70,12 @@ export class Commits {
 	// Absent while the portal has no commit of the project.
 	findNotPushed(project: string): CommitsNotPushed | undefined {
 		return new Repository(this.#getEvents(project)).findCommitsNotPushed();
+	}
+
+	// The web address of the project's repository on GitHub, by its remotes
+	// alone. Absent while the portal has no remote of the project.
+	findRepositoryWeb(project: string): string | undefined {
+		return remotesOf(this.#getEvents(project)).findRepositoryWeb();
 	}
 
 	// Only of the commits wanted, since a commit's session costs.

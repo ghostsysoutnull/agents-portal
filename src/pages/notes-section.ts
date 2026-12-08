@@ -2,7 +2,7 @@ import { countedHeading } from "./counted-heading.ts";
 import { type Html, html } from "./html.ts";
 import type { NoteAnswer } from "./item-answer.ts";
 import { panel } from "./panel.ts";
-import { textInParts } from "./text-in-parts.ts";
+import { type TextLook, textInParts } from "./text-in-parts.ts";
 import type { TimeText } from "./time-text.ts";
 import { whoText } from "./who-text.ts";
 
@@ -10,9 +10,11 @@ import { whoText } from "./who-text.ts";
 // parts.
 export class NotesSection {
 	readonly #times: TimeText;
+	readonly #look: TextLook;
 
-	constructor(times: TimeText) {
+	constructor(times: TimeText, look: TextLook) {
 		this.#times = times;
+		this.#look = look;
 	}
 
 	render(notes: readonly NoteAnswer[]): Html {
@@ -25,7 +27,7 @@ export class NotesSection {
 
 	#card(note: NoteAnswer): Html {
 		return html`<section class="card note">${noteByline(this.#times, note)}
-${textInParts(note.text)}</section>
+${textInParts(note.text, this.#look)}</section>
 `;
 	}
 }

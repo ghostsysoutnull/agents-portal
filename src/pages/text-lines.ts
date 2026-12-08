@@ -8,12 +8,6 @@ export type LineWriters = {
 	readonly paragraph: (text: string) => Html | string;
 };
 
-// Each line as it is, escaped.
-export const PLAIN_LINES: LineWriters = {
-	entry: (text) => text,
-	paragraph: (text) => text,
-};
-
 // The rule for lines: a line that starts with "- " is an entry of a list, shown
 // without the "- ", and entries that follow one another are one list. Any
 // other line is a paragraph of its own, and a blank one only parts what comes

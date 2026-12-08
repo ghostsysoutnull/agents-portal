@@ -2,11 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FindingsSection } from "../../src/pages/findings-section.ts";
 import type { FindingAnswer } from "../../src/pages/item-answer.ts";
+import { NO_PATH_LINKS } from "../../src/pages/path-links.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
 import { noon } from "./item-answers.ts";
 
 function sectionOf(findings: readonly FindingAnswer[]): string {
-	const section = new FindingsSection(new TimeText("UTC", noon), "AP");
+	const section = new FindingsSection(
+		new TimeText("UTC", noon),
+		"AP",
+		NO_PATH_LINKS,
+	);
 	return section.render(findings, { usage: [], workingMs: 0 }).toString();
 }
 

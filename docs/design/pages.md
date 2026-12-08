@@ -24,6 +24,81 @@ on [the records](records.md), [capture](capture.md) and
   number of items behind it, so a human can see how thin the evidence is.
 - **Everything links.** Each item, session and project named on a page links to its own
   page.
+- **A path in a text leads to its file on GitHub,** since AP-138: "A path in a text
+  (AP-138)" below has the rules.
+
+## A path in a text (AP-138)
+
+Added on 2026-12-07, with AP-138. A path such as `docs/design/telegram.md` in a text an
+agent wrote is a link to that file on GitHub, so that a human gets from a work item to
+the doc it points to in one click.
+
+**Which texts.** Every place that shows one of these texts by the rules of
+[the texts](texts.md):
+
+- the Item page: the work item's description, and each of its notes, the closing note
+  among them (`src/pages/item-texts.ts`, `src/pages/notes-section.ts`);
+- the Slice and the Epic page: the description (`src/pages/group-view.ts`);
+- the Item page: the text of each finding (`src/pages/findings-section.ts`), since a
+  reviewer's finding often names a file;
+- the Project page: the last handoff's done, left and learned
+  (`src/pages/last-handoff-section.ts`).
+
+A slice's closing note takes the rule too, once the Slice page shows it.
+
+Left out, each with its reason: titles, which are in a human's words; suggestions and
+the feed's lines, which are read on the Quality and the Activity page, whose answers do
+not carry the repository's address; the excerpts of a search, which can cut a path in
+two; and a commit's message, whose ids are linked by its own rule.
+
+**What a path is.** Read on each line of the text by itself:
+
+- parts of letters, digits, `.`, `_` and `-`, joined by `/`, with at least two parts, so
+  at least one `/`; no part is empty, `.` or `..`;
+- the last part ends in a `.` and an extension: a letter, then letters and digits;
+- the first part holds no `.`, except as its first character, as in `.claude`. So
+  `github.com/o/r/x.md` and `example.com/index.html` are not paths;
+- a letter is one of `A` to `Z` and `a` to `z`, and a digit one of `0` to `9`, as in
+  the names of an owner and a repository on GitHub;
+- the character directly before it, when there is one, is none of a letter, a digit,
+  `/`, `.`, `_`, `-`, `~`, `:`, `@`, `$`, `=`, `?`, `#`, `&` and `%`. So no path is
+  found inside a web address or its query, a REST address such as `/api/projects/AP`,
+  a home folder such as `~/.cache/x.json`, or a variable such as `$HOME/.nvm/nvm.sh`;
+- the character directly after it, when there is one, is none of a letter, a digit, `/`,
+  `_` and `-`. A `.` directly after it ends a sentence, and is not part of the path:
+  the path is the longest run that meets the rules above.
+
+Linked: `docs/design/pages.md`, `.claude/agents/developer.md`, and `src/pages/x.ts` in
+`src/pages/x.ts:12`. Not linked: `CLAUDE.md`, which has no `/`; `docs/design/samples`,
+a folder, which has no extension; `src/pages/*.ts`; `and/or`; `AP-48/AP-49`; `./docs/x.md` and `../x/y.md`, which
+point from a place the text does not have. Linked, and leading to a file not found:
+words such as `Hono/Node.js`, which meet every rule above.
+
+**Where it leads.** `{web}/blob/HEAD/{path}`, with the path as written. GitHub shows the
+file on the repository's default branch at `HEAD`: tried on 2026-12-07 on a public
+repository, a file answered 200 and a folder was sent on to its tree. `{web}` is the
+web address of the project's remote named `origin` when the portal has that remote,
+otherwise of its first remote by name, as the remotes of
+[commits and pushes](commits-and-pushes.md) are ordered. With no remote on GitHub,
+nothing is linked and the path is text. A path to a file the repository does not have
+leads to GitHub's page for a file not found: the portal does not know the repository's
+files. The default branch is the file as it is now: a file added by a work item is not
+found until it is pushed there, and a doc changed since the text was written shows
+its newer words.
+
+**How it is shown.** The link's text is the path as written, with `rel="noreferrer"`, as
+a commit's link has. A path inside a code span is linked inside the code. In a handoff,
+where backticks are shown as they are, the path is linked all the same.
+
+**The answers.** `GET /projects/{project}`, `GET /projects/{project}/items/{item}`,
+`GET /projects/{project}/slices/{slice}` and `GET /projects/{project}/epics/{epic}` gain
+`repositoryWeb`: the `{web}` above, left out when the portal has no remote on GitHub. It
+is worked out from the project's `remote-recorded` events alone: each of the four
+answers makes one more pass over the project's events, which are in memory, and builds
+no commits or branches for it. The lead measures the four answers on a copy of the real
+record before the commit. A page links only when `repositoryWeb` is of the form the repository address checks,
+`https://github.com/`, an owner, `/` and a repository, as a commit's link leaves the
+portal for GitHub alone.
 
 ## The six pages
 
@@ -597,7 +672,8 @@ Each section shows what it showed before. Only the form changes.
   is shown as it is. Left is open. Done and Learned are folded, each under its name and
   the count of its entries, such as "Done (10)", and open at a click. One with no entry
   of a list is folded under its name alone. An empty one of the three, or one of blank
-  lines only, reads "Nothing." and is not folded.
+  lines only, reads "Nothing." and is not folded. Since AP-138 a path in it is linked:
+  "A path in a text (AP-138)" has the rules.
 - **Slices** is a table: Slice, What you see or do, State, Work items. Slice is "slice
   3", linked. State is a mark. Work items is "4 of 4", with a bar that is filled as far
   as the work items are done.
@@ -1959,7 +2035,8 @@ The description, the closing note and each note are written in the shape that
   starts with "- " is an entry of a list and is shown without the "- ". Entries that
   follow one another are one list. Any other line is shown as it is, as a paragraph of
   its own. The two rules that follow are of the Item page's texts only: the last
-  handoff on the Project page stays as it is.
+  handoff on the Project page stays as it is. Since AP-138 a path in either is linked:
+  "A path in a text (AP-138)" has the rules.
 - **An entry's subject is shown in bold,** with its colon. An entry has a subject when
   it holds ": ", and what stands before the first ": " is 30 characters at most and
   holds no full stop. "Tests: 1,434 tests pass." has the subject "Tests". The subject is
@@ -1971,7 +2048,8 @@ The description, the closing note and each note are written in the shape that
   follows it are each read for code by themselves, so no code runs across the subject's
   colon.
 - **The part "More"** is muted and smaller, with a line above it.
-- **Nothing else is read as a form.** An id in a text is text and is not linked.
+- **Nothing else is read as a form.** An id in a text is text and is not linked. Since
+  AP-138 a path is linked: "A path in a text (AP-138)" has the rules.
   Everything is escaped, as before.
 - **A description that is empty, or of blank lines only,** reads "No description.", as
   a muted line, and has no card.

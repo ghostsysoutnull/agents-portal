@@ -9,6 +9,7 @@ import type {
 	HistoryEvent,
 } from "../../src/pages/item-answer.ts";
 import { itemFigures } from "../../src/pages/item-figures.ts";
+import { NO_PATH_LINKS } from "../../src/pages/path-links.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
 import type { FinderRowAnswer } from "../../src/pages/totals-answer.ts";
 import { itemAnswer, noon, sessionOne } from "./item-answers.ts";
@@ -28,7 +29,11 @@ function finding(fields: Partial<FindingAnswer>): FindingAnswer {
 const FOR_LATER = { forLater: "AP-33" };
 
 function findingsOf(findings: readonly FindingAnswer[]): string {
-	const section = new FindingsSection(new TimeText("UTC", noon), "AP");
+	const section = new FindingsSection(
+		new TimeText("UTC", noon),
+		"AP",
+		NO_PATH_LINKS,
+	);
 	return section.render(findings, { usage: [], workingMs: 0 }).toString();
 }
 

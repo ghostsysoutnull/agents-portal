@@ -4,6 +4,7 @@ import { answer } from "./came-back.ts";
 import { namedAmong } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import { repositoryWebOf } from "./repository-web.ts";
 import {
 	getAllWithState,
 	getNamedInAddress,
@@ -61,6 +62,7 @@ export class EpicAddresses {
 				this.#record.slices.getAll(named.project),
 				standing.workItems.map(({ slice }) => slice),
 			),
+			...repositoryWebOf(this.#record, named.project),
 		});
 	}
 

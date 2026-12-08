@@ -5,6 +5,7 @@ import { GroupPager } from "./group-pager.ts";
 import { GroupView } from "./group-view.ts";
 import { GroupWorkItemsTable } from "./group-work-items-table.ts";
 import { controlledHead } from "./location-head.ts";
+import { pathLinksTo } from "./path-links.ts";
 import { EPIC_LABELS } from "./text-in-parts.ts";
 import { TimeText } from "./time-text.ts";
 import { PILLED_ROWS } from "./work-item-pills.ts";
@@ -17,9 +18,16 @@ export function epicView(
 	{ answer, all }: { readonly answer: EpicAnswer; readonly all: EpicsAnswer },
 	timeZone: string,
 ): GroupView {
-	const { asOf, epic, items, slices } = answer;
+	const { asOf, epic, items, slices, repositoryWeb } = answer;
 	const times = new TimeText(timeZone, asOf);
-	const page = { project: project.key, times, kind: EPIC, group: epic, items };
+	const page = {
+		project: project.key,
+		times,
+		kind: EPIC,
+		group: epic,
+		items,
+		links: pathLinksTo(repositoryWeb),
+	};
 	const pager = new GroupPager(EPIC, project.key, {
 		groups: all.epics,
 		current: epic.number,

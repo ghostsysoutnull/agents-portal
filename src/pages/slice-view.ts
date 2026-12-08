@@ -4,6 +4,7 @@ import { GroupPager } from "./group-pager.ts";
 import { GroupView } from "./group-view.ts";
 import { GroupWorkItemsTable } from "./group-work-items-table.ts";
 import { controlledHead } from "./location-head.ts";
+import { pathLinksTo } from "./path-links.ts";
 import type { SliceAnswer, SlicesAnswer } from "./slice-answer.ts";
 import { SLICE_LABELS } from "./text-in-parts.ts";
 import { TimeText } from "./time-text.ts";
@@ -17,7 +18,7 @@ export function sliceView(
 	{ answer, all }: { readonly answer: SliceAnswer; readonly all: SlicesAnswer },
 	timeZone: string,
 ): GroupView {
-	const { asOf, slice, items, epics } = answer;
+	const { asOf, slice, items, epics, repositoryWeb } = answer;
 	const times = new TimeText(timeZone, asOf);
 	const page = {
 		project: project.key,
@@ -25,6 +26,7 @@ export function sliceView(
 		kind: SLICE,
 		group: slice,
 		items,
+		links: pathLinksTo(repositoryWeb),
 	};
 	const pager = new GroupPager(SLICE, project.key, {
 		groups: all.slices,

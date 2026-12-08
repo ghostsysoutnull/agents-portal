@@ -73,12 +73,25 @@ for (const [where, shown] of places) {
 		assert.doesNotMatch(markup, /<a [^>]*>7aa737f/);
 	});
 
-	test(`a commit's web is escaped in its link, ${where}`, () => {
+	test(`a commit's web on GitHub that is of no repository has its short id as text, ${where}`, () => {
+		const markup = shown(`https://github.com/ada/commit/${ID}`);
+
+		assert.doesNotMatch(markup, /<a [^>]*>7aa737f/);
+	});
+
+	test(`a commit's web whose repository is not a repository's address has its short id as text, ${where}`, () => {
 		const markup = shown('https://github.com/ada/engine"><b>x</b>');
+
+		assert.doesNotMatch(markup, /<a [^>]*>7aa737f/);
+		assert.doesNotMatch(markup, /<b>x/);
+	});
+
+	test(`a commit's web is escaped in its link, ${where}`, () => {
+		const markup = shown('https://github.com/ada/engine/commit/"><b>x</b>');
 
 		assert.ok(
 			markup.includes(
-				'<a href="https://github.com/ada/engine&quot;&gt;&lt;b&gt;x&lt;/b&gt;" rel="noreferrer">7aa737f</a>',
+				'<a href="https://github.com/ada/engine/commit/&quot;&gt;&lt;b&gt;x&lt;/b&gt;" rel="noreferrer">7aa737f</a>',
 			),
 		);
 	});

@@ -16,6 +16,8 @@ import { ItemTimeSection } from "./item-time-section.ts";
 import { controlledHead } from "./location-head.ts";
 import { NotesSection } from "./notes-section.ts";
 import { framedPage } from "./page-frame.ts";
+import { pathLinksTo } from "./path-links.ts";
+import { ITEM_LABELS } from "./text-in-parts.ts";
 import { TimeText } from "./time-text.ts";
 import { kindPill, statusPill } from "./work-item-pills.ts";
 
@@ -45,6 +47,8 @@ export class ItemView {
 		const answer = this.#answer;
 		const times = this.#times;
 		const notes = itemNotesOf(answer);
+		const links = pathLinksTo(answer.repositoryWeb);
+		const look = { labels: ITEM_LABELS, links };
 		const defectSections = new DefectSections(this.#identity.key);
 		const history = new HistorySection(
 			times,
@@ -54,9 +58,9 @@ export class ItemView {
 		return html`${this.#head()}
 ${this.#subject()}
 ${itemFigures(answer)}
-${new ItemTexts(times).render(answer.item.description, notes.closing)}
+${new ItemTexts(times, look).render(answer.item.description, notes.closing)}
 <div class="two">
-${new NotesSection(times).render(notes.listed)}${new FindingsSection(times, this.#identity.key).render(answer.findings, answer.rework)}
+${new NotesSection(times, look).render(notes.listed)}${new FindingsSection(times, this.#identity.key, links).render(answer.findings, answer.rework)}
 </div>
 ${new ItemTimeSection(times).render(answer)}
 ${costSection(answer)}

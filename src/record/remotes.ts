@@ -1,7 +1,10 @@
-import type { Branch, RemoteRecordedDetails } from "./event.ts";
+import type { Branch, RecordedEvent, RemoteRecordedDetails } from "./event.ts";
 
 // A remote of the clone whose address is on GitHub, with its web address.
 export type Remote = { readonly name: string; readonly web: string };
+
+// The remote that git names when a repository is cloned.
+const ORIGIN = "origin";
 
 // The remotes a project's events have recorded and that are not gone, by
 // their names.
@@ -24,6 +27,12 @@ export class Remotes {
 	// In the order of their names, compared as plain text.
 	getAll(): Remote[] {
 		return [...this.#webs].map(([name, web]) => ({ name, web })).sort(byName);
+	}
+
+	// The web address of the repository: that of origin when the portal has
+	// it, otherwise that of the first remote by name. Absent with no remote.
+	findRepositoryWeb(): string | undefined {
+		return this.#webs.get(ORIGIN) ?? this.getAll()[0]?.web;
 	}
 
 	// What a state's remotes add: each remote that is new or has another web
@@ -53,6 +62,18 @@ export class Remotes {
 			.find((found) => found !== undefined);
 		return web === undefined ? undefined : `${web}/commit/${commit}`;
 	}
+}
+
+// The remotes that the events given have recorded, read in one pass over
+// them, with no commit and no branch read.
+export function remotesOf(events: readonly RecordedEvent[]): Remotes {
+	const remotes = new Remotes();
+	for (const event of events) {
+		if (event.kind === "remote-recorded") {
+			remotes.record(event.details);
+		}
+	}
+	return remotes;
 }
 
 // Names are compared as plain text, so "Z" comes before "a". A remote is had

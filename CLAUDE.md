@@ -51,7 +51,7 @@ for the doc and the docs it links to. Do not write a page by hand. The HTML sits
 | [docs/design/session-exchange.md](docs/design/session-exchange.md) | Design part 2: lead and the briefing, claiming and finishing items, handoff, dead sessions (agreed) |
 | [docs/design/capture.md](docs/design/capture.md) | Design part 3: the skills, the MCP server and Claude Code telemetry; how reports become cost and time; no hooks (agreed) |
 | [docs/design/api-and-mcp.md](docs/design/api-and-mcp.md) | Design part 4: the MCP tools, the three skills, the REST addresses, notes, search, setting up a repository (agreed) |
-| [docs/design/pages.md](docs/design/pages.md) | Design part 5: the six pages and what each shows (agreed) |
+| [docs/design/pages.md](docs/design/pages.md) | Design part 5: the six pages and what each shows, and since AP-138 how a path in a text links to its file on GitHub (agreed) |
 | [docs/design/review-findings.md](docs/design/review-findings.md) | Design part 6: what a review finding is, how it is recorded, rework, and where it is shown (agreed) |
 | [docs/design/texts.md](docs/design/texts.md) | Design part 7: the shape of every text an agent writes on the portal: title, description, note, closing note, finding, handoff, a kind of fault and a suggestion, and where the tools and the skills carry it |
 | [docs/design/epics-and-slices.md](docs/design/epics-and-slices.md) | Design part 8: what an epic and a slice are, how a slice is checked and closed, how they are recorded, and where they are shown (agreed) |

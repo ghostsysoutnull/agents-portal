@@ -8,6 +8,7 @@ import { readBody } from "./input.ts";
 import { namedAmong } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import { repositoryWebOf } from "./repository-web.ts";
 import {
 	getAllWithState,
 	getNamedInAddress,
@@ -76,6 +77,7 @@ export class SliceAddresses {
 				this.#record.epics.getAll(named.project),
 				standing.workItems.map(({ epic }) => epic),
 			),
+			...repositoryWebOf(this.#record, named.project),
 		});
 	}
 

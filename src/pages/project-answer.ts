@@ -78,4 +78,7 @@ export type ProjectAnswer = {
 	readonly recentSessions: readonly RecentSession[];
 	// Absent while the portal has no commit of the project.
 	readonly commitsNotPushed?: CommitsNotPushedAnswer;
+	// The web address of the project's repository on GitHub, absent while
+	// the portal has no remote of the project.
+	readonly repositoryWeb?: string;
 };

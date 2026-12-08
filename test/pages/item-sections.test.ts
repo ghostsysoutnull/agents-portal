@@ -14,6 +14,7 @@ import type {
 	RunOnWorkItem,
 } from "../../src/pages/item-answer.ts";
 import { ItemTimeSection } from "../../src/pages/item-time-section.ts";
+import { NO_PATH_LINKS } from "../../src/pages/path-links.ts";
 import { TimeText } from "../../src/pages/time-text.ts";
 import { atMinute, created, itemAnswer } from "./item-answers.ts";
 
@@ -44,7 +45,11 @@ function run(fields: Partial<RunOnWorkItem>): RunOnWorkItem {
 }
 
 function findingsOf(findings: readonly FindingAnswer[], rework = noRework) {
-	const section = new FindingsSection(new TimeText("UTC", at), "AP");
+	const section = new FindingsSection(
+		new TimeText("UTC", at),
+		"AP",
+		NO_PATH_LINKS,
+	);
 	return section.render(findings, rework).toString();
 }
 

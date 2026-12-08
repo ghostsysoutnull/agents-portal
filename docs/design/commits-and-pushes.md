@@ -1158,9 +1158,12 @@ In the body of `POST /projects/{project}/repository`, beside `commits` and `bran
   `<a href="https://github.com/ada/engine/commit/7aa737f…" rel="noreferrer">7aa737f</a>`,
   with the whole id in the address and the short one as the text.
 - **With no `web` the short id is text,** as before.
-- **The page links only a `web` that starts with `https://github.com/`.** Another one is
-  a case the answer cannot give, since the portal takes in no other. Its short id is
-  text.
+- **The page links only a `web` that is a repository on GitHub, `/commit/` and the id.**
+  Since AP-138 the part before its last `/commit/` must be of the form the repository
+  address checks, `https://github.com/`, an owner, `/` and a repository, as a path's
+  link checks it: one check for both. Until then any `web` that started with
+  `https://github.com/` was linked. Another one is a case the answer cannot give, since
+  the portal takes in no other. Its short id is text.
 - **The link opens in the same tab,** as every link of the pages. It is the first link
   that leaves the portal.
 - **Nothing else of the line or the row changes.**

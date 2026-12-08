@@ -27,6 +27,7 @@ import type {
 	WorkItemContext,
 } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import { repositoryWebOf } from "./repository-web.ts";
 import { runOnWorkItemAnswer } from "./run-answers.ts";
 
 const ItemsQuery = z.object({
@@ -166,6 +167,7 @@ export class WorkItemAddresses {
 			time: times.getOfWorkItem(workItem.id),
 			rework: rework.getOfWorkItem(workItem.id),
 			commits: commits.getOfWorkItem(workItem.id).map(commitAnswer),
+			...repositoryWebOf(this.#record, projectKeyOf(workItem.id)),
 		});
 	}
 
