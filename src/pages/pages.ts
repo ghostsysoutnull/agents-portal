@@ -16,6 +16,7 @@ import {
 	epicsPath,
 	itemPath,
 	projectPath,
+	retrospectivePath,
 	retrospectivesPath,
 	searchPath,
 	slicePath,
@@ -25,6 +26,8 @@ import {
 import { ProjectView } from "./project-view.ts";
 import { findPeriod } from "./quality-period.ts";
 import { QualityView } from "./quality-view.ts";
+import type { RetrospectiveDetailAnswer } from "./retrospective-detail-answer.ts";
+import { RetrospectiveView } from "./retrospective-view.ts";
 import type { RetrospectivesAnswer } from "./retrospectives-answer.ts";
 import type { SearchAnswer } from "./search-answer.ts";
 import type { SliceAnswer, SlicesAnswer } from "./slice-answer.ts";
@@ -58,6 +61,9 @@ const BAD_REQUEST = 400;
 
 // The API's own rule for a search text that has a word.
 const HAS_A_WORD = /\S/;
+
+// The API's own rule for a retrospective's number.
+const WHOLE_NUMBER_FROM_ONE = /^[1-9][0-9]*$/;
 
 // The portal's pages, each made from what its REST address answers.
 export class Pages {
@@ -152,6 +158,31 @@ export class Pages {
 			);
 		}
 		return read.body as RetrospectivesAnswer;
+	}
+
+	// The number is the address's, as text. One that is no whole number from 1
+	// names no retrospective, and the API is not asked for it.
+	async serveRetrospective(project: string, number: string): Promise<Response> {
+		const unknown = () =>
+			unknownInProjectPage(project, {
+				thing: "retrospective",
+				line: `Project ${project} has no retrospective ${number}.`,
+			});
+		if (!WHOLE_NUMBER_FROM_ONE.test(number)) {
+			const read = await this.#read(projectPath(project));
+			const page = read.found
+				? unknown()
+				: unknownProjectPage(read.body.refusal);
+			return pageResponse(page, NOT_FOUND);
+		}
+		return this.#serveOneThing(retrospectivePath(project, number), {
+			render: async (body) => {
+				const identity = await this.#getIdentity(project);
+				const answer = body as RetrospectiveDetailAnswer;
+				return new RetrospectiveView(identity, answer, this.#timeZone).render();
+			},
+			renderUnknown: unknown,
+		});
 	}
 
 	async serveItem(project: string, item: string): Promise<Response> {

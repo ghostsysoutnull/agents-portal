@@ -110,6 +110,10 @@ An eighth, the Epic page, was added on 2026-12-05, with AP-80. What it shows, an
 the Project, Item, Slice and Activity pages show of epics, is in
 [epics and slices](epics-and-slices.md), "The pages that show epics (AP-80)".
 
+A ninth, the Retrospective page, was added on 2026-12-07, with AP-154. What it shows,
+and the links to it from the Quality and Item pages, is in
+[the retrospective](retrospective.md), "The Retrospective page (AP-154)".
+
 ### 1. Projects
 
 The list of projects. For each one:
@@ -230,6 +234,8 @@ Everything about one work item.
   on GitHub, the short id of a commit that has `web` is a link to its page there. Added on 2026-12-06, with AP-58:
   [commits and pushes](commits-and-pushes.md), "Where they are shown";
 - history: the item's events.
+- for a retrospective's work item, a line that links to its Retrospective page. Added on
+  2026-12-07, with AP-154.
 
 ### 5. Session
 

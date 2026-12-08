@@ -50,6 +50,9 @@ export type SuggestionAnswer = {
 	readonly commit?: string;
 	readonly why?: string;
 	readonly figure?: SuggestionFigureAnswer;
+	// The retrospective that set the state now, on a retrospective's own page
+	// and when the state is not made.
+	readonly stateSetBy?: number;
 };
 
 // Only the signs that hold are there. `since` is the number of the newest

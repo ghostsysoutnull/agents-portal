@@ -79,11 +79,15 @@ export function findingsAndModelsOf(
 	{ events, runs }: WorkReading,
 	item: string,
 ): FindingAndModels[] {
-	const runsOnItem = runs.map((run) => ({
+	return findingsAndModelsOnItem(events, runsOnlyOnItem(runs, item), item);
+}
+
+// The runs, each with only its usage on the work item.
+export function runsOnlyOnItem(runs: readonly Run[], item: string): Run[] {
+	return runs.map((run) => ({
 		...run,
 		usage: run.usage.filter((entry) => entry.item === item),
 	}));
-	return findingsAndModelsOnItem(events, runsOnItem, item);
 }
 
 // For runs that already hold only their usage on the work item.
@@ -94,14 +98,22 @@ export function findingsAndModelsOnItem(
 ): FindingAndModels[] {
 	return findingsIn(events, item).map((finding) => ({
 		finding,
-		models: {
-			...sideFields("foundBy", modelOf(foundBySide(finding), runsOnItem)),
-			...sideFields(
-				"countsAgainst",
-				modelOf(countsAgainstSide(finding), runsOnItem),
-			),
-		},
+		models: modelsOfFinding(finding, runsOnItem),
 	}));
+}
+
+// For runs that already hold only their usage on the finding's work item.
+export function modelsOfFinding(
+	finding: Finding,
+	runsOnItem: readonly Run[],
+): ModelFields {
+	return {
+		...sideFields("foundBy", modelOf(foundBySide(finding), runsOnItem)),
+		...sideFields(
+			"countsAgainst",
+			modelOf(countsAgainstSide(finding), runsOnItem),
+		),
+	};
 }
 
 function foundBySide({ foundBy, foundByRun, at }: Finding): Side {

@@ -59,26 +59,29 @@ ${reworkLine}
 	}
 
 	#row(finding: FindingAnswer): Html {
-		return html`<tr><td class="number">${finding.number}</td><td class="text">${this.#links.render(finding.text)}</td><td>${this.#countsAgainstCell(finding)}</td><td>${sideMark(foundBySide(finding))}</td><td class="time">${this.#times.clockTime(finding.at)}</td></tr>
+		return html`<tr><td class="number">${finding.number}</td><td class="text">${this.#links.render(finding.text)}</td><td>${countsAgainstCell(this.#project, finding)}</td><td>${sideMark(foundBySide(finding))}</td><td class="time">${this.#times.clockTime(finding.at)}</td></tr>
 `;
 	}
+}
 
-	// A finding counts against someone, is rejected, or is for later and names
-	// the work item it concerns.
-	#countsAgainstCell(finding: FindingAnswer): Html {
-		if (finding.forLater !== undefined) {
-			return html`<span class="muted">for later:</span> ${workItemLink(this.#project, finding.forLater)}`;
-		}
-		if (finding.countsAgainst === undefined) {
-			return REJECTED;
-		}
-		return sideMark({
-			name: finding.countsAgainst,
-			model: finding.countsAgainstModel,
-			effort: finding.countsAgainstEffort,
-			mixed: finding.countsAgainstMixed,
-		});
+// A finding counts against someone, is rejected, or is for later and names the
+// work item it concerns.
+export function countsAgainstCell(
+	project: string,
+	finding: FindingAnswer,
+): Html {
+	if (finding.forLater !== undefined) {
+		return html`<span class="muted">for later:</span> ${workItemLink(project, finding.forLater)}`;
 	}
+	if (finding.countsAgainst === undefined) {
+		return REJECTED;
+	}
+	return sideMark({
+		name: finding.countsAgainst,
+		model: finding.countsAgainstModel,
+		effort: finding.countsAgainstEffort,
+		mixed: finding.countsAgainstMixed,
+	});
 }
 
 // Such as "Counts against: main 12, developer 4, rejected 1, for later 2.
@@ -124,7 +127,7 @@ function tallyOf(names: readonly string[]): Html[] {
 		.map(([name, count]) => html`${whoMark(name)} ${count}`);
 }
 
-function foundBySide(finding: FindingAnswer): Side {
+export function foundBySide(finding: FindingAnswer): Side {
 	return {
 		name: finding.foundBy,
 		model: finding.foundByModel,
@@ -136,7 +139,7 @@ function foundBySide(finding: FindingAnswer): Side {
 // The model and effort are under the pointer: such as "claude-opus-5-5,
 // medium", "claude-opus-5-5" with no effort, or "claude-fable-5-2, high,
 // mixed". A side with no model has nothing there.
-function sideMark({ name, model, effort, mixed }: Side): Html {
+export function sideMark({ name, model, effort, mixed }: Side): Html {
 	if (model === undefined) {
 		return whoMark(name);
 	}

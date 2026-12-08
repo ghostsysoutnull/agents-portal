@@ -44,6 +44,14 @@ export function retrospectivesPath(project: string): string {
 	return `${projectPath(project)}/retrospectives`;
 }
 
+// The Retrospective page, and the address it is made from.
+export function retrospectivePath(
+	project: string,
+	retrospective: number | string,
+): string {
+	return `${retrospectivesPath(project)}/${encodeURIComponent(retrospective)}`;
+}
+
 // The API's address of a project's switch of Telegram, which a page's button
 // calls. No page has an address of its own for it.
 export function telegramSwitchAddress(project: string): string {

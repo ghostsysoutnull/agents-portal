@@ -44,6 +44,7 @@ export type ProjectPages = {
 	serveItem(project: string, item: string): Promise<Response>;
 	serveSlice(project: string, slice: string): Promise<Response>;
 	serveEpic(project: string, epic: string): Promise<Response>;
+	serveRetrospective(project: string, number: string): Promise<Response>;
 };
 
 // The sending of what happens to Telegram, which runs on its own once the
@@ -127,6 +128,12 @@ export function buildApp({
 	);
 	app.get("/projects/:project/epics/:epic", (context) =>
 		pages.serveEpic(context.req.param("project"), context.req.param("epic")),
+	);
+	app.get("/projects/:project/retrospectives/:retrospective", (context) =>
+		pages.serveRetrospective(
+			context.req.param("project"),
+			context.req.param("retrospective"),
+		),
 	);
 	app.notFound(answerNoAddress);
 	app.onError(answerRefusal(record.projects));

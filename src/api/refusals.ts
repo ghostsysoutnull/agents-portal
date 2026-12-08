@@ -31,6 +31,7 @@ import { UnknownFindingError } from "../record/unknown-finding-error.ts";
 import { UnknownKindError } from "../record/unknown-kind-error.ts";
 import { UnknownProjectError } from "../record/unknown-project-error.ts";
 import { UnknownQuestionError } from "../record/unknown-question-error.ts";
+import { UnknownRetrospectiveError } from "../record/unknown-retrospective-error.ts";
 import { UnknownSessionError } from "../record/unknown-session-error.ts";
 import { UnknownSuggestionError } from "../record/unknown-suggestion-error.ts";
 import { UnknownTitledThingError } from "../record/unknown-titled-thing-error.ts";
@@ -80,6 +81,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[UnknownQuestionError, DOES_NOT_EXIST],
 	[UnknownKindError, DOES_NOT_EXIST],
 	[UnknownSuggestionError, DOES_NOT_EXIST],
+	[UnknownRetrospectiveError, DOES_NOT_EXIST],
 	[WorkItemHeldError, RULE_REFUSES],
 	[WorkItemDoneError, RULE_REFUSES],
 	[WorkItemNotHeldError, RULE_REFUSES],

@@ -4,6 +4,7 @@ import { type Html, html } from "./html.ts";
 import { cell, mutedLine, numberCell, wideCell } from "./quality-cells.ts";
 import { type Column, row, subHead, tableOf } from "./quality-table.ts";
 import { countedText } from "./quality-text.ts";
+import { retrospectiveLink } from "./retrospective-link.ts";
 import type {
 	SuggestionAnswer,
 	SuggestionFigureAnswer,
@@ -38,29 +39,54 @@ const STATE_WORDS: Readonly<Record<SuggestionState, string>> = {
 // items or of findings has its thousands separated. The page judges no figure.
 export function suggestionsPart(
 	suggestions: readonly SuggestionAnswer[],
+	project: string,
 ): Html {
 	return html`${subHead(HEADING)}
-${suggestionsTable(suggestions)}`;
+${suggestionsTable(suggestions, { project, emptyLine: EMPTY_LINE })}`;
 }
 
-function suggestionsTable(suggestions: readonly SuggestionAnswer[]): Html {
+type TableLook = {
+	readonly project: string;
+	readonly emptyLine: string;
+};
+
+// The table alone, for a page that has a heading of its own.
+export function suggestionsTable(
+	suggestions: readonly SuggestionAnswer[],
+	{ project, emptyLine }: TableLook,
+): Html {
 	if (suggestions.length === 0) {
-		return html`<p class="muted">${EMPTY_LINE}</p>`;
+		return html`<p class="muted">${emptyLine}</p>`;
 	}
-	return tableOf(COLUMNS, suggestions.map(suggestionRow));
+	return tableOf(
+		COLUMNS,
+		suggestions.map((suggestion) => suggestionRow(suggestion, project)),
+	);
 }
 
 // A withdrawn suggestion that was in effect keeps its commit: it is where its
 // change was made.
-function suggestionRow(suggestion: SuggestionAnswer): Html {
-	const { number, text, why, kindName, retrospective, state, commit, figure } =
-		suggestion;
+function suggestionRow(suggestion: SuggestionAnswer, project: string): Html {
+	const {
+		number,
+		text,
+		why,
+		kindName,
+		retrospective,
+		state,
+		commit,
+		figure,
+		stateSetBy,
+	} = suggestion;
 	return row([
 		numberCell(`${number}`, number),
 		wideCell(html`${text}${whyLine(why)}`, wordValue(text)),
 		cell(kindName, wordValue(kindName)),
 		cell(`retrospective ${retrospective}`, retrospective),
-		cell(STATE_WORDS[state], wordValue(STATE_WORDS[state])),
+		cell(
+			html`${STATE_WORDS[state]}${setByLine(project, stateSetBy)}`,
+			wordValue(STATE_WORDS[state]),
+		),
 		commitCell(commit),
 		cell(
 			figure === undefined ? "" : beforeText(figure.before),
@@ -71,6 +97,13 @@ function suggestionRow(suggestion: SuggestionAnswer): Html {
 			figure === undefined ? undefined : rateValue(figure.after),
 		),
 	]);
+}
+
+function setByLine(project: string, stateSetBy?: number): Html {
+	if (stateSetBy === undefined) {
+		return html``;
+	}
+	return html`<div class="muted">set by retrospective ${retrospectiveLink(project, stateSetBy)}</div>`;
 }
 
 function commitCell(commit?: string): Html {

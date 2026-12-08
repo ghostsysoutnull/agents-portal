@@ -2,6 +2,7 @@ import type { Context, Hono } from "hono";
 import { z } from "zod";
 import { SET_SUGGESTION_STATES } from "../record/event.ts";
 import { MOST_FINDINGS_AT_A_TIME } from "../record/fault-kinds-reading.ts";
+import { UnknownRetrospectiveError } from "../record/unknown-retrospective-error.ts";
 import { UnknownSuggestionError } from "../record/unknown-suggestion-error.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
 import { commitId, sessionNumber, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
@@ -77,6 +78,11 @@ const NewSuggestionState = z
 		path: ["why"],
 	});
 
+type RetrospectiveContext = Context<
+	PortalEnv,
+	"/projects/:project/retrospectives/:retrospective"
+>;
+
 // The addresses of a project's retrospectives, of the kinds of fault they
 // sort findings into, and of their suggestions.
 export class RetrospectiveAddresses {
@@ -89,8 +95,13 @@ export class RetrospectiveAddresses {
 	addTo(api: Hono<PortalEnv>): void {
 		const retrospectives = "/projects/:project/retrospectives";
 		api.get(retrospectives, (context) => this.#getAll(context));
+		// Before the address of one retrospective, which would take "since-last"
+		// for its number.
 		api.get(`${retrospectives}/since-last`, (context) =>
 			this.#getSinceLast(context),
+		);
+		api.get(`${retrospectives}/:retrospective`, (context) =>
+			this.#getOne(context),
 		);
 		api.post(retrospectives, (context) => this.#start(context));
 		api.post(`${retrospectives}/kinds`, (context) => this.#makeKind(context));
@@ -117,6 +128,17 @@ export class RetrospectiveAddresses {
 	#getSinceLast(context: ProjectContext): Response {
 		const project = context.req.param("project");
 		return answer(context, this.#record.workSinceLast.getOf(project));
+	}
+
+	#getOne(context: RetrospectiveContext): Response {
+		const project = context.req.param("project");
+		const { log, projects, retrospectiveDetails } = this.#record;
+		projects.get(project);
+		const detail = retrospectiveDetails.getOf(
+			project,
+			retrospectiveNumberIn(context),
+		);
+		return answer(context, { asOf: log.now(), ...detail });
 	}
 
 	async #start(context: ProjectContext): Promise<Response> {
@@ -212,6 +234,16 @@ function suggestionNumberIn(context: SuggestionContext): number {
 	const number = context.req.param("suggestion");
 	if (!WHOLE_NUMBER_FROM_ONE.test(number)) {
 		throw new UnknownSuggestionError(context.req.param("project"), number);
+	}
+	return Number(number);
+}
+
+// A number that is not a whole number from 1 names no retrospective, as one
+// the project does not have, and is quoted as given.
+function retrospectiveNumberIn(context: RetrospectiveContext): number {
+	const number = context.req.param("retrospective");
+	if (!WHOLE_NUMBER_FROM_ONE.test(number)) {
+		throw new UnknownRetrospectiveError(context.req.param("project"), number);
 	}
 	return Number(number);
 }

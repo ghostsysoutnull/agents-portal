@@ -251,6 +251,15 @@ export class Retrospectives {
 			.map((event) => retrospectiveOf(event, standing));
 	}
 
+	// The number of the retrospective that has the work item as its own,
+	// absent for any other work item.
+	findNumberOfItem(item: string): number | undefined {
+		return this.#log
+			.getEvents(projectKeyOf(item))
+			.filter(isRetrospectiveStarted)
+			.find(({ details }) => details.item === item)?.details.retrospective;
+	}
+
 	findDue(projectKey: string): RetrospectiveDue | undefined {
 		const events = this.#log.getEvents(projectKey);
 		return this.#findUnderWay(projectKey, events) === undefined

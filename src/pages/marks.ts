@@ -81,6 +81,7 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"findings-sorted": CHANGE,
 	"suggestion-made": CHANGE,
 	"suggestion-state-set": CHANGE,
+	"kind-created": CHANGE,
 };
 
 const COMMIT_STATE_MARKS: Readonly<Record<CommitState, Mark>> = {

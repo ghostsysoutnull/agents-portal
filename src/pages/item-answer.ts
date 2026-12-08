@@ -143,6 +143,9 @@ export type ItemAnswer = {
 	readonly slice?: NumberAndTitle;
 	// Absent for a work item in no epic.
 	readonly epic?: NumberAndTitle;
+	// The number of the retrospective whose work item it is, absent for any
+	// other work item.
+	readonly retrospective?: number;
 	// The web address of the project's repository on GitHub, absent while
 	// the portal has no remote of the project.
 	readonly repositoryWeb?: string;

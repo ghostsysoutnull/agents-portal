@@ -31,6 +31,7 @@ import { Projects } from "./record/projects.ts";
 import { Questions } from "./record/questions.ts";
 import { RecentSessions } from "./record/recent-sessions.ts";
 import { Reports } from "./record/reports.ts";
+import { RetrospectiveDetails } from "./record/retrospective-detail.ts";
 import { Retrospectives } from "./record/retrospectives.ts";
 import { Rework } from "./record/rework.ts";
 import { Runs } from "./record/runs.ts";
@@ -84,6 +85,14 @@ export function assembleRecord(
 	const runs = new Runs(readings);
 	const telegramSwitch = new TelegramSwitch(log, readings);
 	const faultKinds = new FaultKinds(log, projects);
+	const retrospectives = new Retrospectives({
+		log,
+		workItems,
+		sessions,
+		claims,
+		faultKinds,
+		suggestions: new Suggestions(log, faultKinds),
+	});
 	return {
 		log,
 		projects,
@@ -112,15 +121,13 @@ export function assembleRecord(
 		commits: new Commits(log, projects, readings),
 		search: new Search(log, readings),
 		telegramSwitch,
-		retrospectives: new Retrospectives({
-			log,
-			workItems,
-			sessions,
-			claims,
-			faultKinds,
-			suggestions: new Suggestions(log, faultKinds),
-		}),
+		retrospectives,
 		workSinceLast: new WorkSinceLast(projects, readings),
+		retrospectiveDetails: new RetrospectiveDetails(
+			projects,
+			readings,
+			retrospectives,
+		),
 		questions: new Questions({
 			log,
 			sessions,

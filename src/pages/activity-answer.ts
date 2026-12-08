@@ -222,6 +222,13 @@ export type SuggestionStateSetEntry = {
 	| { readonly state: "helped" | "withdrawn"; readonly why: string }
 );
 
+// A kind of fault made, with its name. Only a retrospective's history has it,
+// never the feed.
+export type KindCreatedEntry = {
+	readonly what: "kind-created";
+	readonly name: string;
+};
+
 // An entry with no session was made by an API caller. The feed's entries of
 // a work item have the slice and the epic it is in now; those of a work
 // item's history have neither.
@@ -252,6 +259,7 @@ export type FeedEntry = {
 	| FindingsSortedEntry
 	| SuggestionMadeEntry
 	| SuggestionStateSetEntry
+	| KindCreatedEntry
 );
 
 // A commit's session is the one that held a work item it names, not who told

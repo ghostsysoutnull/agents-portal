@@ -17,6 +17,7 @@ import { controlledHead } from "./location-head.ts";
 import { NotesSection } from "./notes-section.ts";
 import { framedPage } from "./page-frame.ts";
 import { pathLinksTo } from "./path-links.ts";
+import { retrospectivePath } from "./project-paths.ts";
 import { ITEM_LABELS } from "./text-in-parts.ts";
 import { TimeText } from "./time-text.ts";
 import { kindPill, statusPill } from "./work-item-pills.ts";
@@ -56,7 +57,7 @@ export class ItemView {
 			answer.item.id,
 		);
 		return html`${this.#head()}
-${this.#subject()}
+${this.#subject()}${this.#retrospectiveLine()}
 ${itemFigures(answer)}
 ${new ItemTexts(times, look).render(answer.item.description, notes.closing)}
 <div class="two">
@@ -86,6 +87,18 @@ ${history.render(answer.history)}`;
 	#subject(): Html {
 		const { id, title, kind, status } = this.#answer.item;
 		return html`<div class="subject"><h2 class="subject-title"><span class="id">${id}</span> ${title}</h2><div class="subject-state">${kindPill(kind)} ${statusPill(status)}</div></div>`;
+	}
+
+	// For a retrospective's work item, a line under the title that links to its
+	// page.
+	#retrospectiveLine(): Html {
+		const { retrospective } = this.#answer;
+		if (retrospective === undefined) {
+			return html``;
+		}
+		const address = retrospectivePath(this.#identity.key, retrospective);
+		return html`
+<p><a href="${address}">Retrospective ${retrospective} of this project.</a></p>`;
 	}
 
 	// Such as "slice 3: You see the thing", or "in no slice".

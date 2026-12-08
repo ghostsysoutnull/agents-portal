@@ -62,6 +62,13 @@ const MOVES: Readonly<Record<SuggestionState, readonly SuggestionState[]>> = {
 const JUDGED_FROM: readonly SuggestionState[] = ["in-effect", "helped"];
 const JUDGED_AS: readonly SuggestionState[] = ["helped", "withdrawn"];
 
+export function isJudgement(
+	from: SuggestionState,
+	to: SuggestionState,
+): boolean {
+	return JUDGED_FROM.includes(from) && JUDGED_AS.includes(to);
+}
+
 // What one read of a project's events tells of its suggestions.
 export class SuggestionsReading {
 	readonly #project: string;
@@ -109,9 +116,10 @@ export class SuggestionsReading {
 		retrospective,
 	}: SuggestionMove): void {
 		const kept = this.#getKept(suggestion);
-		const isJudgement =
-			JUDGED_FROM.includes(kept.state) && JUDGED_AS.includes(state);
-		if (isJudgement && kept.tookEffect?.by === retrospective) {
+		if (
+			isJudgement(kept.state, state) &&
+			kept.tookEffect?.by === retrospective
+		) {
 			throw new SuggestionJudgedTooSoonError(suggestion, retrospective);
 		}
 		if (!MOVES[kept.state].includes(state)) {

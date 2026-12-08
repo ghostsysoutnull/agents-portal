@@ -107,6 +107,8 @@ export class FeedSentences {
 				return html`made suggestion ${entry.suggestion}`;
 			case "suggestion-state-set":
 				return html`${stateSetText(entry)}`;
+			case "kind-created":
+				return html`made the kind of fault "${entry.name}"`;
 		}
 	}
 

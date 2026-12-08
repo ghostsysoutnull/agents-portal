@@ -4,7 +4,7 @@ import { type Html, html } from "./html.ts";
 import type { HistoryEvent } from "./item-answer.ts";
 import { panel } from "./panel.ts";
 import type { TimeText } from "./time-text.ts";
-import { whoText } from "./who-text.ts";
+import { entryWhoText, whoText } from "./who-text.ts";
 
 // One line of the history: when, who, and what happened as the feed tells it.
 type HistoryLine = {
@@ -28,6 +28,10 @@ const FOLDED_SENTENCES: ReadonlyMap<FeedEntry["what"], SentenceForSeveral> =
 		["finding-withdrawn", (count) => `withdrew ${count} findings`],
 	]);
 
+// An event of the work item's history, or an entry the feed would tell, such
+// as one of a retrospective's kinds of event, which has no event here.
+export type HistoryItem = HistoryEvent | FeedEntry;
+
 // A work item's history, oldest first: each event as the feed tells it, with
 // the work item itself going without saying. A run of notes or of findings is
 // one row.
@@ -40,7 +44,7 @@ export class HistorySection {
 		this.#sentences = new FeedSentences(project, item);
 	}
 
-	render(history: readonly HistoryEvent[]): Html {
+	render(history: readonly HistoryItem[]): Html {
 		return panel(
 			html`History`,
 			html`<table class="narrow">
@@ -74,13 +78,15 @@ export class HistorySection {
 	}
 }
 
-function linesOf(history: readonly HistoryEvent[]): HistoryLine[] {
-	return history.flatMap((event) =>
-		feedEntriesOf(event).map((entry) => ({
-			at: event.at,
-			who: whoText(event.actor),
-			entry,
-		})),
+function linesOf(history: readonly HistoryItem[]): HistoryLine[] {
+	return history.flatMap((item) =>
+		"what" in item
+			? [{ at: item.at, who: entryWhoText(item), entry: item }]
+			: feedEntriesOf(item).map((entry) => ({
+					at: item.at,
+					who: whoText(item.actor),
+					entry,
+				})),
 	);
 }
 

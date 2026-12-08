@@ -150,7 +150,9 @@ export class WorkItemAddresses {
 			times,
 			rework,
 			commits,
+			retrospectives,
 		} = this.#record;
+		const retrospective = retrospectives.findNumberOfItem(workItem.id);
 		return answer(context, {
 			asOf: log.now(),
 			item: workItem,
@@ -167,6 +169,7 @@ export class WorkItemAddresses {
 			time: times.getOfWorkItem(workItem.id),
 			rework: rework.getOfWorkItem(workItem.id),
 			commits: commits.getOfWorkItem(workItem.id).map(commitAnswer),
+			...(retrospective === undefined ? {} : { retrospective }),
 			...repositoryWebOf(this.#record, projectKeyOf(workItem.id)),
 		});
 	}

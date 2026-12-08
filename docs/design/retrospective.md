@@ -245,6 +245,7 @@ among the templates. It tells the agent to:
 | Place | What it shows |
 | --- | --- |
 | Quality page, a new section "Retrospectives", after "Faults by work item"; built with AP-128 and AP-142 | A line when one is due, and why. Each retrospective: its number, its session, when, and the excerpt of its summary, with a link to its work item. A table of suggestions, by number: what to change, its kind, its state, the commit, and its figure. A table of kinds of fault, by name: what belongs under it, the faults caught and the findings rejected. One line with how many findings are under no kind. |
+| Retrospective page, built with AP-154 | Everything about one retrospective: what it read, the findings it sorted under each kind, its suggestions, the older suggestions it judged, its closing note and its history. "The Retrospective page (AP-154)" below. |
 | Activity page | The feed has a line when findings are sorted, and when a suggestion is made, put into effect, judged as helped or withdrawn. The start and the close are the claim and the finish of the work item, which the feed has already. |
 | Telegram | Nothing new. The claim and the finish already reach the chat. |
 | Briefing and `finish` | As "How an agent learns of it" above. |
@@ -1886,6 +1887,124 @@ Tests:
   `test/pages/time-text.test.ts` imports `lengthBetween` from its new place.
 - `test/templates/lead-skill-files.test.ts` keeps both copies of the skill the same. The
   reviewer of the code checks the skill's words and that one writer serves both.
+
+### The Retrospective page (AP-154)
+
+Settled on 2026-12-07. AP-154 gives each retrospective a page of its own, and the
+address it reads. The human chose, on 2026-12-07: a finding moved later stays under the
+kind this retrospective gave it, with a line that says so; what it read is the period
+between the start of the one before and its own start; its history is one list in the
+words of the feed; and older suggestions it judged have a section of their own.
+
+**Which events are a retrospective's**
+
+- **Its span** is the events after its `retrospective-started` and before the next
+  retrospective's, or up to now for the newest. A takeover adds no
+  `retrospective-started`, so the span of a retrospective taken over is one span.
+- **Every `kind-created`, `findings-sorted`, `suggestion-made` and
+  `suggestion-state-set` in its span is its own.** None of the four names its
+  retrospective, except `suggestion-made`; the rule leans on `#getHeldBy` of
+  `src/record/retrospectives.ts`, which refuses each of the four writes unless the
+  newest retrospective is under way and held by the caller, and on a new one starting
+  only when none is under way.
+- **Its period,** for what it read, is the period of "When one is due" that ended at its
+  start: the sign events after the start of the retrospective before it, by number, or
+  from the project's start for retrospective 1, and before its own start. The periods
+  of two retrospectives never overlap. A retrospective's own work item is in no period,
+  as `signEventsAfter` of `src/record/retrospective-due.ts` leaves it out.
+
+**The address**
+
+`GET /projects/{project}/retrospectives/{retrospective}` answers one retrospective. A
+number that is not a whole number from 1, or one the project does not have, is refused
+with 404 and a line that names it, as `UnknownSuggestionError` does; a project that
+does not exist is refused as on every address of a project. `since-last` keeps its own
+route. Its answer holds:
+
+- `retrospective`: the retrospective as the reading has it, `summary` included, and
+  `underWay`, true only when it is the newest and its work item is started, as
+  `findUnderWay` has it, so that the page reads no other answer.
+- `read`: the defects that got a cause and the work items finished in its period, each
+  with the fields `since-last` gives them, the figures of a work item as they are now;
+  and `from`, the number of the retrospective its period starts at, absent for
+  retrospective 1.
+- `kinds`: each kind under which its last sorting in its span left at least one
+  finding, and each kind it made,
+  by name, as the Quality page orders them. A kind has its number, name, what belongs,
+  `made` when it was made in its span, and its `findings`.
+- A kind's `findings`: each finding whose last sorting within its span put it under
+  that kind, in the order the record holds findings. Each has its work item's id and
+  title now, its number, and the fields the Item page's findings have, as the finding
+  stands now. A finding withdrawn since is left out, as the Quality page's counts leave
+  it out. When a sorting after its span put it under another kind, `movedTo` holds
+  that kind's number and name and the retrospective whose sorting holds now; it is
+  absent when the kind now is this one.
+- `suggestions`: the suggestions it made, as the reading has them, figures included.
+  `stateSetBy` holds the retrospective that set the state now, when the state is not
+  `made`.
+- `judged`: each `suggestion-state-set` in its span that judged a suggestion another
+  retrospective made, a move from `in-effect` or `helped` to `helped` or `withdrawn`,
+  as `JUDGED_FROM` and `JUDGED_AS` of `src/record/suggestions-reading.ts` have it,
+  oldest first: the suggestion's number, text
+  and kind's name, the retrospective that made it, the state set and why. A suggestion
+  of another retrospective put into effect, or withdrawn from `made`, in its span is
+  in its history only.
+- `history`: oldest first, the events of its work item's history, as the Item page has
+  them, and the four kinds of event of its span, each as the feed's entry for it, with
+  the session that did it. A `kind-created` has no entry in the feed, so this address
+  gives it one of its own; the feed stays as it is.
+
+**What it may cost:** the answer reads the project's events once, and the runs once for
+the figures of what it read, as `since-last` does. The lead times it with
+`tools/time-answers.sh` on a copy of the real record before the commit, on
+retrospective 1, which sorted 1,021 findings.
+
+**The page**
+
+The page is at the address without `/api`: `/projects/{project}/retrospectives/{n}`,
+headed "Retrospective n", with the time it was loaded, as every page. Its sections, in
+this order:
+
+- **The head:** its work item, linked; the session that started it; when it started;
+  its status, as the Quality page writes it.
+- **"What it read":** one line that says the period, "From the project's start to the
+  start of this retrospective." or "From the start of retrospective m to the start of
+  this one.", with m linked. Then the defects that got a cause, each with its cause,
+  both linked; then the work items finished, each linked, with its kind, money, working
+  time, faults caught and findings rejected. Money is marked as an estimate, and a work
+  item with no usage reads "no data" for money and time. With none, "No defect got its
+  cause in this period." and "No work item was finished in this period."
+- **"Kinds of fault":** each kind as a line that opens to its findings: its name, what
+  belongs, how many findings it sorted there, and "made here" when it was made in its
+  span. A finding shows its work item, linked, its number, when, who found it, its
+  text, and whose work it counts against, or "rejected". A finding with `movedTo` has
+  the line "Moved to <name> by retrospective N.", with N linked. A kind it made and
+  sorted nothing into does not open. With none, "It sorted no finding."
+- **"Suggestions":** the suggestions it made, as the Quality page shows them, with
+  "set by retrospective N", N linked, beside a state another retrospective set. With
+  none, "It made no suggestion."
+- **"Judged":** each entry of `judged`: the suggestion, the retrospective that made it,
+  linked, the state set and why. With none, "It judged no suggestion of an earlier
+  retrospective."
+- **"Closing note":** its summary in full, shown as the Item page shows a closing note.
+  With none: "Under way: no closing note yet." while it is under way, the newest with
+  its work item started, as `findUnderWay` has it, and "No closing note." otherwise:
+  an older one brought back after a newer one started is not under way.
+- **"History":** each entry as a line of the feed, with its time. A kind made reads
+  `made the kind of fault "<name>"`.
+
+**The links to it**
+
+- **The Quality page:** in the table of retrospectives, the number links to its page.
+  The work item stays linked to the Item page.
+- **The Item page:** a retrospective's work item has one line under its title,
+  "Retrospective n of this project.", linked to the page. The item's answer gains
+  `retrospective`, its number, only for such a work item. No other reader of the item's
+  answer changes.
+
+**Left out:** a finding's kind on the Item page, as "Left out" below has it; a page for
+one kind of fault across all retrospectives; a link from the Quality page's table of
+suggestions to the retrospective that made each one.
 
 ## Left out
 

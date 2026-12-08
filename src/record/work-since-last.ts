@@ -43,7 +43,7 @@ export type WorkSinceLastReading = {
 };
 
 // The project's work items now, by their ids.
-type WorkItemsById = ReadonlyMap<string, WorkItem>;
+export type WorkItemsById = ReadonlyMap<string, WorkItem>;
 
 // What a finished work item's figures are read from, once for all of them.
 type Figures = {
@@ -53,6 +53,9 @@ type Figures = {
 };
 
 const NO_FINDINGS: FindingCounts = { faultsCaught: 0, findingsRejected: 0 };
+
+// What a period of the project's record read.
+export type PeriodWork = Pick<WorkSinceLastReading, "defects" | "workItems">;
 
 // The defects that got a cause and the work items finished since the last
 // retrospective: the newest that is not under way. Both are in the order of
@@ -71,21 +74,32 @@ export class WorkSinceLast {
 		const work = this.#readings.readWork(project);
 		const workItems = byId(this.#readings.getWorkItems(project));
 		const start = findPeriodStart(work.events, workItems);
-		const signEvents = signEventsAfter(work.events, start);
-		const figures = figuresOf(work);
 		return {
 			...(start === undefined
 				? {}
 				: { retrospective: start.details.retrospective }),
-			defects: defectsIn(signEvents, workItems),
-			workItems: finishedIn(signEvents, workItems).map((workItem) =>
-				finishedOf(workItem, figures),
-			),
+			...workInPeriod(work, workItems, signEventsAfter(work.events, start)),
 		};
 	}
 }
 
-function byId(workItems: readonly WorkItem[]): WorkItemsById {
+// The defects that got a cause and the work items finished in the sign events
+// of a period, one entry for each time a work item was finished.
+export function workInPeriod(
+	work: WorkReading,
+	workItems: WorkItemsById,
+	signEvents: readonly SignEvent[],
+): PeriodWork {
+	const figures = figuresOf(work);
+	return {
+		defects: defectsIn(signEvents, workItems),
+		workItems: finishedIn(signEvents, workItems).map((workItem) =>
+			finishedOf(workItem, figures),
+		),
+	};
+}
+
+export function byId(workItems: readonly WorkItem[]): WorkItemsById {
 	return new Map(workItems.map((workItem) => [workItem.id, workItem]));
 }
 
@@ -104,7 +118,7 @@ function findPeriodStart(
 }
 
 // Every work item the log names is recorded.
-function getWorkItem(workItems: WorkItemsById, item: string): WorkItem {
+export function getWorkItem(workItems: WorkItemsById, item: string): WorkItem {
 	const workItem = workItems.get(item);
 	if (workItem === undefined) {
 		throw new Error(`Work item ${item} is named in the log, not recorded.`);

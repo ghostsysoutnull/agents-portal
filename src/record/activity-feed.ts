@@ -60,7 +60,9 @@ export type FeedWhat =
 	| "telegram-switched"
 	| "findings-sorted"
 	| "suggestion-made"
-	| "suggestion-state-set";
+	| "suggestion-state-set"
+	// Only a retrospective's history has it, never the feed.
+	| "kind-created";
 
 // A field that does not apply to an entry is absent.
 export type FeedEntry = {
@@ -117,6 +119,8 @@ export type FeedEntry = {
 	readonly suggestion?: number;
 	readonly state?: SetSuggestionState;
 	readonly why?: string;
+	// The name of a kind of fault made.
+	readonly name?: string;
 };
 
 // How many entries the feed holds at most.
@@ -409,7 +413,7 @@ function entriesOf(
 		case "suggestion-made":
 			return [suggestionMadeEntry(event)];
 		case "suggestion-state-set":
-			return [{ ...sessionEntry(event, event.kind), ...event.details }];
+			return [stateSetEntry(event)];
 		default:
 			return [];
 	}
@@ -476,7 +480,7 @@ function whatCreated(kind: WorkItemKind): FeedWhat {
 	return kind === "defect" ? "defect-filed" : "item-created";
 }
 
-function sessionEntry(event: RecordedEvent, what: FeedWhat): FeedEntry {
+export function sessionEntry(event: RecordedEvent, what: FeedWhat): FeedEntry {
 	const { actor } = event;
 	const by = actor.kind === "session" ? { session: actor.session } : {};
 	return { at: event.at, what, ...by };
@@ -494,8 +498,14 @@ function epicEntry(event: EpicEvent): FeedEntry {
 	return { ...sessionEntry(event, event.kind), epic: event.details.epic };
 }
 
+export function stateSetEntry(
+	event: Extract<RecordedEvent, { kind: "suggestion-state-set" }>,
+): FeedEntry {
+	return { ...sessionEntry(event, event.kind), ...event.details };
+}
+
 // The counts alone, not the list of the findings sorted.
-function sortingEntry(
+export function sortingEntry(
 	event: Extract<RecordedEvent, { kind: "findings-sorted" }>,
 ): FeedEntry {
 	const { findings } = event.details;
@@ -508,7 +518,7 @@ function sortingEntry(
 
 // Without the retrospective that made it and its kind, which the feed does
 // not show.
-function suggestionMadeEntry(
+export function suggestionMadeEntry(
 	event: Extract<RecordedEvent, { kind: "suggestion-made" }>,
 ): FeedEntry {
 	const { suggestion, text } = event.details;

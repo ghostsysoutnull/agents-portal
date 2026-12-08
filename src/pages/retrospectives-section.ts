@@ -12,6 +12,7 @@ import {
 	wideCell,
 } from "./quality-cells.ts";
 import { type Column, row, tableOf } from "./quality-table.ts";
+import { retrospectiveLink } from "./retrospective-link.ts";
 import type {
 	RetrospectiveAnswer,
 	RetrospectiveDueAnswer,
@@ -61,7 +62,7 @@ export class RetrospectivesSection {
 			html`<p class="muted">${PERIOD_LINE}</p>
 <p>${dueLine(retrospectives, due)}</p>
 ${this.#table(retrospectives)}
-${suggestionsPart(suggestions)}
+${suggestionsPart(suggestions, this.#project)}
 ${faultKindsPart(kinds, unsorted)}`,
 		);
 	}
@@ -86,7 +87,7 @@ ${faultKindsPart(kinds, unsorted)}`,
 		summary,
 	}: RetrospectiveAnswer): Html {
 		return row([
-			numberCell(`${number}`, number),
+			numberCell(retrospectiveLink(this.#project, number), number),
 			cell(workItemLink(this.#project, item), idValue(item)),
 			cell(`session ${session}`, session),
 			timeCell(this.#times.clockTime(startedAt), startedAt),
@@ -107,7 +108,7 @@ function summaryCell(summary?: string): Html {
 }
 
 // Under "started": who holds it, or that none does.
-function heldLine(
+export function heldLine(
 	status: RetrospectiveAnswer["status"],
 	heldBy?: number,
 ): Html {
