@@ -26,6 +26,8 @@ import { RetrospectiveAddresses } from "./retrospective-addresses.ts";
 import { SearchAddress } from "./search-address.ts";
 import { SessionAddresses } from "./session-addresses.ts";
 import { recordSignOfLifeOnReads } from "./session-reads.ts";
+import { SetupAddress } from "./setup-address.ts";
+import type { SetupGuide } from "./setup-guide.ts";
 import { SliceAddresses } from "./slice-addresses.ts";
 import { TelegramAddress } from "./telegram-address.ts";
 import { TelemetryAddress } from "./telemetry-address.ts";
@@ -80,6 +82,7 @@ export type AppSetup = {
 	// sender to Telegram.
 	readonly notReached: NotReachedTimes;
 	readonly questionWait: QuestionWait;
+	readonly setupGuide: SetupGuide;
 	// The MCP tools call the REST API inside the process, so they are built
 	// over it.
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
@@ -92,7 +95,7 @@ export type AppSetup = {
 };
 
 // The REST API under /api, the MCP tools under /mcp, the telemetry intake at
-// /v1/logs and the pages at the root, behind one door.
+// /v1/logs, and the pages and the setup guide at the root, behind one door.
 export function buildApp({
 	record,
 	allowedHosts,
@@ -101,6 +104,7 @@ export function buildApp({
 	telegram,
 	notReached,
 	questionWait,
+	setupGuide,
 	buildMcpEndpoint,
 	buildPages,
 	buildTelegramTimer,
@@ -119,6 +123,7 @@ export function buildApp({
 	);
 	app.all("/mcp/:project", answerMcpMethodNotAllowed);
 	new TelemetryAddress(record, reportLines).addTo(app);
+	new SetupAddress(setupGuide).addTo(app);
 	app.get("/projects/:project", (context) =>
 		pages.serveProject(
 			context.req.param("project"),

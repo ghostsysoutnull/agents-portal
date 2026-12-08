@@ -19,7 +19,7 @@ export type Whereabouts = {
 	readonly homeFolder: string;
 };
 
-const DEFAULT_PORT = 4270;
+export const DEFAULT_PORT = 4270;
 
 // Fixed under the home folder: XDG_DATA_HOME does not move it, so that the
 // service and a terminal never disagree on where the real record is.
@@ -112,10 +112,12 @@ export function readSettings(
 }
 
 function thisPortal(): Whereabouts {
-	return {
-		codeFolder: fileURLToPath(new URL("..", import.meta.url)),
-		homeFolder: homedir(),
-	};
+	return { codeFolder: portalFolder(), homeFolder: homedir() };
+}
+
+// The folder the portal's code runs from, with no slash at its end.
+export function portalFolder(): string {
+	return withoutEndingSlashes(fileURLToPath(new URL("..", import.meta.url)));
 }
 
 function refuseOnRealRecord(

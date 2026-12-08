@@ -8,6 +8,7 @@ import type { PortalEnv } from "./api/portal-env.ts";
 import type { PortalRecord } from "./api/portal-record.ts";
 import { type QuestionWait, questionWaitFor } from "./api/question-hold.ts";
 import { ReportLines } from "./api/report-lines.ts";
+import { SetupGuide } from "./api/setup-guide.ts";
 import type { LogOutput } from "./logging/log-output.ts";
 import { Logger } from "./logging/logger.ts";
 import { McpEndpoint } from "./mcp/mcp-endpoint.ts";
@@ -49,7 +50,12 @@ import { ToolCalls } from "./record/tool-calls.ts";
 import { Totals } from "./record/totals.ts";
 import { WorkItems } from "./record/work-items.ts";
 import { WorkSinceLast } from "./record/work-since-last.ts";
-import { readSettings, type Settings } from "./settings.ts";
+import {
+	DEFAULT_PORT,
+	portalFolder,
+	readSettings,
+	type Settings,
+} from "./settings.ts";
 import { ConnectionFile } from "./telegram/connection-file.ts";
 import { KeptQuestions } from "./telegram/kept-questions.ts";
 import { KeptReadPoint } from "./telegram/kept-read-point.ts";
@@ -69,6 +75,11 @@ import {
 
 // Only this machine can reach the portal.
 const HOSTNAME = "127.0.0.1";
+
+// The address the portal answers at, which the setup guide names.
+function portalAddressOf(port: number): string {
+	return `http://${HOSTNAME}:${port}`;
+}
 
 // Also used by the tests, so that they run the record the portal runs.
 export function assembleRecord(
@@ -156,6 +167,11 @@ export type AppAssembly = {
 	readonly telegram?: TelegramAssembly;
 	// Left out, it fits the default silence limit.
 	readonly questionWait?: QuestionWait;
+	// The port the portal listens on and the folder its code runs from, which
+	// the setup guide names. Left out, they are the default port and the
+	// folder of this code.
+	readonly port?: number;
+	readonly folder?: string;
 };
 
 // What the portal is handed to reach Telegram, to send what happens and the
@@ -198,6 +214,8 @@ export function assemblePortal({
 	output,
 	telegram,
 	questionWait = questionWaitFor(DEFAULT_SILENCE_LIMIT),
+	port = DEFAULT_PORT,
+	folder = portalFolder(),
 }: AppAssembly): AssembledPortal {
 	const logger = new Logger({ output, clock, timeZone });
 	const notReached = new NotReachedTimes(clock);
@@ -209,6 +227,10 @@ export function assemblePortal({
 		telegram: telegram ?? NOTHING_CONNECTED,
 		notReached,
 		questionWait,
+		setupGuide: new SetupGuide({
+			portalAddress: portalAddressOf(port),
+			portalFolder: folder,
+		}),
 		buildMcpEndpoint: (api) => new McpEndpoint({ api, logger }),
 		buildPages: (api) => new Pages(api, timeZone),
 		buildTelegramTimer: (api) =>
@@ -322,6 +344,7 @@ function start(): void {
 			roundWait: TELEGRAM_ROUND_WAIT,
 		},
 		questionWait: questionWaitFor(settings.silenceLimit),
+		port,
 	});
 	serve({ fetch: app.fetch, hostname: HOSTNAME, port }, () => {
 		console.log(startedLine(settings));
@@ -345,7 +368,7 @@ export function startedLine({
 	databaseFile,
 	silenceLimit,
 }: Settings): string {
-	const listens = `The portal listens on http://${HOSTNAME}:${port}/api, /mcp/{project}, /v1/logs and the pages at /projects/{project}, /projects/{project}/activity, /projects/{project}/items/{item}, /projects/{project}/slices/{slice} and /projects/{project}/epics/{epic}`;
+	const listens = `The portal listens on ${portalAddressOf(port)}/api, /mcp/{project}, /v1/logs and the pages at /projects/{project}, /projects/{project}/activity, /projects/{project}/items/{item}, /projects/{project}/slices/{slice} and /projects/{project}/epics/{epic}`;
 	const silence =
 		Temporal.Duration.compare(silenceLimit, DEFAULT_SILENCE_LIMIT) !== 0
 			? `, silence limit ${silenceLimit.total("minutes")} minutes`

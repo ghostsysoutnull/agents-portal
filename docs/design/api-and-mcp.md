@@ -1983,8 +1983,13 @@ and the tool.
   `POST /v1/logs`, at the portal's root. [Capture](capture.md) says what it takes and
   answers.
 - **Setup guide:** `GET /setup` returns a short plain-text guide for an agent.
+  [The setup guide](setup-guide.md), "The address", has its rules.
 
 ## Setting up a repository
+
+Agreed on 2026-12-08, with AP-28: [the setup guide](setup-guide.md)
+says where the agent reads the guide, what it does step by step, and what it does with
+what a repository already has.
 
 1. The agent reads the setup guide.
 2. It creates the project with `POST /projects`.
@@ -1997,8 +2002,8 @@ and the tool.
    them: [questions on Telegram](telegram-questions.md), "The answer wakes the session
    that asked (AP-116)".
 4. It installs the repository script: in the clone, it runs
-   `python3 {portal}/templates/repository-script.py install`, where `{portal}` is the
-   portal's own folder. The script copies itself and its git hook into the clone's git
+   `python3 "{folder}/templates/repository-script.py" install`, where `{folder}` is the
+   folder of the portal that runs, which the guide names. The script copies itself and its git hook into the clone's git
    folder, and sends the portal every commit that a branch has. It reads the portal's
    address and the project from the MCP registration of step 3.
 5. The next session in the repository starts with `/lead`.

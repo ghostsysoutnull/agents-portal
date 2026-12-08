@@ -696,7 +696,9 @@ the human has trusted the folder, as every rule of a repository's settings does.
 - **A repository that has the file already** gains the entry in its
   `permissions.allow`, made when missing, and the agent that sets it up adds nothing
   when the entry is there. A file that is not JSON is left as it is, and the agent tells
-  the human. This is done by the agent from the setup guide, not by code.
+  the human. This is done by the agent from the setup guide, not by code. The agent
+  then writes nothing else either: [the setup guide](setup-guide.md), "What is already
+  there".
 - **This repository** gains the file with this work item.
 
 **The `/lead` skill and its template** gain `ask` and `answered` in their list of the
