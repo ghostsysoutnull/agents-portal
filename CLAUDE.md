@@ -25,14 +25,10 @@ says what it is and who it is for.
 
 - Start with `/lead` and end with `/handoff`. Both work on the portal. This build's own
   steps at the start and the end of a session are in the build guidelines.
-- Keep a reply to the user to ten lines at most, about one thing, in the words of what
-  they see: a page, a message, a test run. Automate anything that would take them more
-  than one command. Anything they would look up again goes in a doc, and the reply points
-  to it.
+- Keep replies to the user short. Automate anything that would take them more than one
+  command. Anything they would look up again goes in a doc, and the reply points to it.
 - A file for the user to open, such as a sample or a picture, is named by its Windows
   path, which `wslpath -w <path>` gives.
-- Before agents start on work, say once how many steps it has and about how long it
-  takes. Say so again when it runs past that.
 - Answer every question in the user's message first.
 - Stay inside the topic the user opened. Anything outside it gets one line at most, and no
   question.

@@ -307,11 +307,6 @@ Added on 2026-12-05, with AP-69. In session 10 the human could not tell where th
 stood, and said so four times: "speak clearly", "why can't you speak plainly", "can't you
 just give me what I need now". These rules are the lead's reading of that.
 
-How long a reply is, in which words, and what the lead says before agents start are in
-`CLAUDE.md`, "Every session". Moved there on 2026-12-08 by retrospective 8, AP-189: here
-the two rules did not bring the human's corrections down, 0.4 for each work item before
-and after, and `CLAUDE.md` is the file every session has before it.
-
 - **The answer comes first, in one plain sentence:** "No. It is not done." Then what is
   so, in a few lines.
 - **The lead decides what it can decide.** A question goes to the human only for what is
@@ -332,6 +327,8 @@ and after, and `CLAUDE.md` is the file every session has before it.
   it. It offers no second look before the commit, and no file to open in place of the
   real page. Added on 2026-12-05, with AP-77: in session 12 the human answered such an
   offer with "why are you showing me this again?" and "I had approved this already".
+- **Before agents start on a work item, the lead says once how many steps it has** and
+  that each takes minutes, so that the human does not have to ask how it is going.
 - **A question comes last in the reply, and stands on its own.** The human may read
   nothing else. Each option says what is done and what the human gets from it, and what
   it pushes back. No option names a work item by its id alone, or a thing by its place,
