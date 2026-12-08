@@ -23,6 +23,7 @@ export type RunAnswer = {
 	readonly lastReportAt?: string;
 	readonly lastToolRun?: { readonly tool: string; readonly madeAt: string };
 	readonly finishedAt?: string;
+	readonly startedAgainAt?: string;
 	readonly usage: readonly PricedUsageTotal[];
 };
 

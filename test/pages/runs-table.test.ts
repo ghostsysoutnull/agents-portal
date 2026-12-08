@@ -221,3 +221,14 @@ test("a run that reported and has no usage reads $0.00 beside its tokens 0", () 
 		/<td class="number"><span[^>]*>0<\/span><\/td><td class="number">\$0\.00<\/td><\/tr>/,
 	);
 });
+
+test("a run at work again counts running for from its start again, and keeps its first start in its clock time", () => {
+	const run: RunAnswer = {
+		startedAt: "2026-12-04T10:00:00Z",
+		startedAgainAt: "2026-12-04T11:59:00Z",
+		usage: [],
+	};
+
+	assert.equal(stateOf(run), "running for 1 min");
+	assert.match(runsOf([run]), /<td class="time">10:00:00<\/td>/);
+});

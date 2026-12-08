@@ -810,6 +810,87 @@ test("a sub-agent whose start is not known is listed as finished, with no start"
 	assert.equal(whatIn(record).includes("sub-agent-started"), false);
 });
 
+// AP-158: a sub-agent sent back keeps its id, and works again after its end.
+
+test("a sub-agent at work again after its end is listed as started again, at the start of that work", () => {
+	const record = recordWithSession();
+	record.atMinute(21);
+
+	record.reports.take([
+		modelRequest(1, EXPLORE),
+		subAgentFinished(2),
+		modelRequest(20, EXPLORE),
+	]);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:19:30Z",
+		what: "sub-agent-started",
+		session: 1,
+		...EXPLORE,
+	});
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[1]), {
+		at: "2026-12-04T12:02:00Z",
+		what: "sub-agent-finished",
+		session: 1,
+		...EXPLORE,
+		startedAt: "2026-12-04T12:00:30Z",
+	});
+});
+
+test("each end of a sub-agent sent back counts from the start of the work it ends", () => {
+	const record = recordWithSession();
+	record.atMinute(26);
+
+	record.reports.take([
+		modelRequest(1, EXPLORE),
+		subAgentFinished(2),
+		modelRequest(20, EXPLORE),
+		subAgentFinished(25),
+	]);
+
+	const ends = record.activityFeed
+		.getOf("AP")
+		.filter((entry) => entry.what === "sub-agent-finished")
+		.map((entry) => [`${entry.at}`, `${entry.startedAt}`]);
+	assert.deepEqual(ends, [
+		["2026-12-04T12:25:00Z", "2026-12-04T12:19:30Z"],
+		["2026-12-04T12:02:00Z", "2026-12-04T12:00:30Z"],
+	]);
+	assert.equal(whatIn(record).includes("sub-agent-started"), false);
+});
+
+test("a later end with no work since the end before counts from that end", () => {
+	const record = recordWithSession();
+	record.atMinute(26);
+
+	record.reports.take([
+		modelRequest(1, EXPLORE),
+		subAgentFinished(2),
+		subAgentFinished(25),
+	]);
+
+	assert.deepEqual(readable(record.activityFeed.getOf("AP")[0]), {
+		at: "2026-12-04T12:25:00Z",
+		what: "sub-agent-finished",
+		session: 1,
+		...EXPLORE,
+		startedAt: "2026-12-04T12:02:00Z",
+	});
+});
+
+test("a first end with no work before it, then work after it, still reads with no start", () => {
+	const record = recordWithSession();
+	record.atMinute(21);
+
+	record.reports.take([subAgentFinished(2), modelRequest(20, EXPLORE)]);
+
+	const end = record.activityFeed
+		.getOf("AP")
+		.find((entry) => entry.what === "sub-agent-finished");
+	assert.equal(end?.startedAt, undefined);
+	assert.equal(whatIn(record)[0], "sub-agent-started");
+});
+
 test("a sub-agent that finished leaves the start of one still running listed", () => {
 	const record = recordWithSession();
 	record.atMinute(5);
@@ -1041,4 +1122,45 @@ test("a sub-agent's entries have no slice and no epic, though the work item its 
 		["sub-agent-finished", "sub-agent-started"],
 	);
 	assert.deepEqual(entries.map(hasPlace), [false, false]);
+});
+
+test("an end counts from the end before it, not from work that ended after its own end", () => {
+	const record = recordWithSession();
+	record.atMinute(26);
+
+	record.reports.take([
+		modelRequest(1, EXPLORE),
+		subAgentFinished(2),
+		subAgentFinished(5),
+		modelRequest(20, EXPLORE),
+		subAgentFinished(25),
+	]);
+
+	const ends = record.activityFeed
+		.getOf("AP")
+		.filter((entry) => entry.what === "sub-agent-finished")
+		.map((entry) => [`${entry.at}`, `${entry.startedAt}`]);
+	assert.deepEqual(ends, [
+		["2026-12-04T12:25:00Z", "2026-12-04T12:19:30Z"],
+		["2026-12-04T12:05:00Z", "2026-12-04T12:02:00Z"],
+		["2026-12-04T12:02:00Z", "2026-12-04T12:00:30Z"],
+	]);
+});
+
+test("work that began before the end it follows counts from that end", () => {
+	const record = recordWithSession();
+	record.atMinute(10);
+
+	record.reports.take([
+		modelRequest(1, EXPLORE),
+		subAgentFinished(2),
+		{
+			...modelRequest(2, EXPLORE),
+			madeAt: noon.add({ minutes: 2, seconds: 10 }),
+		},
+		subAgentFinished(5),
+	]);
+
+	const [latestEnd] = record.activityFeed.getOf("AP");
+	assert.equal(`${latestEnd?.startedAt}`, "2026-12-04T12:02:00Z");
 });

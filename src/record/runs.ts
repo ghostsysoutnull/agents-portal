@@ -34,6 +34,8 @@ export type Run = {
 	readonly lastReportAt?: Temporal.Instant;
 	readonly lastToolRun?: ToolRun;
 	readonly finishedAt?: Temporal.Instant;
+	// A sub-agent at work again after its end: when that work began.
+	readonly startedAgainAt?: Temporal.Instant;
 	readonly usage: readonly UsageEntry[];
 	readonly workingMs: number;
 };

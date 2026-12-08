@@ -611,6 +611,8 @@ out.
 
 - **A run** is `startedAt`, `usage`, and `lastReportAt`, `lastToolRun` and `finishedAt`
   when it has them. `lastToolRun` is the `tool` and `madeAt`, when it ended. A sub-agent's run also has `subAgentId`, and `subAgentType` once it is known.
+  Since AP-158, a sub-agent's run at work again after its end has `startedAgainAt`:
+  "A sub-agent at work again after its end" in [capture](capture.md).
   The main run has neither.
 - **`usage` is a list of totals,** one for each model and effort: `model`, `effort` when
   there is one, `requests`, `inputTokens`, `outputTokens`, `cacheReadTokens`,
@@ -1163,7 +1165,10 @@ shows:
   `itemEpic` too, when the work item is in one: "Where an entry's work item is" below.
   The entry of a sub-agent that finished has `startedAt` too, when its start is known,
   and the entry of that sub-agent's start is left out of the feed. The 50 entries are
-  counted after that. Added on 2026-12-05, with AP-68.
+  counted after that. Added on 2026-12-05, with AP-68. Since AP-158, a sub-agent sent
+  back has an entry for each of its ends, whose `startedAt` is the start of the stretch
+  that end closes, and while it is at work again an entry of its start at its
+  `startedAgainAt`: "A sub-agent at work again after its end" in [capture](capture.md).
 
 | `what` | When | Also has |
 | --- | --- | --- |

@@ -5,7 +5,7 @@ import type {
 	SubAgentFinishedDetails,
 	ToolRunDetails,
 } from "./event.ts";
-import { compareTimes } from "./is-before.ts";
+import { compareTimes, isBefore } from "./is-before.ts";
 import type { ReportStretches } from "./report-stretches.ts";
 import type { Run, ToolRun, UsageEntry } from "./runs.ts";
 import { type Stretch, Stretches } from "./stretches.ts";
@@ -15,6 +15,8 @@ export type RunAsRead = Run & { readonly underWay: readonly Stretch[] };
 
 // A claim with no end is held still.
 export type ClaimHeld = Claim & { readonly endedAt?: Temporal.Instant };
+
+type EndRead = Pick<Run, "finishedAt" | "startedAgainAt">;
 
 type SubAgentNamed = {
 	readonly subAgentId?: string;
@@ -29,6 +31,7 @@ type DraftRun = {
 	lastReportAt?: Temporal.Instant;
 	lastToolRun?: ToolRun;
 	finishedAt?: Temporal.Instant;
+	isHandedOff?: true;
 	readonly usage: UsageEntry[];
 	readonly underWay: Stretch[];
 };
@@ -103,8 +106,10 @@ export class RunReading {
 	#viewOf(run: DraftRun): RunAsRead {
 		let view = this.#views.get(run);
 		if (view === undefined) {
+			const { finishedAt: _finishedAt, ...rest } = run;
 			view = {
-				...run,
+				...rest,
+				...endRead(run),
 				usage: Object.freeze([...run.usage]),
 				underWay: Object.freeze([...run.underWay]),
 				workingMs: new Stretches(run.underWay).lengthMs(),
@@ -125,6 +130,10 @@ export class RunReading {
 		if (main !== undefined) {
 			this.#forget(main);
 			main.finishedAt = at;
+		}
+		for (const run of this.#subAgentRunsOf(session)) {
+			this.#forget(run);
+			run.isHandedOff = true;
 		}
 	}
 
@@ -161,7 +170,7 @@ export class RunReading {
 	): void {
 		const madeAt = Temporal.Instant.from(details.madeAt);
 		const run = this.#runOf(session, details, madeAt);
-		if (run !== undefined) {
+		if (run !== undefined && isLater(madeAt, run.finishedAt)) {
 			run.finishedAt = madeAt;
 		}
 	}
@@ -226,6 +235,49 @@ function holdsAt(claim: ClaimHeld, time: Temporal.Instant): boolean {
 		compareTimes(claim.beganAt, time) <= 0 &&
 		(claim.endedAt === undefined || compareTimes(time, claim.endedAt) < 0)
 	);
+}
+
+// A sub-agent handed off with no end after its last report finishes at that
+// report. Otherwise, a sub-agent's latest end made before its last report leaves it at work
+// again: no finish, and it started again with the earliest stretch reported
+// after that end, or at the end when that stretch began before it. Read by
+// when each report was made, not by when it arrived.
+function endRead(run: DraftRun): EndRead {
+	const { finishedAt, lastReportAt } = run;
+	if (run.isHandedOff && lastReportAt !== undefined) {
+		return {
+			finishedAt:
+				finishedAt !== undefined && !isBefore(finishedAt, lastReportAt)
+					? finishedAt
+					: lastReportAt,
+		};
+	}
+	if (finishedAt === undefined) {
+		return {};
+	}
+	if (
+		run.subAgentId === undefined ||
+		lastReportAt === undefined ||
+		compareTimes(lastReportAt, finishedAt) <= 0
+	) {
+		return { finishedAt };
+	}
+	return { startedAgainAt: workStartedAfter(run.underWay, finishedAt) };
+}
+
+// The start of the earliest stretch reported after an end, up to a time when
+// one is given. The end itself when that stretch began before it, and when no
+// stretch was reported then.
+export function workStartedAfter(
+	underWay: readonly Stretch[],
+	end: Temporal.Instant,
+	until?: Temporal.Instant,
+): Temporal.Instant {
+	const [earliest] = underWay
+		.filter(({ to }) => isBefore(end, to) && !isBefore(until ?? to, to))
+		.map(({ from }) => from)
+		.sort(compareTimes);
+	return earliest !== undefined && isBefore(end, earliest) ? earliest : end;
 }
 
 function noteWork(run: DraftRun, underWay: Stretch): void {

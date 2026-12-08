@@ -41,7 +41,7 @@ export class RunsAtWorkCell {
 		if (run.subAgentId === undefined) {
 			return html`<div>${whoMark(runName(run))} ${this.#lastReport(run)}</div>`;
 		}
-		return html`<div>${whoMark(runName(run))} running for ${this.#times.elapsedSince(run.startedAt)}, ${this.#lastReport(run)}</div>`;
+		return html`<div>${whoMark(runName(run))} running for ${this.#times.elapsedSince(run.startedAgainAt ?? run.startedAt)}, ${this.#lastReport(run)}</div>`;
 	}
 
 	// Such as "last report 7 s ago", or "no data" for a run with no report.

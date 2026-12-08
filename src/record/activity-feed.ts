@@ -12,10 +12,13 @@ import {
 	type WorkItemKind,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
-import { compareTimes } from "./is-before.ts";
+import { compareTimes, isBefore } from "./is-before.ts";
 import type { ProjectReadings } from "./project-readings.ts";
-import { subAgentKey } from "./run-reading.ts";
-import type { Run } from "./runs.ts";
+import {
+	type RunAsRead,
+	subAgentKey,
+	workStartedAfter,
+} from "./run-reading.ts";
 import { SilenceReading } from "./silence-reading.ts";
 import type { SliceEvent } from "./slices.ts";
 import {
@@ -234,20 +237,22 @@ export class ActivityFeed {
 	}
 }
 
-// A sub-agent that finished has one entry, its finish, with its start when
-// that is known. One still running has the entry of its start.
+// A sub-agent has one entry for each of its ends, with the start of the work
+// that end closed when that is known. One at work, or at work again, has the
+// entry of its start.
 function withSubAgentRuns(
 	entries: readonly FeedEntry[],
-	runs: readonly Run[],
+	runs: readonly RunAsRead[],
 ): readonly FeedEntry[] {
+	const runsByKey = new Map(runs.map((run) => [subAgentKey(run), run]));
 	const finished = new Set(entries.filter(isSubAgentFinish).map(subAgentKey));
-	const startsKnown = new Map(
-		runs.filter(hasReported).map((run) => [subAgentKey(run), run.startedAt]),
+	const atWork = runs.filter(
+		(run) =>
+			!finished.has(subAgentKey(run)) || run.startedAgainAt !== undefined,
 	);
-	const unfinished = runs.filter((run) => !finished.has(subAgentKey(run)));
 	return [
-		...entries.map((entry) => withStartOf(entry, startsKnown)),
-		...unfinished.flatMap(subAgentStartedEntries),
+		...withEndStarts(entries, runsByKey),
+		...atWork.flatMap(subAgentStartedEntries),
 	];
 }
 
@@ -255,20 +260,49 @@ function isSubAgentFinish(entry: FeedEntry): boolean {
 	return entry.what === "sub-agent-finished";
 }
 
-// A run whose only report is its end starts, as the runs read it, when it
-// ended: its true start is not known.
-function hasReported(run: Run): boolean {
-	return run.lastReportAt !== undefined;
+// Each end starts from where the end before it, of the same run, left off.
+function withEndStarts(
+	entries: readonly FeedEntry[],
+	runsByKey: ReadonlyMap<string, RunAsRead>,
+): FeedEntry[] {
+	const ends = entries.filter(isSubAgentFinish);
+	return entries.map((entry) => {
+		const run = runsByKey.get(subAgentKey(entry));
+		if (!isSubAgentFinish(entry) || run === undefined) {
+			return entry;
+		}
+		const endBefore = latestEndBefore(entry, ends);
+		const startedAt =
+			endBefore === undefined
+				? firstStartBefore(run, entry.at)
+				: workStartedAfter(run.underWay, endBefore, entry.at);
+		return startedAt === undefined ? entry : { ...entry, startedAt };
+	});
 }
 
-function withStartOf(
-	entry: FeedEntry,
-	startsKnown: ReadonlyMap<string, Temporal.Instant>,
-): FeedEntry {
-	const startedAt = isSubAgentFinish(entry)
-		? startsKnown.get(subAgentKey(entry))
+// The run's start for a first end, when work was reported before it.
+function firstStartBefore(
+	run: RunAsRead,
+	end: Temporal.Instant,
+): Temporal.Instant | undefined {
+	return run.underWay.some(({ to }) => !isBefore(end, to))
+		? run.startedAt
 		: undefined;
-	return startedAt === undefined ? entry : { ...entry, startedAt };
+}
+
+function latestEndBefore(
+	end: FeedEntry,
+	ends: readonly FeedEntry[],
+): Temporal.Instant | undefined {
+	return ends
+		.filter((other) => sameRun(end, other) && isBefore(other.at, end.at))
+		.map(({ at }) => at)
+		.sort(compareTimes)
+		.at(-1);
+}
+
+function sameRun(one: FeedEntry, other: FeedEntry): boolean {
+	return subAgentKey(one) === subAgentKey(other);
 }
 
 // With its work item's title and place as they are now, and its cause's
@@ -495,8 +529,9 @@ function subAgentFinishedEntry(
 }
 
 // A session's main run has no sub-agent, and so no entry.
-function subAgentStartedEntries(run: Run): FeedEntry[] {
-	const { session, subAgentId, subAgentType, startedAt } = run;
+function subAgentStartedEntries(run: RunAsRead): FeedEntry[] {
+	const { session, subAgentId, subAgentType } = run;
+	const startedAt = run.startedAgainAt ?? run.startedAt;
 	if (subAgentId === undefined) {
 		return [];
 	}

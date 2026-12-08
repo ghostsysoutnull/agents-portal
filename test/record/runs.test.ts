@@ -336,6 +336,118 @@ test("a sub-agent's run finishes when Claude Code reports that it ended", () => 
 	assert.equal(textOf(explore?.finishedAt), "2026-12-04T12:04:00Z");
 });
 
+// AP-158: a sub-agent sent back keeps its id, and works again after its end.
+
+test("a sub-agent that reports after its end is at work again, from the start of that work", () => {
+	const record = recordWithSessions();
+	record.atMinute(21);
+
+	const [, explore] = runsAfter(record, [
+		modelRequest(FIRST, 1, EXPLORE),
+		subAgentFinished(FIRST, 2),
+		modelRequest(FIRST, 20, EXPLORE),
+	]);
+
+	assert.equal(explore?.finishedAt, undefined);
+	assert.equal(textOf(explore?.startedAgainAt), "2026-12-04T12:19:30Z");
+	assert.equal(textOf(explore?.startedAt), "2026-12-04T12:00:30Z");
+});
+
+test("a sub-agent at work again finishes at its next end, with no start again", () => {
+	const record = recordWithSessions();
+	record.atMinute(26);
+
+	const [, explore] = runsAfter(record, [
+		modelRequest(FIRST, 1, EXPLORE),
+		subAgentFinished(FIRST, 2),
+		modelRequest(FIRST, 20, EXPLORE),
+		subAgentFinished(FIRST, 25),
+	]);
+
+	assert.equal(textOf(explore?.finishedAt), "2026-12-04T12:25:00Z");
+	assert.equal(explore?.startedAgainAt, undefined);
+});
+
+test("a sub-agent's end that arrives after its later work leaves it at work, by when each was made", () => {
+	const record = recordWithSessions();
+	record.atMinute(21);
+
+	record.reports.take([modelRequest(FIRST, 1, EXPLORE)]);
+	record.reports.take([modelRequest(FIRST, 20, EXPLORE)]);
+	const [, explore] = runsAfter(record, [subAgentFinished(FIRST, 2)]);
+
+	assert.equal(explore?.finishedAt, undefined);
+	assert.equal(textOf(explore?.startedAgainAt), "2026-12-04T12:19:30Z");
+});
+
+test("a sub-agent whose last report was made at the moment of its end is finished", () => {
+	const record = recordWithSessions();
+	record.atMinute(5);
+
+	const [, explore] = runsAfter(record, [
+		modelRequest(FIRST, 4, EXPLORE),
+		subAgentFinished(FIRST, 4),
+	]);
+
+	assert.equal(textOf(explore?.finishedAt), "2026-12-04T12:04:00Z");
+	assert.equal(explore?.startedAgainAt, undefined);
+});
+
+test("a sub-agent that never ended has no start again", () => {
+	const record = recordWithSessions();
+	record.atMinute(5);
+
+	const [, explore] = runsAfter(record, [
+		modelRequest(FIRST, 1, EXPLORE),
+		modelRequest(FIRST, 4, EXPLORE),
+	]);
+
+	assert.equal(explore?.startedAgainAt, undefined);
+});
+
+test("a sub-agent at work again with no later end finishes at its last report when its session hands off", () => {
+	const record = recordWithSessions();
+	record.atMinute(21);
+	record.reports.take([
+		modelRequest(FIRST, 1, EXPLORE),
+		subAgentFinished(FIRST, 2),
+		modelRequest(FIRST, 20, EXPLORE),
+	]);
+	record.atMinute(30);
+	record.handoffs.record(handoffBy(1));
+
+	const [, explore] = record.runs.getOf("AP", 1);
+
+	assert.equal(textOf(explore?.finishedAt), "2026-12-04T12:20:00Z");
+	assert.equal(explore?.startedAgainAt, undefined);
+});
+
+test("a sub-agent that never reported its end finishes at its last report when its session hands off", () => {
+	const record = recordWithSessions();
+	record.atMinute(5);
+	record.reports.take([modelRequest(FIRST, 4, EXPLORE)]);
+	record.atMinute(30);
+	record.handoffs.record(handoffBy(1));
+
+	const [, explore] = record.runs.getOf("AP", 1);
+
+	assert.equal(textOf(explore?.finishedAt), "2026-12-04T12:04:00Z");
+});
+
+test("a sub-agent's end reported after its session handed off is kept as its end", () => {
+	const record = recordWithSessions();
+	record.atMinute(5);
+	record.reports.take([modelRequest(FIRST, 4, EXPLORE)]);
+	record.atMinute(6);
+	record.handoffs.record(handoffBy(1));
+	record.atMinute(7);
+	record.reports.take([subAgentFinished(FIRST, 5)]);
+
+	const [, explore] = record.runs.getOf("AP", 1);
+
+	assert.equal(textOf(explore?.finishedAt), "2026-12-04T12:05:00Z");
+});
+
 test("the main run finishes when its session hands off", () => {
 	const record = recordWithSessions();
 	record.atMinute(7);
@@ -553,4 +665,20 @@ test("a work item that no run worked on has no runs", () => {
 	const record = recordWithSessions();
 
 	assert.deepEqual(record.runs.getOfWorkItem("AP-2"), []);
+});
+
+test("work that began before the end it follows starts again at that end", () => {
+	const record = recordWithSessions();
+	record.atMinute(10);
+
+	const [, explore] = runsAfter(record, [
+		modelRequest(FIRST, 1, EXPLORE),
+		subAgentFinished(FIRST, 2),
+		{
+			...modelRequest(FIRST, 2, EXPLORE),
+			madeAt: noon.add({ minutes: 2, seconds: 10 }),
+		},
+	]);
+
+	assert.equal(textOf(explore?.startedAgainAt), "2026-12-04T12:02:00Z");
 });

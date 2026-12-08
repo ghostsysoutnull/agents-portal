@@ -351,4 +351,49 @@ session run with the setting and without it.
   Seen in the real record on 2026-12-05: three sub-agents had two reports of their end
   under one id. [Review findings](review-findings.md) rest on it for rework.
 
+**A sub-agent at work again after its end.** Added on 2026-12-07, with AP-158: until
+then a sub-agent that was sent back read as finished at its first end while it worked
+again, and the line of its second end counted from its first start.
+
+- **A sub-agent's run is finished** when its latest end was made at or after its last
+  report. A report made after its latest end means it is at work again: its run has no
+  `finishedAt` until it ends again, and then `finishedAt` is that end.
+- **Whether work came after an end is read by the time each report was made,** not by
+  when it arrived, as the run's last report is.
+- **A run at work again has `startedAgainAt`:** the start of the earliest stretch of work
+  that it reported after its latest end, and the end itself when that stretch began
+  before it. A run that is finished, or that never ended, has none.
+- **"Running for" counts from `startedAgainAt`** when the run has one, on the runs table
+  and under "At work on it now". The run's `startedAt` stays its first start, and its
+  clock time on the runs table is still that start.
+- **Each end has its own line in the feed,** as before. Its "ran for" counts from the
+  start of the stretch it ends: the run's `startedAt` for its first end, and for each
+  later end the start of the earliest stretch of work reported after the end before it
+  and at or before this end, and the end before when that stretch began before it.
+  A first end with no work reported before it reads "finished", as before. A later end
+  with no work reported between the end before and itself counts from the end before.
+- **The runs table still counts "ran" from the run's `startedAt` to its `finishedAt`,**
+  the time that passed, so for a sub-agent sent back it holds the time it waited.
+  The feed's line of each end counts only the stretch it ends.
+- **A run at work again has a line of its start in the feed,** at its `startedAgainAt`,
+  told as the line of a sub-agent's start is.
+- **A sub-agent's run with no end after its last report finishes when its session hands
+  off,** at its last report: one at work again that never ended again, and one that never
+  reported an end at all. An end reported later, made before the handoff, is still its
+  end. It is the first half of "A sub-agent that never reports its end reads as running
+  until its session hands off or is found dead" in [the pages](pages.md). The second
+  half is not built: the runs do not know of a session found dead, and it can come back.
+  Settled after the review of AP-158's code: the one run of the real record at work
+  again after its end, a developer of session 25 on AP-96, never ended again, and read
+  "running for 31 h".
+  The feed gets no line for such a finish, since no end was reported: a run that never
+  reported an end keeps its line of the start, and one at work again keeps the lines of
+  its ends before.
+- **The main run is not touched:** it ends with its session's handoff, as before.
+- **Who reads it:** the runs table of the Item and Activity pages, "At work on it now"
+  and the feed of the Activity page, and the `runs` of the answers. No count of rework
+  or of time reads a sub-agent's end. Read in the code: `src/record/run-reading.ts`,
+  `src/record/activity-feed.ts`, `src/pages/runs-table.ts` and
+  `src/pages/runs-at-work-cell.ts`; the stretches of work are the run's `underWay`.
+
 The sub-agent identifiers on reports need Claude Code 2.1.310 or later.

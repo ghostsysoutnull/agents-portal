@@ -49,9 +49,9 @@ ${this.#table(finished)}
 	}
 
 	// Such as "running for 44 min", or "finished 10:24:23, ran 4 min".
-	#state({ startedAt, finishedAt }: RunAnswer): Html | string {
+	#state({ startedAt, startedAgainAt, finishedAt }: RunAnswer): Html | string {
 		return finishedAt === undefined
-			? html`${runningMark()} for ${this.#times.elapsedSince(startedAt)}`
+			? html`${runningMark()} for ${this.#times.elapsedSince(startedAgainAt ?? startedAt)}`
 			: `finished ${this.#times.clockTime(finishedAt)}, ran ${lengthBetween(startedAt, finishedAt)}`;
 	}
 

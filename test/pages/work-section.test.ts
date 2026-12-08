@@ -608,3 +608,11 @@ test("the first row's cells are the work item, who holds it, the runs and the la
 		"3 min ago · session 19 claimed claimed",
 	]);
 });
+
+test("a sub-agent at work again reads running for from its start again", () => {
+	const again = subAgentRun({ startedAgainAt: "2026-12-04T11:59:30Z" });
+
+	const section = renderHeldWithRuns([again]);
+
+	assert.match(atWorkCellOf(section), /running for 30 s, last report/);
+});

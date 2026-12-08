@@ -1454,7 +1454,8 @@ below has what stands in their place.
 - **A run says how long it has run or ran,** in the column "Running or finished". Added
   on 2026-12-06, with AP-97, at the human's word.
   - **A running run** reads "running for 44 min": the mark "running", then "for" and the
-    length of time from its `startedAt` to the answer's `asOf`.
+    length of time from its `startedAt` to the answer's `asOf`. Since AP-158, from its
+    `startedAgainAt` when it has one: a sub-agent at work again after its end.
   - **A finished run** reads "finished 10:24:23, ran 4 min": the length of time from its
     `startedAt` to its `finishedAt`.
   - **The length** is written by the rule for a length of time on every page: "12 s",
@@ -1475,8 +1476,11 @@ below has what stands in their place.
   page. Its line for the start is no longer in the feed. When its start is not known,
   the line reads "the reviewer sub-agent finished", as before.
 - **A sub-agent that is still running** keeps its line for the start.
+- **A sub-agent sent back** has a line for each of its ends, and while it is at work
+  again a line for its start again. Since AP-158: "A sub-agent at work again after its
+  end" in [capture](capture.md) says from when each end's "ran for" counts.
 - **The feed's 50 lines are counted after this,** so a finished sub-agent takes one of
-  them, not two.
+  them, not two, and since AP-158 one for each of its ends when it was sent back.
 
 **Each line of the feed says what it is about**
 
@@ -1821,7 +1825,8 @@ One row for each entry of `work.started`, in the answer's order. Its head is "Wo
     not known, then how long it has run and when its last report came:
     `<div><span class="mark blue">developer</span> running for 59 s, last report 7 s ago</div>`.
     The length is the one the table of runs writes for a running run, from `startedAt`
-    to `asOf`, and "0 s" when the start is after `asOf`.
+    to `asOf`, and "0 s" when the start is after `asOf`. Since AP-158, from
+    `startedAgainAt` when the run has one.
   - **The marks are those of a run on the Item page:** main violet, developer blue,
     reviewer amber, tester green, and any other name grey, "sub-agent" and "Explore"
     included.
