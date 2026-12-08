@@ -52,24 +52,20 @@ do not ask the human.
    - A push that prints `rejected`, `fetch first` or `non-fast-forward` means another
      session pushed in between: go back to step 2, three times at most.
    - A push that fails in any other way is not tried again: report what it printed.
-5. **Restart the portal's service when it is due.** Ask these in their order, and stop
-   at the first that settles it:
-   - `git rev-parse --git-dir` prints anything but `.git`: this is not the main folder,
-     and no other folder ever restarts the service. The line reads `not this folder's`.
-   - `git status --short -- src/` prints a file: no restart. The line reads
-     `not done, code is not committed`.
-   - `systemctl --user is-active agents-portal` prints anything but `active`: no
-     restart. The line reads `the service does not run`, and that is not clean: only
-     the lead knows whether its session changed the code that a portal in a terminal
-     runs.
-   - This prints nothing, so nothing under `src/` changed after the service started:
-     `not due`.
-     `find src -newermt "$(date -Iseconds -d "$(systemctl --user show agents-portal -p ActiveEnterTimestamp --value)")" | head -3`
-
-   Otherwise the restart is due: `bash tools/portal-service.sh restart`, and check that
-   the portal answers:
-   `curl --retry 5 --retry-delay 2 --retry-connrefused -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4270/api/projects`
-   prints `200`.
+5. **Bring the portal to the pushed code.** The portal's service runs a folder of its
+   own, which holds pushed code alone, so this is the same in every folder. When a
+   commit is left that is not pushed, skip this step: the line reads
+   `not done, a commit is not pushed`. Otherwise run, with a time limit of 5 minutes:
+   `bash tools/portal-service.sh update`
+   Its last line settles what the report's line reads:
+   - `OK:` with `the portal was restarted and answers`: `done, the portal answers`.
+   - `OK:` with `was not restarted`: `not due`.
+   - `OK:` with `the service is stopped`: `the service does not run`, and that is not
+     clean: only the lead knows whether a portal in a terminal runs older code.
+   - `FAILED:` with `held the lock`, or no last line because the time ran out: run it
+     once more. A second time, it is `failed`.
+   - Any other `FAILED:`: `failed`, with the line it printed. Do not run it again, and
+     run no other command of `tools/portal-service.sh`.
 6. **Read the handoffs of other sessions** that are newer than the one the briefing
    showed. Put that session's number in place of `SHOWN`. When the command says that
    the number is wrong, that is not clean: report the line and nothing more of it.
@@ -106,8 +102,7 @@ All six hold:
 - no rebase met a conflict;
 - the run of the tests passed, as step 3 says;
 - no commit is left that is not pushed;
-- the restart was not due, or was done and the portal answers, or this is not the main
-  folder and no commit you pushed changes `src/`;
+- the restart was not due, or was done and the portal answers;
 - step 6 printed nothing, and did not fail.
 
 When one does not hold, you skip steps 7 and 8. The lead settles what you report and
@@ -124,7 +119,7 @@ Not committed: nothing | the files
 Taken in: nothing | N commits | the rebase met a conflict in <files> and was undone
 Tests: N pass, N fail, N cancelled | the names of the tests that fail, five at most
 Pushed: nothing to push | N commits | not pushed, and why
-Restart: done, the portal answers | not due | not this folder's | not done, code is not committed | the service does not run | failed, and what it printed
+Restart: done, the portal answers | not due | not done, a commit is not pushed | the service does not run | failed, and what it printed
 Newer handoffs: none | below | not read, and the line the command printed
 Handoff: recorded, with the line the portal answered | not called, and the check that is not clean | refused, with the line the portal answered
 ```
@@ -132,7 +127,3 @@ Handoff: recorded, with the line the portal answered | not called, and the check
 When step 6 printed anything, put what it printed below the seven lines, whole and
 unchanged: the lead takes entries of it into its own handoff. It does not count toward
 the ten lines.
-
-`Restart: not this folder's` is for a folder other than the main one. When commits you
-pushed from such a folder change `src/`, say so on that line: the lead asks the session
-in the main folder for the restart.

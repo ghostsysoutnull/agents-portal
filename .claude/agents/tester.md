@@ -13,7 +13,8 @@ questions in your report; do not ask the human.
 
 ## Never the real portal
 
-The real portal listens on port 4270 and keeps the real record in `data/portal.sqlite`.
+The real portal listens on port 4270 and keeps the real record in
+`~/.local/share/agents-portal/portal.sqlite`.
 Do not write to it, and do not stop or restart it.
 
 - **Choose a free port first,** and use it wherever `<port>` stands below:
@@ -62,9 +63,9 @@ At the end of a slice, the lead asks you to run the slice's code on a copy of th
 record. The check of one work item runs on a small new record, and its tests stop the
 clock: most of this build's defects got through that way.
 
-1. **Copy the record without writing to it.** The real record is `data/portal.sqlite`
-   in the main folder, the first line of `git worktree list`. With nvm loaded:
-   `node -e 'const {DatabaseSync}=require("node:sqlite"); const d=new DatabaseSync(process.argv[1],{readOnly:true}); d.exec("VACUUM INTO '"'"'"+process.argv[2]+"'"'"'"); d.close()' <main folder>/data/portal.sqlite <scratchpad>/record.sqlite`.
+1. **Copy the record without writing to it.** The real record is
+   `~/.local/share/agents-portal/portal.sqlite`, in no folder of code. With nvm loaded:
+   `node -e 'const {DatabaseSync}=require("node:sqlite"); const d=new DatabaseSync(process.argv[1],{readOnly:true}); d.exec("VACUUM INTO '"'"'"+process.argv[2]+"'"'"'"); d.close()' ~/.local/share/agents-portal/portal.sqlite <scratchpad>/record.sqlite`.
    It is safe while the real portal runs. Do not use `cp`: a copy made during a write can
    be broken.
 2. **Copy nothing else.** The files beside the record, `portal.telegram*.json`, connect

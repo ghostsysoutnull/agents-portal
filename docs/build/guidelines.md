@@ -97,9 +97,11 @@ lead does two steps itself, and the operator, a sub-agent on Haiku, does the res
    - runs the tests;
    - takes in what other sessions pushed, and pushes what is committed, as "Committing
      and pushing" below says;
-   - restarts the portal when the code changed after the service started, in the main
-     folder only: "Restarting the portal" below has the rules, and
-     [Running the portal](../running/running.md) the commands;
+   - brings the portal to the pushed code, with `bash tools/portal-service.sh update`
+     from the session's own folder and a time limit of 5 minutes: "Restarting the
+     portal" below has the rules, and [Running the portal](../running/running.md) the
+     commands. Changed on 2026-12-08, with AP-183: until then only a session in the
+     main folder restarted the portal;
    - reads the handoffs of other sessions, as "Handing off" below says;
    - when all of that is clean, makes the `handoff` call with the lead's words,
      unchanged, and sets the tab's title.
@@ -113,9 +115,6 @@ lead does two steps itself, and the operator, a sub-agent on Haiku, does the res
      cancelled: into "left", as they are.
    - Commits that are not pushed: the lead pushes them when the tests passed and nothing
      waits to be taken in, as "Committing and pushing" below says. Otherwise into "left".
-   - Commits pushed from a folder other than the main one that change `src/`: the lead
-     asks the session in the main folder for the restart, as "Restarting the portal"
-     below says.
    - A restart that failed: into "left", with what it printed.
    - A service that does not run: the portal runs in the human's terminal, or not at
      all. When this session's commits changed `src/`, "left" says that a portal in a
@@ -155,8 +154,14 @@ hold.
 
 **The folders**
 
-- **The main folder** is the clone. The portal's service runs its code, and the record
-  is in its `data/`.
+- **The main folder** is the clone. A session builds in it as in any other folder, on
+  the branch `main`.
+- **The service's folder,** `agents-portal-service`, holds the code the portal runs, and
+  only ever pushed code. No session is started in it, and no session changes a file
+  there. The record is in no folder of code:
+  [Running the portal](../running/running.md), "The service's folder" and "Where the
+  record is". Changed on 2026-12-08, with AP-183: until then the service ran the code
+  of the main folder, and the record was in its `data/`.
 - **Every other folder** is a git worktree beside it, named after it and after a name the
   human chooses: `agents-portal-<name>`, on the branch `<name>`, which follows `main` of
   `origin`. With no name given, the name is `second`.
@@ -197,19 +202,6 @@ hold.
   session stays as it is, and the work begins on what the other sessions pushed.
 - **At the start of a session, with changes that are not committed, nothing is taken
   in.** They are settled first: they are what a session that ended badly left.
-- **In the main folder, the portal is restarted** when the commits that came in changed
-  `src/`. `git log --oneline HEAD..origin/main -- src/`, run before the rebase, lists
-  them.
-- **When another session asks the main folder for a restart, it is done at once,** in
-  the middle of a work item too, as long as nothing under `src/` is uncommitted there
-  and the folder has no commit of its own that is not pushed:
-  `git fetch origin`, then `git merge --ff-only origin/main`, then the restart. The
-  merge works beside changes in other files. A file changed on both sides stops it: its
-  changes are put aside with `git diff <file>` into a patch, the file is put back with
-  `git checkout`, and the patch is laid on again with `git apply --3way` after the
-  merge. A developer or a reviewer at work in the folder is told that the code moved.
-  Changed on 2026-12-05, with AP-76: the human waited for a restart behind the main
-  folder's whole work item, and asked why.
 
 **Committing and pushing**
 
@@ -226,6 +218,9 @@ In every folder, once the work item's checks pass:
 4. **Push:** `git push origin HEAD:main`. It is the same command in every folder.
 5. **A push that is refused** means another session pushed in between. Go back to
    step 2. With many sessions that can happen more than once for one work item.
+6. **Bring the portal to the push:** `bash tools/portal-service.sh update`, with a time
+   limit of 5 minutes. It restarts the portal only when the push changed something the
+   portal runs. "Restarting the portal" below has the rules.
 
 - **A conflict in the rebase is settled by the session that meets it,** so that what
   each side changed is kept, then `git rebase --continue`. When it cannot tell what the
@@ -239,29 +234,27 @@ In every folder, once the work item's checks pass:
 
 **Restarting the portal**
 
-The service runs the code that is in the main folder at the moment of the restart.
+The service runs the code of a folder of its own, which only ever holds pushed code.
+[Running the portal](../running/running.md), "The service's folder", has the rules.
+Changed on 2026-12-08, with AP-183: until then the service ran the code of the main
+folder, only a session there restarted it, and every other session asked that one with a
+message. On 2026-12-07 the human was told to wait an hour to see the timeline.
 
-- **Only a session in the main folder restarts it,** and only when nothing under `src/`
-  is uncommitted in its folder: at its end as before, when it took in commits that
-  changed `src/`, and at once when another session asks for it.
-- **A session in any other folder asks for it,** with one message to the session in the
-  main folder that names its commits, as soon as it pushed a change to `src/`.
-- **A session in any other folder never restarts it.** A restart from there would run
-  whatever the session in the main folder has half built.
-- **When its own commits changed `src/`, it asks the session in the main folder itself**
-  to take them in and restart, right after the push: it finds that session with
-  `ListAgents` and writes to it with `SendMessage`, naming the commits. It does not ask
-  the human to carry the message. Only when no session is live in the main folder does
-  it say in "left" that the portal still runs the older code. Added on 2026-12-05, with
-  AP-77: in session 12 the human was told to pass the word on, and was angry.
-- **With no session in the main folder, the portal runs the older code** until one
-  starts there. That session takes the commits in before its first claim, as above, and
-  restarts.
-- **A call to the portal that fails while the session in the main folder restarts it**
-  is made again after 10 seconds. A restart takes a few seconds, and each call stands
-  alone. Only when it fails again is the portal down, and the human is told.
-- **Never `install` the real service or start the real portal in a folder other than the
-  main one.** The scripts refuse it: the portal would run on an empty record.
+- **Any session brings the portal to the pushed code,** from its own folder, with
+  `bash tools/portal-service.sh update`, right after each push. The command itself
+  leaves the portal running when the push changed nothing the portal runs. The session
+  asks no other session, and not the human.
+- **An `update` that is refused because another one runs** is run again.
+- **When `update` ends with `FAILED` and says that the commit did not start,** the
+  pushed code is at fault. The line says whether the portal answers again on the older
+  code or is down. The session tells the human at once, and puts its commit right
+  before any other work: the next `update` brings the mended push to the portal, also
+  when it is down. Any other `FAILED` names its own way out.
+- **A call to the portal that fails while another session restarts it** is made again
+  after 10 seconds. A restart takes a few seconds, and each call stands alone. Only when
+  it fails again is the portal down, and the human is told.
+- **Never start the real portal on code that is not pushed.** The scripts and the
+  portal itself refuse the real record outside the service's folder.
 
 **The tester**
 

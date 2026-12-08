@@ -8,7 +8,7 @@ import { handoffSections, type Portal } from "./portal.ts";
 const SWITCH = "/projects/AP/telegram";
 
 const NOT_CONNECTED =
-	'Telegram is not connected. Connect it with "bash tools/telegram.sh connect", in the main folder.';
+	'Telegram is not connected. Connect it with "bash tools/telegram.sh connect", from any folder of the repository.';
 
 const bySessionOne = { kind: "session", session: 1 };
 const byApiCaller = { kind: "api" };

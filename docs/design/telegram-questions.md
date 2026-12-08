@@ -149,7 +149,8 @@ built, as in part 10.
   runs only while the portal is connected and at least one project's switch is on.
   With every switch off the portal reads nothing from Telegram.
 - **Nothing is handled twice.** The portal keeps the number of the last thing it
-  handled, in a file of its own beside the record, `data/portal.telegram-read.json`,
+  handled, in a file of its own beside the record,
+  `~/.local/share/agents-portal/portal.telegram-read.json`,
   since AP-118. After a restart, what it handled before is dropped without a word.
 - **Telegram keeps what was not read for 24 hours.** A tap or a reply made while the
   portal was down for longer is lost, and the question stays open.
@@ -853,7 +854,8 @@ reads from Telegram.
 
 **What is kept: a file of its own,** beside the record's, as the connection's file and
 the feed's are, with `telegram-questions.json` in place of `telegram.json`:
-`data/portal.telegram-questions.json`. The feed's file and its rules stay as they were.
+`~/.local/share/agents-portal/portal.telegram-questions.json`. The feed's file and its
+rules stay as they were.
 
 - **It holds one JSON object,** with a key for each project, each an object keyed by the
   question's number as text, each entry with `bot`, the connection's `bot` it went
@@ -1293,7 +1295,8 @@ sender that throws is logged. It is logged at each such round: the update that t
 not kept, so it is handled again, and the updates after it wait until the fault clears.
 Added after the review of the code: the rules said nothing of it.
 
-**What is kept: a file of its own,** beside the record, `data/portal.telegram-read.json`,
+**What is kept: a file of its own,** beside the record,
+`~/.local/share/agents-portal/portal.telegram-read.json`,
 one JSON object `{"bot": "<bot>", "update": <update_id>, "at": "<instant>"}`: the bot,
 the last update handled through it, and when, by the portal's clock, as an ISO instant. It is written after each update handled, through a file with `.new`
 added, then renamed, as `kept-file-writing.ts` does. A write that fails logs `What was

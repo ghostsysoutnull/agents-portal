@@ -51,7 +51,7 @@ Checked on 2026-12-04.
 | `src/pages/` | The pages: the six of the first design, the Slice page and the Epic page. |
 | `templates/` | The skills, three since AP-127, and the MCP registration that are written into a repository at setup. |
 | `test/` | Automated tests. |
-| `data/` | The SQLite file. Not kept in git. |
+| `data/` | Empty: the record is `~/.local/share/agents-portal/portal.sqlite`, in no folder of code. Not kept in git. |
 
 ## Dependencies
 

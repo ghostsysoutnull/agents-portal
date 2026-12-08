@@ -31,7 +31,7 @@ Done once, by the human, with one command.
 
 1. **The human makes a bot on Telegram,** with BotFather, Telegram's own bot for making
    bots. Telegram gives the bot a key.
-2. **The human runs `bash tools/telegram.sh connect`** in the main folder, and pastes
+2. **The human runs `bash tools/telegram.sh connect`** from any folder, and pastes
    the key when asked. The script checks the key with Telegram and shows the bot's user
    name.
 3. **The script asks the human to send the bot any message,** shows the name of the
@@ -40,8 +40,9 @@ Done once, by the human, with one command.
 4. **The script sends "The Agents Portal is connected." to that chat.** Since AP-106,
    the button on the Activity page, the script also prints where the switch is.
 
-- **What is kept:** the key and the chat, in `data/portal.telegram.json`, readable by
-  the human's user only. `data/` is not in git. The file is named after the record's
+- **What is kept:** the key and the chat, in
+  `~/.local/share/agents-portal/portal.telegram.json`, readable by the human's user
+  only. No folder of code holds it. The file is named after the record's
   file and sits beside it, so a second portal run to try things out, which has a record
   file of its own, has no connection and sends nothing.
 - **What is never kept anywhere else:** the key is in no event, no answer of the API,
@@ -189,8 +190,8 @@ running portal uses them yet: the switch does, with AP-108.
 
 - **Where:** beside the record's file, `DATABASE_FILE`, and named after it: the record
   file's name with what follows its last dot replaced by `telegram.json`, or with
-  `.telegram.json` added when the name has no dot. With nothing set that is
-  `data/portal.telegram.json`. For `/tmp/trial.sqlite` it is `/tmp/trial.telegram.json`.
+  `.telegram.json` added when the name has no dot. For the real record that is
+  `~/.local/share/agents-portal/portal.telegram.json`. For `/tmp/trial.sqlite` it is `/tmp/trial.telegram.json`.
 - **What it holds:** one JSON object with four keys, all needed. `token` is the bot's
   key, a text of at least one character. `chat` is the chat's number at Telegram, a
   whole number. `bot` is the bot's user name, without the "@". `account` is the human's
@@ -244,12 +245,20 @@ Each is `POST {TELEGRAM_API_URL}/bot{token}/{method}` with a JSON body: `getMe`,
 - **What a command refuses, in this order,** each with status 1 and on the error
   output:
   1. No command, or one it does not know: it prints how it is used.
-  2. A worktree with `DATABASE_FILE` not set, as `tools/start-portal.sh` refuses it:
-     `FAILED: this folder is a worktree, and the record is in the main folder; run this
-     in <the main folder>`. The file would sit beside an empty record that no portal
-     reads.
+  2. The real record out of reach, as `tools/start-portal.sh` refuses it, with
+     `DATABASE_FILE` not set: with no service's folder yet, `FAILED: there is no
+     service's folder at <the folder> yet; make it with: bash tools/portal-service.sh
+     install`; with the record still in the main folder's `data/`, `FAILED: the record
+     is still in <the main folder>/data; move it with: bash tools/portal-service.sh
+     install`.
   3. A wrong setting: `FAILED: ` and the setting's line. The settings are read as the
-     portal reads them, so a wrong `PORT` stops a command too.
+     portal reads them, so a wrong `PORT` stops a command too, and so does a
+     `DATABASE_FILE` that names the real record from the code of any folder but the one
+     `service-folder` names: `FAILED: DATABASE_FILE names the real record, which only
+     the code of the service's folder opens; leave DATABASE_FILE unset for the real
+     portal, or name a file of your own`, or, with no `service-folder`, `FAILED:
+     DATABASE_FILE names the real record, but <its path> does not say which folder's
+     code opens it; run: bash tools/portal-service.sh install`.
 - **Every other line is printed word for word as given below,** with nothing before
   it. A line that ends a command with status 1 goes to the error output. Every other
   line, a question included, goes to the output.
@@ -464,7 +473,8 @@ page. So a turn's line in the feed, and what the API answers, are here.
    no session named.
 3. **The connection is read,** anew, from the file of AP-105.
 4. **Turning on with no connection is refused with 409:** `Telegram is not connected.
-   Connect it with "bash tools/telegram.sh connect", in the main folder.` No connection
+   Connect it with "bash tools/telegram.sh connect", from any folder of the
+   repository.` No connection
    is a file that is not there and a file that cannot be read alike. No
    `telegram-switched` is added. The sign of life of step 1 stays recorded. This
    refusal comes before the check whether the switch is on already: turning on a
@@ -609,8 +619,8 @@ the first thing a page changes.
   | --- | --- | --- | --- |
   | true | false | `Telegram: off` and, after the button, `through @<bot>` | `Turn on` |
   | true | true | `Telegram: on` and, after the button, `through @<bot>` | `Turn off` |
-  | false | false | `Telegram: not connected. Connect it with bash tools/telegram.sh connect, in the main folder.` | none |
-  | false | true | `Telegram: on, but not connected.` and, after the button, `Connect it with bash tools/telegram.sh connect, in the main folder.` | `Turn off` |
+  | false | false | `Telegram: not connected. Connect it with bash tools/telegram.sh connect, from any folder of the repository.` | none |
+  | false | true | `Telegram: on, but not connected.` and, after the button, `Connect it with bash tools/telegram.sh connect, from any folder of the repository.` | `Turn off` |
 
 - **Since AP-122 the line has a new form:** one mark, such as `Telegram on`, a switch in
   place of the button, and `via @<bot>`. [The pages](pages.md), "The look", "On the
@@ -815,11 +825,11 @@ with "|" between them, each as the answer has it, and empty where the entry has 
   starts, and is what a restart goes on from.
 - **The file** is beside the record's file and named after it, as the connection's
   file is, with `telegram-sent.json` in place of `telegram.json`:
-  `data/portal.telegram-sent.json`.
+  `~/.local/share/agents-portal/portal.telegram-sent.json`.
 - **It holds one JSON object,** with a key for each project that something was kept
   for: `floor` and `lastPass`, each a time, and `sent`, the list of keys. What was sent
   of the questions, since AP-117, is in a file of its own:
-  `data/portal.telegram-questions.json`.
+  `~/.local/share/agents-portal/portal.telegram-questions.json`.
 - **When it is written:** after a call that was answered or refused, and otherwise
   when the `lastPass` it holds for a project is more than one minute older than the
   one in memory. So a quiet project costs one small write a minute, and not one each

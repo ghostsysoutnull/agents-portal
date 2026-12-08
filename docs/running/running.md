@@ -3,19 +3,22 @@
 Written on 2026-12-05, with AP-35.
 
 How to start and stop the portal, keep it running, and read what it logs. The portal is
-one process on `http://127.0.0.1:4270`. Its record is the file `data/portal.sqlite`, so
-stopping it loses nothing.
+one process on `http://127.0.0.1:4270`. Its record is the file
+`~/.local/share/agents-portal/portal.sqlite`, outside every folder of code, so stopping
+it loses nothing.
 
 ## As a service
 
 The usual way. The portal runs as a service of your user, with no terminal to keep open.
+Every command works from any folder of the repository: the main one, or any session's.
 
 | To | Run |
 | --- | --- |
 | Make the service and start it, once | `bash tools/portal-service.sh install` |
+| Bring it to the pushed code and restart it | `bash tools/portal-service.sh update` |
 | Start it | `bash tools/portal-service.sh start` |
 | Stop it | `bash tools/portal-service.sh stop` |
-| Stop and start it, after the code changed | `bash tools/portal-service.sh restart` |
+| Stop and start it, on the code it has | `bash tools/portal-service.sh restart` |
 | See whether it runs | `bash tools/portal-service.sh status` |
 | Read what it logs, and follow it | `bash tools/portal-service.sh logs` |
 | Remove the service | `bash tools/portal-service.sh uninstall` |
@@ -23,19 +26,136 @@ The usual way. The portal runs as a service of your user, with no terminal to ke
 `install` refuses when port 4270 is taken. Stop a portal that runs in a terminal first,
 with Ctrl+C.
 
-**The service runs the code of the main folder,** the one `install` was run in. Any other
-folder made with `bash tools/worktree.sh ready <name>`, for one more session, has no
-record of its own, so the real portal is never started there:
+### The service's folder
 
-- **`install` is refused there for the real service,** whatever else is set. A second
-  portal, under a name of its own in `PORTAL_SERVICE`, is installed there as below.
-- **`tools/start-portal.sh` is refused there** unless `DATABASE_FILE` names a data file.
-- **`restart` restarts the same service from every folder,** on the code that is in
-  the main folder at that moment. "Several sessions at once" in the
-  [build guidelines](../build/guidelines.md) says which session may do it.
+**The service runs the code of a folder of its own,** beside the main folder and named
+after it: `agents-portal-service`. It only ever holds pushed code, so the portal can be
+restarted at any moment, whoever asks for it. Changed on 2026-12-08, with AP-183: until
+then the service ran the code of the main folder, in which a session also built, and a
+restart had to wait until that session's code was committed.
 
-Added on 2026-12-05, with AP-72, for one such folder. Since 2026-12-06, with AP-100, it
-reads for any number of them.
+- **It is a git worktree with no branch,** at a commit of `main` on `origin`. No session
+  is started in it, and nothing is changed or committed there by hand.
+- **`bash tools/worktree.sh` refuses the name `service`,** for `ready` and for `remove`.
+- **A folder of that name that is not a worktree of this repository,** or a symbolic
+  link of that name, is left as it is, and `install` and `update` are refused.
+- **`restart`, `start`, `stop`, `status` and `logs` work on the same service from every
+  folder.** `restart` runs the code the service's folder has at that moment.
+- **`uninstall` removes the service alone.** The service's folder and the record are
+  left as they are.
+
+**The portal answers** when the service is active and a request for `/api/projects` is
+answered with 200. `install`, `start`, `restart` and `update` each wait for that after
+they start the service: one try every half second, for 20 seconds at most. The service
+must be active at each try and still after the answer, so a portal that runs in a
+terminal on the same port does not pass for it. Before each start they clear the
+service's count of failed starts, with `systemctl --user reset-failed`: five failed
+starts within a minute would refuse the next one.
+
+**`update` brings the folder to the pushed code and restarts the portal.** Any session
+runs it after every push, with a time limit of 5 minutes.
+
+1. It fetches from `origin`.
+2. It puts the service's folder at `main` of `origin`, and installs the dependencies
+   when their list changed since they were last installed whole.
+3. It restarts the service and waits until the portal answers, as above.
+4. It says in one line which commit the service's folder holds now, and whether the
+   portal was restarted.
+
+- **Nothing is restarted** when the commits that came in changed only files under
+  `docs/`, `test/` or `.claude/`, or `CLAUDE.md`: the portal runs none of them. Nor when
+  the folder is at `main` of `origin` already, that commit is the last one the portal
+  answered on, and the service is active. The line says which.
+- **When the dependencies cannot be installed, or the portal does not answer in the 20
+  seconds,** `update` puts the folder back at the last commit the portal answered on,
+  with that commit's dependencies, restarts the service and waits in the same way. It
+  ends with `FAILED`, the service's last lines, and whether the portal answers again on
+  the older code.
+- **A commit on which the portal did not answer is not tried twice.** `update` keeps
+  its id, and while `main` of `origin` is still that commit it is refused at once, with
+  a line that says so. Dependencies that could not be installed are not kept so: that
+  can be the network, and the next `update` tries the commit again.
+  `bash tools/portal-service.sh update again` forgets the kept commit and tries it once
+  more, for when the cause was not in the commit.
+- **When the dependencies of the older commit cannot be installed either,** nothing is
+  restarted. `update` ends with `FAILED` and says whether the portal still answers.
+- **An `update` that is stopped part way** leaves the folder at pushed code, with
+  dependencies that may be half installed. The next `update` sees that the commit is not
+  one the portal answered on, installs the dependencies again and goes on.
+- **`update` is refused, and nothing changes,** when `origin` is not reached, when the
+  service is not installed, when the service does not run the service's folder, and
+  when `git status` shows a tracked file changed in the service's folder. The line says
+  which. Files that git does not track are left alone.
+- **A service that was stopped with `stop` is not started by `update`.** The folder is
+  brought to the pushed code with its dependencies, and the line says that the portal
+  runs it once it is started. So a portal that runs in a terminal meanwhile is left
+  alone, and an `update` with nothing new installs nothing.
+- **A service that failed is started by `update`,** as one that runs is restarted. So a
+  push that mends a portal that is down reaches it. systemd tells the two apart: a
+  stopped service is `inactive`, any other state that is not `active` counts as failed.
+- **The dependencies are made whole in every case,** also when the new commits need no
+  restart.
+- **`restart` keeps the commit too,** when the portal answers after it: it is then the
+  last one the portal answered on. So does `start`, when it found the service not
+  active. A `start` of a service that runs already starts nothing and keeps nothing.
+- **One at a time.** `update` and `install` hold one lock, in the repository's common
+  git folder. A second one waits for it, for 3 minutes at most, then goes on from where
+  the folder is then. After 3 minutes it is refused, and is run again.
+
+### Where the record is
+
+**The real record is `~/.local/share/agents-portal/portal.sqlite`,** with the files of
+Telegram beside it. No folder of code holds it, so no clean-up of a folder can delete
+it. Changed on 2026-12-08, with AP-183, from `data/portal.sqlite` in the main folder.
+
+- **The place is fixed** under the home folder. `XDG_DATA_HOME` does not change it, so
+  the service and a terminal can never disagree on where the record is.
+- **The portal has no data file of its own choosing any more.** Started with no
+  `DATABASE_FILE`, `node src/main.ts` refuses with one line. So code that is half built
+  never opens the real record by mistake, and never starts on an empty one.
+- **Only the code of the service's folder opens the real record.** `install` of the real
+  service writes the path of the service's folder into the file `service-folder`,
+  beside the record. The portal refuses to start, and `tools/telegram.sh` to run, when
+  `DATABASE_FILE` names the real record and the code is in any other folder, or the
+  file is missing or cannot be read. So a build folder of whatever name, and the
+  service's folder of another clone, never open it. Two paths name the same file or
+  folder when the system leads both to the same one: through symbolic links, which it
+  resolves before a `..` that follows them, and through a hard link. A `DATABASE_FILE`
+  that starts with `file:` is refused: SQLite would read it as an address, not a path.
+- **The scripts name the real record themselves,** when no `DATABASE_FILE` is set: the
+  service, `tools/start-portal.sh` and `tools/telegram.sh`, each with the code of the
+  service's folder, from whichever folder they are called.
+- **The real record keeps the 30 minutes of silence** as before: the portal refuses
+  `SILENCE_LIMIT_MINUTES` when `DATABASE_FILE` names this place.
+
+**The move, once.** `install` of the real service moves a record that is still in the
+main folder's `data/`. Its steps, in this order:
+
+1. **It refuses first what it can see:** both places hold a `portal.sqlite`, where it
+   names both and never chooses between two records; or a file named `portal.*` in the
+   main folder's `data/` has a file of the same name at the new place.
+2. **It makes the service's folder,** with its dependencies, while the portal still
+   runs.
+3. **When the main folder's `data/` holds `portal.sqlite` and the new place holds
+   none,** it stops the service and turns it off, so that nothing starts it again, then
+   moves every file named `portal.*` to the new place, the record last. It says what it
+   moved.
+4. **It writes `service-folder`** beside the record, then **the service** so that it
+   runs the service's folder, turns it on, starts it and waits until the portal answers.
+
+- **When a file cannot be moved,** `install` ends with `FAILED` and says which files are
+  where. The service stays stopped and turned off. Because the record moves last,
+  running `install` again moves the rest.
+- **While the main folder's `data/` still holds `portal.sqlite` and the new place holds
+  none,** `tools/start-portal.sh` refuses to start the real portal, and names `install`.
+  So no start in between makes an empty record at the new place.
+- **`tools/telegram.sh` refuses in the same case,** with the same line.
+- **On a machine with no systemd for user services,** `install` does steps 1 to 3
+  without the service, and `update` steps 1 and 2. Each ends with a line that says to
+  start the portal in a terminal, with `bash tools/start-portal.sh`. The other commands
+  are refused there, as before.
+- **On this machine,** the session that pushes AP-183 runs `install` right after its
+  push. Until then the service runs the main folder as before, and `update` is refused.
 
 ### What keeps it running
 
@@ -44,7 +164,7 @@ reads for any number of them.
 - **It starts with your Linux session,** without a command.
 - **On WSL it lives as long as WSL runs.** Windows stops WSL some time after its last
   terminal closes, and the portal stops with it. It starts again with the next terminal.
-- **It does not pick up new code by itself.** Run `restart` after a change to `src/`.
+- **It does not pick up new code by itself.** Run `update` after each push.
 
 The service is a systemd user service named `agents-portal`. Its file is
 `~/.config/systemd/user/agents-portal.service`, written by `install`.
@@ -53,6 +173,13 @@ The service is a systemd user service named `agents-portal`. Its file is
 
 `bash tools/start-portal.sh` starts the portal and keeps it in that terminal until
 Ctrl+C. Its log lines appear there. Stop the service first: both want port 4270.
+
+- **With no `DATABASE_FILE`, it runs the code of the service's folder on the real
+  record,** from whichever folder it is called. With no service's folder yet, it is
+  refused and names `install`.
+- **With `DATABASE_FILE`, it runs the code of the folder it is in** on that file: a
+  second portal. A `DATABASE_FILE` that names the real record is refused outside the
+  service's folder, as "Where the record is" says.
 
 ## What it logs
 
@@ -63,17 +190,24 @@ again. A read that is answered is not logged. "What the portal logs" in
 
 ## A second portal, to try things out
 
-Never try things out on the real record. A second portal has its own port and its own
-data file:
+Never try things out on the real record. A second portal has its own name, its own port
+and its own data file, and runs the code of the folder `install` is run in:
 
 ```bash
 PORTAL_SERVICE=agents-portal-trial PORT=4271 DATABASE_FILE=/tmp/trial.sqlite \
   bash tools/portal-service.sh install
 ```
 
-Pass the same `PORTAL_SERVICE` to the other commands, and remove it with `uninstall`
-when you are done. "Where the portal listens" in
-[the API design](../design/api-and-mcp.md) has the portal's settings.
+`install` under a name of its own is refused without `PORT` and `DATABASE_FILE`, and
+when `DATABASE_FILE` names the real record. It moves no record. Pass the same
+`PORTAL_SERVICE` to the other commands, and remove it with `uninstall` when you are
+done. "Where the portal listens" in [the API design](../design/api-and-mcp.md) has the
+portal's settings.
+
+To try `update` itself, a second portal is installed from a service's folder: in a
+clone made for the trial, `git worktree add --detach ../<clone>-service origin/main`,
+then `install` there under a name of its own. `update` under that name, from the clone,
+then works on that folder and that service, as it does for the real one.
 
 ## Timing the answers
 
@@ -124,7 +258,8 @@ what waits, now" in the table above goes through the same tries, so it can take 
 
 Added on 2026-12-06, with AP-105. The portal can reach you on Telegram, through a bot of
 your own. [The design](../design/telegram.md) says what it sends. Connecting is done
-once, in the main folder.
+once, from any folder: with no `DATABASE_FILE`, `tools/telegram.sh` runs the code of the
+service's folder on the real record.
 
 **Before it:** make a bot on Telegram. Open a chat with `@BotFather`, send `/newbot`,
 and answer its two questions. It gives you the bot's key, a line such as
@@ -150,16 +285,16 @@ bash tools/telegram.sh status       # connected or not, and to which bot
 bash tools/telegram.sh disconnect   # forget the bot and the chat
 ```
 
-- **Where it is kept:** `data/portal.telegram.json`, which only your user can read and
+- **Where it is kept:** `~/.local/share/agents-portal/portal.telegram.json`, which only your user can read and
   which is not in git. The key is in no other place: not in the record, not in a log.
-- **What it has sent** is kept in `data/portal.telegram-sent.json`, so that a restart
+- **What it has sent** is kept in `~/.local/share/agents-portal/portal.telegram-sent.json`, so that a restart
   sends nothing twice. It holds no key. Deleting it loses nothing: what happened in
   the last hour is then sent once more, and one message says that some older things
   were not sent. Since AP-117, what was sent of the questions is kept in
-  `data/portal.telegram-questions.json`. Deleting it sends each open question once
+  `~/.local/share/agents-portal/portal.telegram-questions.json`. Deleting it sends each open question once
   more, with a sound, and leaves the buttons on the messages of questions closed since.
   Since AP-118, the number of the last thing the portal read from your bot is kept in
-  `data/portal.telegram-read.json`. Deleting it makes the portal read again what
+  `~/.local/share/agents-portal/portal.telegram-read.json`. Deleting it makes the portal read again what
   Telegram still holds, up to 24 hours of it: a tap on a question answered since gets
   its last line, a message answers no question asked after it, and nothing is answered
   twice, though the bot may say again what it said.

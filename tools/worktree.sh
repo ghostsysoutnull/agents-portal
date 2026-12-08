@@ -14,39 +14,30 @@
 #   beside the main one, named after it: agents-portal-second.
 # - Its branch has the worktree's name and follows origin's main. Push from
 #   it with: git push origin HEAD:main
-# - The portal's record and its service stay with the main folder.
+# - The name "service" is refused: agents-portal-service is the folder the
+#   portal runs, made by tools/portal-service.sh.
 # - It works from the main folder and from any worktree alike.
 
 set -eo pipefail
 
+# shellcheck source=tools/portal-places.sh
+. "$(dirname "$0")/portal-places.sh"
+
 NAME_SHAPE='^[a-z][a-z0-9-]*$'
 
-fail() {
-	echo "FAILED: $1" >&2
-	exit 1
-}
-
 usage() {
-	sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
-}
-
-# The main folder, also when this runs inside a worktree.
-main_folder() {
-	local here common
-	here="$(cd "$(dirname "$0")/.." && pwd)"
-	common="$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)"
-	dirname "$common"
+	sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 branch_exists() {
-	git -C "$MAIN" show-ref --verify --quiet "refs/heads/$NAME"
+	git -C "$MAIN_FOLDER" show-ref --verify --quiet "refs/heads/$NAME"
 }
 
 make_worktree() {
 	if branch_exists; then
-		git -C "$MAIN" worktree add "$FOLDER" "$NAME"
+		git -C "$MAIN_FOLDER" worktree add "$FOLDER" "$NAME"
 	else
-		git -C "$MAIN" worktree add --track -b "$NAME" "$FOLDER" origin/main
+		git -C "$MAIN_FOLDER" worktree add --track -b "$NAME" "$FOLDER" origin/main
 	fi
 }
 
@@ -75,44 +66,26 @@ bring_up_to_date() {
 # does not carry, so the worktree gets a copy.
 copy_approval() {
 	local approval=".claude/settings.local.json"
-	if [ -f "$MAIN/$approval" ] && [ ! -f "$FOLDER/$approval" ]; then
+	if [ -f "$MAIN_FOLDER/$approval" ] && [ ! -f "$FOLDER/$approval" ]; then
 		mkdir -p "$FOLDER/.claude"
-		cp "$MAIN/$approval" "$FOLDER/$approval"
+		cp "$MAIN_FOLDER/$approval" "$FOLDER/$approval"
 	fi
-}
-
-# Installs again only when the list of dependencies changed since the last time.
-install_dependencies() {
-	local installed="$FOLDER/node_modules/.lock-installed"
-	if cmp -s "$FOLDER/package-lock.json" "$installed"; then
-		return 0
-	fi
-	NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-	export NVM_DIR
-	# shellcheck disable=SC1091
-	. "$NVM_DIR/nvm.sh" || fail "could not load nvm from $NVM_DIR"
-	(
-		cd "$FOLDER"
-		nvm use >/dev/null || fail "nvm has no Node $(cat .nvmrc); run tools/install-node.sh"
-		npm ci --no-audit --no-fund ||
-			fail "the dependencies could not be installed in $FOLDER"
-	) || exit 1
-	cp "$FOLDER/package-lock.json" "$installed"
 }
 
 ready() {
-	git -C "$MAIN" fetch --quiet origin || fail "could not fetch from origin"
+	git -C "$MAIN_FOLDER" fetch --quiet origin || fail "could not fetch from origin"
 	if [ -e "$FOLDER" ] && [ ! -e "$FOLDER/.git" ]; then
 		fail "$FOLDER exists and is not a worktree of this repository"
 	fi
 	if [ ! -e "$FOLDER" ]; then
 		# Forgets a worktree whose folder was deleted by hand.
-		git -C "$MAIN" worktree prune
+		git -C "$MAIN_FOLDER" worktree prune
 		make_worktree
 	fi
 	bring_up_to_date
 	copy_approval
-	install_dependencies
+	install_dependencies "$FOLDER" ||
+		fail "the dependencies could not be installed in $FOLDER"
 	echo "OK: $FOLDER is ready, at $(git -C "$FOLDER" log -1 --format='%h %s')"
 	echo "Start a session there with: cd $FOLDER && claude"
 }
@@ -120,13 +93,13 @@ ready() {
 remove() {
 	[ -e "$FOLDER/.git" ] || fail "there is no worktree at $FOLDER"
 	require_settled
-	git -C "$MAIN" fetch --quiet origin || fail "could not fetch from origin"
-	[ -z "$(git -C "$MAIN" log --oneline "origin/main..refs/heads/$NAME")" ] ||
+	git -C "$MAIN_FOLDER" fetch --quiet origin || fail "could not fetch from origin"
+	[ -z "$(git -C "$MAIN_FOLDER" log --oneline "origin/main..refs/heads/$NAME")" ] ||
 		fail "the branch $NAME has commits that are not pushed; push them from $FOLDER with: git push origin HEAD:main"
 	# Forced only past the dependencies, which git does not know: the checks
 	# above have seen that no work is in the folder.
-	git -C "$MAIN" worktree remove --force "$FOLDER"
-	git -C "$MAIN" branch --quiet -D "$NAME"
+	git -C "$MAIN_FOLDER" worktree remove --force "$FOLDER"
+	git -C "$MAIN_FOLDER" branch --quiet -D "$NAME"
 	echo "OK: the worktree $FOLDER and its branch $NAME are removed."
 }
 
@@ -134,8 +107,8 @@ command="${1:-}"
 NAME="${2:-second}"
 [[ "$NAME" =~ $NAME_SHAPE ]] || fail "a name is lower-case letters, digits and dashes: $NAME"
 [ "$NAME" != "main" ] || fail "main is the main folder's branch; choose another name"
-MAIN="$(main_folder)"
-FOLDER="$(dirname "$MAIN")/$(basename "$MAIN")-$NAME"
+[ "$NAME" != "service" ] || fail "service is the name of the folder the portal runs, which no session builds in; choose another name"
+FOLDER="$(dirname "$MAIN_FOLDER")/$(basename "$MAIN_FOLDER")-$NAME"
 
 case "$command" in
 ready)

@@ -3,7 +3,7 @@
 export class TelegramNotConnectedError extends Error {
 	constructor() {
 		super(
-			'Telegram is not connected. Connect it with "bash tools/telegram.sh connect", in the main folder.',
+			'Telegram is not connected. Connect it with "bash tools/telegram.sh connect", from any folder of the repository.',
 		);
 		this.name = "TelegramNotConnectedError";
 	}

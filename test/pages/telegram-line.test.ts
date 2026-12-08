@@ -4,7 +4,7 @@ import type { TelegramAnswer } from "../../src/pages/activity-answer.ts";
 import { activityViewWithoutTimeline } from "./timeline-fixtures.ts";
 
 const CONNECT =
-	"Connect it with <code>bash tools/telegram.sh connect</code>, in the main folder.";
+	"Connect it with <code>bash tools/telegram.sh connect</code>, from any folder of the repository.";
 
 function activityPage(telegram: TelegramAnswer, project = "AP"): string {
 	const answer = {

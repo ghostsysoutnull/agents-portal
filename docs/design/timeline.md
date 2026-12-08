@@ -348,8 +348,8 @@ looks, and to show when a session waits for an answer. They are on the portal, i
    as they work, on the real page. The sample's program stays until the panel is live
    on the portal, so that the timeline is never gone from the human's sight: on
    2026-12-07 the human said not to remove the graph, and that the portal should need
-   no program beside it. The panel is live once a session in the main folder restarts
-   the portal; a work item of its own removes the program then: AP-185, on 2026-12-08.
+   no program beside it. The panel is live once the portal is brought to the pushed
+   code; a work item of its own removes the program then: AP-185, on 2026-12-08.
    The saved sample stays. Built on 2026-12-07, with each run's model and effort as text inside its
    lane and a switch that hides it.
 3. **AP-176, the timeline shows when a session waits for your answer.** A mark where a question

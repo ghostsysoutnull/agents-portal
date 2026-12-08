@@ -5,7 +5,7 @@ import { type TelegramState, telegramMark } from "./marks.ts";
 import { telegramSwitchAddress } from "./project-paths.ts";
 import type { TimeText } from "./time-text.ts";
 
-const CONNECT_SENTENCE = html`Connect it with <code>bash tools/telegram.sh connect</code>, in the main folder.`;
+const CONNECT_SENTENCE = html`Connect it with <code>bash tools/telegram.sh connect</code>, from any folder of the repository.`;
 
 // The line of the Activity page that says how Telegram stands for a project:
 // a mark, the time since which it was not reached, the switch that turns it

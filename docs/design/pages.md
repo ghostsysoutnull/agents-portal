@@ -809,7 +809,7 @@ from another part of this doc or of [Telegram](telegram.md), this part holds.
   | true | false | `Telegram off`, grey | the switch, off; `via @<bot>` |
   | true | true | `Telegram on`, blue | the switch, on; `via @<bot>` |
   | true | true, with `notReachedSince` | `Telegram not reached`, red | "since" and the time as a red clock; the switch, on; `via @<bot>` |
-  | false | false | `Telegram not connected`, amber | `Connect it with bash tools/telegram.sh connect, in the main folder.` |
+  | false | false | `Telegram not connected`, amber | `Connect it with bash tools/telegram.sh connect, from any folder of the repository.` |
   | false | true | `Telegram not connected`, amber | the switch, on; then the same sentence |
 
   - **The switch is the button** of "The button" in [Telegram](telegram.md), with its two

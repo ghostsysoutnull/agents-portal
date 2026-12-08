@@ -1473,7 +1473,9 @@ rules in full.
 
 - **Starting it:** `bash tools/start-portal.sh`. It stays in its terminal until Ctrl+C.
 - **The port** is 4270. The environment variable `PORT` changes it, from 1 to 65535.
-- **The data** is the file `data/portal.sqlite`. `DATABASE_FILE` names another file.
+- **The data** is the file `DATABASE_FILE` names. The portal has no file of its own
+  choosing: with none named it refuses to start. `tools/start-portal.sh` names the real
+  record, `~/.local/share/agents-portal/portal.sqlite`.
 - **The request's host** must be `127.0.0.1` or `localhost`, with the portal's port.
 - **The silence limit** is 30 minutes. `SILENCE_LIMIT_MINUTES` changes it, from 1 to
   1440, for a check that cannot wait.
@@ -1503,14 +1505,14 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 | A message Telegram refused, since AP-108 | the project, the code and Telegram's words | `14:02:20 Telegram refused the message for AP: 403 Forbidden: bot was blocked by the user` |
 | Telegram not reached, since AP-108 | the project and, since AP-111, why and after how long; for the messages of AP-107 once, until it is reached again | `14:02:20 Telegram was not reached for AP: the connection failed (ECONNREFUSED), after 12 ms`; a pass refused for too many messages reads `Telegram was not reached for AP: refused with 429` |
 | A question Telegram refused, or the change of its message, since AP-117 | the question's number, the project, the code and Telegram's words | `14:02:20 Telegram refused question 4 for AP: 400 Bad Request: ...` and `14:02:20 Telegram refused the change of question 4 for AP: 400 Bad Request: message is not modified` |
-| What was sent of the questions could not be kept, since AP-117 | the file's path, once until a write works | `14:02:20 What was sent to Telegram of the questions could not be kept: data/portal.telegram-questions.json` |
+| What was sent of the questions could not be kept, since AP-117 | the file's path, once until a write works | `14:02:20 What was sent to Telegram of the questions could not be kept: /home/anna/.local/share/agents-portal/portal.telegram-questions.json` |
 | Telegram reached again, since AP-107 | the project | `14:03:05 Telegram is reached again for AP` |
 | A fault while sending to Telegram, since AP-107 | the project and the fault's message | `14:02:20 The pass for Telegram failed for AP: ...` |
-| What was sent could not be kept, since AP-107 | the file's path, once until a write works | `14:02:20 What was sent to Telegram could not be kept: data/portal.telegram-sent.json` |
+| What was sent could not be kept, since AP-107 | the file's path, once until a write works | `14:02:20 What was sent to Telegram could not be kept: /home/anna/.local/share/agents-portal/portal.telegram-sent.json` |
 | Reading from Telegram failed, since AP-118 | how the reader's call failed: not reached and why, or refused with the code and Telegram's words; once for a run of failures, and not when a `disconnect` ended the call | `14:02:20 Reading from Telegram failed: not reached, the connection failed (ECONNREFUSED)` and `14:02:20 Reading from Telegram failed: refused, 409 Conflict: terminated by other getUpdates request; make sure that only one bot instance is running` |
 | Reading from Telegram works again, since AP-118 | nothing more, at the first call answered after a run of failures | `14:03:05 Reading from Telegram works again.` |
 | A reply to a tap or a message that Telegram did not take, since AP-118 | the update's number and how the call failed; it is not made again | `14:02:20 Telegram did not take the reply to update 5: refused, 400 Bad Request: query is too old` |
-| What was read could not be kept, since AP-118 | the file's path, once until a write works | `14:02:20 What was read from Telegram could not be kept: data/portal.telegram-read.json` |
+| What was read could not be kept, since AP-118 | the file's path, once until a write works | `14:02:20 What was read from Telegram could not be kept: /home/anna/.local/share/agents-portal/portal.telegram-read.json` |
 | A round of reading from Telegram that throws, since AP-118 | the fault's message, at each such round; the next round comes 5 seconds later | `14:02:20 A round of reading from Telegram failed: ...` |
 
 - **A read that is answered is not logged,** a page included. The Activity page asks
