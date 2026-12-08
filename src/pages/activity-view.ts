@@ -13,6 +13,14 @@ import { WorkSection } from "./work-section.ts";
 // would show nothing sooner.
 export const UPDATE_INTERVAL = Temporal.Duration.from({ seconds: 5 });
 
+// The portal answers this page in well under a second, so 10 seconds with no
+// answer is a portal that does not answer.
+export const ASK_LIMIT = Temporal.Duration.from({ seconds: 10 });
+
+// The portal's turn of Telegram waits up to 10 seconds for Telegram and does
+// its own work besides.
+export const SWITCH_CALL_LIMIT = Temporal.Duration.from({ seconds: 20 });
+
 // The Activity page of a project: what is happening in it now, made from what
 // its activity address answers.
 export class ActivityView {
@@ -33,8 +41,8 @@ export class ActivityView {
 	render(): Html {
 		return framedPage({
 			title: `${this.#project.key} Activity`,
-			beforeMain: html`${selfUpdate(UPDATE_INTERVAL)}
-${telegramSwitchScript()}`,
+			beforeMain: html`${selfUpdate(UPDATE_INTERVAL, ASK_LIMIT)}
+${telegramSwitchScript(SWITCH_CALL_LIMIT)}`,
 			main: this.#main(),
 		});
 	}

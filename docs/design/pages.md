@@ -723,6 +723,28 @@ from another part of this doc or of [Telegram](telegram.md), this part holds.
   the last update it got as a red clock. It takes the place of the notice at the top of
   the page, "The portal does not answer. This page shows what it last got, and keeps
   asking.", which goes.
+- **An ask with no answer after 10 seconds is not answered.** Added on 2026-12-07, with
+  AP-160: until then an ask waited with no limit, so a portal that took the request and
+  never answered left the page reading "Live" with an old clock, and it never asked
+  again.
+  - The 10 seconds run on the browser's own clock, from the moment the page asks, and
+    hold until the whole answer is read. The page then stops the ask. A tab the human
+    does not look at may run its clock late, so the limit is at least 10 seconds.
+  - It is then an ask that failed: the red line shows when it is the newest ask, and an
+    older one changes nothing, as for any failure (AP-159).
+  - The next update is asked 5 seconds after that, as after any ask, so the page keeps
+    asking while the portal does not answer.
+  - The same limit holds for the ask that the Telegram switch makes once its call has
+    ended.
+  - **The switch's own call has a limit of 20 seconds,** since the portal's turn waits up
+    to 10 seconds for Telegram, and does its own work besides. With no answer by then the
+    page stops the call, and it has ended with no answer: the page asks for itself again
+    at once, and the switch can be used again, as [Telegram](telegram.md) says of a call
+    with no answer. The turn may still be made on the portal; the page then shows it at
+    the next update.
+  - Why 10: the answers of the Activity page took 28 to 61 ms on a copy of the real
+    record on 2026-12-07, and the first after a start 0.74 s, so 10 seconds is far above
+    any answer the portal gives.
 - **Each update shows itself:** the dot pulses once when new content is put in place,
   and the word "Live" fills from dim to full green over the 5 seconds until the next
   ask. With the system's setting for less motion, neither moves.

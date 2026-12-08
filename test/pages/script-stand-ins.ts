@@ -40,3 +40,45 @@ export class PendingCall<T> {
 		this.#resolvers.reject(error);
 	}
 }
+
+type Timer = {
+	readonly id: number;
+	readonly dueAt: number;
+	readonly run: () => void;
+};
+
+// The browser's timers, moved by the test: a timer runs when the test has
+// moved the clock to its time, unless it was cleared first.
+export class StandInTimers {
+	#now = 0;
+	#nextId = 1;
+	#timers: Timer[] = [];
+
+	setTimeout = (run: () => void, milliseconds: number): number => {
+		const id = this.#nextId++;
+		this.#timers.push({ id, dueAt: this.#now + milliseconds, run });
+		return id;
+	};
+
+	clearTimeout = (id: number | undefined): void => {
+		this.#timers = this.#timers.filter((timer) => timer.id !== id);
+	};
+
+	// For a script that sets a timer as it loads, which a test does not want.
+	clearAll(): void {
+		this.#timers = [];
+	}
+
+	get pendingCount(): number {
+		return this.#timers.length;
+	}
+
+	advance(milliseconds: number): void {
+		this.#now += milliseconds;
+		const due = this.#timers.filter((timer) => timer.dueAt <= this.#now);
+		this.#timers = this.#timers.filter((timer) => timer.dueAt > this.#now);
+		for (const timer of due) {
+			timer.run();
+		}
+	}
+}

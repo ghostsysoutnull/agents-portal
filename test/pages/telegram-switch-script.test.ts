@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setImmediate } from "node:timers/promises";
 import { telegramSwitchScript } from "../../src/pages/telegram-switch-script.ts";
-import { PendingCall, runScript, scriptOf } from "./script-stand-ins.ts";
+import {
+	PendingCall,
+	runScript,
+	StandInTimers,
+	scriptOf,
+} from "./script-stand-ins.ts";
 
 const ADDRESS = "/api/projects/AP/telegram";
 
@@ -62,13 +68,14 @@ class StandInPage {
 	readonly calls: Call[] = [];
 	readonly pendingCalls: PendingCall<Response>[] = [];
 	readonly newPageSteps: ((page: object) => void)[] = [];
+	readonly timers = new StandInTimers();
 	pagesAskedFor = 0;
 	readonly #turnTelegram: TurnTelegram;
 	#clicked: StandInElement | undefined;
 
 	constructor() {
 		const { turnTelegram } = runScript(
-			scriptOf(telegramSwitchScript()),
+			scriptOf(telegramSwitchScript(Temporal.Duration.from({ seconds: 20 }))),
 			{
 				fetch: (address: string, init: RequestInit) =>
 					this.#call(address, init),
@@ -76,6 +83,8 @@ class StandInPage {
 					this.pagesAskedFor += 1;
 				},
 				newPageSteps: this.newPageSteps,
+				setTimeout: this.timers.setTimeout,
+				clearTimeout: this.timers.clearTimeout,
 				document: { addEventListener: () => undefined },
 			},
 			["turnTelegram"],
@@ -106,6 +115,9 @@ class StandInPage {
 			wasDisabled: this.#clicked?.disabled ?? false,
 		});
 		const call = new PendingCall<Response>();
+		init.signal?.addEventListener("abort", () =>
+			call.fail(new Error("The call was stopped")),
+		);
 		this.pendingCalls.push(call);
 		return call.promise;
 	}
@@ -132,7 +144,10 @@ for (const turnsOn of [true, false]) {
 		await clickAnswered(page, switchButton(turnsOn));
 
 		assert.deepEqual(
-			page.calls.map(({ address, init }) => ({ address, init })),
+			page.calls.map(({ address, init: { signal, ...init } }) => ({
+				address,
+				init,
+			})),
 			[
 				{
 					address: ADDRESS,
@@ -252,7 +267,38 @@ for (const [name, end] of ENDINGS) {
 
 test("the script listens for clicks on the whole page", () => {
 	assert.match(
-		scriptOf(telegramSwitchScript()),
+		scriptOf(telegramSwitchScript(Temporal.Duration.from({ seconds: 20 }))),
 		/document\.addEventListener\("click", turnTelegram\);/,
 	);
+});
+
+const SWITCH_CALL_LIMIT_MS = 20_000;
+
+test("a call with no answer after its limit of 20 seconds ends the turn: the page is asked for again and the switch can be used again", async () => {
+	const page = new StandInPage();
+	const click = page.click(switchButton(true));
+
+	page.timers.advance(SWITCH_CALL_LIMIT_MS);
+	await click;
+	const nextClick = page.click(switchButton(false));
+
+	assert.equal(page.pagesAskedFor, 1);
+	assert.equal(page.calls.length, 2);
+	page.pendingCalls[1]?.answer(answered(200));
+	await nextClick;
+});
+
+test("a call is not stopped before its limit", async () => {
+	const page = new StandInPage();
+	const click = page.click(switchButton(true));
+
+	page.timers.advance(SWITCH_CALL_LIMIT_MS - 1);
+	await setImmediate();
+	assert.equal(page.calls[0]?.init.signal?.aborted, false);
+	assert.equal(page.pagesAskedFor, 0);
+	page.pendingCalls[0]?.answer(answered(200));
+	await click;
+
+	assert.equal(page.pagesAskedFor, 1);
+	assert.equal(page.timers.pendingCount, 0);
 });

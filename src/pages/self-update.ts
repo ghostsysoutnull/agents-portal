@@ -12,10 +12,16 @@ import { type Html, html } from "./html.ts";
 // script of the page may show it as it is now at once, with
 // showPageAsItIsNow(), without starting a second chain of updates, and may add
 // to newPageSteps a function that is given each new page before it is shown.
+// An ask with no answer read to its end after the ask limit, 10 seconds in
+// the page, is stopped and counts as failed, so the next update still comes.
 // Without the script the page is a plain page.
-export function selfUpdate(interval: Temporal.Duration): Html {
+export function selfUpdate(
+	interval: Temporal.Duration,
+	askLimit: Temporal.Duration,
+): Html {
 	return html`<script>
 const UPDATE_INTERVAL_MS = ${interval.total("milliseconds")};
+const ASK_LIMIT_MS = ${askLimit.total("milliseconds")};
 const newPageSteps = [];
 let newestAsk = 0;
 function keepOpenFolds(oldMain, newPage) {
@@ -40,8 +46,13 @@ function showNotAnswering(main) {
 async function showPageAsItIsNow() {
 	newestAsk += 1;
 	const ask = newestAsk;
+	const limit = new AbortController();
+	const timer = setTimeout(() => limit.abort(), ASK_LIMIT_MS);
 	try {
-		const response = await fetch(location.href, { cache: "no-store" });
+		const response = await fetch(location.href, {
+			cache: "no-store",
+			signal: limit.signal,
+		});
 		if (response.status !== 200) {
 			throw new Error("The portal answered " + response.status);
 		}
@@ -62,6 +73,8 @@ async function showPageAsItIsNow() {
 			return;
 		}
 		showNotAnswering(document.querySelector("main"));
+	} finally {
+		clearTimeout(timer);
 	}
 }
 async function update() {

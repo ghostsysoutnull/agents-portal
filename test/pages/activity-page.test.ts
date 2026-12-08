@@ -247,6 +247,15 @@ test("the page's script asks again at the interval", async () => {
 	assert.match(page, /const UPDATE_INTERVAL_MS = 5000;/);
 });
 
+test("the page's script stops an ask after 10 seconds and the switch's call after 20", async () => {
+	const portal = await portalWithProject();
+
+	const page = await activityPage(portal);
+
+	assert.match(page, /const ASK_LIMIT_MS = 10000;/);
+	assert.match(page, /const CALL_LIMIT_MS = 20000;/);
+});
+
 test("the feed names a work item by the title it has now, in its entries from before the title was edited", async () => {
 	const portal = await portalWithClaim();
 	await portal.post("/projects/AP/items/AP-1/edit", {

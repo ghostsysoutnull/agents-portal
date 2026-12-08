@@ -3,7 +3,10 @@ import { test } from "node:test";
 import { selfUpdate } from "../../src/pages/self-update.ts";
 import { runScript, scriptOf } from "./script-stand-ins.ts";
 
-const script = selfUpdate(Temporal.Duration.from({ seconds: 5 })).toString();
+const script = selfUpdate(
+	Temporal.Duration.from({ seconds: 5 }),
+	Temporal.Duration.from({ seconds: 10 }),
+).toString();
 
 type Fold = { readonly id: string };
 type Element = { setAttribute(name: string, value: string): void };
@@ -105,7 +108,12 @@ type StandInHead = ReturnType<typeof standInHead>;
 // The script's functions of the head, run on stand-ins for the page.
 function headFunctions(reducedMotion: boolean) {
 	const found = runScript(
-		scriptOf(selfUpdate(Temporal.Duration.from({ seconds: 5 }))),
+		scriptOf(
+			selfUpdate(
+				Temporal.Duration.from({ seconds: 5 }),
+				Temporal.Duration.from({ seconds: 10 }),
+			),
+		),
 		{
 			document: { addEventListener: () => undefined },
 			matchMedia: () => ({ matches: reducedMotion }),
