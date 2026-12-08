@@ -4,7 +4,8 @@ Status: agreed on 2026-12-04. Epics and slices, in "How projects are organized",
 added and agreed on 2026-12-05. Reaching the human away from the terminal was added
 and agreed on 2026-12-06. The retrospective was added and agreed on 2026-12-06: one
 line in "The problem", one sentence in the Quality pillar, principle 12, one line in
-"What success looks like" and one in "What it is not".
+"What success looks like" and one in "What it is not". "The portal shown to the
+world", the last section, was added and agreed on 2026-12-08.
 
 ## What it is
 
@@ -152,3 +153,86 @@ project built in pieces that show nothing leaves the human unable to watch or to
   everything goes as it does at the terminal alone. Added on 2026-12-06.
 - Not a system that changes how agents work out of sight. Every change a retrospective
   makes can be read and undone by a human, and it ranks no agent. Added on 2026-12-06.
+
+## The portal shown to the world
+
+Status: agreed on 2026-12-08, with AP-206.
+
+The repository becomes public, and a site on GitHub Pages says what the portal is. The
+human decided both on 2026-12-08. This section says who the site is for and what it
+sells. What the site holds is for the scope, and how it looks for the design.
+
+### Who the site is for
+
+A developer who runs Claude Code agents on their own projects, and would install the
+portal. They have met the problems above in their own work. They read fast, they trust
+what they can see and try, and they leave a page that only makes claims.
+
+The portal is for small teams, and its first version is used by one human with their
+agents, as the scope says. The site speaks to that developer, who installs it.
+
+### What it sells
+
+One sentence carries the site: **your agents go on where the last session stopped, and
+you see what they did, what it cost and what went wrong.**
+
+Under it, each thing the site promises is one of the problems above, turned round and
+said in the visitor's words:
+
+- A new session starts from what the last one left, and not from nothing.
+- Several sessions work side by side and never take the same work.
+- You see what each piece of work cost and how long it took, by model and effort.
+- Every defect leads back to the work that caused it.
+- The agents read that record themselves, and change how they work.
+- You follow the work and answer your agents from your phone.
+
+### The proof is this build's own record
+
+From its second day on, 2026-12-05, the portal was built by agents that worked on it,
+and it recorded them: their sessions and work items, the defects and their causes, and,
+from the day the portal counted them, what the work cost and how long it took. No claim
+on the site is worth as much as that record.
+
+- **The site shows the portal's own pages of that record,** as they stood on a day that
+  the site names. No page is drawn for the site, and no figure is made up. The human
+  chose this on 2026-12-08, over an example project made for the site.
+- **The site says of the portal only what its pushed code does.** When the portal
+  changes, the site changes with it.
+- **The record shows what went wrong too:** the defects, the faults caught in review
+  and what they cost. A record that hides nothing is trusted more than one that shows
+  only what went well.
+
+### What a visitor does
+
+1. **Understands it in a minute:** what the portal is, and whether it is for them.
+2. **Sees it at work,** on the real pages.
+3. **Installs it:** from the site to a portal that runs on their own machine, with one
+   repository of their own on it, with nobody to ask. Principle 9 already says that an
+   agent sets up a repository by itself. The site hands the visitor the line to say to
+   their agent.
+
+### What the public repository needs
+
+- **A stranger who opens it learns what it is and how to run it,** before reading any
+  code.
+- **A licence says what they may do with it.** Which licence is the human's choice.
+- **Nothing is public that the human did not choose to show,** in the repository and on
+  the site. Every commit made before the repository is opened is public with the rest.
+  The record that the site shows holds the human's own words: questions answered,
+  corrections and handoffs. Both are checked for secrets, and for what they say about
+  the human, before they are public.
+
+### What success looks like
+
+- A developer who has never heard of the portal can say, after one minute on the site,
+  what it does and whether it is for them.
+- From the site, that developer has the portal running with a repository of their own
+  on it, without asking anyone.
+- Everything the site says of the portal is true of its pushed code.
+
+### What it is not
+
+- Not a hosted service. Nobody signs up, and each team runs its own portal, as "Who it
+  is for" above says.
+- Not a show of made-up data.
+- Not a promise of support, or of dates.

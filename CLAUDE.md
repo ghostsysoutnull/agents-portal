@@ -50,7 +50,7 @@ for the doc and the docs it links to. Do not write a page by hand. The HTML sits
 
 | Doc | What it holds |
 | --- | --- |
-| [docs/vision/vision.md](docs/vision/vision.md) | What the portal is, who it is for, the problem, the two pillars and the principles (agreed; epics and slices added on 2026-12-05; reaching the human away from the terminal, then the retrospective, added on 2026-12-06) |
+| [docs/vision/vision.md](docs/vision/vision.md) | What the portal is, who it is for, the problem, the two pillars and the principles (agreed; epics and slices added on 2026-12-05; reaching the human away from the terminal, then the retrospective, added on 2026-12-06; the portal shown to the world, a public site and a public repository, added on 2026-12-08) |
 | [docs/scope/scope.md](docs/scope/scope.md) | What the first version includes, what comes later and what stays out (agreed; review findings, then epics and slices, then commits and pushes, added on 2026-12-05; Telegram, then the retrospective, added on 2026-12-06; the Telegram page, and questions recorded with the switch on or off, then the timeline of the live sessions, then session names, added on 2026-12-07) |
 | [docs/design/records.md](docs/design/records.md) | Design part 1: the event log, the kinds of event, the things recorded, claims, how cost, time and defects reach a work item, and what the answers keep to stay fast (agreed) |
 | [docs/design/session-exchange.md](docs/design/session-exchange.md) | Design part 2: lead and the briefing, claiming and finishing items, handoff, dead sessions (agreed) |
