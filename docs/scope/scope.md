@@ -7,6 +7,8 @@ Epics and slices were added and agreed on 2026-12-05.
 Commits and pushes were added and agreed on 2026-12-05.
 Telegram was added and agreed on 2026-12-06.
 The retrospective was added and agreed on 2026-12-06.
+The Telegram page, and questions recorded whether the switch is on or off, were added
+and agreed on 2026-12-07.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -22,7 +24,8 @@ Agreed on 2026-12-04.
   is one of those projects.
 - **How humans see it:** web pages that only show. Humans change things through agents or
   the API. Added on 2026-12-06: one switch on the Activity page is the first thing a
-  human changes on a page, and Telegram is a second place to read and to answer.
+  human changes on a page, and Telegram is a second place to read and to answer. Added
+  on 2026-12-07: the Telegram page has the same switch.
 
 ## In the first version
 
@@ -45,7 +48,7 @@ Agreed on 2026-12-04.
 | Projects | Several projects in one flat list. |
 | Setup by agents | An agent creates a project and sets up its repository. The human's only steps belong to Claude Code: approving the repository's MCP server once, and switching telemetry on once per machine. Every other action in the portal is open to agents too. Rare actions such as setup add no weight to an ordinary session. |
 | The record | Nothing recorded is erased. Removing means archiving, and every change is itself recorded. |
-| Telegram | Added on 2026-12-06. The human follows a project and answers the agents' questions on Telegram, while a switch on the Activity page is on. "Telegram" below has it in full. |
+| Telegram | Added on 2026-12-06. The human follows a project and answers the agents' questions on Telegram, while a switch on the Activity page is on. Added on 2026-12-07: every question an agent asks is recorded and shown on the pages, with the switch on or off, and one page for the whole portal shows the connection, each project's switch, when and why Telegram was not reached, and the questions with their answers. "Telegram" below has it in full. |
 | Retrospective | Added on 2026-12-06. A retrospective is a step of its own, outside the ordinary session: an agent runs the skill `/retrospective`, reads what the portal recorded about how the work went, and suggests changes to how the agents work. Any agent with the portal's tools can run it. The portal records each retrospective and each of its suggestions, with the figure the suggestion expects to move and its state: made, in effect, helped or withdrawn. The retrospective puts each review finding it reads under a kind of fault, and the portal counts the kinds, so that a page can show whether a kind came back. An ordinary session records nothing more for it. Each time a work item is finished, the portal works out whether a retrospective is due, from a short fixed list of simple signs that the design names. The briefing says when one is due, and lists the suggestions in effect that are still watched, one line each. The agent puts a suggestion into effect itself when it changes the agents' own rules and instructions, in a commit the human can read and undo. The choice of model and effort stays with the human. A new section of the Quality page shows the retrospectives, their suggestions, what was changed for each and whether its figure moved. |
 
 ## Telegram
@@ -62,7 +65,9 @@ asks is asked at the terminal too, and the human may never answer on Telegram.
 - **A switch on a project's Activity page turns Telegram on and off** for that project.
   A project starts with it off.
 - **Off:** the portal sends nothing to Telegram and reads nothing from it. Agents work
-  as they do today, and make no call more.
+  as they do today, but for the one call that records each question: "Questions" below.
+- **The Telegram page has the same switch,** for each project: "The Telegram page"
+  below.
 - **On:** the three things below.
 - **The human connects the portal to Telegram once,** before a switch can be turned on.
   The portal then talks to that one Telegram account, and answers no other.
@@ -81,8 +86,9 @@ asks is asked at the terminal too, and the human may never answer on Telegram.
 **Questions**
 
 - **An agent that asks the human a question asks it at the terminal, as today, and
-  sends the same question to the portal.** The portal sends it to Telegram, with the
-  session and the work item that ask, and with each option as a button.
+  sends the same question to the portal.** While the switch is on, the portal sends it
+  to Telegram, with the session and the work item that ask, and with each option as a
+  button.
 - **The human answers at the terminal or on Telegram.** The answer that comes first
   holds. On Telegram it is a button or a typed text.
 - **Answered on Telegram:** the session that asked gets the answer and goes on, and its
@@ -98,10 +104,39 @@ asks is asked at the terminal too, and the human may never answer on Telegram.
   waiting on a human. Showing that apart stays in "Later", under "Waiting split by
   cause".
 - **The pages show it:** the Activity page lists the questions that wait for an answer,
-  the feed has a line for a question asked and for one answered, and a work item's page
-  shows its questions with their answers.
-- **Only while the switch is on.** With it off, no question is sent to the portal and
-  none is recorded.
+  each in full with its options, and says on a work item under way that it waits for the
+  human. The feed has a line for a question asked and for one answered, a work item's
+  page shows its questions with their answers, and the Telegram page lists the questions
+  of every project.
+- **With the switch on or off.** Every question is sent to the portal, recorded and
+  shown on the pages. The switch decides only whether it goes to Telegram. So the pages
+  show what waits for the human in every session, and waiting on a human is measured,
+  whether Telegram is used or not. Changed on 2026-12-07, at the human's word: until
+  then, with the switch off, no question was sent to the portal and none was recorded,
+  and a page would have shown nothing while a session waited at the terminal.
+- **A question that waits when the switch is turned on is sent to Telegram then,** so
+  that the human can turn it on when leaving the desk and answer from away. A question
+  that waits when the switch is turned off stays open, and waits at the terminal.
+
+**The Telegram page**
+
+Added on 2026-12-07, at the human's word. Until then the connection was seen only with a
+command, the reason Telegram was not reached was only in the portal's log, and an
+answered question was shown nowhere.
+
+- **One page for the whole portal,** because the portal has one connection, to one
+  Telegram account. Each project's Activity page links to it.
+- **The connection:** whether the portal is connected, to which account, and the command
+  that connects or disconnects it.
+- **Each project's switch,** which is turned there as on the Activity page.
+- **When Telegram was last not reached, and why,** for each project.
+- **Each project's questions:** those that wait first, each in full with how long it has
+  waited. Then the answered ones, each with its answer, where it was given and how long
+  it waited.
+- **It changes one thing only:** the switch. A question is answered at the terminal or
+  on Telegram, not on the page.
+- **Not on it:** the messages for what happens. The Activity page's feed has what
+  happened.
 
 **The menu**
 
@@ -111,7 +146,7 @@ asks is asked at the terminal too, and the human may never answer on Telegram.
   handoff, and the open defects.
 - **With several projects switched on, the menu asks which one first.**
 - **It changes one thing only:** it can turn the switch off. The switch is turned on
-  again on the Activity page, because with it off the portal reads nothing from
+  again on the Activity page or the Telegram page, because with it off the portal reads nothing from
   Telegram.
 
 **What leaves the machine while the switch is on**
@@ -152,6 +187,7 @@ does.
 | New work given to an agent from Telegram | Added on 2026-12-06. The human answers and reads there first. An instruction that no agent asked for is a larger thing. |
 | Answering Claude Code's own prompts from Telegram | Added on 2026-12-06. They do not pass through the portal. |
 | Choosing which messages Telegram gets | Added on 2026-12-06. One fixed list first. |
+| Answering a question on a page | Added on 2026-12-07. The Activity page and the Telegram page list the questions. The answer is typed at the terminal or on Telegram. |
 | A way other than Telegram to reach the human | Added on 2026-12-06. The questions and their answers are recorded on the portal, whatever carries them, so another way can be added. |
 | Lessons about one piece of code | Added on 2026-12-06. Such as a file that caused two defects, handed to the agent that changes it next. The portal keeps nothing of the code. |
 | Choosing or tuning what makes a retrospective due | Added on 2026-12-06. One fixed list first. |
