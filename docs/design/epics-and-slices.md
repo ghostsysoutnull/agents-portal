@@ -162,7 +162,7 @@ work item of its own.
 
 ## The tools
 
-The eight MCP tools stay eight. Since AP-123 and AP-115 they are eleven: `retrospective`, `ask` and `answered` joined them.
+The eight MCP tools stay eight. Since AP-123 and AP-115 they are eleven: `retrospective`, `ask` and `answered` joined them. Since AP-25 all eleven are built: `manage` was the one that was not.
 
 | Tool | What it gains |
 | --- | --- |
@@ -172,8 +172,9 @@ The eight MCP tools stay eight. Since AP-123 and AP-115 they are eleven: `retros
 | `look_up`, `claim` | A work item's detail names its epic and its slice, each with its title. |
 | `manage` | New actions: create an epic, create a slice, edit either, place a work item, set the order of the slices, close a slice, reopen a slice. |
 
-- **Before it:** AP-25, the `manage` tool that lets agents correct the record. It is not
-  built yet.
+- **Before it:** AP-25, the `manage` tool that lets agents correct the record. It was
+  built on 2026-12-07, with eight actions for work items and none for slices or epics
+  yet.
 - **The `/lead` skill gains a few lines:** take work from the slice under way first;
   when the briefing says a slice is to be checked, check it on the running thing and
   close it; and a slice whose title names nothing a human can see or do is not a slice.

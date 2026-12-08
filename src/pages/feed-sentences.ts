@@ -57,6 +57,8 @@ export class FeedSentences {
 				return this.#about("filed the defect", entry);
 			case "item-claimed":
 				return this.#about("claimed", entry);
+			case "item-released":
+				return this.#about("released", entry);
 			case "item-finished":
 				return this.#about("finished", entry);
 			case "item-archived":

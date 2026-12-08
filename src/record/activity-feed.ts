@@ -35,6 +35,7 @@ export type FeedWhat =
 	| "item-created"
 	| "defect-filed"
 	| "item-claimed"
+	| "item-released"
 	| "item-finished"
 	| "item-edited"
 	| "item-placed"
@@ -362,6 +363,7 @@ function entriesOf(
 		case "item-created":
 			return [itemEntry(event, whatCreated(event.details.kind))];
 		case "item-claimed":
+		case "item-released":
 		case "item-finished":
 		case "item-archived":
 		case "item-restored":

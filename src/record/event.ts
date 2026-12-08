@@ -92,6 +92,10 @@ export type EventBody =
 			readonly details: { readonly name: string };
 	  }
 	| {
+			readonly kind: "item-released";
+			readonly details: { readonly item: string };
+	  }
+	| {
 			readonly kind: "item-finished";
 			readonly details: { readonly item: string };
 	  }

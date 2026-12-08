@@ -93,6 +93,14 @@ Settled while building, on 2026-12-05:
 - **Only the session that holds an item can finish it.**
 - **A defect's cause is another item of the same project.**
 
+Settled on 2026-12-07, with AP-25: [the API](api-and-mcp.md), "The `manage` tool, a
+claim released and a cause recorded later (AP-25)", has the rules.
+
+- **A claim can be released by hand,** by any session that has not ended, its own or
+  another session's. The item stays started.
+- **The cause of a done defect can be recorded later, or corrected,** to another item of
+  the same project. It cannot be taken away.
+
 ## Handing off
 
 One call with three short sections:

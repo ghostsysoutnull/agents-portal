@@ -12,7 +12,7 @@ import {
 import { findUnderWay } from "./retrospectives.ts";
 import { UsageOnItems } from "./usage-on-items.ts";
 import { spendOf } from "./usage-totals.ts";
-import type { WorkItem } from "./work-items.ts";
+import type { CauseRecording, WorkItem } from "./work-items.ts";
 import type { WorkReading } from "./work-reading.ts";
 import { WorkTimes } from "./work-times.ts";
 
@@ -126,17 +126,26 @@ export function getWorkItem(workItems: WorkItemsById, item: string): WorkItem {
 	return workItem;
 }
 
+// A defect whose cause was recorded more than once is listed once, at the
+// place of its newest cause and with that cause.
 function defectsIn(
 	signEvents: readonly SignEvent[],
 	workItems: WorkItemsById,
 ): DefectWithCause[] {
-	return signEvents.flatMap((event) =>
-		event.kind === "cause-recorded" ? [defectOf(event.details, workItems)] : [],
+	const newestByDefect = new Map<string, CauseRecording>();
+	for (const event of signEvents) {
+		if (event.kind === "cause-recorded") {
+			newestByDefect.delete(event.details.item);
+			newestByDefect.set(event.details.item, event.details);
+		}
+	}
+	return [...newestByDefect.values()].map((recording) =>
+		defectOf(recording, workItems),
 	);
 }
 
 function defectOf(
-	{ item, cause }: { readonly item: string; readonly cause: string },
+	{ item, cause }: CauseRecording,
 	workItems: WorkItemsById,
 ): DefectWithCause {
 	return {

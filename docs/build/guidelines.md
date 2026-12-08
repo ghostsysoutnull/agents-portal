@@ -553,8 +553,9 @@ build beyond them:
 
 - **The shapes hold however the work item is made:** with `claim`, with `defect`, or
   through REST.
-- **A work item that falls short is rewritten,** not left: `POST .../items/{item}/edit`
-  changes its title, description or kind. Done work items keep the words they had.
+- **A work item that falls short is rewritten,** not left: `manage` with the action
+  `edit` changes its title, description or kind, since AP-25. Done work items keep the
+  words they had.
 - **The id a work item has in the build plan,** such as `S4-01`, goes under `More:`.
 
 ## The brief
@@ -613,7 +614,10 @@ The task's steps:
    slice is shown, and the task is claimed again after it.
 5. **The slice is closed,** as "Checking and closing a slice" in
    [epics and slices](../design/epics-and-slices.md) says, with what the tester saw for
-   each entry. Then the task is finished. Until AP-25, the work item that lets agents
-   correct the record, gives a way to close a slice, the task's closing note holds what
-   was seen for each entry, and the slice stays "to be checked". Added on 2026-12-07,
-   with AP-155.
+   each entry. Then the task is finished. Until a slice can be closed, the task's
+   closing note holds what was seen for each entry, and the slice stays "to be checked".
+   Added on 2026-12-07, with AP-155. Changed on the same day, with AP-25, the work item
+   that lets agents correct the record: this line said AP-25 would give a way to close a
+   slice, and it does not. Closing a slice comes with the portal's slice "You see an
+   agent check a slice, close it and say what it saw", whose other work items are not
+   created yet.

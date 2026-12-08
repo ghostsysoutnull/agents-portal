@@ -62,6 +62,7 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"session-found-dead": SESSION,
 	"session-came-back": SESSION,
 	"item-created": CHANGE,
+	"item-released": CHANGE,
 	"item-edited": CHANGE,
 	"item-placed": CHANGE,
 	"item-placed-in-epic": CHANGE,

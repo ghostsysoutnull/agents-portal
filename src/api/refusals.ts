@@ -1,7 +1,10 @@
 import type { Context, ErrorHandler, Handler, NotFoundHandler } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { CauseNotAnotherWorkItemError } from "../record/cause-not-another-work-item-error.ts";
 import { CauseNotStatedError } from "../record/cause-not-stated-error.ts";
+import { CauseOfNotADefectError } from "../record/cause-of-not-a-defect-error.ts";
 import { CommitMissingError } from "../record/commit-missing-error.ts";
+import { DefectNotDoneError } from "../record/defect-not-done-error.ts";
 import { DoneWorkItemNotArchivedError } from "../record/done-work-item-not-archived-error.ts";
 import { FindingAlreadyRejectedError } from "../record/finding-already-rejected-error.ts";
 import { FindingDoesNotFitError } from "../record/finding-does-not-fit-error.ts";
@@ -12,6 +15,7 @@ import { HeldWorkItemNotArchivedError } from "../record/held-work-item-not-archi
 import { InvalidCauseError } from "../record/invalid-cause-error.ts";
 import { KindDoesNotFitError } from "../record/kind-does-not-fit-error.ts";
 import { KindNameTakenError } from "../record/kind-name-taken-error.ts";
+import { NoClaimToReleaseError } from "../record/no-claim-to-release-error.ts";
 import { NoRetrospectiveUnderWayError } from "../record/no-retrospective-under-way-error.ts";
 import { NotADefectError } from "../record/not-a-defect-error.ts";
 import { OpenWorkOrderDoesNotFitError } from "../record/open-work-order-does-not-fit-error.ts";
@@ -29,6 +33,7 @@ import { SuggestionJudgedTooSoonError } from "../record/suggestion-judged-too-so
 import { SuggestionMoveNotAllowedError } from "../record/suggestion-move-not-allowed-error.ts";
 import { SuggestionsUsedUpError } from "../record/suggestions-used-up-error.ts";
 import { UnknownFindingError } from "../record/unknown-finding-error.ts";
+import { UnknownIsNoCauseError } from "../record/unknown-is-no-cause-error.ts";
 import { UnknownKindError } from "../record/unknown-kind-error.ts";
 import { UnknownProjectError } from "../record/unknown-project-error.ts";
 import { UnknownQuestionError } from "../record/unknown-question-error.ts";
@@ -66,6 +71,9 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[CauseNotStatedError, INPUT_DOES_NOT_FIT],
 	[NotADefectError, INPUT_DOES_NOT_FIT],
 	[InvalidCauseError, INPUT_DOES_NOT_FIT],
+	[CauseOfNotADefectError, INPUT_DOES_NOT_FIT],
+	[UnknownIsNoCauseError, INPUT_DOES_NOT_FIT],
+	[CauseNotAnotherWorkItemError, INPUT_DOES_NOT_FIT],
 	[FindingDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[SliceOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[OpenWorkOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
@@ -87,6 +95,8 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[WorkItemHeldError, RULE_REFUSES],
 	[WorkItemDoneError, RULE_REFUSES],
 	[WorkItemNotHeldError, RULE_REFUSES],
+	[NoClaimToReleaseError, RULE_REFUSES],
+	[DefectNotDoneError, RULE_REFUSES],
 	[WorkItemNeverClaimedError, RULE_REFUSES],
 	[WorkItemArchivedError, RULE_REFUSES],
 	[HeldWorkItemNotArchivedError, RULE_REFUSES],

@@ -54,7 +54,10 @@ export class ClaimReading {
 		this.#showSignOfLife(event);
 		if (event.kind === "item-claimed" && event.actor.kind === "session") {
 			this.#begin(event.actor.session, event.details.item, event.at);
-		} else if (event.kind === "item-finished") {
+		} else if (
+			event.kind === "item-finished" ||
+			event.kind === "item-released"
+		) {
 			this.#endClaimsOn(event.details.item, event.at);
 		} else if (
 			event.kind === "handoff-recorded" &&

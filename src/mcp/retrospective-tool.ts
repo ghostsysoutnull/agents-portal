@@ -18,6 +18,7 @@ import {
 } from "./retrospective-text.ts";
 import { writeStateSet, writeSuggestionMade } from "./suggestion-text.ts";
 import { sessionField, type Tool } from "./tool.ts";
+import { getActionNamed } from "./tool-actions.ts";
 import type { ToolAnswers } from "./tool-answers.ts";
 
 const NAME = "retrospective";
@@ -170,7 +171,7 @@ export class RetrospectiveTool implements Tool {
 			(call) =>
 				answers.answer(
 					{ tool: NAME, session: call.session, input: call },
-					(api) => actionNamed(call.action)(api, call),
+					(api) => getActionNamed(ACTIONS, call.action)(api, call),
 				),
 		);
 	}
@@ -179,17 +180,6 @@ export class RetrospectiveTool implements Tool {
 // Read after the action's own call, which was the session's sign of life.
 async function getSinceLast(api: ProjectApi): Promise<WorkSinceLastAnswer> {
 	return api.getNamingNoSession<WorkSinceLastAnswer>(SINCE_LAST_PATH);
-}
-
-// An action that is not known is refused before any call of the API.
-function actionNamed(name: string): Action {
-	const action = ACTIONS.get(name);
-	if (action === undefined) {
-		throw new RefusalError({
-			refusal: `No action "${name}": the actions are ${listActions()}.`,
-		});
-	}
-	return action;
 }
 
 // The suggestion is named in the address, so a call without it is refused
@@ -202,10 +192,4 @@ function requireSuggestion(suggestion: number | undefined): number {
 		});
 	}
 	return suggestion;
-}
-
-// Such as: start, read, kind and sort.
-function listActions(): string {
-	const names = [...ACTIONS.keys()];
-	return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }

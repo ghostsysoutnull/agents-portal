@@ -1,50 +1,35 @@
 import type { Hono } from "hono";
 import { z } from "zod";
-import type { Actor } from "../record/event.ts";
-import { actorFor } from "./actors.ts";
-import { answer } from "./came-back.ts";
+import type { Archive } from "../record/archive.ts";
 import { sessionNumber } from "./fields.ts";
-import { readBody } from "./input.ts";
-import type { PortalEnv, WorkItemContext } from "./portal-env.ts";
-import type { PortalRecord } from "./portal-record.ts";
-import {
-	getWorkItemInProject,
-	recordSignOfLifeIfNamed,
-} from "./work-item-addresses.ts";
+import type { PortalEnv } from "./portal-env.ts";
+import type { WorkItemChanges } from "./work-item-changes.ts";
 
 const Archiving = z.object({ session: sessionNumber.optional() });
 
-// What one of the two addresses does to the work item, by its id.
-type ArchivingAction = (item: string, actor: Actor) => void;
-
 // The addresses that archive a work item and bring it back.
 export class ArchiveAddresses {
-	readonly #record: PortalRecord;
+	readonly #archive: Archive;
+	readonly #changes: WorkItemChanges;
 
-	constructor(record: PortalRecord) {
-		this.#record = record;
+	constructor(archive: Archive, changes: WorkItemChanges) {
+		this.#archive = archive;
+		this.#changes = changes;
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
-		const item = "/projects/:project/items/:item";
-		const { archive } = this.#record;
-		api.post(`${item}/archive`, (context) =>
-			this.#act(context, (id, actor) => archive.archiveWorkItem(id, actor)),
+		const itemPath = "/projects/:project/items/:item";
+		api.post(`${itemPath}/archive`, (context) =>
+			this.#changes.serve(context, {
+				body: Archiving,
+				apply: ({ item, actor }) => this.#archive.archiveWorkItem(item, actor),
+			}),
 		);
-		api.post(`${item}/restore`, (context) =>
-			this.#act(context, (id, actor) => archive.restoreWorkItem(id, actor)),
+		api.post(`${itemPath}/restore`, (context) =>
+			this.#changes.serve(context, {
+				body: Archiving,
+				apply: ({ item, actor }) => this.#archive.restoreWorkItem(item, actor),
+			}),
 		);
-	}
-
-	// Answers with the work item as it is after the action.
-	async #act(
-		context: WorkItemContext,
-		action: ArchivingAction,
-	): Promise<Response> {
-		const { session } = await readBody(context, Archiving);
-		recordSignOfLifeIfNamed(context, this.#record, session);
-		const { id } = getWorkItemInProject(this.#record, context.req.param());
-		action(id, actorFor(session));
-		return answer(context, { item: this.#record.workItems.get(id) });
 	}
 }

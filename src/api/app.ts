@@ -4,6 +4,7 @@ import type { NotReachedTimes } from "../telegram/not-reached-times.ts";
 import type { TelegramSetup } from "../telegram/telegram-setup.ts";
 import { ActivityAddress } from "./activity-address.ts";
 import { ArchiveAddresses } from "./archive-addresses.ts";
+import { CorrectionAddresses } from "./correction-addresses.ts";
 import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
 import { logAtTheDoor } from "./door-log.ts";
 import { EpicAddresses } from "./epic-addresses.ts";
@@ -31,6 +32,7 @@ import { TelemetryAddress } from "./telemetry-address.ts";
 import { TimelineAddress } from "./timeline-address.ts";
 import { TotalsAddress } from "./totals-address.ts";
 import { WorkItemAddresses } from "./work-item-addresses.ts";
+import { WorkItemChanges } from "./work-item-changes.ts";
 
 // The MCP tools of a project, served over HTTP.
 export type McpEndpoint = {
@@ -177,7 +179,9 @@ function buildApi({
 	api.use("/projects/:project/*", recordSignOfLifeOnReads(record.signsOfLife));
 	new ProjectAddresses(record, new ProjectStanding(record)).addTo(api);
 	new WorkItemAddresses(record).addTo(api);
-	new ArchiveAddresses(record).addTo(api);
+	const workItemChanges = new WorkItemChanges(record);
+	new ArchiveAddresses(record.archive, workItemChanges).addTo(api);
+	new CorrectionAddresses(record, workItemChanges).addTo(api);
 	new FindingAddresses(record).addTo(api);
 	new SliceAddresses(record).addTo(api);
 	new EpicAddresses(record).addTo(api);

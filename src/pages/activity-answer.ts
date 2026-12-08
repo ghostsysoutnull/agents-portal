@@ -84,6 +84,7 @@ type WorkItemEntry = NamedWorkItem & {
 		| "item-created"
 		| "defect-filed"
 		| "item-claimed"
+		| "item-released"
 		| "item-finished"
 		| "item-archived"
 		| "item-restored";

@@ -8,8 +8,10 @@ import {
 	type WorkItemKind,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { causeEvent } from "./finish-rules.ts";
 import { BY_EPIC, BY_SLICE, type GroupPlacing } from "./groupings.ts";
 import { isBefore } from "./is-before.ts";
+import { requireLaterCauseFit } from "./later-cause-rules.ts";
 import {
 	isFirstOf,
 	requireOpenWorkItemsOnce,
@@ -90,6 +92,12 @@ export type Placing = {
 export type EpicPlacing = {
 	readonly item: string;
 	readonly epic: number;
+};
+
+// A defect and the work item that caused it.
+export type CauseRecording = {
+	readonly item: string;
+	readonly cause: string;
 };
 
 // The ids of the open work items of a project that go first, in the order
@@ -204,6 +212,17 @@ export class WorkItems {
 				kind: "item-edited",
 				details: { item, ...differing },
 			});
+		}
+	}
+
+	// Records or corrects the cause of a done defect. Records nothing when the
+	// defect has that cause already.
+	recordCause(recording: CauseRecording, actor: Actor): void {
+		const defect = this.get(recording.item);
+		requireLaterCauseFit(defect, recording.cause);
+		this.get(recording.cause);
+		if (defect.cause !== recording.cause) {
+			this.#log.add(causeEvent(recording, actor));
 		}
 	}
 

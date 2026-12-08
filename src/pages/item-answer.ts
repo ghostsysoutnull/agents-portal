@@ -67,6 +67,7 @@ type ItemEventBody =
 	| {
 			readonly kind:
 				| "item-claimed"
+				| "item-released"
 				| "item-finished"
 				| "item-archived"
 				| "item-restored"

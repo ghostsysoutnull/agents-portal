@@ -235,6 +235,7 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 | `ask` | `session`, `text`, and `options` if any. Added with AP-115. | `POST .../questions` |
 | `answered` | `session`, `question`, `answer`. Added with AP-115. | `POST .../questions/{number}/answer` |
 | `handoff` | `session`, `done`, `left`, `learned`, and `itemsDone` and `itemsLeft` if any | `POST .../sessions/{session}/handoff` |
+| `manage` | `session`, `action`, and the fields of the action: `item`, `kind`, `title`, `description`, `text`, `items`, `cause`. Built with AP-25. | One call, by the action: "The `manage` tool, a claim released and a cause recorded later (AP-25)" below has the table. |
 
 **What each tool answers**
 
@@ -276,7 +277,9 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
   rules for every text.
 
 `look_up` by text and the `manage` tool come with S4-01 and S4-02. Since AP-24, built
-on 2026-12-06, `look_up` searches by text; `manage` still comes with S4-02.
+on 2026-12-06, `look_up` searches by text. Since AP-25, built on 2026-12-07, `manage`
+is built: "The `manage` tool, a claim released and a cause recorded later (AP-25)"
+below.
 
 **Who holds a work item, in `look_up`**
 
@@ -491,7 +494,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | 400 | The input does not fit: a field is missing or wrong, a section is too long, or a cause is missing, not allowed or not valid. Since AP-115, a question's text or options, or an answer, that do not fit. |
 | 403 | The request's host is not the portal's own. |
 | 404 | The project, work item, session, slice, epic or, since AP-115, question does not exist, a cause that names no work item included. For a project, the answer lists the projects that exist. |
-| 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, or since AP-27 archived, the session has ended, the project's key is taken, or a state of the repository names a commit the portal lacks and the state does not bring (added on 2026-12-05, with AP-63). Since AP-115, an answer to a question another session asked. |
+| 409 | A rule of the record refuses: the work item is held, done, not held or never claimed, since AP-25 held by no session at a release or not done at a `cause`, or since AP-27 archived, the session has ended, the project's key is taken, or a state of the repository names a commit the portal lacks and the state does not bring (added on 2026-12-05, with AP-63). Since AP-115, an answer to a question another session asked. |
 | 415 | A write that is not JSON. |
 
 **What each write takes and answers**
@@ -505,6 +508,8 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../items/{item}/finish` | `session`, and `closingNote` and `cause` if any | `item`, and since AP-124 `retrospectiveDue` when a retrospective is due |
 | `POST .../items/{item}/edit` | Any of `title`, `description` and `kind`, at least one, and `session` if there is one | `item` |
 | `POST .../items/{item}/note` | `text`, and `session` if there is one | `item`, with its notes |
+| `POST .../items/{item}/release` | `session` if there is one; built with AP-25 | `item` |
+| `POST .../items/{item}/cause` | `cause`, and `session` if there is one; built with AP-25 | `item` |
 | `POST .../items/{item}/finding` | `foundBy`, `text`, one of `countsAgainst` and `rejected`, and `foundByRun`, `countsAgainstRun` and `session` if any | `item`, with its notes and its findings, and `finding`: the one it recorded. Since AP-56, one of the three: these two and `forLater`, the id of the work item a remark for later concerns, which gets a note. |
 | `POST .../items/{item}/findings/{number}/reject` and `.../withdraw` | `session` if there is one | `item`, with its notes and its findings |
 | `POST .../questions` | `session`, `text`, and `options` if any; added with AP-115 | `question`. Since AP-164 every question is recorded, with the Telegram switch on or off; until then `recorded`, with `because` when it was false |
@@ -520,8 +525,8 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 **Editing a work item**
 
 Settled on 2026-12-05, with AP-41. The address was pulled forward from S4-02, so that the
-descriptions of the open work items could be rewritten. The `manage` tool still comes with
-S4-02: until then an edit is made through REST.
+descriptions of the open work items could be rewritten. The `manage` tool came with
+S4-02: until then an edit was made through REST. Since AP-25, built on 2026-12-07, the tool does it: "The `manage` tool, a claim released and a cause recorded later (AP-25)" below.
 
 *What the address takes*
 
@@ -569,7 +574,8 @@ S4-02: until then an edit is made through REST.
   leaves the cause.
 - **The cause is cleared, not hidden.** A work item changed back into a defect has no
   cause, until one is recorded again. Nothing records a cause on a done work item before
-  the `cause` address of S4-02, so until then it stays unknown.
+  the `cause` address of S4-02, so until then it stays unknown. Since AP-25 that address
+  records one.
 - **The `cause-recorded` event stays in the log,** and in the history of the work item
   and of its cause item.
 - **Only the edited work item loses its cause.** A defect that caused another defect
@@ -679,7 +685,8 @@ Added on 2026-12-05, with AP-21, for the Item page.
   the session is from a run on a session.
 - **A claim ends** as the record ends it: when the work item is finished, when its
   session claims another work item or hands off, and, for a session found dead, at the
-  session's last sign of life.
+  session's last sign of life. Since AP-25 also when it is released, at the time of the
+  release.
 - **A session that comes back and gets the work item back** has a new claim from then
   on. The one before stays ended.
 
@@ -1524,8 +1531,8 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 **The order of open work**
 
 Settled on 2026-12-06, with AP-26. `POST /projects/{project}/order` puts the work items
-it names first in the project's open work. The `manage` tool still comes with S4-02:
-until then an agent sets the order through REST, as it makes an edit.
+it names first in the project's open work. The `manage` tool came with S4-02:
+until then an agent set the order through REST, as it made an edit. Since AP-25, built on 2026-12-07, the tool does it: "The `manage` tool, a claim released and a cause recorded later (AP-25)" below.
 
 What it sets is the order of the work items: one list of the project's open work items,
 in which a slice has no part. It is called "this order" below.
@@ -1628,14 +1635,15 @@ its open work items in this order.
 
 - **A place other than first.** To move a work item down, the ones wanted before it are
   named.
-- **The order through an MCP tool,** which comes with `manage`, in S4-02.
+- **The order through an MCP tool,** which came with `manage`, in S4-02, built with
+  AP-25.
 
 **Archiving a work item**
 
 Settled on 2026-12-06, with AP-27, on three choices of the human: only work that is not
 done is archived, what was archived can be brought back, and archiving an epic or a
 slice is a work item of its own. Archiving a project is a work item of its own too. The
-`manage` tool still comes with S4-02: until then a work item is archived through REST.
+`manage` tool came with S4-02: until then a work item was archived through REST. Since AP-25, built on 2026-12-07, the tool does it: "The `manage` tool, a claim released and a cause recorded later (AP-25)" below.
 
 *The one rule*
 
@@ -1782,7 +1790,7 @@ slice is a work item of its own. Archiving a project is a work item of its own t
   history they read "archived" and "brought back". Their mark is "change", grey.
 - **`look_up` with the id** answers the detail, its first line with the status alone:
   "AP-5 feature, archived: " and the title. It names no holder. The refusal's "restore
-  it first" is done through REST until `manage` is built.
+  it first" was done through REST until `manage` was built, with AP-25.
 - **The tools' refusals** are REST's lines: `claim` on an archived work item, and
   `handoff` that marks one done.
 
@@ -1791,15 +1799,173 @@ slice is a work item of its own. Archiving a project is a work item of its own t
 - **Archiving a project,** and an epic or a slice: each is a work item of its own.
 - **A list of the archived on a page.** The Project page counts them, and they are
   reached by their id, or through `status` `archived`.
-- **A tool for agents to archive and to bring back with,** which comes with `manage`,
-  in S4-02.
+- **A tool for agents to archive and to bring back with,** which came with `manage`,
+  in S4-02, built with AP-25.
+
+**The `manage` tool, a claim released and a cause recorded later (AP-25)**
+
+Settled on 2026-12-07, with AP-25, S4-02 of the build plan. Agents get the eleventh tool
+of "The MCP tools" above, `manage`, the one that was not built, for the rare changes that put the record right. Until then an agent made them
+through REST, and two of them nobody could make: end a claim by hand, and record a cause
+on a defect that is done. This block adds those two addresses, `release` and `cause`,
+and the tool.
+
+*The `release` address*
+
+- **`POST /projects/{project}/items/{item}/release` ends the claim on the work item,**
+  whichever session holds it. Its body takes `session` or leaves it, as for a note: with
+  it the session is recorded as who released and the call is its sign of life, without
+  it an API caller is. It answers `item`, as `archive` does.
+- **Any session that has not ended may release, its own claim or another session's.**
+  The claim it corrects is most often another session's: one that still shows signs of
+  life and works on something else. A session found dead needs no release, since its
+  claim ended already. An ended session is refused as in every call, and an unknown one
+  is answered with 404.
+- **It adds one `item-released` event,** with the work item, by the session or the API
+  caller. Where it is read: `src/record/claim-reading.ts`, which is the one place that
+  works the claims out, ends the claim on the work item at the event's time. Every
+  reader of claims reads through it: who holds what, the claims of a work item and of a
+  session, the time and the cost of a work item, the timeline, the briefing.
+- **The work item stays started,** and is held by no session, as after a handoff that
+  left it unfinished. It can be claimed again by any session, archived, and edited.
+- **A work item that no session holds is refused with 409:** "Work item AP-2 is held by
+  no session: there is no claim to release." So it is for one that is open, started and
+  not held, done or archived, and for one whose session was found dead. Nothing is
+  recorded.
+- **The session that held it is not told.** Its next `finish` or `finding` is refused as
+  for any work item it does not hold, with the line that tells it to claim first. What
+  it spends until it claims again reaches no work item, as between two claims. Its
+  handoff can still mark the work item done while no other session holds it, as a
+  handoff does for any work item its session claimed at some time. A question it asked
+  stays open.
+- **The refusals are in the order of `archive`:** the body, the project, the session,
+  the work item, then that no session holds it.
+- **A released claim is not a lapsed one.** A session whose claim was released and that
+  is then found dead has no work item in the briefing's dead sessions, and gets none
+  back when it returns.
+- **The feed and the history** have a release as they have an archive: the feed's
+  sentence is "released AP-5", with the work item named as every line names it, in the
+  work item's own history "released", and its mark is "change", grey. The entry's `what`
+  is `item-released`. Telegram gets no message for it, as for an archive.
+- **An address beside it:** `release` is a fixed word after the work item, like `claim`
+  and `archive`, so no pattern of another address takes it.
+
+*The `cause` address*
+
+- **`POST /projects/{project}/items/{item}/cause` records the cause of a done defect,
+  or corrects the one it has.** Its body takes `cause`, the id of a work item, and
+  `session` or leaves it, as above. It answers `item`.
+- **Only a done defect takes it.** A defect that is not done states its cause at its
+  finish, as before. So "no archived defect has a cause" of "Archiving a work item"
+  still holds, since done work is not archived.
+- **The cause is another work item of the same project, of any status,** an archived one
+  included, as at a finish.
+- **The word `unknown` is refused,** for a defect with no cause too, where it would
+  change nothing.
+- **It adds one `cause-recorded` event,** the kind a finish adds, with the defect and the
+  cause. The defect then has the newer cause wherever it is shown or counted: its own
+  answer, the defects its cause item caused, `defectsCaused` of the totals' rows and its
+  rows of `defects`, and the Quality page. Where it is read: `recordCause` in `src/record/work-item-reading.ts`
+  keeps the newest, and those readers ask the work item for its cause.
+- **The cause it has already records nothing,** and is answered as done, with the work
+  item as it is.
+- **The old cause item keeps the first event in its history,** and the new one gets the
+  correction: a history tells what happened and is not rewritten.
+- **The lines of a finish stay word for word.** The two refusals below that a finish
+  has too, for a work item that is not a defect and for a cause that does not fit, end
+  differently here, since a finish's lines speak of finishing again and of `unknown`.
+- **The refusals,** checked in this order, each with nothing recorded:
+  - the work item does not exist: 404, the line of every address;
+  - it is not a defect: 400, "Work item AP-1 is not a defect, so it has no cause:
+    record a cause on a defect.";
+  - it is archived: 409, "Work item AP-5 is archived: restore it first.";
+  - it is open or started: 409, "Work item AP-5 is not done: its cause is stated when it
+    is finished.";
+  - the cause is the word `unknown`: 400, "\"unknown\" is no work item: name the work
+    item that caused AP-3.";
+  - the cause is the defect itself, or its key is not the project's: 400, "Work item
+    XY-1 cannot be the cause of AP-3: name another work item of the same project.";
+  - the cause names no work item: 404, the line of every address.
+- **A cause that is no id is refused by one of the last two, as at a finish.** The key of
+  an id is what stands before its last hyphen, and for a text with no hyphen all but
+  its last character (`projectKeyOf` in `src/record/project-key-of.ts`). So "zebra" is
+  of another project, 400, and "AP1", or "AP-1 " with a space at its end, is a work
+  item of the project that does not exist, 404.
+- **A body without `cause`, or with one that is not a text of at least one character,**
+  is refused with 400 before the sign of life, as every malformed body.
+- **The work of a period lists a defect once,** at the place of its newest
+  `cause-recorded` of the period and with the cause that event names. Until now each
+  such event was a row, which was the same thing while a defect had one. Where it is
+  read: `defectsIn` in `src/record/work-since-last.ts`, which the work since the last
+  retrospective and a past retrospective's "What it read" both go through. So a past
+  retrospective keeps the cause it read, when the cause is corrected after its period,
+  and a defect edited to another kind stays in the list with the event's cause, as
+  [the retrospective](retrospective.md) has it.
+- **A correction is a sign that a retrospective is due,** as a cause recorded at a
+  finish is: the count of defects that got a cause counts the work items with a
+  `cause-recorded` after the mark (`src/record/retrospective-due.ts`), each once.
+- **The feed and the history** word a cause recorded later as they word one recorded at
+  a finish. Nothing changes there.
+
+*The tool*
+
+- **`manage` takes `session`, `action`, and the fields of the action.** A field the
+  action lacks is left out of the body, for the address to refuse, and a field of
+  another action is not sent.
+
+| Action | Fields | REST call | Answer |
+| --- | --- | --- | --- |
+| `create` | `kind`, `title`, `description` | `POST .../items` | "Created AP-190." |
+| `edit` | `item`, and any of `title`, `description` and `kind` | `POST .../items/{item}/edit` | "Edited AP-5." |
+| `note` | `item`, `text` | `POST .../items/{item}/note` | "Added a note to AP-5." |
+| `order` | `items`, a list of ids | `POST .../order` | "Put 3 work items first in the open work.", "1 work item" for one, and "0 work items" for the empty list |
+| `archive` | `item` | `POST .../items/{item}/archive` | "Archived AP-5." |
+| `restore` | `item` | `POST .../items/{item}/restore` | "Brought AP-5 back." |
+| `cause` | `item`, `cause` | `POST .../items/{item}/cause` | "Recorded AP-3 as the cause of AP-5." |
+| `release` | `item` | `POST .../items/{item}/release` | "Released AP-5." |
+
+- **Every call names the session,** so each is the session's sign of life, and each
+  change is recorded as the session's.
+- **An unknown action is refused before any call of the API,** with the list: "No action
+  "x": the actions are create, edit, note, order, archive, restore, cause and release."
+  So it is no sign of life, as with `retrospective`.
+- **An action that names its work item in the address and is called without `item`** is
+  refused before any call of the API too: "The action edit needs "item": the id of the
+  work item."
+- **An action that changes nothing answers its line all the same:** `archive` of an
+  archived work item, `restore` of one that is not archived, and `cause` with the cause
+  the defect has. The work item is as the line says.
+- **A refusal of the address is the tool's refusal,** REST's one line, as for every
+  tool. A session that came back is told so in the first line, as in every tool.
+- **The fields that take a text say its shape in a line,** as [the texts](texts.md),
+  "Where the guidance is carried", asks: `title` and `description` as `claim` says them,
+  and `text` as a note: one sentence, or a first line and then the labelled parts.
+- **The `/lead` skill names the tool and its eight actions** in one entry of "While
+  working", in `templates/skills/` and in this repository's copy, and its list of the
+  portal's tools gains `manage`.
+- **What it may cost:** one call of the API for each call of the tool, and each address
+  reads what it read before. `release` reads the claims once.
+
+*Left out*
+
+- **Taking a cause away,** so that a defect's cause is unknown again. The word `unknown`
+  is refused.
+- **Naming a slice or an epic at `create`,** and the actions for slices and epics:
+  create and edit either, place a work item, order the slices, close and reopen a slice.
+  [Epics and slices](epics-and-slices.md), "The tools", has them, and they come with the
+  portal's slice "You see an agent check a slice, close it and say what it saw".
+- **Telling the session whose claim was released,** and a line on the pages that says a
+  claim ended by a release and not by a handoff.
+- **Archiving a project, an epic or a slice,** which are AP-98, a project can be
+  archived and brought back, and AP-99, an epic or a slice can be archived and brought
+  back.
 
 **What comes with later slices**
 
 | Address | Comes with |
 | --- | --- |
 | `totals` | Slice 2: AP-8, then AP-37, AP-44 and AP-38 |
-| `release` and `cause`, and the `manage` tool | S4-02. `edit` was built ahead, with AP-41 |
+| `release` and `cause`, and the `manage` tool | S4-02, built on 2026-12-07, with AP-25. `edit` was built ahead, with AP-41 |
 | `archive` of a project | AP-98, a project can be archived and brought back. `archive` of a work item was built on 2026-12-06, with AP-27 |
 | The claims a session held before, on one session | S3-05 |
 | `activity` | AP-32, the Activity page |

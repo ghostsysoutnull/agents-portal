@@ -454,7 +454,8 @@ as at the other reads. A project that is not known is 404.
 - **A refusal** is the address's line, as for every tool. The text of the tools'
   descriptions of fields is the developer's, short, as for the other tools.
 - **The tools are 11 in the design, and 10 are built:** these two join the nine of
-  [the API](api-and-mcp.md), of which `manage` is not built. They are listed after
+  [the API](api-and-mcp.md), of which `manage` is not built. Since AP-25, built on
+  2026-12-07, `manage` is, and all 11 are built. They are listed after
   `look_up` and before `handoff`, as the API's table has them, and `retrospective`,
   of AP-123, stays last.
 

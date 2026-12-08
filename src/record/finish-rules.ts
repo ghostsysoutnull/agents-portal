@@ -3,7 +3,7 @@ import type { Actor, NewEvent } from "./event.ts";
 import { InvalidCauseError } from "./invalid-cause-error.ts";
 import { NotADefectError } from "./not-a-defect-error.ts";
 import { projectKeyOf } from "./project-key-of.ts";
-import type { WorkItem, WorkItems } from "./work-items.ts";
+import type { CauseRecording, WorkItem, WorkItems } from "./work-items.ts";
 
 export const CAUSE_UNKNOWN = "unknown";
 
@@ -33,12 +33,16 @@ export class FinishRules {
 	}
 
 	#requireCauseInSameProject(item: string, cause: string): void {
-		const isOwnProject = projectKeyOf(cause) === projectKeyOf(item);
-		if (cause === item || !isOwnProject) {
+		if (!isAnotherOfSameProject(item, cause)) {
 			throw new InvalidCauseError(item, cause);
 		}
 		this.#workItems.get(cause);
 	}
+}
+
+// A defect's cause is another work item of the defect's own project.
+export function isAnotherOfSameProject(item: string, cause: string): boolean {
+	return cause !== item && projectKeyOf(cause) === projectKeyOf(item);
 }
 
 function requireNoCause(item: string, cause: string | undefined): void {
@@ -53,16 +57,27 @@ export function finishingEvents({
 	cause,
 }: Finishing): NewEvent[] {
 	const actor: Actor = { kind: "session", session };
-	const project = projectKeyOf(item);
 	const events: NewEvent[] = [];
 	if (cause !== undefined && cause !== CAUSE_UNKNOWN) {
-		events.push({
-			project,
-			actor,
-			kind: "cause-recorded",
-			details: { item, cause },
-		});
+		events.push(causeEvent({ item, cause }, actor));
 	}
-	events.push({ project, actor, kind: "item-finished", details: { item } });
+	events.push({
+		project: projectKeyOf(item),
+		actor,
+		kind: "item-finished",
+		details: { item },
+	});
 	return events;
+}
+
+export function causeEvent(
+	{ item, cause }: CauseRecording,
+	actor: Actor,
+): NewEvent {
+	return {
+		project: projectKeyOf(item),
+		actor,
+		kind: "cause-recorded",
+		details: { item, cause },
+	};
 }

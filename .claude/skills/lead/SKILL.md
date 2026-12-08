@@ -11,7 +11,7 @@ and time reach the right work item. Both depend on the portal knowing what you a
 working on, and the steps below are how it knows.
 
 The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `claim`,
-`finish`, `defect`, `finding`, `look_up`, `ask`, `answered` and `handoff`.
+`finish`, `defect`, `finding`, `manage`, `look_up`, `ask`, `answered` and `handoff`.
 
 ## Steps
 
@@ -72,6 +72,13 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
   to that work item as a note, for whoever takes it next. It counts against nobody.
   When no work item holds that work yet, create it first. When such a finding is
   rejected or withdrawn later, its note stays: add a note there that says so.
+- **To put the record right, call `manage`** with an `action` and its fields. `create`
+  makes a work item without claiming it. `edit` changes a title, a description or a
+  kind. `note` adds a note to any work item. `order` puts the open work items you name
+  first. `archive` puts a work item that is not done out of view, and `restore` brings
+  it back. `cause` records or corrects the cause of a done defect. `release` ends a
+  claim that nobody works under, yours or another session's: check first that its
+  session is not at work on it.
 - **Put the work item's id in commit messages and pull request titles,** for example
   `AP-12: notes on work items`. It is how a faulty line of code leads back to the work
   item that caused it.

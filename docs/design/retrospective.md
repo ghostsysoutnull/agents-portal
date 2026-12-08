@@ -518,7 +518,9 @@ suggestions still watched comes with AP-126, and the lines of `/lead` with AP-12
 - **Defects that got a cause:** the work items with a `cause-recorded` after the mark. A
   finish with the cause `unknown` records no `cause-recorded`, so it does not count. A
   cause is recorded only when a defect is marked done, by `finish` or by a handoff, so
-  each counts once.
+  each counts once. Since AP-25 a cause is also recorded or corrected after the finish,
+  by the `cause` address: the count is of work items, so a defect still counts once,
+  and a correction after the mark is a sign.
 - **The work item of any retrospective** of the project, the newest or an older one, is
   counted in neither sign, whatever its kind now.
 - **Due** means: no retrospective is under way, and 10 or more work items were finished,
@@ -1747,6 +1749,9 @@ with its cause unknown is not in the list. Each entry has:
 - `causeTitle`: the title now of the work item that caused it.
 - **A defect edited to another kind after its finish** stays in the list, with the
   event's cause, as the signs count it: the event stays in the log.
+- **A defect whose cause was recorded more than once in the period,** which the `cause`
+  address of AP-25 makes possible, is in the list once: at the place of its newest
+  `cause-recorded` of the period, with the cause that event names.
 
 **The work items finished** are those with an `item-finished` event in the period, in
 the order of those events, whether `finish` or a handoff marked them done. A done work

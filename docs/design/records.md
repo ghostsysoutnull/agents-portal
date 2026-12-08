@@ -360,13 +360,13 @@ Each fact has one kind, so the state learns each fact from one place.
 | `item-created` | an item is created or a defect is filed | item, kind, title, description |
 | `item-claimed` | a session claims an item | item |
 | `session-named` | a session gives itself a name, with a claim | name. Added on 2026-12-07, with AP-179: [session names](session-names.md), "A session is given a name when it claims work (AP-179)". |
-| `item-released` | a claim is released by hand | item |
+| `item-released` | a claim is released by hand | item. Built on 2026-12-07, with AP-25: [the API](api-and-mcp.md), "The `manage` tool, a claim released and a cause recorded later (AP-25)". |
 | `item-finished` | an item is marked done | item |
 | `item-edited` | the title, description or kind changes | item, and of the three the new values that differ from the old ones |
 | `item-archived` | an item is archived | item. Built on 2026-12-06, with AP-27. |
 | `item-restored` | an archived item is brought back | item. Added on 2026-12-06, with AP-27. |
 | `note-added` | a note is added to an item | item, text |
-| `cause-recorded` | a defect's cause is recorded or corrected | item, cause item |
+| `cause-recorded` | a defect's cause is recorded or corrected | item, cause item. Since AP-25 also added after the finish, by the `cause` address. |
 | `order-set` | work items are put first in the order of open work | items, the ids of those work items in the order given. Built on 2026-12-06, with AP-26. |
 | `telegram-switched` | Telegram is turned on or off for a project | on, true or false. Added on 2026-12-06, with AP-108: [Telegram](telegram.md), "The switch in the record, and its address (AP-108)". |
 | `question-asked` | a session gives the portal a question for the human, while Telegram is on and connected | question, its number in the project; item, the work item the session holds, absent when none; text; options. Added on 2026-12-06, with AP-115: [questions on Telegram](telegram-questions.md), "A question is asked, answered and closed on the portal (AP-115)". |
@@ -561,7 +561,8 @@ A claim does two jobs with one action:
 
 A session holds one claim at a time. Claiming another item ends the claim on the previous
 one. A claim also ends when the agent marks the item done, at handoff, or when the session
-is found dead.
+is found dead. Since AP-25 it also ends when it is released by hand, by any session or
+through the API: the item stays started and is held by no session.
 
 ## How cost and time reach a work item
 

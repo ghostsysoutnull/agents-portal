@@ -269,6 +269,9 @@ written where it reads them when it writes:
 | `finish` | `closingNote` | One line that says what is so now, then the parts `Done:`, `Checked:`, `Design:`, `Left out:`, `More:`. |
 | `handoff` | `done`, `left`, `learned` | A list, one entry on each line, each starting with `- `; `- Nothing.` when there is nothing. |
 | `handoff` | `itemsLeft` | A note on each unfinished work item: where it stands, then `Done so far:`, `Next:`, `Watch out:`, `More:`. |
+| `manage` | `title` | For create and edit: what it is, or for a defect what goes wrong, in a human's words, on one line. Added with AP-25, as the next two. |
+| `manage` | `description` | For create and edit: one line that says what it is, then the parts `You get:`, `Includes:`, `Before it:`, `Left out:`, `More:`; for a defect `Seen:`, `Expected:`, `You get:`, `Not known:`, `More:`. |
+| `manage` | `text` | For note: where the work item stands in one sentence, or a first line and then the parts `Done so far:`, `Next:`, `Watch out:`, `More:`. |
 | `retrospective` | `text` | For suggest: what to change in how the agents work, in one sentence on one line. Added with AP-126. |
 | `retrospective` | `why` | For state helped or withdrawn: why, in one line. Added with AP-126. |
 | `retrospective` | `name` | For kind: what went wrong, not where, in a few words on one line, with no full stop. Added with AP-125. |

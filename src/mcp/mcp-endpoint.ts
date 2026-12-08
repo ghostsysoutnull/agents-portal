@@ -10,6 +10,7 @@ import { FinishTool } from "./finish-tool.ts";
 import { HandoffTool } from "./handoff-tool.ts";
 import { LeadTool } from "./lead-tool.ts";
 import { LookUpTool } from "./look-up-tool.ts";
+import { ManageTool } from "./manage-tool.ts";
 import type { RestApi } from "./project-api.ts";
 import { RetrospectiveTool } from "./retrospective-tool.ts";
 import type { Tool } from "./tool.ts";
@@ -46,6 +47,7 @@ function buildTools(): readonly Tool[] {
 		new AskTool(),
 		new AnsweredTool(),
 		new HandoffTool(),
+		new ManageTool(),
 		new RetrospectiveTool(),
 	];
 }

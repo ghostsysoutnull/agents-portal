@@ -2,6 +2,7 @@ import type { ClaimReading, LapsedClaim } from "./claim-reading.ts";
 import type { Actor, NewEvent } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { FinishRules, finishingEvents } from "./finish-rules.ts";
+import { NoClaimToReleaseError } from "./no-claim-to-release-error.ts";
 import { noteEvent } from "./notes.ts";
 import { isOpenOrStarted, requireOpenOrStarted } from "./open-or-started.ts";
 import { projectKeyOf } from "./project-key-of.ts";
@@ -122,6 +123,21 @@ export class Claims {
 		this.#requireHeldBy(session, item);
 		this.#finishRules.requireCauseFit(workItem, finish.cause);
 		this.#log.addAll(finishEvents(finish));
+	}
+
+	// Ends the claim on the work item, whichever session holds it. The work
+	// item stays started.
+	release(item: string, actor: Actor): void {
+		this.#workItems.get(item);
+		if (this.findHolder(item) === undefined) {
+			throw new NoClaimToReleaseError(item);
+		}
+		this.#log.add({
+			project: projectKeyOf(item),
+			actor,
+			kind: "item-released",
+			details: { item },
+		});
 	}
 
 	getHeld(projectKey: string): readonly Claim[] {
