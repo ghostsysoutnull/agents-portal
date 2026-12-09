@@ -457,10 +457,7 @@ built. A session adds no line here; a retrospective changes the list.
   has its cost" was wrong, as 15 have none, and so was "Node 26", as the scripts need
   nvm to find it.
 - **Two rules that meet are run through by hand:** the new rule with each older rule on
-  the same thing, in each order. The older rules are found by searching the scope, every
-  design doc and the agreed sample for the words of the thing, before the new rule is
-  run through them: on AP-60 a rule "for every page" missed a row of the pages' design
-  that writes the title beside the number.
+  the same thing, in each order.
 - **Every reader is named, in or out.** The lead searches the code for each place that
   reads the same list or count, and the block says whether the changed thing is in it.
 - **What another service, git, systemd or Node does is tried on this machine,** before it
