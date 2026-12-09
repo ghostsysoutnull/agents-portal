@@ -1,6 +1,7 @@
 # Design part 17: the public site and the public repository
 
-Agreed on 2026-12-08, with AP-213, with the sample of the page. Nothing of it is built.
+Agreed on 2026-12-08, with AP-213, with the sample of the page. AP-214 built the page and
+the command that takes its pictures and figures; the rest is not built.
 
 It says how to make what the [scope](../scope/scope.md) lists under "The public site and
 the public repository": the site's one page, its pictures and figures, how it is
@@ -103,7 +104,7 @@ What the sample cannot show:
 | File | What it is |
 | --- | --- |
 | `site/index.html` | The page, with its styles and its script inside it |
-| `site/pictures/` | The six pictures, and `preview.png` for a shared link |
+| `site/pictures/` | The five pictures of pages, the phone's picture, and `preview.png` for a shared link |
 | `tools/site-refresh.sh` | The command that takes the pictures and writes the figures |
 | `.github/workflows/site.yml` | What publishes `site/` on GitHub Pages |
 | `README.md` | The readme, at the top of the repository |
@@ -223,6 +224,90 @@ In this order, each at the human's word at the terminal:
 4. The lead turns GitHub Pages on for a workflow, commits and pushes the workflow's
    file, and starts it by hand.
 5. The lead asks the site's address until it answers with the page, and tells the human.
+
+## The page and the command in full (AP-214)
+
+**The page, `site/index.html`:**
+
+- **It is the sample's file,** with four changes and nothing else: each picture's path is
+  `pictures/<name>.png` in place of `public-site-pictures/<name>.png`; the dashed box of
+  the sixth promise is left out, and that promise's words take the whole width; the
+  head gains the lines for a shared link; and what the command writes is marked, as
+  below.
+- **The phone's picture comes later,** with AP-221, the public site shows your picture of
+  a question answered on Telegram: the human chose on 2026-12-08 not to give it now. That
+  work item puts it where the dashed box was, as a link with the class `zoom` like the
+  other five, with the day the human gives under it. AP-218, the opening, waits for it,
+  as the opening needs every picture on the site.
+- **The head's lines for a shared link:** `og:title` is the page's title, `og:description`
+  is the first sentence of the class `for`, "A portal for developers who run Claude Code
+  agents on their own projects.", `og:image` is
+  `https://ghostsysoutnull.github.io/agents-portal/pictures/preview.png`, with its width
+  and height, and `twitter:card` is `summary_large_image`. A shared link needs the full
+  address of a picture; it answers only after the opening.
+- **What the command writes is marked in the page.** Each of the figures' numbers, the
+  count of defects with a cause in the words of the defects' card, the two costs in the
+  words of the last two cards, and the two days of the pages' pictures and of the
+  figures, each sits in an element with a `data-figure` attribute that names it. The
+  command changes the text of those elements and no other byte of the page. A name that
+  is missing from the page, or is there twice, fails the run as below.
+- **The line above the pictures still names one chat on Telegram,** as agreed. It is
+  true once AP-221 is done, and the page is public only after that.
+
+**The command, `bash tools/site-refresh.sh`:**
+
+- **It takes the portal's address from its first argument,** or `http://127.0.0.1:4270`
+  without one. What it reads and writes, the figures from the two answers and the page
+  with its marks, is code with tests in `npm test`, run on answers made in the test.
+  The pictures need the browser and the real record, with AP-200 and retrospective 10:
+  the lead runs the command by hand on the running portal.
+- **The pictures:** each of the five pages of the table above, in a browser window of
+  1,440 by 900 at twice the pixels, the first screen only, after the page has loaded
+  and the network is quiet. The browser asks the pages for reduced motion, which they
+  honour, so the Activity page's word "Live" is whole and green and its timeline does
+  not move. Tried on 2026-12-08: the Activity page gave 2,880 by 1,800, with "Live"
+  green.
+- **`preview.png`** is the top of the Activity page's picture, made 1,200 pixels wide
+  and cut to 630 high. The browser draws it from the picture's file. Tried on 2026-12-08:
+  it gave 1,200 by 630.
+- **It fails, says which, and changes nothing,** when the portal does not answer, a page
+  or an address of the API answers with anything but 200, the browser cannot be fetched
+  or started, or fewer than two of the sessions that `sessions` lists have the state
+  `live`. A page that answers 404 was tried: the browser reads its status. A session
+  that ends between that check and the picture is not seen by the command: the lead
+  looks at the Activity page's picture before giving it to the human.
+- **The day** is the machine's own day when the run starts, as `YYYY-MM-DD`. The machine
+  runs on Central time, so from 18:00 there it is already the next day in UTC, and the
+  page has the machine's day.
+- **How a figure is written:** a count with a comma for thousands, such as 1,235; money
+  in whole dollars, rounded to the nearest with a half rounded up, such as $1,152;
+  time in hours with one
+  decimal, such as 45.5 h.
+- **A defect has a cause** when its entry in `defects` has the field `cause`. A defect
+  finished with the cause `unknown` has no such field: `finish` records no cause for it.
+- **All or nothing:** the pictures and the new page are made in a folder of the system's
+  own for temporary files. Only once the five pictures of pages, `preview.png` and every figure are there
+  are they moved into `site/`, the page last. A run that stops before that leaves `site/` as it
+  was, and the next run starts again from nothing. A move that fails part way, such as on
+  a full disk, can leave new pictures beside the old page: the command says which files
+  it moved, and the next run makes them all again. The temporary folder is removed
+  whatever the outcome.
+- **A page is waited for 30 seconds at most,** Playwright's own limit for loading a page.
+  Past it the run fails as above. An address of the API is waited for 30 seconds too.
+- **It ends by naming the pictures it wrote,** by their paths, all six each time, as a
+  clock on each page changes them all; and the figures that changed, old and new. The lead gives the human the
+  pictures' Windows paths.
+- **It does not touch `telegram.png`,** nor the words of the page around the marks.
+
+**Read on 2026-12-08 for this block:** `sessions` lists 64 sessions, of the states
+`ended`, `live` and `dead`; the sum of `costUsd` over `usage` was $1,152.30, and over
+`unassigned` $153.75, and `src/record/totals.ts`, `headlineOf`, makes `unassigned` from a
+part of the same usage that `usage` sums whole; 23 of 36 defects had the field `cause`,
+and 13 had none; `src/record/finish-rules.ts` records no cause for `unknown`, and
+`src/record/defect-rows.ts` then leaves the field out; the pages are written by the
+server; the dialog of a question opens only on a click; the Activity page's word "Live"
+fills over 5 seconds and the page asks for itself again every 5 seconds, except with
+reduced motion, in `src/pages/page-frame.ts` and `src/pages/self-update.ts`.
 
 ## Where each fact was read
 

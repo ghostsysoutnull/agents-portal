@@ -21,7 +21,8 @@ fi
 address=$1
 file=$(realpath -m "$2")
 width=${3:-1400}
-home=${XDG_CACHE_HOME:-$HOME/.cache}/agents-portal-page-picture
+# shellcheck source=tools/playwright-browser.sh
+. "$(dirname "$0")/playwright-browser.sh"
 
 # nvm's node and npm, when the shell has none.
 if ! command -v npm >/dev/null 2>&1 && [ -s "$HOME/.nvm/nvm.sh" ]; then
@@ -29,13 +30,9 @@ if ! command -v npm >/dev/null 2>&1 && [ -s "$HOME/.nvm/nvm.sh" ]; then
 	source "$HOME/.nvm/nvm.sh" >/dev/null
 fi
 
-if [ ! -d "$home/node_modules/playwright" ]; then
-	mkdir -p "$home"
-	(cd "$home" && npm init -y >/dev/null && npm install --silent playwright)
-fi
-(cd "$home" && npx playwright install chromium >/dev/null)
+fetch_browser
 
-cat > "$home/picture.mjs" <<'SCRIPT'
+cat > "$browser_home/picture.mjs" <<'SCRIPT'
 import { chromium } from "playwright";
 
 const [address, file, width] = process.argv.slice(2);
@@ -48,5 +45,5 @@ await page.screenshot({ path: file, fullPage: true });
 await browser.close();
 SCRIPT
 
-(cd "$home" && node picture.mjs "$address" "$file" "$width")
+(cd "$browser_home" && node picture.mjs "$address" "$file" "$width")
 echo "OK: the picture is in $file"
