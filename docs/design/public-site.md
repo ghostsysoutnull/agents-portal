@@ -2,8 +2,9 @@
 
 Agreed on 2026-12-08, with AP-213, with the sample of the page. AP-214 built the page and
 the command that takes its pictures and figures, and AP-215 the readme and the licence;
-the rest is not built. Changed on 2026-12-08 with AP-231, at the human's word: the site
-opens without the phone's picture, which AP-221 adds afterwards.
+AP-218 opened the repository and published the site on 2026-12-08. Changed on
+2026-12-08 with AP-231, at the human's word: the site opens without the phone's picture,
+which AP-221 adds afterwards, and is not built yet.
 
 It says how to make what the [scope](../scope/scope.md) lists under "The public site and
 the public repository": the site's one page, its pictures and figures, how it is
@@ -129,11 +130,14 @@ it as an exception, in the work item that writes it.
   public with the rest.
 - **GitHub Pages is turned on for a workflow** with
   `gh api -X POST repos/ghostsysoutnull/agents-portal/pages -f build_type=workflow`.
-- **Not tried yet,** neither that command nor the workflow. The repository is private,
-  and whether GitHub publishes a site from a private repository depends on the account.
-  The work item of the opening tries both right after the repository is public, and it
-  is done only when `https://ghostsysoutnull.github.io/agents-portal/` answers with the
-  page.
+- **Tried at the opening, on 2026-12-08, with AP-218:** the command turned GitHub Pages
+  on, the workflow ran in under a minute, and
+  `https://ghostsysoutnull.github.io/agents-portal/` answered with `site/index.html`
+  as it is in the repository, its pictures with it. GitHub warns that the workflow's
+  actions target Node 20, which its runners now replace with Node 24.
+- **gh 2.46.0 makes a repository public with `gh repo edit --visibility public`** alone:
+  it does not know `--accept-visibility-change-consequences`, which later versions ask
+  for.
 - **A shared link shows a title, one line and a picture:** the page's head names them,
   and the picture is `site/pictures/preview.png`, 1,200 by 630, cut from the first
   picture.
