@@ -119,21 +119,92 @@ test("the short id and the message are no links, and the message is text", () =>
 	assert.match(section, /<td>&lt;b&gt; AP-1<\/td>/);
 });
 
-test("three commits, one in each state, have the three marks of the states", () => {
+const offBranch: CommitAnswer = {
+	...commit,
+	id: "a406b4f0c2d4e6f8a0b2c4d6e8f0a2b4c6d8e0f2",
+	state: "on-no-branch",
+};
+
+// The part of a section before its fold, and the fold's own markup.
+function splitFold(section: string): { table: string; fold: string } {
+	const at = section.indexOf("<details");
+	return at < 0
+		? { table: section, fold: "" }
+		: { table: section.slice(0, at), fold: section.slice(at) };
+}
+
+test("a pushed and a not pushed commit have their marks, green and amber", () => {
 	const section = sectionOf([
 		{ ...commit, state: "pushed" },
 		{ ...commit, state: "not-pushed" },
-		{ ...commit, state: "on-no-branch" },
 	]);
 
 	assert.match(
 		section,
+		/<span class="mark green">pushed<\/span>[\s\S]*<span class="mark amber">not pushed<\/span>/,
+	);
+	assert.doesNotMatch(section, /no longer on a branch|<details/);
+});
+
+test("the heading counts the commits off a branch with the others", () => {
+	assert.match(
+		sectionOf([commit, offBranch, offBranch]),
 		/^<section class="panel"><h2>Commits <span class="count">3<\/span><\/h2>/,
 	);
-	assert.match(
-		section,
-		/<span class="mark green">pushed<\/span>[\s\S]*<span class="mark amber">not pushed<\/span>[\s\S]*<span class="mark grey">no longer on a branch<\/span>/,
+});
+
+test("a commit off a branch is under a closed fold after the table, and not in the table", () => {
+	const { table, fold } = splitFold(sectionOf([commit, offBranch]));
+
+	assert.deepEqual(
+		bodyRowsOf(table).map(([, id]) => id),
+		["7aa737f"],
 	);
+	assert.match(
+		fold,
+		/^<details class="off-branch"><summary class="muted">1 commit no longer on a branch<\/summary>/,
+	);
+	assert.doesNotMatch(fold, /<details[^>]* open/);
+});
+
+test("the fold says commits in the plural and separates the thousands", () => {
+	const many = Array.from({ length: 1234 }, () => offBranch);
+
+	assert.match(
+		sectionOf(many),
+		/<summary class="muted">1,234 commits no longer on a branch<\/summary>/,
+	);
+});
+
+test("the fold's table has Time, Commit, Branch, Message and Who, and no State", () => {
+	const { fold } = splitFold(sectionOf([commit, offBranch]));
+
+	assert.match(
+		fold,
+		/<thead><tr><th>Time<\/th><th>Commit<\/th><th>Branch<\/th><th>Message<\/th><th>Who<\/th><\/tr><\/thead>/,
+	);
+	assert.deepEqual(bodyRowsOf(fold), [
+		["11:30:05", "a406b4f", "main", "AP-1: the head", "session 13"],
+	]);
+});
+
+test("the fold's rows are in the order of the answer", () => {
+	const other = { ...offBranch, id: "1234567890", at: "2026-12-04T10:00:00Z" };
+
+	const { fold } = splitFold(sectionOf([offBranch, other]));
+
+	assert.deepEqual(
+		bodyRowsOf(fold).map(([, id]) => id),
+		["a406b4f", "1234567"],
+		"a commit earlier in time stays where the answer puts it",
+	);
+});
+
+test("with no commit on a branch the section is the heading and the fold, with no table before it", () => {
+	const { table } = splitFold(sectionOf([offBranch]));
+
+	assert.doesNotMatch(table, /<table|<thead/);
+	assert.match(table, /<h2>Commits <span class="count">1<\/span><\/h2>/);
 });
 
 test("no row reads names no work item", () => {

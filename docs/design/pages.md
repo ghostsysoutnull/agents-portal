@@ -755,7 +755,7 @@ the theme followed the system's setting.
   | An epic's state. Added with AP-80. | open grey, under way blue, all done green |
   | How a session ended | live green, handed off grey, found dead red |
   | Who found a fault, whose work a fault counts against, and a run. Added with AP-73. | main violet, developer blue, reviewer amber, tester green, any other name grey, "human" and "sub-agent" included |
-  | A commit's state. Added with AP-58. | pushed green, not pushed amber, no longer on a branch grey |
+  | A commit's state. Added with AP-58. | pushed green, not pushed amber |
 
 - **A mark is used wherever a page shows one of the first five** beside the thing it belongs
   to: in a table's cell, and in the head of the Item page, of the Slice page and of the

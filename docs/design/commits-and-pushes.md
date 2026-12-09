@@ -439,9 +439,10 @@ History, on a work item of any kind and any status. It is written from `commits`
 first.
 
 - **The heading** is "Commits", followed by the count of the commits when there is one
-  at least, as the headings of Notes and of Findings are.
+  at least, as the headings of Notes and of Findings are. It counts every commit, those
+  no longer on a branch included.
 - **With no commit** the section is the heading and the muted line "No commits."
-- **With commits** it is a table, one row for each:
+- **The commits that a branch has,** pushed or not pushed, are a table, one row for each:
 
   | Column | What the cell holds |
   | --- | --- |
@@ -450,7 +451,16 @@ first.
   | Branch | Its `branch`, written as in the feed. Empty when the commit has none. |
   | Message | Its `message`, as text. An id in it is no link. Empty when the message is empty. |
   | Who | "session 13" when it has a `session`, its `author` when it has none. |
-  | State | A mark: "pushed" for `pushed`, green; "not pushed" for `not-pushed`, amber; "no longer on a branch" for `on-no-branch`, grey. |
+  | State | A mark: "pushed" for `pushed`, green; "not pushed" for `not-pushed`, amber. |
+
+- **The commits no longer on a branch** are folded under one muted line after the table:
+  "1 commit no longer on a branch", or "3 commits no longer on a branch". The fold is
+  closed when the page loads, and opens at a click on that line. Open, it shows a table
+  with the columns above but State, one row for each such commit, in the order of the
+  answer. So a commit that was rebased or amended does not stand beside its twin as if
+  something were lost, and a commit that was truly lost stays one click away.
+- **With no commit on a branch** the section is the heading and the folded line alone.
+  With no commit off a branch, there is no folded line.
 
 - **No row reads "(names no work item)":** each commit of the section names the work
   item of the page.
@@ -814,6 +824,11 @@ its remote does not have yet, summed". The scope's row now says what this doc sa
 **On 2026-12-06:** a commit's short id leads to the commit on GitHub. Until then "Left
 out" named that link.
 
+**On 2026-12-08:** on a work item's page, the commits no longer on a branch are folded
+under one line, on a sample drawn from AP-58's page. Leaving out such a commit when a
+commit on a branch has its message was the other choice: it would also hide a commit
+that was truly lost and shared a message with another.
+
 ## In the code
 
 - **The script** is `templates/repository-script.py`, and its tests are in
@@ -838,5 +853,6 @@ out" named that link.
 | AP-58 | The lines of the feed, the line of the Project page and the section of the Item page. |
 | AP-90 | Trying again, when the portal is not reached. |
 | AP-93 | The links of the work items' ids in a commit's line of the feed. |
+| AP-92 | The fold of the commits no longer on a branch, on the Item page. |
 | AP-94 | A commit's link to GitHub: the remotes, `web` and the link. |
 | AP-138 | The check of a commit's link, shared with the link of a path in a text. |

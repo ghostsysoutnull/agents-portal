@@ -37,6 +37,7 @@ tbody tr:hover { background:var(--tint); }
   margin-left:.5em; border:1px solid var(--line); border-radius:.25rem; }
 .bar-filled { display:block; height:100%; background:${GREEN}; }
 summary { cursor:pointer; font-weight:600; margin:1.2em 0 .5em; }
+.off-branch summary { font-weight:400; margin:.8em 0 .4em; }
 code { background:var(--tint); padding:.1em .3em; border-radius:4px;
   font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 form.search { display:flex; gap:.5rem; margin:.5em 0; }

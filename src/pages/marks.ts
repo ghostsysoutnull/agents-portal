@@ -89,10 +89,12 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"question-answered": QUESTION,
 };
 
-const COMMIT_STATE_MARKS: Readonly<Record<CommitState, Mark>> = {
+// A commit no longer on a branch has no mark: the Item page folds it away.
+export type OnBranchState = Exclude<CommitState, "on-no-branch">;
+
+const COMMIT_STATE_MARKS: Readonly<Record<OnBranchState, Mark>> = {
 	pushed: { word: "pushed", colour: "green" },
 	"not-pushed": { word: "not pushed", colour: "amber" },
-	"on-no-branch": { word: "no longer on a branch", colour: "grey" },
 };
 
 // How Telegram stands for a project, as the Activity page's line says it.
@@ -154,7 +156,7 @@ export function telegramMark(state: TelegramState): Html {
 	return html`<span class="mark ${colour} tg-mark">${PAPER_PLANE}${word}</span>`;
 }
 
-export function commitStateMark(state: CommitState): Html {
+export function commitStateMark(state: OnBranchState): Html {
 	return markOf(COMMIT_STATE_MARKS[state]);
 }
 
