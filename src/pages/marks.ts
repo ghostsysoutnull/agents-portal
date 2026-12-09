@@ -119,6 +119,9 @@ const PAPER_PLANE = new Html(
 
 const RUNNING: Mark = { word: "running", colour: "green" };
 
+const MAIN_FOLDER: Mark = { word: "main folder", colour: "blue" };
+const NO_BRANCH: Mark = { word: "no branch", colour: "grey" };
+
 // Any other name, "human" and "sub-agent" included, is grey.
 const WHO_COLOURS: ReadonlyMap<string, MarkColour> = new Map([
 	["main", "violet"],
@@ -169,6 +172,16 @@ export function commitStateMark(state: OnBranchState): Html {
 // A run that has not finished.
 export function runningMark(): Html {
 	return markOf(RUNNING);
+}
+
+// The worktree that is the clone's main folder.
+export function mainFolderMark(): Html {
+	return markOf(MAIN_FOLDER);
+}
+
+// A worktree that is on no branch.
+export function noBranchMark(): Html {
+	return markOf(NO_BRANCH);
 }
 
 // Who found a fault, whose work it counts against, or a run, with what the

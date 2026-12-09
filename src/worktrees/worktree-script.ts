@@ -9,15 +9,37 @@ export const WORKTREE_LIST_LIMIT = Temporal.Duration.from({ seconds: 20 });
 
 const REFUSED = 1;
 
-// Of what list answers, what the portal reads.
-const CloneListing = z.object({
+// What list answers: the clone, and its worktrees with the main folder first.
+// In the script's JSON, none is null.
+const Listing = z.object({
 	clone: z.object({
 		folder: z.string(),
 		mainBranch: z.string().nullable(),
+		lastFetch: z.string().nullable(),
+		changing: z.boolean(),
 	}),
+	worktrees: z.array(
+		z.object({
+			folder: z.string(),
+			name: z.string().nullable(),
+			main: z.boolean(),
+			gone: z.boolean(),
+			branch: z.string().nullable(),
+			head: z.string().nullable(),
+			behind: z.int().nullable(),
+			notPushed: z.int().nullable(),
+			notCommitted: z.int().nullable(),
+			ignored: z.array(z.string()).nullable(),
+			ignoredCount: z.int().nullable(),
+			upToDateRefusal: z.string().nullable(),
+			removeRefusal: z.string().nullable(),
+		}),
+	),
 });
 
-export type CloneListing = z.output<typeof CloneListing>;
+export type Listing = z.output<typeof Listing>;
+export type ListedClone = Listing["clone"];
+export type ListedWorktree = Listing["worktrees"][number];
 
 const RefusedRun = z.object({ refusal: z.string() });
 
@@ -31,13 +53,13 @@ export class WorktreeScript {
 		this.#runner = runner;
 	}
 
-	// The clone of the folder, as list reads it.
-	async list(folder: string): Promise<CloneListing> {
+	// The clone of the folder and its worktrees, as list reads them.
+	async list(folder: string): Promise<Listing> {
 		const end = await this.#runner.run(folder, ["list", "--json"]);
 		if (end.kind === "stopped") {
 			throw new WorktreesNotReadInTimeError(end.limit);
 		}
-		return answerOf(end, CloneListing);
+		return answerOf(end, Listing);
 	}
 }
 

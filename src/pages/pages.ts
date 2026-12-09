@@ -24,6 +24,7 @@ import {
 	slicesPath,
 	timelinePath,
 	totalsPath,
+	worktreesPath,
 } from "./project-paths.ts";
 import { ProjectView } from "./project-view.ts";
 import { ProjectsView } from "./projects-view.ts";
@@ -41,6 +42,8 @@ import type { StandingsAnswer } from "./standings-answer.ts";
 import type { TimelineAnswer } from "./timeline-answer.ts";
 import { timelineChoiceOf } from "./timeline-choice.ts";
 import type { TotalsAnswer } from "./totals-answer.ts";
+import type { WorktreesAnswer } from "./worktrees-answer.ts";
+import { WorktreesView } from "./worktrees-view.ts";
 
 // The REST API, called inside the process.
 export type RestApi = {
@@ -197,6 +200,17 @@ export class Pages {
 			{ project: identity, period, answer, retrospectives },
 			this.#timeZone,
 		);
+		return pageResponse(view.render(), FOUND);
+	}
+
+	async serveWorktrees(project: string): Promise<Response> {
+		const read = await this.#read(worktreesPath(project));
+		if (!read.found) {
+			return pageResponse(unknownProjectPage(read.body.refusal), NOT_FOUND);
+		}
+		const answer = read.body as WorktreesAnswer;
+		const identity = await this.#getIdentity(project);
+		const view = new WorktreesView(identity, answer, this.#timeZone);
 		return pageResponse(view.render(), FOUND);
 	}
 

@@ -355,8 +355,8 @@ names the session that ran it.
 ## The folder a session works in
 
 - **`lead` gains `folder`,** in the MCP tool and in `POST /projects/{project}/lead`:
-  text that starts with `/` and has no line break, `\n` or `\r`, not needed. Any other
-  character may stand in it, a space included. Anything else is refused, as a title
+  text that starts with `/` and has no line break, `\n` or `\r`, and since AP-225 no
+  NUL character, not needed. Any other character may stand in it, a space included. Anything else is refused, as a title
   with a line break is: `""`, `src`, `C:/Users/me` and `/a` with a line break and `b`
   do not pass. The folder is kept as it is given, a `/` at its end included: the portal
   does not look at the disk for it.
@@ -408,31 +408,54 @@ All under `/api`, as the others.
 
 **`GET /projects/{project}/worktrees`** runs `list`, and answers with:
 
-- **`clone`,** as `list` has it, or `null` when the portal knows no clone. Then it has
-  `command`, the line that makes the clone known, and no `worktrees`.
+- **`asOf`,** the record's time of the answer, as every page's answer has it.
+- **`command`,** the line that makes the clone known, in every answer.
+- **`clone`,** as `list` has it, or `null` when the portal knows no clone, and then no
+  `worktrees`.
 - **`worktrees`,** each as `list` has it, and with:
   - `sessions`: the live sessions that work in it, by number, each with `number`,
     `name` when it has one, and `item` when it holds a work item: `id`, `kind` and
     `title`;
   - `lastWorked`: a time, or none;
   - `upToDateRefusal` and `removeRefusal`: when a live session works there, the line
-    of "A session at work" below, before the script's own;
+    of "A session at work" below, in place of the script's own;
   - `canBeRemoved`: true when `removeRefusal` is none;
   - `startCommand`: `cd {folder} && claude`, for the main folder and for a worktree
     with a name and a branch, when no live session works there and its folder is not
-    gone.
+    gone. The folder is quoted as the shell needs it: as it is when it holds only
+    letters, digits, `/`, `.`, `_` and `-`, and otherwise between single quotes, with
+    each `'` in it written `'\''`, in the manner of Python's `shlex.quote`, which leaves
+    a few more characters bare. `command` quotes the
+    portal's folder the same way.
 - **A clone whose folder is gone** is answered with `clone`, its `folder` and `gone`,
   and no `worktrees`. The portal looks for the folder itself.
+- **A `list` that names another main folder** than the one the portal knows is a
+  `failure`, with the line "{folder} is no longer the main folder of its clone: run
+  install in its main folder."
+- **Each of these answers is a 200.** An unknown project is refused with 404, as for
+  every page.
 - **A `list` that fails for any other reason,** or is not done after 20 seconds, is
   answered with `clone`, its `folder` and `failure`, the script's line, and no
   `worktrees`.
 - **What it may cost:** it reads the record once and runs the script once, and the
   script runs git four times for each worktree, and five in a clone with no remote. On
-this build's clone, with eight worktrees, `list` took 0.15 seconds. On this build's clone, with five
-  worktrees, it answers within 2 seconds. The lead measures it before the commit.
+  this build's clone, with eight worktrees, `list` alone took 0.15 seconds. Matching the
+  sessions reads the disk once for each folder that the sessions gave. The answer comes
+  within 2 seconds there. The lead measures it before the commit.
+- **`command`** is `python3 {templates}/worktree-script.py install`, with the whole
+  path of the portal's own `templates/` folder: the portal's copy makes the clone
+  known from any clone, before the clone has a copy of its own.
+- **A session works in a worktree** as "The folder a session works in" says: its
+  `folder` and the worktree's, each with every symbolic link followed where the
+  folder is there, are the same; a folder that is not there is compared as it was
+  given. `sessions` holds the live ones, the lowest number first. `lastWorked` reads
+  every session with that folder, whatever its state, so a worktree made anew under
+  an older folder shows when a session last worked in the older one.
+- **An unknown project** is refused with 404, before the script runs.
 
 **A session at work.** The line names each live session that works there as the pages
-write a session, the lowest number first: `Session 64 "public site page" works
+write a session, the lowest number first, with "and" between the last two, as the
+pages join a list: `Session 64 "public site page" works
 here.`, or `Session 62 "rebased commits design" and session 64 "public site page"
 work here.`
 
@@ -507,24 +530,59 @@ Each has the mark "change", grey, as the feed's "anything else" in
 ## The Worktrees page
 
 At `/projects/{project}/worktrees`. The Project page's head links to it, beside
-Activity and Quality, and its own head links back to the Project page.
+Activity and Quality, and its own head links back to the Project page. The rows of the
+Projects page keep their two links.
 
 It shows what `GET /projects/{project}/worktrees` answers, as the sample has it:
 
-- **The head** says when the page was loaded. The page does not update itself.
+- **The head** says when the page was loaded, as the sample has it. The page does not
+  update itself. The tab's title is "Worktrees", as the other pages of a project have
+  theirs. The panel's head counts every worktree listed but the main folder, those
+  gone and those with no name included: "4 beside the main folder", "1 beside the main
+  folder", or "none beside the main folder".
 - **One line above the table** says where the clone's folders are, which branch behind
-  is counted against, and when the clone last fetched.
+  is counted against, and when the clone last fetched, as the sample has it, and ends
+  "This page fetches nothing." Its other cases:
+  - with `lastFetch` none: "Behind is counted against {branch}. When the clone last
+    fetched is not known.";
+  - with no main branch named: "No main branch is named, so behind is not counted. Run
+    this in the clone:" and `command`;
+  - with a main branch named that is not there, so that `behind` is none in every row:
+    "The main branch {branch} is not there, so behind is not counted. Run this in the
+    clone with --main-branch:" and `command`.
+- **A time** is written as the other pages write one, with how long ago, counted to
+  `asOf`. A time after `asOf`, as a fetch by the machine's clock can be, reads "0 s
+  ago".
+- **The Folder column** has the folder's last part when it stands directly in the
+  folder the line names, and its whole path otherwise.
+- **The Session column** names each live session that works there, as the pages write
+  a session and linked to its page, the lowest number first. Under each, the work item
+  it holds, its id linked, its kind as a mark and its title, or "holds nothing". With
+  none, "no live session".
+- **The figures:** Behind as a number. Not pushed as "1 commit" or "{n} commits", and
+  a 0 as "0". Not committed as "1 file" or "{n} files", and a 0 as "nothing". A figure
+  above 0 is amber, and a 0 is grey. A figure of a thousand or more has its thousands
+  separated, as the pages write one. The Branch column has "none, at {head}" for a
+  worktree with no branch. A gone worktree has "its folder is gone" in place of all
+  three figures.
+- **A kind of work item** has the mark the pages give it, not the colour the sample
+  drew.
 - **One row for each worktree,** with the columns of the sample.
 - **Three marks:** "main folder", "can be removed" when `canBeRemoved` is true, and "no
-  branch".
+  branch". "can be removed" comes with the buttons, in AP-229: until then it stands
+  nowhere, as it stands only where the button works.
 - **The two buttons** stand in the row of a worktree with a name and a branch. A
-  button whose refusal is not none is greyed, with the line under it.
+  button whose refusal is not none is greyed, with the line under it. They come with
+  AP-229. Until then every row is a row with no buttons, and the panel "A new
+  worktree" is not there.
 - **A row with no buttons** shows its refusal's line in their place, but for the main
-  folder, which shows nothing there.
+  folder, which shows nothing there. When its two refusals differ, it shows each that
+  is not none, bringing up to date first; when they are the same, the line once.
 - **A row with a `startCommand`** shows it.
 - **The panel "A new worktree"** has a box for the name and the button "Make it".
 - **While `changing` is true,** every button is greyed, and one line says "A worktree
-  of this clone is being changed. Reload to see when it is done."
+  of this clone is being changed. Reload to see when it is done." The line stands
+  from AP-226 on, before the buttons come.
 
 **What a click does:**
 

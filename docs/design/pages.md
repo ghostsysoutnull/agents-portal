@@ -119,6 +119,10 @@ A ninth, the Retrospective page, was added on 2026-12-07, with AP-154. What it s
 and the links to it from the Quality and Item pages, is in
 [the retrospective](retrospective.md), "The Retrospective page (AP-154)".
 
+The Worktrees page was added with AP-226: each folder of a project's clone, with its
+branch, the live sessions at work in it, and its figures, linked from the Project page's
+head. [Worktrees](worktrees.md), "The Worktrees page", has it.
+
 ### 1. Projects
 
 The list of projects. For each one:

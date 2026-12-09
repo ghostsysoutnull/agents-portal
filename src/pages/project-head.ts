@@ -3,7 +3,7 @@ import { commitsNotPushedLine } from "./commits-not-pushed-line.ts";
 import { type Html, html } from "./html.ts";
 import { progressFigures, statusFigure } from "./marks.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
-import { activityAndQualityLinks } from "./project-page-links.ts";
+import { projectHeadLinks } from "./project-page-links.ts";
 import { searchForm } from "./search-form.ts";
 import type { TimeText } from "./time-text.ts";
 
@@ -33,7 +33,7 @@ export class ProjectHead {
 <div class="title">
 <h1>${name} <span class="key">${key}</span></h1>
 <div class="figures mini">${progressFigures(counts)}${archivedFigure(counts.archived)}</div>
-<div class="links">${activityAndQualityLinks(key)}</div>
+<div class="links">${projectHeadLinks(key)}</div>
 <div class="muted small">${commitsNotPushedLine(commitsNotPushed)}</div>
 </div>
 <div class="status">

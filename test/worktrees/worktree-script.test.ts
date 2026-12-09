@@ -52,12 +52,56 @@ test("list runs the script's list with --json, in the folder", async () => {
 	]);
 });
 
-test("a run that ends with 0 and its answer gives the clone's folder and main branch", async () => {
+test("a run that ends with 0 and its answer gives the clone and its worktrees as list has them", async () => {
 	const listing = await listWith(ended(0, JSON.stringify(LISTING)));
 
-	assert.deepEqual(listing, {
-		clone: { folder: "/home/me/agents-portal", mainBranch: "origin/main" },
-	});
+	assert.deepEqual(listing, LISTING);
+});
+
+test("each field of a worktree is read as list writes it", async () => {
+	const worktree = {
+		folder: "/home/me/agents-portal-ui",
+		name: "ui",
+		main: false,
+		gone: false,
+		branch: "ui",
+		head: "dee4f47",
+		behind: 2,
+		notPushed: 1,
+		notCommitted: 5,
+		ignored: ["node_modules/"],
+		ignoredCount: 1,
+		upToDateRefusal: "5 files there are not committed.",
+		removeRefusal: "5 files there are not committed.",
+	};
+	const written = { ...LISTING, worktrees: [worktree] };
+
+	const listing = await listWith(ended(0, JSON.stringify(written)));
+
+	assert.deepEqual(listing.worktrees, [worktree]);
+});
+
+test("a worktree whose folder is gone is read with none for what is read from its folder", async () => {
+	const gone = {
+		folder: "/home/me/agents-portal-old",
+		name: "old",
+		main: false,
+		gone: true,
+		branch: null,
+		head: null,
+		behind: null,
+		notPushed: null,
+		notCommitted: null,
+		ignored: null,
+		ignoredCount: null,
+		upToDateRefusal: null,
+		removeRefusal: null,
+	};
+	const written = { ...LISTING, worktrees: [gone] };
+
+	const listing = await listWith(ended(0, JSON.stringify(written)));
+
+	assert.deepEqual(listing.worktrees, [gone]);
 });
 
 test("a main branch of none is read as null", async () => {

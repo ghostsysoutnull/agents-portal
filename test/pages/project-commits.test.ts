@@ -61,7 +61,7 @@ test("the line on commits stands in the head, after the links", async () => {
 
 	assert.match(
 		text,
-		/Quality<\/a><\/div>\n<div class="muted small"><p class="muted">Commits: no data\.<\/p><\/div>\n<\/div>/,
+		/Worktrees<\/a><\/div>\n<div class="muted small"><p class="muted">Commits: no data\.<\/p><\/div>\n<\/div>/,
 	);
 });
 

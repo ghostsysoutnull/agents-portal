@@ -176,8 +176,8 @@ export type AppAssembly = {
 	// Left out, it fits the default silence limit.
 	readonly questionWait?: QuestionWait;
 	// The port the portal listens on and the folder its code runs from, which
-	// the setup guide names. Left out, they are the default port and the
-	// folder of this code.
+	// the setup guide and the line that makes a clone known name. Left out,
+	// they are the default port and the folder of this code.
 	readonly port?: number;
 	readonly folder?: string;
 	// Left out, it is the portal's own copy of the script, in the templates
@@ -227,7 +227,7 @@ export function assemblePortal({
 	questionWait = questionWaitFor(DEFAULT_SILENCE_LIMIT),
 	port = DEFAULT_PORT,
 	folder = portalFolder(),
-	worktreeScript = worktreeScriptIn(folder),
+	worktreeScript = worktreeScriptOf(worktreeScriptFileIn(folder)),
 }: AppAssembly): AssembledPortal {
 	const logger = new Logger({ output, clock, timeZone });
 	const notReached = new NotReachedTimes(clock);
@@ -244,6 +244,7 @@ export function assemblePortal({
 			portalFolder: folder,
 		}),
 		worktreeScript,
+		worktreeScriptFile: worktreeScriptFileIn(folder),
 		buildMcpEndpoint: (api) => new McpEndpoint({ api, logger }),
 		buildPages: (api) => new Pages(api, timeZone),
 		buildTelegramTimer: (api) =>
@@ -263,9 +264,13 @@ export function assemblePortal({
 
 // The copy of the worktree script in the templates of the portal's own code,
 // which is always the copy of the code it runs.
-function worktreeScriptIn(folder: string): WorktreeScript {
+function worktreeScriptFileIn(folder: string): string {
+	return join(folder, "templates", "worktree-script.py");
+}
+
+function worktreeScriptOf(script: string): WorktreeScript {
 	const runner = new ScriptRunner({
-		script: join(folder, "templates", "worktree-script.py"),
+		script,
 		limit: WORKTREE_LIST_LIMIT,
 		environment: scriptEnvironmentOf(process.env),
 	});

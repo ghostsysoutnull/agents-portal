@@ -2,7 +2,7 @@ import type { Hono } from "hono";
 import { z } from "zod";
 import { findRealFolder } from "../worktrees/real-folder.ts";
 import type {
-	CloneListing,
+	ListedClone,
 	WorktreeScript,
 } from "../worktrees/worktree-script.ts";
 import { actorFor } from "./actors.ts";
@@ -48,12 +48,14 @@ export class CloneAddress {
 		recordSignOfLifeIfNamed(context, this.#record, session);
 		const clone = await this.#readCloneAt(folder);
 		this.#record.clones.locate(project, clone.folder, actorFor(session));
-		return answer(context, { clone });
+		return answer(context, {
+			clone: { folder: clone.folder, mainBranch: clone.mainBranch },
+		});
 	}
 
 	// The folder is the main folder when it is the one list names, each with
 	// every symbolic link followed.
-	async #readCloneAt(folder: string): Promise<CloneListing["clone"]> {
+	async #readCloneAt(folder: string): Promise<ListedClone> {
 		const realFolder = await findRealFolder(folder);
 		if (realFolder === undefined) {
 			throw new FolderNotThereError(folder);

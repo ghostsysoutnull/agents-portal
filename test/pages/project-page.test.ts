@@ -55,7 +55,7 @@ test("the head has the name and the key, the counts, the links, and the commits 
 
 	assert.match(
 		page,
-		/<header class="page-head project-head">\n<div class="title">\n<h1>Agents Portal <span class="key">AP<\/span><\/h1>\n<div class="figures mini"><div class="figure grey"><span class="figure-number">1<\/span> open<\/div><div class="figure amber"><span class="figure-number">1<\/span> started<\/div><div class="figure green"><span class="figure-number">0<\/span> done<\/div><\/div>\n<div class="links"><a href="\/projects\/AP\/activity">Activity<\/a> <span class="muted">·<\/span> <a href="\/projects\/AP\/totals">Quality<\/a><\/div>\n<div class="muted small">/,
+		/<header class="page-head project-head">\n<div class="title">\n<h1>Agents Portal <span class="key">AP<\/span><\/h1>\n<div class="figures mini"><div class="figure grey"><span class="figure-number">1<\/span> open<\/div><div class="figure amber"><span class="figure-number">1<\/span> started<\/div><div class="figure green"><span class="figure-number">0<\/span> done<\/div><\/div>\n<div class="links"><a href="\/projects\/AP\/activity">Activity<\/a> <span class="muted">·<\/span> <a href="\/projects\/AP\/totals">Quality<\/a> <span class="muted">·<\/span> <a href="\/projects\/AP\/worktrees">Worktrees<\/a><\/div>\n<div class="muted small">/,
 	);
 });
 

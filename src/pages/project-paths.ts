@@ -25,6 +25,11 @@ export function activityPagePath(
 	return modelsHidden ? `${path}&models=hidden` : path;
 }
 
+// The Worktrees page, and the address it is made from.
+export function worktreesPath(project: string): string {
+	return `${projectPath(project)}/worktrees`;
+}
+
 export function itemPath(project: string, item: string): string {
 	return `${projectPath(project)}/items/${encodeURIComponent(item)}`;
 }

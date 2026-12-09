@@ -38,6 +38,7 @@ import { TimelineAddress } from "./timeline-address.ts";
 import { TotalsAddress } from "./totals-address.ts";
 import { WorkItemAddresses } from "./work-item-addresses.ts";
 import { WorkItemChanges } from "./work-item-changes.ts";
+import { WorktreesAddress } from "./worktrees-address.ts";
 
 // The MCP tools of a project, served over HTTP.
 export type McpEndpoint = {
@@ -59,6 +60,7 @@ export type ProjectPages = {
 	serveEpic(project: string, epic: string): Promise<Response>;
 	serveRetrospective(project: string, number: string): Promise<Response>;
 	serveSession(project: string, number: string): Promise<Response>;
+	serveWorktrees(project: string): Promise<Response>;
 };
 
 // The sending to Telegram and the reading from it, which run on their own
@@ -88,6 +90,8 @@ export type AppSetup = {
 	readonly questionWait: QuestionWait;
 	readonly setupGuide: SetupGuide;
 	readonly worktreeScript: WorktreeScript;
+	// The whole path of the portal's own copy of the worktree script.
+	readonly worktreeScriptFile: string;
 	// The MCP tools call the REST API inside the process, so they are built
 	// over it.
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
@@ -111,6 +115,7 @@ export function buildApp({
 	questionWait,
 	setupGuide,
 	worktreeScript,
+	worktreeScriptFile,
 	buildMcpEndpoint,
 	buildPages,
 	buildTelegramTimer,
@@ -122,6 +127,7 @@ export function buildApp({
 		questionWait,
 		logger,
 		worktreeScript,
+		worktreeScriptFile,
 	});
 	const mcp = buildMcpEndpoint(api);
 	const pages = buildPages(api);
@@ -153,6 +159,9 @@ export function buildApp({
 	);
 	app.get("/projects/:project/totals", (context) =>
 		pages.serveQuality(context.req.param("project"), context.req.query("days")),
+	);
+	app.get("/projects/:project/worktrees", (context) =>
+		pages.serveWorktrees(context.req.param("project")),
 	);
 	app.get("/projects/:project/items/:item", (context) =>
 		pages.serveItem(context.req.param("project"), context.req.param("item")),
@@ -188,6 +197,7 @@ type ApiSetup = Pick<
 	| "questionWait"
 	| "logger"
 	| "worktreeScript"
+	| "worktreeScriptFile"
 >;
 
 // The REST API on its own, without the door: it answers its refusals itself,
@@ -199,6 +209,7 @@ function buildApi({
 	questionWait,
 	logger,
 	worktreeScript,
+	worktreeScriptFile,
 }: ApiSetup): Hono<PortalEnv> {
 	const api = new Hono<PortalEnv>();
 	api.use("/projects/:project/*", recordSignOfLifeOnReads(record.signsOfLife));
@@ -221,6 +232,11 @@ function buildApi({
 	new TotalsAddress(record).addTo(api);
 	new RepositoryAddresses(record).addTo(api);
 	new CloneAddress({ record, worktreeScript }).addTo(api);
+	new WorktreesAddress({
+		record,
+		worktreeScript,
+		scriptFile: worktreeScriptFile,
+	}).addTo(api);
 	new RetrospectiveAddresses(record).addTo(api);
 	new SearchAddress(record).addTo(api);
 	new TelegramAddress({ record, telegram, notReached, logger }).addTo(api);

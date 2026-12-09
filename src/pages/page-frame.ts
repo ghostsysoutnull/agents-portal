@@ -374,6 +374,9 @@ dialog.q-dialog.stale { border-color:#5a6678; background:#0d0f12; }
 ${TIMELINE_STYLES}
 .projects td { vertical-align:middle; }
 .projects .figures.mini { margin:0; }
+table.wt .folder { font-weight:600; }
+table.wt .acts { white-space:nowrap; text-align:right; }
+table.wt .why, table.wt .start { display:block; margin-top:.35em; white-space:normal; text-align:left; }
 `);
 
 export type PageParts = {

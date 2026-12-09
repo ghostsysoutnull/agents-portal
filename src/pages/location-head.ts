@@ -23,6 +23,17 @@ export function controlledHead(
 </header>`;
 }
 
+// The same, with the place's name in the heading in place of a control.
+export function placeHead(
+	times: TimeText,
+	{ project, asOf, place }: LocationHead & { readonly place: string },
+): Html {
+	return html`<header class="page-head">
+<h1>${projectAndSeparator(project)} ${place}</h1>
+<div class="status">${asOfClock(times, asOf)}</div>
+</header>`;
+}
+
 function projectAndSeparator({ key, name }: ProjectIdentity): Html {
 	return html`<a href="${projectPath(key)}">${name}</a> <span class="key">${key}</span> <span class="sep">/</span>`;
 }
