@@ -13,6 +13,7 @@ import { FIGURE_NAMES } from "../../tools/site-figures.ts";
 import {
 	type Api,
 	type Ask,
+	findBotName,
 	type Refresh,
 	refreshFigures,
 } from "../../tools/site-refresh.ts";
@@ -20,6 +21,7 @@ import {
 const ADDRESS = "http://127.0.0.1:4999";
 const SESSIONS = `${ADDRESS}/api/projects/AP/sessions`;
 const TOTALS = `${ADDRESS}/api/projects/AP/totals`;
+const ACTIVITY = `${ADDRESS}/api/projects/AP/activity`;
 const WAIT_MS = 50;
 
 const PAGE = FIGURE_NAMES.map(
@@ -223,4 +225,53 @@ test("a page with a mark missing fails the refresh and writes nothing", async ()
 		/data-figure="spent" 0 times/,
 	);
 	assert.equal(existsSync(refresh.newPage), false);
+});
+
+test("a connected Telegram gives the bot's name", async () => {
+	const portal = portalAnswering({
+		[ACTIVITY]: Response.json({
+			telegram: { connected: true, on: true, bot: "portal_bot" },
+		}),
+	});
+
+	assert.equal(await findBotName(ADDRESS, portal), "portal_bot");
+});
+
+test("a Telegram that is not connected gives no bot name", async () => {
+	const portal = portalAnswering({
+		[ACTIVITY]: Response.json({ telegram: { connected: false, on: false } }),
+	});
+
+	assert.equal(await findBotName(ADDRESS, portal), undefined);
+});
+
+test("an Activity answer that is refused fails the reading, naming the address", async () => {
+	const portal = portalAnswering({
+		[ACTIVITY]: new Response("broken", { status: 500 }),
+	});
+
+	await assert.rejects(
+		findBotName(ADDRESS, portal),
+		new RegExp(`^Error: ${ACTIVITY} answered 500;`),
+	);
+});
+
+test("an Activity answer without telegram fails the reading, naming the field", async () => {
+	const portal = portalAnswering({ [ACTIVITY]: Response.json({}) });
+
+	await assert.rejects(
+		findBotName(ADDRESS, portal),
+		new RegExp(
+			`^Error: ${ACTIVITY} answered with another shape than this code reads: telegram is not as expected`,
+		),
+	);
+});
+
+test("an Activity answer that does not come fails the reading, naming the address", async () => {
+	const silent: Ask = () => Promise.reject(new TypeError("fetch failed"));
+
+	await assert.rejects(
+		findBotName(ADDRESS, apiAsking(silent)),
+		new RegExp(`^Error: The portal does not answer at ${ACTIVITY}`),
+	);
 });

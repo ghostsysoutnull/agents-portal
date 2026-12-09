@@ -199,9 +199,11 @@ What the human chose, on 2026-12-08:
 - **The name and the email address of the commits' author stay,** with the history as
   it is.
 - **The bot's name is in no picture and no doc that is public.** AP-223 takes the
-  site's pictures again without it, and makes the samples name a stand-in,
-  `@portal_bot`, as the tests do. The older versions of the samples in the history
-  still hold it, 8 lines.
+  site's pictures again without it, puts the new Activity picture in the sample's
+  folder too, and makes the samples name a stand-in, `@portal_bot`, as the tests do.
+  The history still holds it: 8 lines of the samples, in 5 commits, and 3 pictures, the
+  site's Activity picture and `preview.png` at `dee4f47` and the sample's Activity
+  picture at `4905272`.
 - **The human's words and the build's cost stay,** in the pictures, the samples and the
   docs.
 
@@ -307,6 +309,23 @@ In this order, each at the human's word at the terminal:
   honour, so the Activity page's word "Live" is whole and green and its timeline does
   not move. Tried on 2026-12-08: the Activity page gave 2,880 by 1,800, with "Live"
   green.
+- **No picture shows the Telegram bot's name,** at the human's word on 2026-12-08, with
+  AP-223. The command reads the name from `GET /api/projects/AP/activity`, the field
+  `telegram.bot`, which is there only while Telegram is connected. On each page, before
+  its picture, it removes each element whose own text is `via @` and that name: the
+  Activity page's Telegram line then reads "Telegram on" and its switch. Before the
+  picture and again after it, it looks for the name, in any case, in the text of the
+  page's `body` and in the value of each attribute of each element there. Found either
+  time, the run fails and says which page, without the name. The second look is
+  needed: the Activity page asks for itself every 5 seconds and puts the line back. A
+  run that fails that way is run again; one that fails each time means a text of the
+  record quotes the name, and the lead tells the human which page. With Telegram not
+  connected there is no name, and nothing is removed or looked for.
+- **The sample's Activity picture** is the site's, copied by the lead after the run
+  over `docs/design/samples/public-site-pictures/activity.png`, once, with AP-223. The
+  command does not write that folder. Read on 2026-12-08: the Activity answer's `telegram` holds `connected`,
+  `on`, `onSince` and `bot`, and the page writes the name only in
+  `src/pages/telegram-line.ts`, `lastPart`, as `<span class="muted">via @name</span>`.
 - **`preview.png`** is the top of the Activity page's picture, made 1,200 pixels wide
   and cut to 630 high. The browser draws it from the picture's file. Tried on 2026-12-08:
   it gave 1,200 by 630.
@@ -346,8 +365,9 @@ part of the same usage that `usage` sums whole; 23 of 36 defects had the field `
 and 13 had none; `src/record/finish-rules.ts` records no cause for `unknown`, and
 `src/record/defect-rows.ts` then leaves the field out; the pages are written by the
 server; the dialog of a question opens only on a click; the Activity page's word "Live"
-fills over 5 seconds and the page asks for itself again every 5 seconds, except with
-reduced motion, in `src/pages/page-frame.ts` and `src/pages/self-update.ts`.
+fills over 5 seconds, except with reduced motion, and the page asks for itself again
+every 5 seconds whatever the motion, in `src/pages/page-frame.ts` and
+`src/pages/self-update.ts`; corrected with AP-223.
 
 ## Where each fact was read
 

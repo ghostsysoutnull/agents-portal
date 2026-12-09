@@ -1,6 +1,7 @@
 // The public site's figures: read from two answers of the portal's API, and
 // written into the page between its marks, the elements with a `data-figure`
-// attribute.
+// attribute. Also the shape of the Activity answer's `telegram`, from which
+// the command reads the bot's name, which is not a figure.
 import { z } from "zod";
 
 const usageSchema = z.array(z.object({ costUsd: z.number() }));
@@ -17,6 +18,11 @@ export const totalsSchema = z.object({
 
 export const sessionsSchema = z.object({
 	sessions: z.array(z.object({ state: z.string() })),
+});
+
+// The bot's name is there only while Telegram is connected.
+export const activitySchema = z.object({
+	telegram: z.object({ bot: z.string().optional() }),
 });
 
 export type TotalsAnswer = z.infer<typeof totalsSchema>;
