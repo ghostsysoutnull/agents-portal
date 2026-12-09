@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs nvm and Node's current long-term release in your home folder.
+# Installs nvm and the Node the portal needs, the version that .nvmrc names,
+# in your home folder.
 #
 # Usage: bash tools/install-node.sh
 #
@@ -19,6 +20,12 @@ fail() { printf '\nFAILED: %s\n' "$1" >&2; exit 1; }
 
 command -v curl >/dev/null || fail "curl is not installed"
 
+# The Node the portal needs, from .nvmrc at the top of the repository.
+nvmrc="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.nvmrc"
+[ -f "$nvmrc" ] || fail "no .nvmrc at $nvmrc"
+node_version="$(tr -d '[:space:]' < "$nvmrc")"
+[ -n "$node_version" ] || fail "$nvmrc names no version"
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -35,9 +42,9 @@ fi
 # shellcheck disable=SC1091
 . "$NVM_DIR/nvm.sh" || fail "could not load nvm"
 
-step "Node (current long-term release)"
-nvm install --lts || fail "nvm could not install Node"
-nvm alias default 'lts/*' >/dev/null
+step "Node $node_version (from .nvmrc)"
+nvm install "$node_version" || fail "nvm could not install Node $node_version"
+nvm alias default "$node_version" >/dev/null
 
 step "Checks"
 node_path="$(command -v node)"

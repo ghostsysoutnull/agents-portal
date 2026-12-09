@@ -41,7 +41,8 @@ says what it is and who it is for.
 Documentation is folder based: every `.md` file other than this one lives under `docs/`,
 in a folder per topic. The exceptions are skill files and sub-agent definitions, which
 Claude Code requires at `.claude/skills/<name>/SKILL.md` and `.claude/agents/<name>.md`,
-and the skill templates under `templates/skills/`.
+the skill templates under `templates/skills/`, and the readme, `README.md`, at the top of
+the repository, where GitHub shows it.
 This file is the index and holds nothing that a doc already says.
 When a doc is added, moved or removed, update the table in the same change.
 A row says in one line what its doc holds. Whether a doc is agreed or built, and its
@@ -52,6 +53,7 @@ for the doc and the docs it links to. Do not write a page by hand. The HTML sits
 
 | Doc | What it holds |
 | --- | --- |
+| [README.md](README.md) | For someone who opens the repository: what the portal is, what it needs, and how to install it |
 | [docs/vision/vision.md](docs/vision/vision.md) | What the portal is, who it is for, the problem, the two pillars, the principles, and how the portal is shown to the world |
 | [docs/scope/scope.md](docs/scope/scope.md) | What the first version includes, what comes later and what stays out, and what the public site and the public repository hold first |
 | [docs/design/records.md](docs/design/records.md) | Design part 1: the event log, the kinds of event, the things recorded, claims, and how cost, time and defects reach a work item |

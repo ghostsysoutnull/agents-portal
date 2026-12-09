@@ -1,7 +1,8 @@
 # Design part 17: the public site and the public repository
 
 Agreed on 2026-12-08, with AP-213, with the sample of the page. AP-214 built the page and
-the command that takes its pictures and figures; the rest is not built.
+the command that takes its pictures and figures, and AP-215 the readme and the licence;
+the rest is not built.
 
 It says how to make what the [scope](../scope/scope.md) lists under "The public site and
 the public repository": the site's one page, its pictures and figures, how it is
@@ -142,9 +143,10 @@ it as an exception, in the work item that writes it.
   [running](../running/running.md), "Telegram"; links to the site and to `docs/`; the
   licence's name.
 - **The steps are the sample's five.** The second, `bash tools/install-node.sh`, installs
-  Node's long-term release today, while the portal asks for the Node that `.nvmrc`
-  names. The work item that writes the readme makes that script install the Node of
-  `.nvmrc`, so that the step holds when the two differ.
+  the Node that `.nvmrc` names, read beside the script whatever the folder it is run
+  from, and makes it nvm's default. It fails when `.nvmrc` is missing. Since AP-215;
+  before, it installed Node's long-term release. Tried on 2026-12-08 from `/tmp`: it
+  found v26.14.0 installed already, and its checks passed.
 - **The licence is the MIT text,** with the year 2026 and the name the commits carry as
   their author.
 
