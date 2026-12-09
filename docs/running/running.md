@@ -24,7 +24,10 @@ Every command works from any folder of the repository: the main one, or any sess
 | Remove the service | `bash tools/portal-service.sh uninstall` |
 
 `install` refuses when port 4270 is taken. Stop a portal that runs in a terminal first,
-with Ctrl+C.
+with Ctrl+C. Since AP-217, `PORT=4271 bash tools/portal-service.sh install` puts the
+service on another port, and its unit keeps it for the other commands, so with systemd
+only. So a second user of this machine can run a portal beside this one. `install` of
+this service refuses a `DATABASE_FILE`: it keeps the real record.
 
 ### The service's folder
 

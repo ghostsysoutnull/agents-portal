@@ -53,9 +53,12 @@ const GIT_SHUT_OUT: Extra = {
 };
 
 // systemd, curl, npm, node, nvm and sleep are stood in for by scripts of the
-// scene, which note what they were asked in the file calls. The service is
-// active while the file active is there, failed while the file failed is, and
-// inactive else; it fails on a commit listed in the file broken.
+// scene, which note what they were asked in the file calls; curl notes the
+// address alone. The service is active while the file active is there, failed
+// while the file failed is, and inactive else; it fails on a commit listed in
+// the file broken. The active service answers on the port of its unit, which
+// the file active holds; every port is taken while the file port-taken is
+// there.
 const STAND_INS: Readonly<Record<string, string>> = {
 	systemctl: `
 shift
@@ -73,11 +76,12 @@ is-active)
 start | restart)
 	unit="$HOME/.config/systemd/user/\${@: -1}.service"
 	folder="$(sed -n 's/^WorkingDirectory=//p' "$unit")"
+	port="$(sed -n 's/^Environment=PORT=//p' "$unit")"
 	rm -f "$STAND_IN/active" "$STAND_IN/failed"
 	if grep -qx "$(git -C "$folder" rev-parse HEAD)" "$STAND_IN/broken" 2>/dev/null; then
 		touch "$STAND_IN/failed"
 	else
-		touch "$STAND_IN/active"
+		echo "\${port:-4270}" >"$STAND_IN/active"
 	fi
 	;;
 reset-failed) rm -f "$STAND_IN/failed" ;;
@@ -86,7 +90,10 @@ disable) [[ " $* " != *" --now "* ]] || rm -f "$STAND_IN/active" "$STAND_IN/fail
 status) echo "stand-in: the service's last lines" ;;
 esac`,
 	curl: `
-if [ -e "$STAND_IN/active" ] || [ -e "$STAND_IN/port-taken" ]; then
+address="\${@: -1}"
+echo "curl $address" >>"$STAND_IN/calls"
+if [ -e "$STAND_IN/port-taken" ] ||
+	{ [ -e "$STAND_IN/active" ] && [[ "$address" == *":$(cat "$STAND_IN/active")/"* ]]; }; then
 	[[ " $* " != *" --write-out "* ]] || printf 200
 	exit 0
 fi

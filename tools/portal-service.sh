@@ -28,6 +28,11 @@
 #   name in PORTAL_SERVICE, and PORT and DATABASE_FILE as the portal takes
 #   them. It runs the code of the folder install is run in. Pass the same
 #   PORTAL_SERVICE to the other commands.
+# - PORT given to install sets the port of the real service too, so that a
+#   second user of a machine can run one beside a portal that has 4270. The
+#   service keeps it in its unit, so with systemd alone: install with no PORT,
+#   and every other command, use the port the unit has, or 4270 when it has
+#   none. A DATABASE_FILE is refused to the real service.
 # - With no systemd for user services, install and update do their work on the
 #   service's folder and the record alone; the portal runs in a terminal.
 
@@ -39,6 +44,7 @@ set -eo pipefail
 REAL_SERVICE=agents-portal
 SERVICE="${PORTAL_SERVICE:-$REAL_SERVICE}"
 REAL_PORT=4270
+HIGHEST_PORT=65535
 UNIT_DIR="$HOME/.config/systemd/user"
 UNIT_FILE="$UNIT_DIR/$SERVICE.service"
 # Kept in the repository's common git folder, which every folder of it shares.
@@ -71,11 +77,31 @@ require_installed() {
 	[ -f "$UNIT_FILE" ] || fail "the service is not installed; run: bash tools/portal-service.sh install"
 }
 
+# PORT, given to install, is the port the service is installed on; else it
+# keeps the port it has.
+choose_port() {
+	PORTAL_PORT="$(port_of_unit)"
+	if [ "$1" = install ] && [ -n "${PORT:-}" ]; then
+		require_port_number "$PORT"
+		PORTAL_PORT="$PORT"
+	fi
+}
+
+# Written with no leading zero, which bash would read as octal.
+require_port_number() {
+	[[ "$1" =~ ^[1-9][0-9]{0,4}$ ]] && (("$1" <= HIGHEST_PORT)) ||
+		fail "PORT is \"$1\", not a whole number from 1 to $HIGHEST_PORT, so nothing changed; give a port such as PORT=4271"
+}
+
 # The port the installed service's portal listens on.
 port_of_unit() {
 	local port
 	port="$(sed -n 's/^Environment=PORT=//p' "$UNIT_FILE" 2>/dev/null)"
 	echo "${port:-$REAL_PORT}"
+}
+
+is_real_port() {
+	[ "$PORTAL_PORT" = "$REAL_PORT" ]
 }
 
 folder_of_unit() {
@@ -187,7 +213,11 @@ record_answered() {
 # install
 
 install() {
-	is_real_service || require_systemd
+	if is_real_service; then
+		refuse_data_file
+	else
+		require_systemd
+	fi
 	take_lock
 	if is_real_service; then
 		install_real
@@ -209,7 +239,23 @@ install_real() {
 	if has_systemd; then
 		install_unit "$SERVICE_FOLDER"
 	else
-		echo "OK: the service's folder holds $(described "$(git -C "$SERVICE_FOLDER" rev-parse HEAD)"); this machine has no systemd for user services, so start the portal in a terminal with: bash tools/start-portal.sh"
+		echo "OK: the service's folder holds $(described "$(git -C "$SERVICE_FOLDER" rev-parse HEAD)"); this machine has no systemd for user services, so start the portal in a terminal with: $(real_port_setting)bash tools/start-portal.sh"
+	fi
+}
+
+# The second portal's recipe without its PORTAL_SERVICE would move the real
+# portal to the second one's port.
+refuse_data_file() {
+	[ -z "${DATABASE_FILE:-}" ] ||
+		fail "DATABASE_FILE is set, but the real service keeps the real record, so nothing changed; a second portal needs PORTAL_SERVICE beside PORT and DATABASE_FILE"
+}
+
+# What a terminal puts before start-portal.sh to start it on the port chosen.
+# With no systemd there is no unit to keep a port in, so it is the PORT given
+# to this install, or none.
+real_port_setting() {
+	if [ -n "${PORT:-}" ] && ! is_real_port; then
+		echo "PORT=$PORTAL_PORT "
 	fi
 }
 
@@ -237,9 +283,14 @@ refuse_link_for_service_folder() {
 }
 
 refuse_taken_port() {
-	if ! service_is_active && port_is_taken; then
+	if ! service_holds_port && port_is_taken; then
 		fail "port $PORTAL_PORT is taken, most likely by a portal in a terminal; stop that one with Ctrl+C and run this again"
 	fi
+}
+
+# A service that moves to another port does not hold the new one.
+service_holds_port() {
+	service_is_active && [ "$PORTAL_PORT" = "$(port_of_unit)" ]
 }
 
 # The portal still runs while its folder is made.
@@ -332,13 +383,21 @@ install_unit() {
 	echo "OK: the service is installed, in $UNIT_FILE"
 }
 
-# The real service has no settings of its own: start-portal.sh names the real
-# record, and the portal listens on 4270.
+# The real service has no record of its own: start-portal.sh names the real
+# record. It has no port line on 4270, which the portal listens on with no
+# PORT, so that a service installed before ports could be chosen is written as
+# it was.
 settings_lines() {
-	if ! is_real_service; then
-		echo "Environment=PORT=$PORT"
+	if is_real_service; then
+		is_real_port || port_line
+	else
+		port_line
 		echo "Environment=DATABASE_FILE=$(realpath -m -- "$DATABASE_FILE")"
 	fi
+}
+
+port_line() {
+	echo "Environment=PORT=$PORTAL_PORT"
 }
 
 write_unit() {
@@ -531,17 +590,14 @@ uninstall() {
 	echo "OK: the service is removed. Its folder and its record are left as they are."
 }
 
+# The comment at the top, up to the first blank line.
 usage() {
-	sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+	sed -n '2,/^$/{/^#/p}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 main() {
 	local command="${1:-}"
-	if [ "$command" = install ] && ! is_real_service; then
-		PORTAL_PORT="${PORT:-}"
-	else
-		PORTAL_PORT="$(port_of_unit)"
-	fi
+	choose_port "$command"
 	case "$command" in
 	install)
 		install

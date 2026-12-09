@@ -212,10 +212,16 @@ What the human chose, on 2026-12-08:
 
 ## The trial of the readme
 
-- **Where:** on this machine, as a second user, `portal-trial`, while the real portal is
-  stopped. A second install cannot run beside it: both want port 4270, and `install`
-  refuses a port that is taken. The human chose this on 2026-12-08, over another
-  machine.
+- **Where:** on this machine, as a second user, `portal-trial`, on port 4271, while the
+  real portal goes on at 4270. The human chose this on 2026-12-08, over another machine,
+  and with AP-217 over stopping the real portal.
+- **What differs from the readme:** the port. Step 3 is
+  `PORT=4271 bash tools/portal-service.sh install`, and steps 4 and 5 name 4271 in place
+  of 4270. Since AP-217, `install` gives the real service, `agents-portal`, the port that
+  `PORT` names and keeps it in its unit; before, it gave that service 4270 alone. So the
+  trial runs every step of the install, the service's own folder included, on the
+  trial user's real service. The setup guide names the address of the portal that
+  serves it, so it names 4271.
 - **The human makes the user,** with commands the lead gives when the trial starts: one
   makes it, one lets its services run with nobody logged in, and one lets the lead run
   commands as it with no password. Afterwards the human undoes all three, in the other
@@ -224,16 +230,20 @@ What the human chose, on 2026-12-08:
   `XDG_RUNTIME_DIR` set to that user's folder under `/run/user`. Without it the command
   finds no systemd for that user, and `install` would take the path with no systemd for
   the wrong reason.
-- **Where it clones from:** a copy of the repository that the lead puts in a folder
-  that user can read, made from the lead's commit as it stands, since the repository
-  is private and that user has no login on GitHub. This is the one step of the readme
-  that differs in the trial. `install` takes the code from that copy, so a fix is
-  committed and put into the copy before the trial is run again.
+- **Where it clones from:** a copy of the repository,
+  `/tmp/agents-portal-trial-origin.git`, made from the lead's commit as it stands as
+  its `main`, since the repository is private and that user has no login on GitHub.
+  The copy is owned by `portal-trial`: git refuses to clone a folder that another user
+  owns, as "dubious ownership", tried on 2026-12-08. It is outside that user's home
+  folder, so the home stays empty for each run. The lead makes it as a bare clone in its
+  own folder and unpacks it with `tar` as that user. Step 1 clones from it in place of
+  GitHub. The clone runs the portal, so a fix is committed and put into the copy before
+  the trial is run again.
 - **Who tries:** a fresh agent that gets the readme's text and nothing else of this
   build. It runs each step as `portal-trial`, in that user's home folder. For the step
   in a repository of one's own it makes an empty one there, and follows the setup guide
   itself, in place of an agent in Claude Code.
-- **Done when** that user's portal answers on port 4270 and lists the one project. The
+- **Done when** that user's portal answers on port 4271 and lists the one project. The
   agent reports each step that failed, or that it had to guess at.
 - **Left out of the trial:** Claude Code's own questions during the setup, and the last
   step, `/lead` in a new session. That user has no Claude Code. AP-29, the check of the
@@ -241,18 +251,16 @@ What the human chose, on 2026-12-08:
   human's own test.
 - **What fails** is put right in the readme or in the scripts, and the trial is run
   again from an empty home folder.
-- **The real portal is stopped for about 15 minutes,** with `bash tools/portal-service.sh
-  stop`, and started again as soon as the trial ends, whatever its outcome. The lead
-  runs the trial when no other session is live, and says so before it stops the portal.
-- **What the record loses:** while the trial's portal holds port 4270, Claude Code's
-  reports of the lead's own session go to it and not to the real record, so the cost
-  and time of those minutes are missing from the work item. The lead makes no call to
-  the portal's tools and no commit until the real portal answers again, and says in the
-  closing note how long that was.
-- **Not tried yet:** the commands that make and remove the user, and whether a user made
-  this way has systemd for its own services on WSL. Before it stops the real portal,
-  the lead asks systemd as that user whether it answers. Without it `install` says so
-  and the portal runs in a terminal, and the trial reports which of the two it saw.
+- **Tried on 2026-12-08, with AP-217:** the human made the user with
+  `sudo useradd -m -s /bin/bash portal-trial`, `sudo loginctl enable-linger portal-trial`,
+  and a line in `/etc/sudoers.d/portal-trial` that lets the human's user run commands
+  as `portal-trial` with no password. As that user, with `XDG_RUNTIME_DIR` set to
+  `/run/user/1001`, `systemctl --user is-system-running` answered `running`, so
+  `install` takes the path with systemd. That user has git, curl and Python 3.14, and
+  no Node. A clone of the copy as that user gave `main` at the lead's commit.
+- **Removed afterwards** with, in this order: `sudo loginctl disable-linger portal-trial`,
+  `sudo rm /etc/sudoers.d/portal-trial`, and `sudo userdel -r portal-trial`, after the
+  trial's portal is stopped; the copy in `/tmp` is removed by the lead.
 
 ## The opening
 

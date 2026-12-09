@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Starts the portal on http://127.0.0.1:4270 and keeps it in this terminal.
+# Starts the portal on http://127.0.0.1:4270, or the port PORT names, and keeps
+# it in this terminal.
 #
 # Usage: bash tools/start-portal.sh
 #
