@@ -167,6 +167,44 @@ it as an exception, in the work item that writes it.
   kind what stays. The pictures are in it too: they show the bot's name, and what this
   build cost.
 
+### What the two checks found on 2026-12-08 (AP-216)
+
+The search for secrets, on 268 commits of every branch, with gitleaks 8.30.1:
+
+```
+INF 266 commits scanned.
+INF scanned ~7344251 bytes (7.34 MB) in 1.12s
+INF no leaks found
+```
+
+It is run again on the day of the opening, with AP-218.
+
+Where the repository names or quotes the human, in the files at `731622d`, in the
+messages of all 268 commits, and in every line any commit ever added:
+
+| Kind | Where | Seen |
+| --- | --- | --- |
+| Name and email address | The author and the committer of each of the 268 commits | The full name and the email address, as git records them. Only a history rewritten would change it, which the scope rules out. |
+| Name | The licence, as who holds the copyright, since AP-215; 2 samples, `activity-questions-look.html` and `rebased-commits-fold-look.html`, as who made a commit; 4 lines across the history | The full name, on lines of the feed and of a work item's commits. |
+| Email address | No file and no commit's message | Only in the authors above. |
+| GitHub name | The site's page, 5 times; the scope and this doc, 4 times; 7 samples, as links to commits | It is in the repository's own address, and cannot be left out. |
+| This machine's paths | None, in the files or the history | The paths in tests and docs name made-up users, such as `/home/anna`. |
+| The Telegram bot's name | The Activity picture, beside the switch; 5 samples, 7 times | The portal hears only the connected chat, so a stranger who writes to the bot is not heard. |
+| The human's words | 3 samples hold the human's findings on the lead's work, 15 lines; 9 samples hold questions answered; the Project picture holds a handoff with "The human said"; the docs say 20 times what the human chose or said | Each is a finding, an answer or a choice about the work. None is about the human. |
+| What the build cost | The Quality picture and the page's figures | $1,159.60 in all, with tokens and time, as the page's figures are agreed to show. |
+| Messages of the commits | No name, email address, path or bot's name in any of them | Some say what the human chose, such as "the look the human chose on samples". |
+
+What the human chose, on 2026-12-08:
+
+- **The name and the email address of the commits' author stay,** with the history as
+  it is.
+- **The bot's name is in no picture and no doc that is public.** AP-223 takes the
+  site's pictures again without it, and makes the samples name a stand-in,
+  `@portal_bot`, as the tests do. The older versions of the samples in the history
+  still hold it, 8 lines.
+- **The human's words and the build's cost stay,** in the pictures, the samples and the
+  docs.
+
 ## The trial of the readme
 
 - **Where:** on this machine, as a second user, `portal-trial`, while the real portal is
