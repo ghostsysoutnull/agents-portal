@@ -438,11 +438,8 @@ tests. A timing fault is shown by reading the test's limits, not by loading the 
 ## The lead's own check
 
 The lead goes through this list before it hands its rules to the reviewer, and the texts
-list below before it hands its texts. It holds for a section of the vision, the scope or
-a design as it does for rules before code: the section is the block, each thing the doc
-above it promises is held in it, put later or left out by name, and a reviewer reads it
-before the human does. Each line names a risk that built something wrong or could not be
-built. A session adds no line here; a retrospective changes the list.
+list below before it hands its texts. Each line names a risk that built something wrong
+or could not be built. A session adds no line here; a retrospective changes the list.
 
 **Rules, before step 3 above:**
 
