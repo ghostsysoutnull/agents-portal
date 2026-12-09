@@ -248,7 +248,8 @@ human chose the licence, the pictures and what happens to the history on 2026-12
   would put the real service on the trial's code. What fails is put right in the readme
   or in the scripts, and the trial is run again.
 - **The site is made and the human has seen it,** on this machine, with every picture
-  on it.
+  on it but the one from the phone, which comes after the opening: the human chose so
+  on 2026-12-08.
 - **The repository's page on GitHub says what it is:** a description of one line, its
   topics and the site's address. Its wiki is turned off. Its issues stay on, so that a
   stranger can report a fault, and nothing is promised about an answer.
@@ -266,7 +267,7 @@ human chose the licence, the pictures and what happens to the history on 2026-12
   picture of a real page, all on the first screen.
 - **Then the six things the vision promises,** each with a picture of where it is kept:
   a real page of the portal for five of them, and a real chat on Telegram for the
-  answer from the phone.
+  answer from the phone, added after the opening.
 - **Then the proof:** this build's own figures on a day the site names. They are its
   sessions, its work items done, its defects with their causes and the faults caught in
   review, and, from the day the portal counted them, what the work cost and how long it

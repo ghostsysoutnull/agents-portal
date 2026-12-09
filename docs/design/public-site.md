@@ -2,7 +2,8 @@
 
 Agreed on 2026-12-08, with AP-213, with the sample of the page. AP-214 built the page and
 the command that takes its pictures and figures, and AP-215 the readme and the licence;
-the rest is not built.
+the rest is not built. Changed on 2026-12-08 with AP-231, at the human's word: the site
+opens without the phone's picture, which AP-221 adds afterwards.
 
 It says how to make what the [scope](../scope/scope.md) lists under "The public site and
 the public repository": the site's one page, its pictures and figures, how it is
@@ -11,14 +12,15 @@ the trial of the readme, and the opening itself.
 
 ## What you do
 
-1. **You take one picture on your phone:** a question of an agent on Telegram with your
-   answer under it. Every other picture is taken by a command.
-2. **You read two lists before the opening:** what the search of the commits found, and
+1. **You read two lists before the opening:** what the search of the commits found, and
    where the repository names or quotes you.
-3. **You make a second user on this machine for the trial,** with the commands that the
+2. **You make a second user on this machine for the trial,** with the commands that the
    lead gives you, and remove it afterwards with those it gives you then.
-4. **You say at the terminal that the repository is opened.** The lead then makes it
+3. **You say at the terminal that the repository is opened.** The lead then makes it
    public, publishes the site and tells you when its address answers.
+4. **You take one picture on your phone, after the opening:** a question of an agent on
+   Telegram with your answer under it, with AP-221. Every other picture is taken by a
+   command.
 
 ## The page
 
@@ -33,7 +35,7 @@ design:
 - **The step that installs Node** no longer says to skip it with nvm, and the step that
   installs the service says what happens with no systemd.
 - **The line above the pictures** says they are pages of the portal and one chat on
-  Telegram.
+  Telegram. On the site it names pages of the portal only, until AP-221.
 - **Three figures:** "spent by its agents" in place of "spent on work items", the cost
   of fixing defects beside its time, and the rework "at least".
 - **The first picture's caption** no longer counts the sessions on it.
@@ -43,7 +45,8 @@ What the sample cannot show:
 - **The page's parts, in this order:** the sentence that carries the site with who the
   portal is for and the Activity page's picture; the six promises; the figures; the
   steps to install; the links.
-- **Each promise has one picture,** as the table below says.
+- **Each promise has one picture,** as the table below says, the sixth from AP-221,
+  after the opening.
 - **A click on a picture shows it in full size,** over the page, at half its pixels in
   width, which is the size the page had when the picture was taken. A click anywhere,
   the button "Close" or the key Esc closes it. "Open the file" shows the picture's own
@@ -62,7 +65,7 @@ What the sample cannot show:
 | What each piece of work cost, by model and effort | The Quality page | `/projects/AP/totals` |
 | Every defect leads back to its cause | The page of a defect that is done | `/projects/AP/items/AP-200` |
 | The agents change how they work | The page of a retrospective that is done | `/projects/AP/retrospectives/10` |
-| You answer from your phone | The chat on Telegram | the human's phone |
+| You answer from your phone | The chat on Telegram, from AP-221, after the opening | the human's phone |
 
 ## The pictures and the figures
 
@@ -105,7 +108,7 @@ What the sample cannot show:
 | File | What it is |
 | --- | --- |
 | `site/index.html` | The page, with its styles and its script inside it |
-| `site/pictures/` | The five pictures of pages, the phone's picture, and `preview.png` for a shared link |
+| `site/pictures/` | The five pictures of pages, `preview.png` for a shared link, and from AP-221 the phone's picture |
 | `tools/site-refresh.sh` | The command that takes the pictures and writes the figures |
 | `.github/workflows/site.yml` | What publishes `site/` on GitHub Pages |
 | `README.md` | The readme, at the top of the repository |
@@ -255,8 +258,8 @@ What the human chose, on 2026-12-08:
 
 In this order, each at the human's word at the terminal:
 
-1. The human has seen the site on this machine with every picture on it, has read the
-   two checks, and the trial has passed.
+1. The human has seen the site on this machine with its five pictures of pages, has
+   read the two checks, and the trial has passed.
 2. The lead sets the repository's description, its topics and the site's address, and
    turns its wiki off, with `gh repo edit`. The description is "A portal where AI
    agents and humans run software projects together: sessions that hand off, and the
@@ -271,16 +274,16 @@ In this order, each at the human's word at the terminal:
 
 **The page, `site/index.html`:**
 
-- **It is the sample's file,** with four changes and nothing else: each picture's path is
+- **It is the sample's file,** with five changes and nothing else: each picture's path is
   `pictures/<name>.png` in place of `public-site-pictures/<name>.png`; the dashed box of
   the sixth promise is left out, and that promise's words take the whole width; the
-  head gains the lines for a shared link; and what the command writes is marked, as
-  below.
+  head gains the lines for a shared link; what the command writes is marked, as
+  below; and the line above the pictures names pages of the portal only, with AP-231.
 - **The phone's picture comes later,** with AP-221, the public site shows your picture of
   a question answered on Telegram: the human chose on 2026-12-08 not to give it now. That
   work item puts it where the dashed box was, as a link with the class `zoom` like the
-  other five, with the day the human gives under it. AP-218, the opening, waits for it,
-  as the opening needs every picture on the site.
+  other five, with the day the human gives under it. The human chose on 2026-12-08, with
+  AP-231, that the site opens without it: AP-218, the opening, does not wait for it.
 - **The head's lines for a shared link:** `og:title` is the page's title, `og:description`
   is the first sentence of the class `for`, "A portal for developers who run Claude Code
   agents on their own projects.", `og:image` is
@@ -293,8 +296,9 @@ In this order, each at the human's word at the terminal:
   figures, each sits in an element with a `data-figure` attribute that names it. The
   command changes the text of those elements and no other byte of the page. A name that
   is missing from the page, or is there twice, fails the run as below.
-- **The line above the pictures still names one chat on Telegram,** as agreed. It is
-  true once AP-221 is done, and the page is public only after that.
+- **The line above the pictures names pages of the portal only,** since AP-231: "Every
+  picture below is real: pages of the portal, showing the record of the build that made
+  it." AP-221 adds "and one chat on Telegram" back with the phone's picture.
 
 **The command, `bash tools/site-refresh.sh`:**
 
@@ -320,12 +324,13 @@ In this order, each at the human's word at the terminal:
   needed: the Activity page asks for itself every 5 seconds and puts the line back. A
   run that fails that way is run again; one that fails each time means a text of the
   record quotes the name, and the lead tells the human which page. With Telegram not
-  connected there is no name, and nothing is removed or looked for.
+  connected there is no name, and nothing is removed or looked for. Read on
+  2026-12-08: the Activity answer's `telegram` holds `connected`, `on`, `onSince` and
+  `bot`, and the page writes the name only in `src/pages/telegram-line.ts`, `lastPart`,
+  as `<span class="muted">via @name</span>`.
 - **The sample's Activity picture** is the site's, copied by the lead after the run
   over `docs/design/samples/public-site-pictures/activity.png`, once, with AP-223. The
-  command does not write that folder. Read on 2026-12-08: the Activity answer's `telegram` holds `connected`,
-  `on`, `onSince` and `bot`, and the page writes the name only in
-  `src/pages/telegram-line.ts`, `lastPart`, as `<span class="muted">via @name</span>`.
+  command does not write that folder.
 - **`preview.png`** is the top of the Activity page's picture, made 1,200 pixels wide
   and cut to 630 high. The browser draws it from the picture's file. Tried on 2026-12-08:
   it gave 1,200 by 630.
@@ -385,7 +390,8 @@ every 5 seconds whatever the motion, in `src/pages/page-frame.ts` and
 
 ## The work items
 
-Five, in this order, all in epic 13, a public site and a public repository.
+Five, in this order, all in epic 13, a public site and a public repository, and three
+more after them.
 
 | Work item | What you get |
 | --- | --- |
@@ -394,3 +400,6 @@ Five, in this order, all in epic 13, a public site and a public repository.
 | AP-216, the two checks before the opening | You read what the search found and where the repository names you |
 | AP-217, the trial of the readme | You know that a stranger's agent gets the portal running from the readme alone |
 | AP-218, the opening, and the site published | The repository is public and the site answers at its address |
+| AP-223, the bot's name out of the pictures and the samples | Your Telegram bot's name is in no picture and no doc that goes public |
+| AP-231, the site opens without the phone's picture | The opening waits only for the trial |
+| AP-221, the phone's picture on the site, after the opening | The sixth promise shows a real chat on Telegram |
