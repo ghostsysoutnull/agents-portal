@@ -2,7 +2,8 @@
 
 Agreed on 2026-12-08, with AP-222, with the sample of the page. AP-224 built "The folder a session works in", and AP-225 the script's `list` and
 `install`, where a clone is, the main branch and `clone-located`. Nothing else of it is
-built.
+built. A reviewer read the whole of it with AP-237, on 2026-12-08, and its faults were
+mended in making, removing, the refusals and the environment.
 
 It says how to make what the [scope](../scope/scope.md) lists under "Worktrees": the
 Worktrees page, the three buttons, the script for every repository, and what is
@@ -60,12 +61,26 @@ always the copy of the code it runs. It never runs the copy in a clone.
 - **A rebase that meets a conflict** exits 1. `git rebase --abort` then leaves the
   worktree on its branch, at the commit it had, with nothing uncommitted.
 - **`git worktree add` that is cut short** after git wrote the worktree and before the
-  files are there leaves a worktree in which every file reads as deleted.
+  files are there leaves a worktree in which every file reads as deleted. Tried again
+  with AP-237: stopped with SIGTERM, git deletes the worktree and its folder itself and
+  keeps the new branch; killed with SIGKILL, it leaves the worktree locked
+  "initializing", which `git worktree remove --force` refuses and
+  `git worktree remove -f -f` removes.
 - **`git worktree remove` with no `--force`** refuses a worktree with a changed or a new
   file, and one that is locked. It removes the files that git ignores without asking.
   For a worktree whose folder is gone it forgets that one alone.
 - **`git worktree add` on a branch that another worktree is on** fails, and
   **`git branch -D`** refuses a branch that a worktree is on.
+- **`git worktree remove` refuses a worktree with a submodule set up,** even with
+  nothing changed: "fatal: working trees containing submodules cannot be moved or
+  removed", ending with 128. It refuses when the folder of a submodule in the index
+  holds a `.git`, a file or a folder, or when the worktree's own git folder holds
+  `modules`: `git submodule update --init` writes such a file and `modules`, a
+  submodule cloned by hand such a folder, and `git submodule deinit` leaves `modules`.
+  A worktree whose submodules were never set up is removed. Tried in a scratch repository on 2026-12-08, with AP-237.
+- **A push to the main branch moves it as the clone has it** and writes its reflog,
+  "update by push", and no `FETCH_HEAD`: `git push origin HEAD:main`, tried in a
+  scratch repository on 2026-12-08, with AP-237.
 
 ## Where a clone is
 
@@ -132,12 +147,14 @@ has: `git rev-list --count <commit> --not --remotes`. The scope's "Link to code"
 them so, and so does the Project page.
 
 **A clone with no remote** has every commit not pushed. There, and only there, a
-removal is refused for the commits that the main branch does not have. The column
-still counts as above.
+removal is refused for the commits that the main branch does not have, with its own
+line in "The rules of a refusal". The column still counts as above.
 
 **When the clone last fetched** is the newest change of a `FETCH_HEAD`, of the clone's
 git folder or of a worktree's, by the machine's clock. With no such file it is not
-known.
+known. A push moves the main branch without a fetch, so behind may be counted against
+a main branch newer than the last fetch. The line says when the clone last fetched,
+and that is what it is.
 
 ## The project's own steps
 
@@ -153,12 +170,23 @@ known.
   they wrote. Bringing the worktree up to date runs them again.
 - **This build's file** installs the dependencies when `package-lock.json` changed, as
   `install_dependencies` in `tools/portal-places.sh` does today. It loads nvm itself.
+- **Steps that need a program outside the `PATH` below** set it themselves, as this
+  build's file loads nvm. Run from the terminal they get its `PATH`, and from the page
+  they do not.
 
 **The environment.** The portal runs the script with `HOME`, `USER` and `LANG` as it
-has them, `PATH` as `/usr/local/bin:/usr/bin:/bin`, and nothing else. The steps get the
-same. From the terminal, the script and the steps get what the terminal has. The script
-runs git itself with `LC_ALL=C`, so that git's messages, which it reads, are in English
-whatever `LANG` is.
+has them, `SSH_AUTH_SOCK` when it has one, so that a key held by an SSH agent reaches a
+remote, `GIT_TERMINAL_PROMPT=0`, `PATH` as `/usr/local/bin:/usr/bin:/bin`, and nothing
+else. It starts it in a session of its own, with no terminal, so that neither git nor
+ssh can ask for a password: a remote that would ask fails at once, with git's line. A
+credential helper with a window of its own is not stopped so, and the fetch's limit of
+2 minutes bounds it. The portal's service usually has no SSH agent, and there a remote
+over SSH needs a key that ssh reads without one. When the portal stops, Ctrl+C in its
+terminal included, it stops each script it runs with every program it started, as at
+its limit: a script in a session of its own would otherwise go on.
+The steps get the same. From the terminal, the script and the steps get what the
+terminal has. The script runs git itself with `LC_ALL=C`, so that git's messages,
+which it reads, are in English whatever `LANG` is.
 
 ## The script
 
@@ -180,6 +208,11 @@ file `lock`, and a file `NAME.making` while a worktree is being made.
 finds it held waits 2 seconds at most, then is refused with "Another worktree of this
 clone is being changed." The wait lets a `list` that holds it for a moment go by.
 A run that was cut short holds nothing: the lock goes with its process.
+
+**Git that others run is not under the lock:** a session's own fetch or rebase, or
+`tools/portal-service.sh update`. A run that meets git's own lock of a ref fails with
+git's line, and a second try gets by, unless a git that was killed left its lock file:
+git's line names the file.
 
 **What the portal reads of a run.** With `--json`, a run writes one JSON text on its
 standard output: when it succeeds, it ends with 0 and writes its answer; when it is
@@ -230,7 +263,7 @@ branch named: with none it lists the worktrees all the same. It answers with:
    done after 2 minutes is stopped. A fetch that fails ends the run, with nothing
    changed.
 3. **It writes `NAME.making`,** then makes the worktree on a new branch that starts at
-   the main branch and follows it, then removes `NAME.making`.
+   the main branch and follows it, then removes `NAME.making` before anything else.
 4. **It goes on as `bring-up-to-date` does,** from its step 3.
 
 **A branch of that name that is there already** and that no worktree is on is taken
@@ -238,9 +271,30 @@ over: the worktree is made on it, and step 4 brings it up to date. It is what
 `tools/worktree.sh` does today, and it is how a branch left by a removal that was cut
 short is used again.
 
-**A making that was cut short** left `NAME.making`. The next `make NAME` finds it,
-removes what is there of that worktree with `git worktree remove --force`, and makes
-it anew. Nothing but the script wrote in that folder.
+**A conflict when a branch is taken over:** with `--undo-conflict`, which the portal
+passes to `make` too, the run undoes the worktree it made, though not its fetch. It runs `git rebase --abort`, then
+`git worktree remove` of the worktree it made, which holds nothing uncommitted then,
+and the branch stays as it was. It is refused with the files in conflict, and the line
+ends with "Make it at the terminal to settle the conflict there." Nothing is recorded,
+and nothing is left. When git refuses that removal, as for a file that a hook of the
+project wrote, the run fails with git's line: the worktree stays on its branch, the
+page lists it, and nothing is recorded. From the terminal, the worktree is made: the
+script tells the portal `made`, with `steps` as `none`, then stops at the conflict as
+`bring-up-to-date` does, and adds "Then bring it up to date: that copies the approval
+of the portal and runs the steps."
+
+**A making that was cut short** left `NAME.making`. The next `make NAME` looks at it
+before the row "A folder of that name is there" of the refusals:
+
+- with no worktree of that name in git's list and no folder of that name, it deletes
+  `NAME.making` and makes the worktree. A making stopped with SIGTERM leaves this, as
+  git deletes its own worktree;
+- otherwise it is refused, and changes nothing: "A making of {name} was cut short:
+  look at {folder}, then remove it with git worktree remove -f -f {folder}, or delete
+  the folder when git does not list it, before you make it again."
+
+The script never removes with `--force`: what a making left may have become a worktree
+that holds work.
 
 **`bring-up-to-date NAME`:**
 
@@ -260,14 +314,17 @@ it anew. Nothing but the script wrote in that folder.
 **A conflict in step 3:** from the terminal, the script stops there and says how to go
 on, with `git rebase --continue` or `git rebase --abort`. With `--undo-conflict`, which
 the portal always passes, it runs `git rebase --abort`, and the run is refused with
-the files in conflict.
+the files in conflict. The portal passes it to `make` and to `bring-up-to-date`.
 
 **`remove NAME`:**
 
-1. **It checks** the rules of a refusal for removing. It fetches nothing.
+1. **It checks** the rules of a refusal for removing, submodules among them. It
+   fetches nothing.
 2. **It deletes `.claude/settings.local.json`** when the script copied it and git does
    not ignore it.
-3. **`git worktree remove`,** with no `--force`.
+3. **`git worktree remove`,** with no `--force`. When git refuses, the script copies
+   the settings file again from the main folder, as `bring-up-to-date` does, and the
+   run fails with git's line.
 4. **`git branch -D`** for the branch.
 
 With the folder gone, step 3 forgets that worktree. With no worktree and a branch of
@@ -311,34 +368,51 @@ that holds gives the line. The page and the terminal both show it.
 | No main branch is named in the config | all three | "No main branch is named: run install." |
 | The main branch that the config names is not there | all three | "The main branch {branch} is not there: run install again with --main-branch." |
 | The text is no name, or is the name of the main branch, its last part, such as `main` for `origin/main` | all three | "A name is lower-case letters, digits and dashes, and not the main branch's." |
-| The main folder itself is named | all three | "The main folder is not changed." |
+| The worktree is the main folder | all three | "The main folder is not changed." |
+| `NAME.making` is there, and a worktree or a folder of that name is too | all three | "A making of {name} was cut short: look at {folder}, then remove it with git worktree remove -f -f {folder}, or delete the folder when git does not list it, before you make it again." |
+| A worktree of that name is there, with its folder gone | making | "The worktree {name} is there, with its folder gone: remove it first." |
 | A folder of that name is there | making | "{folder} is there already." |
 | A branch of that name is in use by another worktree | making | "The branch {name} is in use by the worktree at {folder}." |
-| No worktree and no branch of that name is there | the other two | "There is no worktree {name}." |
+| No worktree of that name is there, and for removing no branch of that name either | the other two | "There is no worktree {name}." |
+| No worktree of that name is there, and its branch is in use by another | the other two | "The branch {name} is in use by the worktree at {folder}, which is not changed." |
 | The worktree is locked | the other two | "It is locked: unlock it with git worktree unlock." |
 | Its folder is gone | bringing up to date | "Its folder is gone: remove it." |
 | A rebase is under way in it | the other two | "A rebase is under way there: finish it with git rebase --continue, or undo it with git rebase --abort." |
 | It has no branch | the other two | "A worktree with no branch is not changed." |
 | It is on another branch than its name | the other two | "It is not on its branch {name}." |
 | `notCommitted` is not 0 | the other two | "1 file there is not committed.", or "{n} files there are not committed." |
-| `notPushed` is not 0 | removing | "1 commit of {branch} is not pushed.", or "{n} commits of {branch} are not pushed." |
+| With a remote, `notPushed` is not 0; with none, the main branch lacks a commit of it, and {n} counts those | removing | "1 commit of {branch} is not pushed.", or "{n} commits of {branch} are not pushed." |
+| A submodule is set up in it: the folder of a submodule in its index holds a `.git`, or its own git folder holds `modules` | removing | "It holds submodules, which git does not remove: remove it at the terminal with git worktree remove --force once its work is saved." |
 
-A worktree with no name has, for both, "This worktree was not made under a name.", in
+The row of submodules, and the row of a making cut short for the other two, come with
+AP-227, the script that makes and removes, in the script's refusals and in `list`'s
+refusals alike. So the page shows no "can be removed" where the script refuses, and a
+worktree that a killed git left locked "initializing" reads as a making cut short,
+not as locked.
+
+A worktree with no name, other than the main folder, has, for both, "This worktree was not made under a name.", in
 place of the rows after the first two. A worktree whose folder is gone passes the rows
-that read its folder, the rebase and `notCommitted`, for removing: removing forgets it.
+that read its folder, the rebase, `notCommitted` and submodules, for removing: removing
+forgets it.
 
 **What a run that stops part way leaves.** The portal restarted, the portal stopped
 the script at its limit, or the machine went down:
 
 - **During the fetch, the copy or the steps:** the worktree is whole. Bringing it up to
   date goes on.
-- **During the making:** `NAME.making`. The next `make NAME` makes it anew, as above.
-  Until then the page lists the worktree with files not committed.
+- **During the making:** `NAME.making`. Stopped with SIGTERM, git deleted what it
+  wrote, and the next `make NAME` makes it. Killed, or with the machine down, git left
+  the worktree locked "initializing": the page lists it as locked, and `make NAME` is
+  refused until it is removed at the terminal, as above.
 - **During the rebase:** a rebase is under way there. The page shows the worktree with
   that line, and it is settled at the terminal.
 - **During the removing, after the worktree and before the branch:** a branch that no
   worktree is on. The page does not list it. `remove NAME` deletes it, and `make NAME`
   takes it over.
+
+A portal that restarts during a run from the page ends the page's call at once, with
+no answer. The page says "The portal has not answered. Reload to see how it stands.",
+as at its own limit.
 
 **From the terminal, the script asks the portal first** whether a live session works in
 the worktree, before it brings it up to date or removes it: it reads
@@ -346,6 +420,16 @@ the worktree, before it brings it up to date or removes it: it reads
 the portal does not answer within 5 seconds, it says "The portal did not answer: a
 session at work there is not seen." and goes on. The portal passes `--asked`, having
 checked itself.
+
+**The copy in a clone finds the portal** as `install` does: in the registration of
+`.mcp.json` at the top of the folder it runs in, for the portal's address and the
+project. Without one it says "No registration of the portal in {folder}: a session at
+work there is not seen, and the record will lack this change." and goes on.
+
+**The copy in a clone is the script as it was at its `install`.** `install` run again
+brings it up to date. This build's `tools/portal-service.sh update` runs the service's
+folder's own copy of `install`, once that folder is up to date, so the page and the
+terminal run the same script here.
 
 **After a run from the terminal that changed something,** the script tells the portal,
 with `POST /projects/{project}/worktrees/reports`, and waits 5 seconds at most. When
@@ -388,7 +472,9 @@ names the session that ran it.
   with every symbolic link followed where the folder is there. Several sessions can
   work in one.
 - **A live session** is one that is neither ended nor found dead. A session found dead
-  refuses nothing: a file that is not committed still does.
+  refuses nothing: a file that is not committed still does. A session closed with no
+  handoff is live until it is found dead, 30 minutes after its last sign of life, and
+  refuses until then.
 - **When a session last worked in a worktree** is the newest sign of life of the
   sessions with that folder, by the record's clock. With no such session the page
   writes "none known".
@@ -470,8 +556,8 @@ which is `page` when the page calls. They refuse in this order:
 5. **What the script refuses:** 409 with its line, but 404 for "There is no worktree
    {name}.". A fetch that failed is a 409, and so is a held lock.
 
-- **Each runs the script:** `make`, `bring-up-to-date` with `--undo-conflict`, or
-  `remove`, each with `--asked`.
+- **Each runs the script:** `make` or `bring-up-to-date`, each with `--undo-conflict`,
+  or `remove`, each with `--asked`.
 - **Making or bringing up to date answers 200** with `worktree`, as `GET` has it,
   `steps`, which is `none`, `ran` or `failed`, `stepsOutput` when they failed, and
   `warning` when the script gave one.
@@ -496,8 +582,8 @@ would weigh on each one. An agent uses the addresses.
 | --- | --- | --- |
 | `clone-located` | the clone's main folder becomes known, or changes | `folder` |
 | `worktree-made` | a worktree is made | `name`, `branch`, `folder`, `head`, `steps`, and `where` when it has one |
-| `worktree-brought-up-to-date` | one is brought up to date | `name`, `branch`, `from` and `to`, the commits it was at before and after, `steps`, and `where` |
-| `worktree-removed` | one is removed | `name`, `branch`, `head`, and `where` |
+| `worktree-brought-up-to-date` | one is brought up to date | `name`, `branch`, `from` and `to`, the commits it was at before and after, `steps`, and `where` when it has one |
+| `worktree-removed` | one is removed | `name`, `branch`, `head`, and `where` when it has one |
 
 - **The one who did it** is a session when the call names one, and otherwise an API
   caller, as for every event. The record knows no human. `where` says that it came
@@ -631,6 +717,10 @@ The scope's "Added to that choice" holds here too. This design adds:
   branch lacks:** by the scope's words every commit there is not pushed, and no
   worktree could ever be removed.
 - **One change at a time for a clone:** two runs of git in one clone at once can meet.
+- **A worktree with submodules is not removed by the script:** git refuses it, and the
+  script never removes with `--force`.
+- **A making that was cut short and left a worktree is not made anew by the script:**
+  the worktree may hold work by then.
 - **The script no longer refuses the name `service`.** That name is this build's own.
   `tools/portal-service.sh install` refuses a service's folder that is on a branch
   in its place.
