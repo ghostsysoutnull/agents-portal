@@ -473,9 +473,7 @@ or could not be built. A session adds no line here; a retrospective changes the 
   doc included: the lead searches the docs for each address, key, count and section the
   block names.
 - **A page's block is held against "Rules for every page"** in
-  [the pages](../design/pages.md), after a real answer is read on the running portal,
-  and against the sample the human agreed, in its saved form and not a later trial of
-  it.
+  [the pages](../design/pages.md), after a real answer is read on the running portal.
 - **What the human chose is not added to in silence.** A column or a row that the choice
   did not name is said in the block, with the reason.
 
