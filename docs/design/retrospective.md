@@ -7,6 +7,8 @@ with AP-127, the work since the last one with AP-144, its section of the Quality
 and lines of the feed with AP-128 and AP-142, and the Retrospective page with AP-154.
 The first retrospective ran as AP-145 on 2026-12-06, and AP-129 then turned on the
 lines that say one is due.
+"How a human judges the retrospectives" was designed with AP-239 and agreed on
+2026-12-09, on two samples, and is not built.
 
 Part 12 of the design. It says how an agent looks back on what the portal recorded and
 changes how the agents work, for "Retrospective" in the [scope](../scope/scope.md) and
@@ -2016,6 +2018,201 @@ this order:
 **Left out:** a finding's kind on the Item page, as "Left out" below has it; a page for
 one kind of fault across all retrospectives; a link from the Quality page's table of
 suggestions to the retrospective that made each one.
+
+## How a human judges the retrospectives
+
+Designed with AP-239 and agreed on 2026-12-09, for "Retrospective" in the
+[scope](../scope/scope.md). The human agreed it on the two samples below. It is not
+built. It changes what is shown of a
+suggestion's figure, and adds one table to the Quality page. Nothing new is recorded. The
+exact keys, words and tests are written here with the work items that build it, as for
+the parts above.
+
+### Why
+
+- **A judged suggestion's figure keeps moving.** The figure is worked out from the record
+  as it is now, so "after" takes in every later work item. Suggestion 3 of this build was
+  judged "helped" at 0.2 faults for each work item, on 10 work items. On 2026-12-09 its
+  figure read 1.0, on 76. The figure the judgement leaned on is kept only as words, in
+  its why.
+- **A withdrawn suggestion's figure counts work it has no hand in.** Its change was taken
+  out of the instructions, and its "after" goes on counting.
+- **No page says how the work went after a retrospective.** Its cost is on its work
+  item's page, the work finished after it is on the next retrospective's page, and
+  nothing sets one beside the other.
+
+### The figure as judged
+
+- **A judgement** is a `suggestion-state-set` that moves a suggestion from `in-effect` or
+  `helped` to `helped` or `withdrawn`, as "The Retrospective page (AP-154)" has it for
+  `judged`. `made` to `withdrawn` is not one.
+- **The figure as judged** is the figure of "Suggestions, their states and their figure
+  (AP-126)", worked out from the events that come before the judgement in the log's
+  order, and from no other: the work items finished and claimed by then, and the
+  findings as they were recorded, sorted, rejected and withdrawn by then.
+- **Nothing is recorded for it.** So every judgement made before this is built has it
+  too.
+- **It never changes.** Nothing recorded is erased, so the events before a judgement stay
+  as they are. A finding sorted, rejected or withdrawn later moves the figure now, and
+  not this one.
+- **A suggestion judged twice,** helped and later withdrawn, has one for each judgement.
+  The suggestion's own is the newest's, as its `why` is.
+- **Tried on 2026-12-09,** on a copy of this build's record, 56,535 events of AP, with
+  `SuggestionsReading` and `FaultKindsReading` given only the events before each
+  judgement. It has 21 judgements. The why of 19 of them names its figures, and each of
+  the 19 came out the same: for suggestion 3, 1.9 for each work item before and 0.2
+  after, on 10 work items.
+
+**Which figure a suggestion has**
+
+| State now | The figure now | The figure as judged |
+| --- | --- | --- |
+| made | none | none |
+| in effect | yes | none: it is not judged yet |
+| helped | yes: its change is still in the instructions | yes |
+| withdrawn, after it was in effect | none | yes |
+| withdrawn, from made | none | none |
+
+- **A withdrawn suggestion loses the figure now.** This changes the block of AP-126,
+  where a withdrawn suggestion that was in effect keeps its figure and goes on counting
+  after, and the test that holds it.
+- **A helped suggestion keeps the figure now.** A later retrospective may withdraw it
+  "when the kind came back after all", and reads that from it.
+
+**Where it is given and shown**
+
+- **The reading:** each judged suggestion gains its figure as judged beside `figure`,
+  with the same counts. `figure` is absent for a withdrawn one.
+- **The answer of one retrospective:** each entry of `judged` gains the figure of that
+  judgement.
+- **The agents' text,** in the tool's section "Suggestions": the brackets of a judged
+  suggestion hold the figure as judged and say so, and for a helped one the figure now
+  after it, such as `(1.9 for each work item before, 0.2 after, on 10 work items, when
+  judged; 1.0 after, on 76 work items, now)`.
+- **The briefing** lists the suggestions in effect, which are not judged: it stays as it
+  is.
+- **The Quality page's table of suggestions:** for a judged suggestion, Before and After
+  hold the figure as judged, with a muted line "when judged" under After. For a helped
+  one a second muted line holds the figure now, "now 1.0 on 76 work items". For one in
+  effect the two cells are as today.
+- **The Retrospective page:** "Suggestions" as the Quality page has them, and each entry
+  of "Judged" gains its figure, after its why.
+- **The skill `/retrospective` stays as it is.** The why goes on saying why in words. A
+  figure no longer has to be written into it to be kept.
+
+**The sample** is
+[samples/suggestion-figure-as-judged-look.html](samples/suggestion-figure-as-judged-look.html):
+the table of suggestions of this build's Quality page on 2026-12-09, with the figures as
+judged worked out as tried above. The human chose on it, on 2026-12-09, that a withdrawn
+suggestion shows its figure as judged alone.
+
+**What it may cost.** One read of the kinds for each judgement is too slow: tried as
+above, it took 1.7 seconds for the 21 judgements, about 80 ms each. So the figures as
+judged are worked out in the reading's one pass of the project's events, or each is
+kept once it is worked out, as it never changes. An answer never reads the log once for
+each judgement. The work item that builds it settles which of the two, and times the
+reading with `tools/time-answers.sh` on a copy of the real record.
+
+### The work after each retrospective
+
+A table in the section "Retrospectives" of the Quality page, under a heading of its own,
+"Work after each retrospective", after the table of retrospectives and before
+"Suggestions". With no retrospective yet it is not there: the line "No retrospective
+yet." stands for it too.
+
+**The rows**
+
+- **The first row is the work before retrospective 1.** Then comes one row for each
+  retrospective, in the order of their numbers.
+- **A retrospective's row holds the work items finished after it started and before the
+  next one started,** by the log's order of their `item-finished`, as the signs of "Due,
+  and how an agent is told (AP-124)" are counted. The newest one's row runs to now, and
+  says "so far".
+- **So the row of retrospective 3 holds what retrospective 4 read,** as "The
+  Retrospective page (AP-154)" has a retrospective's period. A work item is finished
+  once, so it is in one row.
+- **The work item of a retrospective is in no row,** as it is in no period.
+- **The figures are as they are now,** as on the Retrospective page. A finding recorded
+  later, a cost reported later and a defect whose cause is named later all count in the
+  row of their work item. So the defects caused of an old row can still grow.
+
+**The columns**
+
+| Column | What it holds |
+| --- | --- |
+| Work finished | "before retrospective 1", or "after retrospective 3", with the number linked to that retrospective's page. |
+| Work items | How many work items the row holds. Every rate of the row stands beside this count. |
+| Money for each (estimate) | The money of the row's work items that have usage, divided by how many those are. When some have none, a muted line says how many have, "on 93 with data". "no data" when none has. |
+| Working time for each | The same, of their working time. |
+| Faults caught for each | The faults caught on the row's work items, divided by the work items, with one figure after the point, as a suggestion's rate is written. |
+| Faults the human found for each | The same, of the faults whose finder is the human. |
+| Defects caused | The defects whose cause now is a work item of the row. A count, not a rate. |
+| The retrospective's own cost (estimate) | The money of the retrospective's work item, and under it, muted, its working time. Empty in the first row. |
+| Its suggestions | The suggestions it made, counted by their state now, "1 helped, 2 withdrawn". "none" when it made none. Empty in the first row. |
+
+- **A work item's money, working time and faults caught** are those of "The defects with a
+  cause and the work finished since the last one (AP-144)".
+- **A row with no work item** reads 0 in Work items and "no work item" in the four rates.
+- **The page judges nothing here either:** no colour, no mark and no order by a figure.
+  The table has no row of sums: its rows are there to be set beside each other.
+
+**An address of its own,** `GET /projects/{project}/retrospectives/periods`, as
+`since-last` has one. The reading holds no usage, and the briefing, which reads it,
+should not pay for usage. The Quality page makes one read more than today. The address
+reads the project's events once and the runs once, as `since-last` does, whatever the
+number of retrospectives. On 2026-12-09 `since-last` answered in 0.09 seconds on the
+running portal. The work item that builds the address times it with
+`tools/time-answers.sh`.
+
+**What a human should know when reading it**
+
+- **A row is few work items:** between 1 and 13 on this build, after retrospective 1.
+  That is why each rate stands beside its count.
+- **A count of faults can fall because a rule changed what counts as one.** Suggestion 5
+  of this build had the reviewer of the rules report fewer things as faults. The faults
+  the human found and the defects caused are the two columns that such a change does
+  not move.
+- **On this build the first row reads 0.0 faults found by the human.** Before
+  retrospective 1, what the human corrected was not recorded as a finding. The record
+  cannot tell that from nothing found.
+
+**The sample** is
+[samples/work-after-retrospectives-look.html](samples/work-after-retrospectives-look.html):
+the section "Retrospectives" of this build's Quality page on 2026-12-09, with the table
+drawn from the record's own figures.
+
+### Left out of it
+
+- **The figure written into the judgement's event.** The log gives it already, and for
+  the judgements made before too.
+- **A suggestion measured by defects, cost or time,** as "Left out" below has it. This
+  build has about 30 defects with a cause, too few to tell one suggestion from another.
+- **A verdict on a retrospective by the portal.** It shows the rows and judges nothing,
+  as the vision's principle 7 asks.
+- **A chart of the rows.**
+- **The table in the tool's reading.** An agent that runs a retrospective reads the work
+  since the last one, as today.
+
+### What changes in the other docs when it is built
+
+- **This doc:** the block of AP-126, where a withdrawn suggestion keeps its figure; the
+  block of AP-142, for Before and After; the block of AP-128, whose section then has
+  four tables and three headings of their own; the block of AP-154, for `judged`; and
+  "Where it is shown".
+- **[The pages](pages.md):** "3. Quality".
+- **[The API](api-and-mcp.md):** the rows of the reading and of one retrospective, the
+  new address, and the tool's text.
+- **[The records](records.md), "What the answers keep":** the new answer among those
+  that `tools/time-answers.sh` times.
+
+### Its work items
+
+Three, made on the portal when the human says to build it:
+
+1. **A suggestion has its figure as judged,** in the reading, in the answer of one
+   retrospective and in the agents' text, and a withdrawn one has no figure now.
+2. **The Quality page and the Retrospective page show it.**
+3. **The address `periods` and the table "Work after each retrospective".**
 
 ## Left out
 

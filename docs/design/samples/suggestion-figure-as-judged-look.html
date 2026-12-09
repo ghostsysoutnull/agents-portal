@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AP Quality</title>
+<style>
+:root { color-scheme: dark; --bg:#0b0d10; --fg:#f2f5f8; --muted:#b4bfcc;
+  --line:#5a6678; --tint:#161a20; --link:#6cb6ff; }
+.grey { color:#b4bfcc; } .blue { color:#6cb6ff; } .red { color:#ff8a80; }
+.violet { color:#c9a5ff; } .amber { color:#ffc857; } .green { color:#7ee787; }
+body { background:var(--bg); color:var(--fg); margin:0; padding:1.5rem 1rem;
+  font:.95rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+main, .notice { max-width:72rem; margin:0 auto; }
+main.wide { max-width:86rem; }
+p { max-width:46rem; margin:.4em 0; }
+h1,h2,h3 { line-height:1.25; margin:1.6em 0 .5em; }
+h1 { margin-top:0; border-bottom:1px solid var(--line); padding-bottom:.3em; font-size:1.5rem; }
+h2 { font-size:1.2rem; }
+h3 { font-size:1rem; margin-top:1.2em; }
+a { color:var(--link); }
+table { border-collapse:collapse; margin:.5em 0 1em; width:100%; font-size:.9rem; }
+th,td { border:1px solid var(--line); padding:.25em .6em; text-align:left; vertical-align:top; }
+th { background:var(--tint); font-weight:600; }
+tbody tr:hover { background:var(--tint); }
+.mark { display:inline-block; border:1px solid currentColor; border-radius:.6em;
+  padding:0 .45em; font-size:.8rem; line-height:1.4; white-space:nowrap; }
+.figures { display:flex; gap:2.5rem; margin:.8em 0; }
+.figure { text-align:center; }
+.figure-number { display:block; font-size:2rem; font-weight:600; line-height:1.1;
+  font-variant-numeric:tabular-nums; }
+.bar { display:inline-block; vertical-align:middle; width:5rem; height:.5rem;
+  margin-left:.5em; border:1px solid var(--line); border-radius:.25rem; }
+.bar-filled { display:block; height:100%; background:#7ee787; }
+summary { cursor:pointer; font-weight:600; margin:1.2em 0 .5em; }
+.off-branch summary { font-weight:400; margin:.8em 0 .4em; }
+code { background:var(--tint); padding:.1em .3em; border-radius:4px;
+  font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+form.search { display:flex; gap:.5rem; margin:.5em 0; }
+form.search input, form.search button { background:var(--tint); color:var(--fg);
+  border:1px solid var(--line); border-radius:4px; padding:.3em .6em; font:inherit; }
+form.search input { width:24rem; max-width:100%; }
+table.matches th:first-child { width:40%; }
+.muted { color:var(--muted); }
+.text { white-space:pre-wrap; }
+.said { font-size:.85rem; margin-top:.15em; }
+.number { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.who { white-space:nowrap; }
+.s-name { display:inline-block; font-weight:400; font-size:.82em; color:var(--fg);
+  background:#14241a; border-radius:.6em; padding:.05em .6em; text-decoration:none;
+  white-space:nowrap; border:1px solid #1f7a37;
+  box-shadow:0 0 .6em rgba(0,255,65,.32);
+  background-image:linear-gradient(100deg, transparent 34%, rgba(0,143,17,.5) 42%, rgba(0,255,65,.55) 50%,
+    rgba(182,255,200,.5) 58%, transparent 66%);
+  background-size:250% 100%; background-position:0% 0; background-repeat:no-repeat;
+  animation:name-gleam 1.6s ease-out 1; transition:box-shadow .2s, border-color .2s; }
+@keyframes name-gleam { from { background-position:100% 0; } to { background-position:0% 0; } }
+a.s-link:hover .s-name { border-color:#00ff41; box-shadow:0 0 .9em rgba(0,255,65,.75); }
+@media (prefers-reduced-motion: reduce) { .s-name { animation:none; transition:none; } }
+table.live .s-name { display:block; width:fit-content; margin-top:.25em; white-space:normal; }
+a.s-link { text-decoration:none; }
+a.s-link .s-num { text-decoration:underline; }
+.notice { background:var(--tint); border:1px solid var(--line); border-radius:6px;
+  padding:.5em 1em; margin-bottom:1rem; }
+.crumbs { color:var(--muted); font-size:.85rem; max-width:none; margin:0 0 .6em; }
+.crumbs .sep { margin:0 .3em; }
+.count { color:var(--muted); font-weight:400; font-size:.9rem; margin-left:.3em; }
+.card { background:var(--tint); border:1px solid var(--line); border-radius:8px; padding:.9em 1.1em; }
+.panel.closing { border-left:4px solid #7ee787; }
+.card.note { max-width:46rem; margin:.6em 0; }
+.card p { max-width:none; }
+.card code { background:var(--bg); }
+.first-block { font-size:1.05rem; font-weight:600; margin-bottom:.8em; }
+.byline { font-size:.85rem; margin-top:-.2em; }
+.part { margin:.8em 0 0; }
+.part-label { font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em;
+  color:var(--link); }
+.part p { margin:.15em 0 0; }
+.part ul { margin:.2em 0 0; padding-left:1.2em; }
+.part li { margin:.2em 0; }
+.part.quiet { border-top:1px solid var(--line); padding-top:.6em; font-size:.85rem; color:var(--muted); }
+.part.quiet .part-label { color:var(--muted); }
+.tally { max-width:none; }
+table.narrow { width:auto; }
+.timeline { position:relative; height:.7rem; max-width:46rem; background:var(--tint);
+  border:1px solid var(--line); border-radius:.35rem; margin:.6em 0 .1em; }
+.timeline .held { position:absolute; top:0; bottom:0; background:#7ee787; border-radius:.3rem; }
+.scale { display:flex; justify-content:space-between; font-size:.8rem; }
+.quality a { white-space:nowrap; }
+.model { white-space:nowrap; }
+td.wide { min-width:9rem; }
+.table-scroll { overflow-x:auto; margin:.5em 0 1em; }
+.table-scroll table { margin:0; }
+.lines { max-width:none; padding-left:1.2em; }
+.lines li { margin:.2em 0; }
+.chart { margin:1em 0 1.5em; }
+.chart p { margin:.2em 0; }
+.legend-entry { margin-right:1rem; }
+.swatch { display:inline-block; width:.7rem; height:.7rem; border-radius:2px; }
+.chart-first { background:#338ced; } .chart-second { background:#e76624; }
+.chart-scroll { overflow-x:auto; margin-top:.5em; }
+.chart-weeks { display:flex; width:max-content; min-width:100%; }
+.chart-week { flex:none; min-width:5.5rem; }
+.chart-bars { display:flex; align-items:flex-end; justify-content:center; gap:3px;
+  height:9rem; border-bottom:1px solid var(--line); }
+.chart-bar { width:.8rem; border-radius:3px 3px 0 0; }
+.chart-date { text-align:center; font-size:.75rem; }
+.quality .tiles { margin-top:.9rem; }
+.segs { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.segs .seg { padding:.3rem .8rem; color:var(--muted); text-decoration:none; border-right:1px solid var(--line);
+  font-size:.9rem; }
+.segs .seg:last-child { border-right:0; }
+.segs .seg.on { background:#1d2a3a; color:var(--fg); font-weight:600; }
+.segs a.seg:hover { background:var(--tint); color:var(--link); }
+.quality-sub { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin:.9rem 0 .4rem; }
+.quality-sub h2 { margin:0; font-size:1.35rem; }
+.period-side { display:flex; align-items:center; gap:1rem; }
+.summary { background:var(--tint); border:1px solid var(--line); border-radius:8px; padding:.5rem 1rem; margin:1rem 0; }
+.summary ul { margin:0; }
+.sub-head { font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:.78rem; color:var(--muted);
+  margin:1rem 0 .3rem; }
+.chart-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
+.chart-card { display:flex; flex-direction:column; margin:0; border:1px solid var(--line); border-radius:8px;
+  padding:.2rem .8rem .6rem; background:#0e1116; min-width:0; }
+.chart-card .chart-scroll { margin-top:auto; padding-top:.6rem; }
+.chart-card .sub-head { margin-top:.5rem; }
+.quality .panel { margin:1rem 0; }
+table.fit { width:auto; }
+td.found-by { white-space:nowrap; }
+.fb-bar { display:inline-flex; width:180px; height:10px; border-radius:5px; overflow:hidden; gap:2px;
+  vertical-align:middle; background:#0e1116; margin-right:.8rem; }
+.fb-seg { display:block; height:100%; background:currentColor; }
+.fb-chips { display:inline-flex; gap:.9rem; vertical-align:middle; }
+.share { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.share .bar { width:7rem; margin:0 .4em 0 0; }
+.share .bar-filled { background:currentColor; }
+
+.panel { border:1px solid var(--line); border-radius:8px; margin:1.4rem 0; background:#0f1216; }
+.panel > h2 { margin:0; padding:.55em 1em; background:var(--tint); border-bottom:1px solid var(--line);
+  border-radius:8px 8px 0 0; font-size:.85rem; text-transform:uppercase; letter-spacing:.06em;
+  text-align:right; }
+.panel > h2 .count { text-transform:none; letter-spacing:0; }
+.panel-body { padding:.6em 1em 1em; }
+.panel-body > table:first-child, .panel-body > .session:first-child { margin-top:.4em; }
+.session { background:var(--tint); border:1px solid var(--line); border-left:4px solid #7ee787;
+  border-radius:6px; margin:.9em 0; overflow-x:auto; }
+.session-head { display:flex; align-items:baseline; gap:.7em; flex-wrap:wrap; padding:.55em .9em;
+  border-bottom:1px solid var(--line); background:#14281b; border-radius:6px 6px 0 0; }
+.session-head .name { font-weight:700; font-size:1.05rem; }
+.session-holds { padding:.5em .9em 0; }
+.session-figures { display:flex; gap:2rem; flex-wrap:wrap; padding:.35em .9em .6em; font-size:.85rem; }
+.session-figures b { font-size:1rem; font-variant-numeric:tabular-nums; }
+.session table { margin:0; border-top:1px solid var(--line); }
+.session th, .session td { border-left:0; border-right:0; padding:.25em .45em; }
+.session td { white-space:nowrap; }
+.session th { background:#1d222a; white-space:normal; }
+.session tr:last-child td { border-bottom:0; }
+.session details { padding:0 .9em; }
+table.feed { border-collapse:separate; border-spacing:0 3px; }
+table.feed td, table.feed th { border:0; border-bottom:1px solid #2a313b; }
+table.feed tbody td:first-child { border-left:4px solid var(--strip); padding-left:.6em; }
+table.feed tbody tr { --strip:#b4bfcc; }
+table.feed tbody tr:nth-child(odd) { background:#11151a; }
+table.feed tbody tr.strip-green { --strip:#7ee787; } table.feed tbody tr.strip-red { --strip:#ff8a80; }
+table.feed tbody tr.strip-violet { --strip:#c9a5ff; } table.feed tbody tr.strip-amber { --strip:#ffc857; }
+table.feed tbody tr.strip-blue { --strip:#6cb6ff; }
+.where { font-size:.78rem; }
+.where a { color:#8fb8e0; }
+.page-head { position:sticky; top:0; z-index:10; background:var(--bg); display:flex;
+  justify-content:space-between; align-items:center; gap:1rem 2rem; flex-wrap:wrap;
+  padding:.6em 0 .7em; margin-top:-.6em; border-bottom:1px solid var(--line); }
+.page-head h1 { margin:0; border:0; padding:0; font-size:1.5rem; }
+.page-head h1 a { color:var(--fg); text-decoration:none; }
+.page-head h1 a:hover { text-decoration:underline; }
+.page-head .key { font-size:.8rem; font-weight:600; color:var(--muted); border:1px solid var(--line);
+  border-radius:.4em; padding:0 .4em; vertical-align:middle; }
+.page-head .sep { color:var(--muted); font-weight:400; margin:0 .2em; }
+.page-head .status { text-align:right; font-size:.85rem; line-height:1.7; }
+.page-head + .panel { margin-top:1rem; }
+.freshness { white-space:nowrap; }
+.freshness .dot { display:inline-block; width:.6rem; height:.6rem; border-radius:50%; background:currentColor; }
+.freshness.live { color:#7ee787; }
+.freshness.live .word { font-weight:600; }
+.freshness.down { color:#ff8a80; font-weight:600; }
+.freshness .clock { display:inline-block; font:700 1rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.08em; font-variant-numeric:tabular-nums; padding:.25em .5em; margin-left:.3em;
+  background:#050607; border:1px solid var(--line); border-radius:4px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.8); vertical-align:middle; }
+.freshness.live .clock { color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.freshness.down .clock, .clock.unreached { color:#ff8a80; text-shadow:0 0 6px rgba(255,138,128,.55); }
+.clock .colon { opacity:.6; }
+@keyframes pulse { from { box-shadow:0 0 0 0 rgba(126,231,135,.8); } to { box-shadow:0 0 0 .55rem rgba(126,231,135,0); } }
+.freshness.live .dot.pulse { animation:pulse 1s ease-out; }
+@keyframes fill-word { from { background-position:100% 0; } to { background-position:0 0; } }
+.freshness.live .word { color:transparent; -webkit-background-clip:text; background-clip:text;
+  background-image:linear-gradient(90deg, #7ee787 50%, #3f7a45 50%); background-size:200% 100%;
+  background-position:100% 0; }
+.freshness.live .word.filling { animation:fill-word 5s linear forwards; }
+@media (prefers-reduced-motion: reduce) { .freshness.live .word { color:#7ee787; background:none; } }
+.project-head { align-items:flex-start; }
+.project-head .title { display:flex; align-items:center; gap:1.4rem; flex-wrap:wrap; }
+.project-head .links { font-weight:600; }
+.project-head p { margin:0; max-width:none; }
+.figures.mini { margin:0; gap:1.2rem; }
+.figures.mini .figure { display:flex; align-items:baseline; gap:.3em; font-size:.85rem; }
+.figures.mini .figure-number { font-size:1.4rem; display:inline; }
+.small { font-size:.8rem; }
+.page-head .status form.search { margin:.4em 0 0; justify-content:flex-end; }
+.page-head .status form.search input { width:20rem; }
+.freshness.asof .clock { color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.page-head + .two .panel { margin-top:1rem; }
+.two { display:grid; grid-template-columns:repeat(auto-fit,minmax(36rem,1fr)); gap:0 1.2rem; align-items:start; }
+.two .panel { min-width:0; overflow-x:auto; }
+.two td:first-child { white-space:nowrap; }
+.slice-columns td:last-child, .slice-columns th,
+.epic-columns td:last-child, .epic-columns th { white-space:nowrap; }
+.page-head .title.controlled { display:flex; align-items:center; gap:.7rem; }
+.pager { display:inline-flex; align-items:center; height:2.1rem; border:1px solid var(--line);
+  border-radius:8px; background:var(--tint); }
+.pager > * { height:100%; }
+.step { display:inline-flex; align-items:center; justify-content:center; width:2.1rem; height:100%;
+  color:var(--muted); text-decoration:none; font-size:1.1rem; line-height:1; }
+.step.prev { border-right:1px solid var(--line); border-radius:8px 0 0 8px; }
+.step.next { border-left:1px solid var(--line); border-radius:0 8px 8px 0; }
+a.step:hover { background:#1d222a; color:var(--fg); }
+.step.off { opacity:.35; cursor:default; }
+.picker { position:relative; }
+.picker summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:.5em;
+  margin:0; height:100%; box-sizing:border-box; font-size:1.05rem; font-weight:700; padding:0 .8em; }
+.picker summary::-webkit-details-marker { display:none; }
+.picker summary:hover, .picker[open] summary { background:#1d222a; }
+.picker .caret { font-size:.7rem; color:var(--muted); }
+.picker[open] .caret { transform:rotate(180deg); }
+.pick-list { position:absolute; top:calc(100% + .4rem); left:50%; transform:translateX(-50%); z-index:20;
+  width:46rem; max-width:90vw; max-height:70vh; overflow:auto; background:#11151a;
+  border:1px solid var(--line); border-radius:8px; box-shadow:0 12px 32px rgba(0,0,0,.6); padding:.3rem; }
+.pick { display:grid; grid-template-columns:4.5rem 1fr auto 6.5rem; align-items:center; gap:.8rem;
+  padding:.4em .7em; border-radius:6px; color:var(--fg); text-decoration:none; font-size:.9rem; }
+.pick:hover { background:#1d222a; }
+.pick.current { background:#173554; box-shadow:inset 3px 0 0 #6cb6ff; }
+.pick-num { font-weight:700; color:var(--link); white-space:nowrap; }
+.pick .mark { justify-self:start; }
+.meter.mini { width:6.5rem; height:1rem; margin-right:0; }
+.meter.mini .pct { font-size:.7rem; }
+td.kind-cell, td.status-cell { text-align:center; vertical-align:middle; }
+.kind-pill, .status-pill { display:inline-flex; align-items:center; justify-content:center; gap:.35em;
+  width:5.6rem; padding:.12em 0; border-radius:999px; font-size:.8rem; font-weight:600; border:1px solid; }
+.table-scroll .kind-pill, .table-scroll .status-pill { width:auto; padding:.1em .45em; gap:.25em; }
+.table-scroll td.kind-cell, .table-scroll td.status-cell { padding-left:.3em; padding-right:.3em; }
+.kind-pill .sym { font-size:.7rem; }
+.status-pill .sym { font-size:.85rem; }
+.k-feature { color:#6cb6ff; background:rgba(108,182,255,.12); border-color:rgba(108,182,255,.45); }
+.k-defect { color:#ff8a80; background:rgba(255,138,128,.12); border-color:rgba(255,138,128,.45); }
+.k-task { color:#c9a5ff; background:rgba(201,165,255,.12); border-color:rgba(201,165,255,.45); }
+.s-done { color:#7ee787; background:rgba(126,231,135,.12); border-color:rgba(126,231,135,.45); }
+.s-started { color:#ffc857; background:rgba(255,200,87,.12); border-color:rgba(255,200,87,.5); }
+.s-open { color:#b4bfcc; background:rgba(180,191,204,.08); border-color:rgba(180,191,204,.35); }
+tr[class^="row-"] td:first-child { border-left:4px solid var(--rowc); }
+.table-scroll tr[class^="row-"] td:first-child { border-left:1px solid #5a6678; box-shadow:inset 4px 0 0 var(--rowc); }
+tr.row-done { --rowc:#7ee787; } tr.row-started { --rowc:#ffc857; }
+tr.row-open { --rowc:#5a6678; }
+.subject { display:flex; align-items:center; justify-content:space-between; gap:1rem 2rem; flex-wrap:wrap;
+  margin:.9rem 0 .2rem; }
+.subject-title { margin:0; font-size:1.35rem; }
+.subject-title .id { color:var(--muted); font-weight:400; }
+.page-head .where { color:var(--muted); font-size:.95rem; }
+.page-head .where a { color:var(--link); }
+.tiles { display:flex; gap:.8rem; flex-wrap:wrap; margin:.6rem 0 0; }
+.tile { background:var(--tint); border:1px solid var(--line); border-radius:8px;
+  padding:.45rem .9rem; min-width:8.5rem; }
+.tile .figure-number { font-size:1.5rem; font-weight:700; }
+.tile .muted { display:block; font-size:.8rem; }
+.subject-state { display:flex; align-items:center; gap:.7rem; }
+.subject-state .meter { width:10rem; height:1.35rem; margin-right:0; }
+.subject-state .pct { font-size:.85rem; }
+.subject-state .count-of { font-size:.85rem; margin-left:0; }
+.two table.live td:nth-child(2) { white-space:nowrap; }
+.session.handoff { border-left-color:#b4bfcc; margin:.4em 0; }
+.session.handoff .session-head { background:#1f2530; }
+.session-head .clock { display:inline-block; font:700 .95rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.08em; padding:.2em .45em; background:#050607; border:1px solid var(--line); border-radius:4px;
+  color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.session-head .clock .colon { opacity:.6; }
+.handoff-body { padding:.2em .9em .6em; }
+.handoff-body h3, .handoff-body summary { margin:.6em 0 .2em; font-size:.75rem; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--link); }
+.handoff-body ul { margin:.2em 0; padding-left:1.2em; }
+table.open tr.group td { background:#1d222a; font-weight:600; border-top:2px solid var(--line); padding-top:.45em; }
+td.progress { white-space:nowrap; text-align:left; }
+.meter { position:relative; display:inline-block; vertical-align:middle; overflow:hidden; width:7rem; height:1.15rem;
+  border-radius:999px; margin-right:.5em; background:rgba(255,255,255,.06); border:1px solid rgba(126,231,135,.35);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.6); }
+.meter-fill { position:absolute; inset:0 auto 0 0; border-radius:999px; box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+.meter .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:.75rem; font-weight:700; color:#f2f5f8; text-shadow:0 1px 2px rgba(0,0,0,.9); letter-spacing:.02em;
+  font-variant-numeric:tabular-nums; }
+.meter.l1 { border-color:rgba(126,231,135,.18); } .meter.l1 .meter-fill { background:linear-gradient(180deg,#26352b,#1d2a21); }
+.meter.l2 { border-color:rgba(126,231,135,.3); } .meter.l2 .meter-fill { background:linear-gradient(180deg,#244a2e,#1b3a24); }
+.meter.l3 { border-color:rgba(126,231,135,.5); } .meter.l3 .meter-fill { background:linear-gradient(180deg,#1f6031,#174d26); }
+.meter.l4 { border-color:#7ee787; } .meter.l4 .meter-fill { background:linear-gradient(180deg,#176230,#124f25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 0 10px rgba(126,231,135,.55); }
+.count-of { font-size:.78rem; color:var(--muted); margin-left:.35em; vertical-align:middle; font-variant-numeric:tabular-nums; }
+.tg { display:flex; align-items:center; justify-content:flex-end; gap:.5em; margin-top:.35em; white-space:nowrap; }
+.tg code { font-size:.85em; }
+.tg-mark { display:inline-flex; align-items:center; gap:.3em; position:relative; overflow:hidden; }
+.plane { width:1.05em; height:1.05em; fill:currentColor; }
+.switch { position:relative; width:2.3rem; height:1.25rem; border-radius:1rem; padding:0; cursor:pointer;
+  background:#1d222a; border:1px solid var(--line); transition:background .2s, border-color .2s; }
+.switch .knob { position:absolute; top:.12rem; left:.15rem; width:.9rem; height:.9rem; border-radius:50%;
+  background:var(--muted); transition:left .2s, background .2s; }
+.switch.on { background:#173554; border-color:var(--link); }
+.switch.on .knob { left:1.2rem; background:var(--link); }
+.switch:hover { filter:brightness(1.25); }
+@keyframes drift { from { background-position:0% 0; } to { background-position:-200% 0; } }
+th.sortable { cursor:pointer; user-select:none; }
+th.sortable:hover { color:var(--link); }
+th.sortable .arrow { margin-left:.25em; color:#5a6678; font-size:.8em; }
+th.sortable:hover .arrow { color:var(--link); }
+th.sorted { color:var(--link); background:#1d2a3a; }
+th.sorted .arrow { color:var(--link); }
+.tg-mark.blue { background:linear-gradient(90deg, #0f2236 0%, #1b3f63 25%, #0f2236 50%, #1b3f63 75%, #0f2236 100%);
+  background-size:200% 100%; animation:drift 8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .tg-mark.blue { animation:none; background:#13293f; } }
+.q-open { font:inherit; color:#ffc857; font-weight:600; background:none; border:1px solid transparent;
+  border-radius:6px; padding:.05em .45em; cursor:pointer; }
+.q-open:hover, .q-open:focus-visible { background:#3a2f12; border-color:#ffc857; outline:none; }
+dialog.q-dialog { background:#0f1216; color:var(--fg); border:1px solid #ffc857; border-radius:10px; padding:0;
+  width:min(44rem, 92vw); transition:border-color .4s, background-color .4s; }
+dialog.q-dialog::backdrop { background:rgba(0,0,0,.6); }
+.q-dialog header { display:flex; justify-content:space-between; align-items:baseline; gap:1em; padding:.7em 1em;
+  border-bottom:1px solid var(--line); }
+.q-dialog .q-body { padding:.8em 1em; }
+.q-dialog .q-text { margin:0 0 1em; max-width:52rem; }
+.q-dialog .q-text > div { white-space:pre-wrap; min-height:1.5em; }
+.q-dialog .q-foot { font-size:.85rem; margin-top:.6em; }
+.q-dialog .q-close { background:none; border:0; color:var(--muted); font-size:1.3rem; cursor:pointer; }
+.q-dialog .q-outcome { color:#7ee787; font-weight:600; }
+.q-choice { display:block; width:100%; text-align:left; font:inherit; color:var(--fg); background:#11151a;
+  border:1px solid var(--line); border-radius:8px; padding:.45em .7em; margin:.55em 0; cursor:pointer; white-space:pre-wrap;
+  transition:opacity .4s, color .4s, border-color .4s; }
+.q-choice:hover:not(:disabled) { background:#1b2129; border-color:#8a96a8; }
+.q-choice:disabled { cursor:default; }
+.q-choice.chosen { background:#3a2f12; border-color:#ffc857; color:#ffc857; box-shadow:0 0 0 1px #ffc857 inset; }
+.q-choice.q-all { margin-top:1em; border:1px dashed #ffc857; background:#211b0c; color:#ffe2a0; font-weight:600; }
+.q-choice.q-all::before { content:"★ "; color:#ffc857; }
+.q-choice.q-all:hover { background:#2e2611; }
+.q-countdown { height:3px; border-radius:0 0 9px 9px; background:#7ee787; transform-origin:left; transform:scaleX(1); opacity:.7; }
+.q-countdown.run { transition:transform 3000ms linear; transform:scaleX(0); }
+dialog.q-dialog.closing { animation:q-close 350ms ease-in forwards; }
+dialog.q-dialog.closing::backdrop { animation:q-fade 350ms ease-in forwards; }
+@keyframes q-close { to { opacity:0; transform:scale(.97) translateY(6px); } }
+@keyframes q-fade { to { opacity:0; } }
+dialog.q-dialog.stale { border-color:#5a6678; background:#0d0f12; }
+.q-dialog.stale header strong { color:var(--muted); }
+.q-dialog.stale .q-choice { opacity:.4; border-style:solid; }
+.q-dialog.stale .q-choice.q-all { border-color:#5a6678; color:var(--muted); background:#11151a; }
+.q-dialog.stale .q-choice.q-all::before { color:var(--muted); }
+.q-dialog.stale .q-choice.clicked { opacity:.7; text-decoration:line-through; text-decoration-color:#8a96a8; }
+.q-stale { display:none; gap:.7em; align-items:flex-start; background:#1a1e24; border:1px solid #5a6678;
+  border-radius:8px; padding:.6em .8em; margin:0 0 1em; }
+.q-dialog.stale .q-stale { display:flex; }
+.q-stale-icon { font-size:1.1rem; line-height:1.3; color:var(--muted); }
+.q-stale strong { display:block; }
+@media (prefers-reduced-motion: reduce) {
+  dialog.q-dialog, .q-choice { transition:none; }
+  .q-countdown { display:none; }
+  dialog.q-dialog.closing, dialog.q-dialog.closing::backdrop { animation:none; }
+}
+
+.tl-top { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap;
+  font-size:.85rem; margin:.2em 0 .5em; }
+.tl-windows a, .tl-windows strong { display:inline-block; padding:.05em .6em; border:1px solid var(--line);
+  margin-left:-1px; }
+.tl-windows strong { background:#1b3f63; color:var(--fg); }
+.tl-switch { margin-left:1.6em; }
+.tl-windows :first-child { border-radius:.6em 0 0 .6em; margin-left:.4em; }
+.tl-windows :last-child { border-radius:0 .6em .6em 0; }
+.tl-row { display:grid; grid-template-columns:8.5rem minmax(0,1fr) 6.5rem; column-gap:.7rem; align-items:center; }
+.tl-label { text-align:right; white-space:nowrap; font-size:.8rem; }
+.tl-last { font-size:.8rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.tl-plot { position:relative; height:18px; overflow:hidden; }
+.tl-plot::after { content:""; position:absolute; top:0; bottom:0; right:0; width:2px; background:var(--fg);
+  animation:tl-now 5s ease-out forwards; }
+@keyframes tl-now { from { box-shadow:0 0 10px 2px #fff; opacity:1; } to { box-shadow:0 0 0 0 #fff; opacity:.55; } }
+.tl-row.tl-axis .tl-plot::after { display:none; }
+.tl-row.tl-events .tl-plot { height:20px; }
+.tl-row.tl-axis .tl-plot { height:18px; }
+.tl-drift { position:absolute; inset:0; animation:tl-drift 5s linear forwards; }
+@keyframes tl-drift { to { transform:translateX(calc(-1 * var(--tl-step))); } }
+.tl-flow { position:absolute; top:4px; bottom:4px; opacity:.55;
+  background-image:linear-gradient(90deg, transparent 0 35%, currentColor 100%); background-size:25px 100%;
+  -webkit-mask-image:linear-gradient(90deg, transparent, #000 85%); mask-image:linear-gradient(90deg, transparent, #000 85%);
+  animation:tl-flow 1s linear infinite; }
+@keyframes tl-flow { to { background-position-x:25px; } }
+.tl-head { position:absolute; right:5px; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%;
+  border:1px solid currentColor; opacity:.45; }
+.tl-head.tl-reporting { background:currentColor; opacity:1; animation:tl-beat 1.25s ease-out infinite; }
+@keyframes tl-beat { from { box-shadow:0 0 0 0 currentColor; } to { box-shadow:0 0 0 9px transparent; } }
+.tl-pulse { display:inline-block; width:.6em; height:.6em; border-radius:50%; border:1px solid var(--muted);
+  align-self:center; flex:none; margin:0 .3em 0 .3em; }
+.tl-pulse.tl-reporting { border-color:#7ee787; background:#7ee787; color:#7ee787; animation:tl-beat 1.25s ease-out infinite; }
+.tl-cell.tl-new { animation:tl-flash 2.5s ease-out; transform-origin:center; }
+@keyframes tl-flash { from { transform:scaleY(1.5); filter:brightness(2.2); box-shadow:0 0 12px 3px currentColor; }
+  to { transform:scaleY(1); filter:none; box-shadow:none; } }
+.tl-ev.tl-new { animation:tl-pop 2.5s ease-out; }
+@keyframes tl-pop { from { transform:translateX(-50%) scale(3); filter:brightness(2); } 35% { transform:translateX(-50%) scale(1); }
+  to { transform:translateX(-50%) scale(1); filter:none; } }
+.tl-tick { position:absolute; top:0; bottom:0; width:1px; background:var(--line); opacity:.35; }
+.tl-time { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; font:.72rem/18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--muted); }
+.tl-bar { position:absolute; top:4px; bottom:4px; border-radius:3px; background:currentColor; opacity:.2; }
+.tl-cell { position:absolute; top:1px; bottom:1px; background:currentColor; border-radius:1px; }
+.tl-model { position:absolute; top:0; left:0; z-index:1; white-space:nowrap; cursor:default; color:var(--fg);
+  font:.72rem/18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.02em;
+  text-shadow:0 0 2px #0f1216, 0 0 3px #0f1216, 0 0 5px #0f1216, 0 0 7px #0f1216;
+  animation:tl-sway var(--tl-sway) ease-in-out infinite alternate; }
+.tl-model .tl-also { opacity:.7; }
+.tl-model.tl-over { animation:none; opacity:.7; left:4px; }
+@keyframes tl-sway { from { left:4px; transform:translateX(0); } to { left:calc(100% - 20px); transform:translateX(-100%); } }
+.tl-ev { position:absolute; top:1px; transform:translateX(-50%); font-size:.85rem; line-height:18px; cursor:default;
+  text-shadow:0 0 3px #0f1216, 0 0 3px #0f1216; }
+.tl-wait { position:absolute; top:2px; bottom:2px; border-radius:3px; background:#ffc857; opacity:.22; }
+.tl-wait.tl-open { opacity:.4; background:repeating-linear-gradient(90deg, #ffc857 0 6px, #ffc85799 6px 12px);
+  background-size:24px 100%; animation:tl-flow 1.2s linear infinite reverse; }
+.tl-ev.tl-q { font-weight:700; color:#ffc857; }
+.tl-waits { color:#ffc857; font-weight:600; }
+.tl-ev.tl-up { top:-4px; }
+.tl-ev.tl-down { top:6px; }
+.tl-lane { border-top:1px solid #2a323d; padding:.45rem 0 .5rem; }
+.tl-lane.tl-quiet .tl-who strong { color:var(--muted); }
+.tl-who { display:flex; gap:.5em; align-items:baseline; margin-bottom:.15rem; white-space:nowrap; overflow:hidden; }
+.tl-who .tl-title { overflow:hidden; text-overflow:ellipsis; }
+.tl-who .tl-held { margin-left:auto; padding-left:1em; font-size:.8rem; }
+.tl-who .tl-waits { margin-left:auto; padding-left:1em; font-size:.8rem; }
+.tl-who .tl-waits + .tl-held { margin-left:0; padding-left:1.2em; }
+.tl-legend { border-top:1px solid #2a323d; padding-top:.55rem; font-size:.8rem; display:flex; gap:.3em 1.3em; flex-wrap:wrap; }
+.tl-legend .tl-swatch { display:inline-block; width:1.6em; height:.75em; vertical-align:baseline; position:relative;
+  margin-right:.35em; }
+.tl-legend .tl-swatch i { position:absolute; inset:0; }
+.tl-lane.tl-quiet .tl-who strong a { color:inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new,
+  .tl-model, .tl-wait.tl-open { animation:none; }
+}
+
+.projects td { vertical-align:middle; }
+.projects .figures.mini { margin:0; }
+table.wt .folder { font-weight:600; }
+table.wt .acts { white-space:nowrap; text-align:right; }
+table.wt .why, table.wt .start { display:block; margin-top:.35em; white-space:normal; text-align:left; }
+</style>
+</head>
+<body>
+<script>
+const ASCENDING = 1;
+const DESCENDING = -1;
+const PAGE_ORDER = 0;
+const ARROWS = { [ASCENDING]: "▲", [DESCENDING]: "▼", [PAGE_ORDER]: "↕" };
+function sortValueOf(cell) {
+	const { sort, sortWord } = cell?.dataset ?? {};
+	return sort === undefined ? (sortWord ?? null) : Number(sort);
+}
+function compareValues(one, other) {
+	if (typeof one === "number" && typeof other === "number") {
+		return one - other;
+	}
+	return String(one).localeCompare(String(other));
+}
+function rowsSortedBy(rows, column, direction) {
+	return rows.toSorted((one, other) => {
+		const oneValue = sortValueOf(one.cells[column]);
+		const otherValue = sortValueOf(other.cells[column]);
+		if (oneValue === null || otherValue === null) {
+			return (oneValue === null) - (otherValue === null);
+		}
+		return direction * compareValues(oneValue, otherValue);
+	});
+}
+function directionAfterClick(sorted, column) {
+	if (sorted.column !== column) {
+		return ASCENDING;
+	}
+	return sorted.direction === ASCENDING ? DESCENDING : sorted.direction === DESCENDING ? PAGE_ORDER : ASCENDING;
+}
+function showSorted(titles, arrows, sorted) {
+	titles.forEach((title, column) => {
+		if (arrows[column] === null) {
+			return;
+		}
+		const isSorted = column === sorted.column && sorted.direction !== PAGE_ORDER;
+		title.classList.toggle("sorted", isSorted);
+		arrows[column].textContent = ARROWS[isSorted ? sorted.direction : PAGE_ORDER];
+	});
+}
+function hasValues(rows, column) {
+	return rows.some((row) => sortValueOf(row.cells[column]) !== null);
+}
+function addArrow(title) {
+	const arrow = document.createElement("span");
+	arrow.className = "arrow";
+	arrow.textContent = ARROWS[PAGE_ORDER];
+	title.classList.add("sortable");
+	title.title = "Sort by " + title.textContent.trim();
+	title.append(arrow);
+	return arrow;
+}
+function makeSortable(table) {
+	const body = table.tBodies[0];
+	const rows = [...body.rows];
+	const bottom = rows.filter((row) => row.dataset.bottom !== undefined);
+	const inPageOrder = rows.filter((row) => row.dataset.bottom === undefined);
+	if (inPageOrder.length < 2) {
+		return;
+	}
+	const titles = [...table.tHead.rows[0].cells];
+	const arrows = titles.map((title, column) => hasValues(inPageOrder, column) ? addArrow(title) : null);
+	const sorted = { column: -1, direction: PAGE_ORDER };
+	titles.forEach((title, column) => arrows[column] && title.addEventListener("click", () => {
+		sorted.direction = directionAfterClick(sorted, column);
+		sorted.column = column;
+		showSorted(titles, arrows, sorted);
+		const order = sorted.direction === PAGE_ORDER ? inPageOrder : rowsSortedBy(inPageOrder, column, sorted.direction);
+		body.append(...order, ...bottom);
+	}));
+}
+function makeTablesSortable() {
+	document.querySelectorAll(".quality table").forEach(makeSortable);
+}
+document.addEventListener("DOMContentLoaded", makeTablesSortable);
+</script>
+<main class="wide">
+<div class="quality">
+<header class="page-head">
+<div class="title controlled"><h1><a href="/projects/AP">Agents Portal</a> <span class="key">AP</span> <span class="sep">/</span></h1><span class="where">Quality</span></div>
+<div class="status"><div class="freshness asof" title="This page does not update itself. Reload to see it as it is now."><span class="muted">As of</span> <span class="clock time">17<span class="colon">:</span>52<span class="colon">:</span>27</span> <span class="muted small">· reload to see it now</span></div></div>
+</header>
+<div class="quality-sub"><h2>Quality</h2><div class="period-side"><div class="segs"><a class="seg" href="/projects/AP/totals?days=7">Last 7 days</a><a class="seg" href="/projects/AP/totals?days=30">Last 30 days</a><span class="seg on">Everything</span></div></div></div>
+<div class="tiles">
+<div class="tile"><span class="figure-number"><span title="input 7,460,791, output 17,063,147, cache read 2,423,236,366, cache creation 62,870,209">2,510,630,513</span></span> <span class="muted">tokens</span></div><div class="tile"><span class="figure-number">$1,291.26</span> <span class="muted">cost (estimate)</span></div><div class="tile"><span class="figure-number">2 d 4 h</span> <span class="muted">working time</span></div><div class="tile"><span class="figure-number">18 h 21 min</span> <span class="muted">waiting</span></div><div class="tile"><span class="figure-number">202</span> <span class="muted">work items done</span></div><div class="tile"><span class="figure-number">39</span> <span class="muted">defects found</span></div><div class="tile"><span class="figure-number">1,337</span> <span class="muted">faults caught</span></div></div>
+<div class="summary"><ul class="lines"><li>Caught in review: 97%, 1,337 faults caught and 39 defects found.</li>
+<li>Fixing defects: 11% of the working time on work items, 5 h 8 min on 30 defects.</li>
+<li>Rework, at least: 132,043,205 tokens, $65.67 (estimate), 3 h 23 min of working time.</li>
+<li>Not assigned to a work item: 320,550,841 tokens, $174.35 (estimate), 5 h 22 min of working time.</li>
+<li>The portal&#39;s own share: 0.03% of the tokens (estimate), 2,413 calls.</li>
+</ul></div>
+<section class="panel"><h2>Retrospectives</h2><div class="panel-body">
+<p class="muted">Over everything, whatever the period shown above.</p>
+<p>A retrospective is due: 3 defects got their cause since retrospective 13.</p>
+<div class="table-scroll"><table>
+<thead><tr><th class="number">Number</th><th>Work item</th><th>Started by</th><th>Started</th><th>Status</th><th>Summary</th></tr></thead>
+<tbody><tr><td class="number" data-sort="1"><a href="/projects/AP/retrospectives/1">1</a></td><td data-sort="145"><a href="/projects/AP/items/AP-145">AP-145</a></td><td data-sort="34"><a href="/projects/AP/sessions/34">session 34</a></td><td class="time" data-sort="1796609284267">2026-12-06 20:08:04</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="the lead now hands the reviewer of its rules its own check with each line answered, holds every list of tests against one list of edge case…">The lead now hands the reviewer of its rules its own check with each line answered, holds every list of tests against one list of edge case…</td></tr>
+<tr><td class="number" data-sort="2"><a href="/projects/AP/retrospectives/2">2</a></td><td data-sort="150"><a href="/projects/AP/items/AP-150">AP-150</a></td><td data-sort="34"><a href="/projects/AP/sessions/34">session 34</a></td><td class="time" data-sort="1796700875939">2026-12-07 21:34:35</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="the lead now writes less before code: no lists of tests in its rules, a reviewer that flags only real faults, and a check of 13 lines.">The lead now writes less before code: no lists of tests in its rules, a reviewer that flags only real faults, and a check of 13 lines.</td></tr>
+<tr><td class="number" data-sort="3"><a href="/projects/AP/retrospectives/3">3</a></td><td data-sort="156"><a href="/projects/AP/items/AP-156">AP-156</a></td><td data-sort="38"><a href="/projects/AP/sessions/38">session 38</a></td><td class="time" data-sort="1796701888114">2026-12-07 21:51:28</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="retrospective 3 changed nothing in how the agents work: too little has happened since retrospective 2 to judge by.">Retrospective 3 changed nothing in how the agents work: too little has happened since retrospective 2 to judge by.</td></tr>
+<tr><td class="number" data-sort="4"><a href="/projects/AP/retrospectives/4">4</a></td><td data-sort="169"><a href="/projects/AP/items/AP-169">AP-169</a></td><td data-sort="41"><a href="/projects/AP/sessions/41">session 41</a></td><td class="time" data-sort="1796704224133">2026-12-07 22:30:24</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="retrospective 4 changed three rules: the developer&#39;s edge cases for pages and addresses, the lead&#39;s line on rules that meet, and when the l…">Retrospective 4 changed three rules: the developer&#39;s edge cases for pages and addresses, the lead&#39;s line on rules that meet, and when the l…</td></tr>
+<tr><td class="number" data-sort="5"><a href="/projects/AP/retrospectives/5">5</a></td><td data-sort="171"><a href="/projects/AP/items/AP-171">AP-171</a></td><td data-sort="37"><a href="/projects/AP/sessions/37">session 37</a></td><td class="time" data-sort="1796704915814">2026-12-07 22:41:55</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="retrospective 5 changed nothing in how the agents work: too little work was finished since retrospective 4 to judge or change a rule.">Retrospective 5 changed nothing in how the agents work: too little work was finished since retrospective 4 to judge or change a rule.</td></tr>
+<tr><td class="number" data-sort="6"><a href="/projects/AP/retrospectives/6">6</a></td><td data-sort="173"><a href="/projects/AP/items/AP-173">AP-173</a></td><td data-sort="38"><a href="/projects/AP/sessions/38">session 38</a></td><td class="time" data-sort="1796705644315">2026-12-07 22:54:04</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="retrospective 6 changed nothing in how the agents work: retrospectives 4 and 5 made three changes an hour ago, and one work item has been f…">Retrospective 6 changed nothing in how the agents work: retrospectives 4 and 5 made three changes an hour ago, and one work item has been f…</td></tr>
+<tr><td class="number" data-sort="7"><a href="/projects/AP/retrospectives/7">7</a></td><td data-sort="178"><a href="/projects/AP/items/AP-178">AP-178</a></td><td data-sort="42"><a href="/projects/AP/sessions/42">session 42</a></td><td class="time" data-sort="1796706288452">2026-12-07 23:04:48</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="the lead now keeps a reply to the human to ten lines in the words of what the human sees, and hands over nothing to run that shows the huma…">The lead now keeps a reply to the human to ten lines in the words of what the human sees, and hands over nothing to run that shows the huma…</td></tr>
+<tr><td class="number" data-sort="8"><a href="/projects/AP/retrospectives/8">8</a></td><td data-sort="189"><a href="/projects/AP/items/AP-189">AP-189</a></td><td data-sort="48"><a href="/projects/AP/sessions/48">session 48</a></td><td class="time" data-sort="1796741659213">2026-12-08 08:54:19</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="retrospective 8 undid two changes that did not help and made three new ones, two of them about what the human had to correct.">Retrospective 8 undid two changes that did not help and made three new ones, two of them about what the human had to correct.</td></tr>
+<tr><td class="number" data-sort="9"><a href="/projects/AP/retrospectives/9">9</a></td><td data-sort="191"><a href="/projects/AP/items/AP-191">AP-191</a></td><td data-sort="56"><a class="s-link" href="/projects/AP/sessions/56"><span class="s-num">session 56</span> <span class="s-name">telegram formatting</span></a></td><td class="time" data-sort="1796750227786">2026-12-08 11:17:07</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="the lead now tries outside tools on the machine before writing rules on them, and says what is left when a step fails part way.">The lead now tries outside tools on the machine before writing rules on them, and says what is left when a step fails part way.</td></tr>
+<tr><td class="number" data-sort="10"><a href="/projects/AP/retrospectives/10">10</a></td><td data-sort="202"><a href="/projects/AP/items/AP-202">AP-202</a></td><td data-sort="58"><a class="s-link" href="/projects/AP/sessions/58"><span class="s-num">session 58</span> <span class="s-name">instructions cut</span></a></td><td class="time" data-sort="1796766006802">2026-12-08 15:40:06</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="the lead now asks three short questions at most, and asks before it leaves out or undoes anything the human chose; the rule of ten lines fo…">The lead now asks three short questions at most, and asks before it leaves out or undoes anything the human chose; the rule of ten lines fo…</td></tr>
+<tr><td class="number" data-sort="11"><a href="/projects/AP/retrospectives/11">11</a></td><td data-sort="211"><a href="/projects/AP/items/AP-211">AP-211</a></td><td data-sort="59"><a class="s-link" href="/projects/AP/sessions/59"><span class="s-num">session 59</span> <span class="s-name">public site design</span></a></td><td class="time" data-sort="1796770941891">2026-12-08 17:02:21</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="the lead now checks a section of the vision, the scope or a design as it checks rules before code, and a reviewer reads it before the human…">The lead now checks a section of the vision, the scope or a design as it checks rules before code, and a reviewer reads it before the human…</td></tr>
+<tr><td class="number" data-sort="12"><a href="/projects/AP/retrospectives/12">12</a></td><td data-sort="219"><a href="/projects/AP/items/AP-219">AP-219</a></td><td data-sort="61"><a class="s-link" href="/projects/AP/sessions/61"><span class="s-num">session 61</span> <span class="s-name">slice and epic titles</span></a></td><td class="time" data-sort="1796772787185">2026-12-08 17:33:07</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="the developer now tests each answer and page named for a change, and the lead searches the older docs for rules on the same thing.">The developer now tests each answer and page named for a change, and the lead searches the older docs for rules on the same thing.</td></tr>
+<tr><td class="number" data-sort="13"><a href="/projects/AP/retrospectives/13">13</a></td><td data-sort="236"><a href="/projects/AP/items/AP-236">AP-236</a></td><td data-sort="71"><a href="/projects/AP/sessions/71">session 71</a></td><td class="time" data-sort="1796784015509">2026-12-08 20:40:15</td><td data-sort-word="done"><span class="mark green">done</span></td><td class="wide" data-sort-word="the lead&#39;s own check now asks what two runs of the same change at once do, and asks that git be tried in a scratch repository for a scope o…">The lead&#39;s own check now asks what two runs of the same change at once do, and asks that git be tried in a scratch repository for a scope o…</td></tr>
+</tbody>
+</table></div>
+<div class="sub-head">Work after each retrospective</div>
+<p class="muted">Each row holds the work items finished after that retrospective started and before the next one did, with their figures as they are now.</p>
+<div class="table-scroll"><table>
+<thead><tr><th style="white-space:normal">Work finished</th><th class="number" style="white-space:normal">Work items</th><th class="number" style="white-space:normal">Money for each (estimate)</th><th class="number" style="white-space:normal">Working time for each</th><th class="number" style="white-space:normal">Faults caught for each</th><th class="number" style="white-space:normal">Faults the human found for each</th><th class="number" style="white-space:normal">Defects caused</th><th class="number" style="white-space:normal">The retrospective&#x27;s own cost (estimate)</th><th style="white-space:normal">Its suggestions</th></tr></thead>
+<tbody><tr><td style="white-space:nowrap">before retrospective 1</td><td class="number">108</td><td class="number">$6.46<br><span class="muted">on 93 with data</span></td><td class="number">15 min<br><span class="muted">on 93 with data</span></td><td class="number">8.6</td><td class="number">0.0</td><td class="number">21</td><td></td><td></td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/1">1</a></td><td class="number">7</td><td class="number">$5.81</td><td class="number">16 min</td><td class="number">8.3</td><td class="number">0.1</td><td class="number">0</td><td class="number">$2.24<br><span class="muted">6 min working</span></td><td>1 helped, 2 withdrawn</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/2">2</a></td><td class="number">3</td><td class="number">$0.43</td><td class="number">1 min</td><td class="number">0.0</td><td class="number">0.0</td><td class="number">1</td><td class="number">$1.57<br><span class="muted">2 min working</span></td><td>3 helped</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/3">3</a></td><td class="number">3</td><td class="number">$5.69</td><td class="number">17 min</td><td class="number">2.0</td><td class="number">0.0</td><td class="number">0</td><td class="number">$0.13<br><span class="muted">19 s working</span></td><td>none</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/4">4</a></td><td class="number">4</td><td class="number">$7.62</td><td class="number">26 min</td><td class="number">4.2</td><td class="number">0.2</td><td class="number">1</td><td class="number">$2.12<br><span class="muted">5 min working</span></td><td>1 in effect, 2 withdrawn</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/5">5</a></td><td class="number">1</td><td class="number">$2.13</td><td class="number">13 min</td><td class="number">4.0</td><td class="number">0.0</td><td class="number">0</td><td class="number">$0.15<br><span class="muted">16 s working</span></td><td>none</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/6">6</a></td><td class="number">5</td><td class="number">$4.08</td><td class="number">11 min</td><td class="number">2.2</td><td class="number">1.4</td><td class="number">0</td><td class="number">$0.18<br><span class="muted">18 s working</span></td><td>none</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/7">7</a></td><td class="number">10</td><td class="number">$10.01</td><td class="number">21 min</td><td class="number">6.2</td><td class="number">0.6</td><td class="number">0</td><td class="number">$0.34<br><span class="muted">49 s working</span></td><td>1 withdrawn</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/8">8</a></td><td class="number">4</td><td class="number">$11.40</td><td class="number">29 min</td><td class="number">10.5</td><td class="number">1.8</td><td class="number">0</td><td class="number">$3.13<br><span class="muted">5 min working</span></td><td>1 in effect, 2 withdrawn</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/9">9</a></td><td class="number">11</td><td class="number">$5.96</td><td class="number">13 min</td><td class="number">2.9</td><td class="number">1.2</td><td class="number">4</td><td class="number">$0.79<br><span class="muted">3 min working</span></td><td>2 helped</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/10">10</a></td><td class="number">8</td><td class="number">$2.36</td><td class="number">6 min</td><td class="number">4.1</td><td class="number">0.8</td><td class="number">0</td><td class="number">$3.42<br><span class="muted">7 min working</span></td><td>2 helped</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/11">11</a></td><td class="number">3</td><td class="number">$2.88</td><td class="number">9 min</td><td class="number">1.7</td><td class="number">0.0</td><td class="number">0</td><td class="number">$1.72<br><span class="muted">4 min working</span></td><td>2 withdrawn</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/12">12</a></td><td class="number">13</td><td class="number">$4.34</td><td class="number">12 min</td><td class="number">6.2</td><td class="number">0.2</td><td class="number">0</td><td class="number">$1.11<br><span class="muted">1 min working</span></td><td>2 withdrawn</td></tr>
+<tr><td style="white-space:nowrap">after retrospective <a href="/projects/AP/retrospectives/13">13</a><br><span class="muted">so far</span></td><td class="number">9</td><td class="number">$7.44</td><td class="number">22 min</td><td class="number">4.3</td><td class="number">0.2</td><td class="number">1</td><td class="number">$1.91<br><span class="muted">5 min working</span></td><td>2 in effect</td></tr>
+</tbody>
+</table></div>
+<div class="sub-head">Suggestions</div>
+<div class="table-scroll"><table>
+<thead><tr><th class="number">Number</th><th>Suggestion</th><th>Kind</th><th>Made by</th><th>State</th><th>Commit</th><th>Before</th><th>After</th></tr></thead>
+<tbody><tr><td class="number" data-sort="1">1</td><td class="wide" data-sort-word="the lead hands the reviewer of its rules its own check with each line that applies answered by where the block settles it, in place of going through the check alone.">The lead hands the reviewer of its rules its own check with each line that applies answered by where the block settles it, in place of going through the check alone.<div class="muted">Why: Replaced at the human&#39;s word by the whole-record review&#39;s changes, before any figure after: it added work to the lead&#39;s costliest step, for findings of which about 1 in 7 matter.</div></td><td data-sort-word="a rule with a gap">a rule with a gap</td><td data-sort="1">retrospective 1</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="8ce167c">8ce167c</td><td>2.9 on 10 work items</td><td>0.0 on 3 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="2">2</td><td class="wide" data-sort-word="the lines on cases in the lead&#39;s own check are merged into one list of edge cases that every list of tests is held against, case by case.">The lines on cases in the lead&#39;s own check are merged into one list of edge cases that every list of tests is held against, case by case.<div class="muted">Why: Replaced at the human&#39;s word by the whole-record review&#39;s changes, before any figure after: the lists of tests leave the lead&#39;s rules, and the developer holds its tests against the edge cases.</div></td><td data-sort-word="a test case missing">a test case missing</td><td data-sort="1">retrospective 1</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="f8585d1">f8585d1</td><td>2.6 on 10 work items</td><td>0.0 on 3 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="3">3</td><td class="wide" data-sort-word="the lead&#39;s two lines on reading the portal&#39;s code are merged into one that asks each fact a rule leans on, a state, a value for no data or a tool&#39;s call, to be read in the code or tried, with where.">The lead&#39;s two lines on reading the portal&#39;s code are merged into one that asks each fact a rule leans on, a state, a value for no data or a tool&#39;s call, to be read in the code or tried, with where.<div class="muted">Why: Faults of the kind &quot;a rule that is wrong&quot; fell from 1.9 to 0.2 for each work item, on the 10 work items done after the change.</div></td><td data-sort-word="a rule that is wrong">a rule that is wrong</td><td data-sort="1">retrospective 1</td><td data-sort-word="helped">helped</td><td data-sort-word="f44ba99">f44ba99</td><td>1.9 on 10 work items</td><td>0.2 on 10 work items<div class="muted">when judged</div><div class="muted">now 0.9 on 77 work items</div><div class="muted">35 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="4">4</td><td class="wide" data-sort-word="the lead&#39;s rules leave out lists of tests, except its failing tests for the record, and the developer writes the tests, holding them against a list of edge cases in its own definition.">The lead&#39;s rules leave out lists of tests, except its failing tests for the record, and the developer writes the tests, holding them against a list of edge cases in its own definition.<div class="muted">Why: Faults of the kind &quot;a test case missing&quot; fell from 1.7 to 0.4 for each work item, on the 7 work items done after the change.</div></td><td data-sort-word="a test case missing">a test case missing</td><td data-sort="2">retrospective 2</td><td data-sort-word="helped">helped</td><td data-sort-word="1a3c496">1a3c496</td><td>1.7 on 10 work items</td><td>0.4 on 7 work items<div class="muted">when judged</div><div class="muted">now 0.5 on 74 work items</div><div class="muted">35 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="5">5</td><td class="wide" data-sort-word="the reviewer of the rules before code reports as a fault only a contradiction, a rule that would build wrong behaviour or one that cannot be built, and hands the rest to the developer as open details.">The reviewer of the rules before code reports as a fault only a contradiction, a rule that would build wrong behaviour or one that cannot be built, and hands the rest to the developer as open details.<div class="muted">Why: Faults of the kind &quot;a rule with a gap&quot; fell from 3.1 to 0.1 for each work item, on the 7 work items done after the change.</div></td><td data-sort-word="a rule with a gap">a rule with a gap</td><td data-sort="2">retrospective 2</td><td data-sort-word="helped">helped</td><td data-sort-word="a5e92b0">a5e92b0</td><td>3.1 on 10 work items</td><td>0.1 on 7 work items<div class="muted">when judged</div><div class="muted">now 0.8 on 74 work items</div><div class="muted">35 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="6">6</td><td class="wide" data-sort-word="the lead&#39;s own check of its rules is cut from about 270 lines to the 13 that name real risks, and a session adds no line to it.">The lead&#39;s own check of its rules is cut from about 270 lines to the 13 that name real risks, and a session adds no line to it.<div class="muted">Why: Faults of the kind &quot;a doc left behind a change&quot; fell from 1.7 to 0.1 for each work item, on the 7 work items done after the change.</div></td><td data-sort-word="a doc left behind a change">a doc left behind a change</td><td data-sort="2">retrospective 2</td><td data-sort-word="helped">helped</td><td data-sort-word="1eaefce">1eaefce</td><td>1.7 on 10 work items</td><td>0.1 on 7 work items<div class="muted">when judged</div><div class="muted">now 0.2 on 74 work items</div><div class="muted">35 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="7">7</td><td class="wide" data-sort-word="the developer&#39;s list of edge cases asks for each sentence a page shows, word for word as the design writes it, and for an address with a word where a number stands, with a fixed address beside it, and with an unknown project and the rest wrong too.">The developer&#39;s list of edge cases asks for each sentence a page shows, word for word as the design writes it, and for an address with a word where a number stands, with a fixed address beside it, and with an unknown project and the rest wrong too.<div class="muted">Why: Faults of the kind &quot;code that does the wrong thing&quot; came back to 0.9 for each work item, the same as before, on 16 work items; undone in commit 33db388.</div></td><td data-sort-word="code that does the wrong thing">code that does the wrong thing</td><td data-sort="4">retrospective 4</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="2b7807d">2b7807d</td><td>0.9 on 10 work items</td><td>0.9 on 16 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="8">8</td><td class="wide" data-sort-word="the lead&#39;s line on two rules that meet is changed to follow each case through every rule of the block, each older rule on the same thing and the lead&#39;s own tests, until it comes out one way.">The lead&#39;s line on two rules that meet is changed to follow each case through every rule of the block, each older rule on the same thing and the lead&#39;s own tests, until it comes out one way.<div class="muted">Why: Faults of the kind &quot;rules that contradict each other&quot; rose from 0.2 to 0.5 for each work item, on the 12 work items done after the change.</div></td><td data-sort-word="rules that contradict each other">rules that contradict each other</td><td data-sort="4">retrospective 4</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="9e561ff">9e561ff</td><td>0.2 on 10 work items</td><td>0.5 on 12 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="9">9</td><td class="wide" data-sort-word="the lead no longer runs the whole test suite after the developer&#39;s report, and runs it once for each work item, on the commit as it will be pushed, after the other sessions&#39; commits are taken in.">The lead no longer runs the whole test suite after the developer&#39;s report, and runs it once for each work item, on the commit as it will be pushed, after the other sessions&#39; commits are taken in.</td><td data-sort-word="a step done that was not needed">a step done that was not needed</td><td data-sort="4">retrospective 4</td><td data-sort-word="in effect">in effect</td><td data-sort-word="a84f9f8">a84f9f8</td><td data-sort="0">0.0 on 10 work items</td><td data-sort="0.03333333333333333">0.0 on 60 work items<div class="muted">35 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="10">10</td><td class="wide" data-sort-word="the lead&#39;s first rule of talking to the human holds a reply to ten lines in the words of what the human sees, and lets the lead hand the human only something to run or check that shows the human something, said before it is run.">The lead&#39;s first rule of talking to the human holds a reply to ten lines in the words of what the human sees, and lets the lead hand the human only something to run or check that shows the human something, said before it is run.<div class="muted">Why: Faults of the kind &quot;a message to the human that misses&quot; stayed at 0.4 for each work item, on the 7 work items done after the change.</div></td><td data-sort-word="a message to the human that misses">a message to the human that misses</td><td data-sort="7">retrospective 7</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="1b56dda">1b56dda</td><td>0.4 on 10 work items</td><td>0.4 on 7 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="11">11</td><td class="wide" data-sort-word="the rules that a reply is ten lines at most about one thing in the words of what the human sees, and that the lead says before agents start how many steps the work has and about how long it takes, move from the build guidelines into claude.md, which every session has before it.">The rules that a reply is ten lines at most about one thing in the words of what the human sees, and that the lead says before agents start how many steps the work has and about how long it takes, move from the build guidelines into CLAUDE.md, which every session has before it.<div class="muted">Why: Faults of the kind &quot;a message to the human that misses&quot; rose from 0.3 to 0.9 for each work item, on the 15 work items done after the change; undone by hand in a commit of AP-202, retrospective 10.</div></td><td data-sort-word="a message to the human that misses">a message to the human that misses</td><td data-sort="8">retrospective 8</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="1b3ca25">1b3ca25</td><td>0.3 on 10 work items</td><td>0.9 on 15 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="12">12</td><td class="wide" data-sort-word="the lead&#39;s rule on choosing work is changed so that a session with no word from the human on what it builds claims nothing and asks, naming the work item it would take, in place of taking work from a slice that no other session builds in.">The lead&#39;s rule on choosing work is changed so that a session with no word from the human on what it builds claims nothing and asks, naming the work item it would take, in place of taking work from a slice that no other session builds in.</td><td data-sort-word="a step of the way of working skipped">a step of the way of working skipped</td><td data-sort="8">retrospective 8</td><td data-sort-word="in effect">in effect</td><td data-sort-word="0c411ff">0c411ff</td><td data-sort="0.1">0.1 on 10 work items</td><td data-sort="0.10416666666666667">0.1 on 48 work items<div class="muted">35 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="13">13</td><td class="wide" data-sort-word="the line of the lead&#39;s own check that holds a page&#39;s rules against the rules for every page is widened to hold them also against the sample the human agreed, in its saved form.">The line of the lead&#39;s own check that holds a page&#39;s rules against the rules for every page is widened to hold them also against the sample the human agreed, in its saved form.<div class="muted">Why: Faults of the kind &quot;rules that contradict each other&quot; came back to 0.6 for each work item, the same as before, on 39 work items; undone by hand in commit 0886edb.</div></td><td data-sort-word="rules that contradict each other">rules that contradict each other</td><td data-sort="8">retrospective 8</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="93bc058">93bc058</td><td>0.6 on 10 work items</td><td>0.6 on 39 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="14">14</td><td class="wide" data-sort-word="the line of the lead&#39;s own check on what git, systemd, another service or node does asks for it to be tried on this machine, with the command named in the block, in place of tried or read in its docs.">The line of the lead&#39;s own check on what git, systemd, another service or Node does asks for it to be tried on this machine, with the command named in the block, in place of tried or read in its docs.<div class="muted">Why: Faults of the kind &quot;a rule that is wrong&quot; fell from 2.1 to 0.2 for each work item, on the 10 work items done after the change.</div></td><td data-sort-word="a rule that is wrong">a rule that is wrong</td><td data-sort="9">retrospective 9</td><td data-sort-word="helped">helped</td><td data-sort-word="2a71240">2a71240</td><td>2.1 on 10 work items</td><td>0.2 on 10 work items<div class="muted">when judged</div><div class="muted">now 1.0 on 43 work items</div><div class="muted">35 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="15">15</td><td class="wide" data-sort-word="the line of the lead&#39;s own check on a file&#39;s other outcomes is widened to every step a rule takes: a command that fails and a run that stops part way, with what is left and what the next run does.">The line of the lead&#39;s own check on a file&#39;s other outcomes is widened to every step a rule takes: a command that fails and a run that stops part way, with what is left and what the next run does.<div class="muted">Why: Faults of the kind &quot;a rule with a gap&quot; fell from 1.4 to 0.4 for each work item, on the 10 work items done after the change.</div></td><td data-sort-word="a rule with a gap">a rule with a gap</td><td data-sort="9">retrospective 9</td><td data-sort-word="helped">helped</td><td data-sort-word="ce606f4">ce606f4</td><td>1.4 on 10 work items</td><td>0.4 on 10 work items<div class="muted">when judged</div><div class="muted">now 0.9 on 43 work items</div><div class="muted">35 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="16">16</td><td class="wide" data-sort-word="the lead&#39;s rule on a question is changed from each option saying what is done, what the human gets from it and what it pushes back, to three questions at most in a message, each short, with each option on one short line.">The lead&#39;s rule on a question is changed from each option saying what is done, what the human gets from it and what it pushes back, to three questions at most in a message, each short, with each option on one short line.<div class="muted">Why: Faults of the kind &quot;a message to the human that misses&quot; fell from 0.6 to 0.0 for each work item, on the 7 work items done after the change.</div></td><td data-sort-word="a message to the human that misses">a message to the human that misses</td><td data-sort="10">retrospective 10</td><td data-sort-word="helped">helped</td><td data-sort-word="96865e8">96865e8</td><td>0.6 on 10 work items</td><td>0.0 on 7 work items<div class="muted">when judged</div><div class="muted">now 0.1 on 29 work items</div><div class="muted">35 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="17">17</td><td class="wide" data-sort-word="the lead&#39;s rule that what the human agreed is not shown or asked again is widened so that what the human asked for or agreed on a sample stays through later changes, and a change that would leave out or undo any of it names that to the human and asks before it is built.">The lead&#39;s rule that what the human agreed is not shown or asked again is widened so that what the human asked for or agreed on a sample stays through later changes, and a change that would leave out or undo any of it names that to the human and asks before it is built.<div class="muted">Why: Faults of the kind &quot;the human&#39;s choice not followed&quot; fell from 0.4 to 0.0 for each work item, on the 7 work items done after the change.</div></td><td data-sort-word="the human&#39;s choice not followed">the human&#39;s choice not followed</td><td data-sort="10">retrospective 10</td><td data-sort-word="helped">helped</td><td data-sort-word="11c5cf0">11c5cf0</td><td>0.4 on 10 work items</td><td>0.0 on 7 work items<div class="muted">when judged</div><div class="muted">now 0.0 on 29 work items</div><div class="muted">35 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="18">18</td><td class="wide" data-sort-word="the line of the lead&#39;s own check on each fact a rule leans on is widened to each sentence of a vision, a scope or a design that says what the portal, its record, its scripts or the repository has or does today, a figure included.">The line of the lead&#39;s own check on each fact a rule leans on is widened to each sentence of a vision, a scope or a design that says what the portal, its record, its scripts or the repository has or does today, a figure included.<div class="muted">Why: Faults of the kind &quot;a rule that is wrong&quot; rose from 1.1 to 1.8 for each work item, on 15 work items; undone in commit 1eb157f.</div></td><td data-sort-word="a rule that is wrong">a rule that is wrong</td><td data-sort="11">retrospective 11</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="443c0e9">443c0e9</td><td>1.1 on 10 work items</td><td>1.8 on 15 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="19">19</td><td class="wide" data-sort-word="the lead&#39;s own check opens by saying that it holds for a section of the vision, the scope or a design as it does for rules before code, with each thing the doc above it promises held, put later or left out by name, and that a reviewer reads such a section before the human does.">The lead&#39;s own check opens by saying that it holds for a section of the vision, the scope or a design as it does for rules before code, with each thing the doc above it promises held, put later or left out by name, and that a reviewer reads such a section before the human does.<div class="muted">Why: Faults of the kind &quot;a rule with a gap&quot; rose from 1.1 to 1.3 for each work item, on 15 work items; undone in commit f5858e4.</div></td><td data-sort-word="a rule with a gap">a rule with a gap</td><td data-sort="11">retrospective 11</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="13b374f">13b374f</td><td>1.1 on 10 work items</td><td>1.3 on 15 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="20">20</td><td class="wide" data-sort-word="the developer&#39;s edge case on each column of a table is widened to each answer and each page that the brief or the design names for the thing, each with a test of its own, and an order tested with values that only that order puts right.">The developer&#39;s edge case on each column of a table is widened to each answer and each page that the brief or the design names for the thing, each with a test of its own, and an order tested with values that only that order puts right.<div class="muted">Why: Faults of the kind &quot;a test case missing&quot; rose from 0.2 to 0.5 for each work item, on 11 work items; undone in commit 11355b0.</div></td><td data-sort-word="a test case missing">a test case missing</td><td data-sort="12">retrospective 12</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="21fdcc7">21fdcc7</td><td>0.2 on 10 work items</td><td>0.5 on 11 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="21">21</td><td class="wide" data-sort-word="the lead&#39;s line on two rules that meet says how the older rules are found: by searching the scope, every design doc and the agreed sample for the words of the thing, before the new rule is run through each of them.">The lead&#39;s line on two rules that meet says how the older rules are found: by searching the scope, every design doc and the agreed sample for the words of the thing, before the new rule is run through each of them.<div class="muted">Why: Faults of the kind &quot;rules that contradict each other&quot; rose from 0.4 to 0.8 for each work item, on 11 work items; undone in commit b2b5fb7.</div></td><td data-sort-word="rules that contradict each other">rules that contradict each other</td><td data-sort="12">retrospective 12</td><td data-sort-word="withdrawn">withdrawn</td><td data-sort-word="982b35e">982b35e</td><td>0.4 on 10 work items</td><td>0.8 on 11 work items<div class="muted">when judged</div></td></tr>
+<tr><td class="number" data-sort="22">22</td><td class="wide" data-sort-word="the line &quot;who may do it&quot; of the lead&#39;s own check is widened to two runs of the same change at once, from two sessions or from the page and the terminal, with what each one sees and what a page loaded during a run shows.">The line &quot;Who may do it&quot; of the lead&#39;s own check is widened to two runs of the same change at once, from two sessions or from the page and the terminal, with what each one sees and what a page loaded during a run shows.</td><td data-sort-word="a rule with a gap">a rule with a gap</td><td data-sort="13">retrospective 13</td><td data-sort-word="in effect">in effect</td><td data-sort-word="95748bf">95748bf</td><td data-sort="1.1">1.1 on 10 work items</td><td data-sort="0">0.0 on 6 work items<div class="muted">27 findings not sorted yet</div></td></tr>
+<tr><td class="number" data-sort="23">23</td><td class="wide" data-sort-word="the line of the lead&#39;s own check on what git, systemd or node does is changed to hold for a section of a scope or a design too, with git tried in a scratch repository and the command named beside the sentence.">The line of the lead&#39;s own check on what git, systemd or Node does is changed to hold for a section of a scope or a design too, with git tried in a scratch repository and the command named beside the sentence.</td><td data-sort-word="a rule that is wrong">a rule that is wrong</td><td data-sort="13">retrospective 13</td><td data-sort-word="in effect">in effect</td><td data-sort-word="dbea9ff">dbea9ff</td><td data-sort="1.3">1.3 on 10 work items</td><td data-sort="0">0.0 on 6 work items<div class="muted">27 findings not sorted yet</div></td></tr>
+</tbody>
+</table></div>
+<div class="sub-head">Kinds of fault</div>
+<div class="table-scroll"><table>
+<thead><tr><th>Kind</th><th>What belongs under it</th><th class="number">Faults caught</th><th class="number">Findings rejected</th></tr></thead>
+<tbody><tr><td data-sort-word="a doc left behind a change">a doc left behind a change</td><td class="wide" data-sort-word="a doc, skill, comment or line elsewhere still says what a change made untrue, or a change did not name the places it makes untrue.">A doc, skill, comment or line elsewhere still says what a change made untrue, or a change did not name the places it makes untrue.</td><td class="number" data-sort="123">123</td><td class="number" data-sort="2">2</td></tr>
+<tr><td data-sort-word="a message to the human that misses">a message to the human that misses</td><td class="wide" data-sort-word="what the lead says or asks the human is too long, unclear, out of place or not in the agreed form, so the human has to correct it.">What the lead says or asks the human is too long, unclear, out of place or not in the agreed form, so the human has to correct it.</td><td class="number" data-sort="27">27</td><td class="number" data-sort="0">0</td></tr>
+<tr><td data-sort-word="a rule that is wrong">a rule that is wrong</td><td class="wide" data-sort-word="a rule or a fact in the design is false, or written too wide or too narrow, so building it as written gives the wrong result.">A rule or a fact in the design is false, or written too wide or too narrow, so building it as written gives the wrong result.</td><td class="number" data-sort="214">214</td><td class="number" data-sort="4">4</td></tr>
+<tr><td data-sort-word="a rule with a gap">a rule with a gap</td><td class="wide" data-sort-word="a rule or design leaves a case open, so two agents could build or read it two ways.">A rule or design leaves a case open, so two agents could build or read it two ways.</td><td class="number" data-sort="314">314</td><td class="number" data-sort="11">11</td></tr>
+<tr><td data-sort-word="a step done that was not needed">a step done that was not needed</td><td class="wide" data-sort-word="an agent did a step that repeats what was done already or that the work did not need, so that time or money was spent for nothing.">An agent did a step that repeats what was done already or that the work did not need, so that time or money was spent for nothing.</td><td class="number" data-sort="3">3</td><td class="number" data-sort="0">0</td></tr>
+<tr><td data-sort-word="a step of the way of working skipped">a step of the way of working skipped</td><td class="wide" data-sort-word="an agent left out or misordered a step its rules ask for, such as writing tests first, a check, or how to ask the human.">An agent left out or misordered a step its rules ask for, such as writing tests first, a check, or how to ask the human.</td><td class="number" data-sort="15">15</td><td class="number" data-sort="0">0</td></tr>
+<tr><td data-sort-word="a test case missing">a test case missing</td><td class="wide" data-sort-word="the tests miss a case, pin too little of it, or contain a test that cannot fail for the wrong build.">The tests miss a case, pin too little of it, or contain a test that cannot fail for the wrong build.</td><td class="number" data-sort="270">270</td><td class="number" data-sort="17">17</td></tr>
+<tr><td data-sort-word="a text out of its shape">a text out of its shape</td><td class="wide" data-sort-word="a text breaks its agreed shape, such as a list entry of two sentences, a line break inside a sentence, a part under the wrong label, or a title rule.">A text breaks its agreed shape, such as a list entry of two sentences, a line break inside a sentence, a part under the wrong label, or a title rule.</td><td class="number" data-sort="7">7</td><td class="number" data-sort="0">0</td></tr>
+<tr><td data-sort-word="code shaped badly">code shaped badly</td><td class="wide" data-sort-word="a file or class has two jobs, a name or type misleads, or code sits in the wrong place, though it does what it should.">A file or class has two jobs, a name or type misleads, or code sits in the wrong place, though it does what it should.</td><td class="number" data-sort="24">24</td><td class="number" data-sort="4">4</td></tr>
+<tr><td data-sort-word="code that does the wrong thing">code that does the wrong thing</td><td class="wide" data-sort-word="the code behaves differently from the design, or fails or gives a wrong answer in some case.">The code behaves differently from the design, or fails or gives a wrong answer in some case.</td><td class="number" data-sort="65">65</td><td class="number" data-sort="6">6</td></tr>
+<tr><td data-sort-word="code that fails the build&#39;s checks">code that fails the build&#39;s checks</td><td class="wide" data-sort-word="code or tests stop `npm test` at the type check, the format check or the lint, with the behaviour itself right.">Code or tests stop `npm test` at the type check, the format check or the lint, with the behaviour itself right.</td><td class="number" data-sort="5">5</td><td class="number" data-sort="0">0</td></tr>
+<tr><td data-sort-word="rules that contradict each other">rules that contradict each other</td><td class="wide" data-sort-word="a rule disagrees with another rule, with its own example, or with what another doc says.">A rule disagrees with another rule, with its own example, or with what another doc says.</td><td class="number" data-sort="114">114</td><td class="number" data-sort="2">2</td></tr>
+<tr><td data-sort-word="the human&#39;s choice not followed">the human&#39;s choice not followed</td><td class="wide" data-sort-word="an agent takes an answer of the human for something it did not mean, or builds or undoes other than what the human chose on a sample or asked for.">An agent takes an answer of the human for something it did not mean, or builds or undoes other than what the human chose on a sample or asked for.</td><td class="number" data-sort="5">5</td><td class="number" data-sort="0">0</td></tr>
+<tr><td data-sort-word="the same thing written twice">the same thing written twice</td><td class="wide" data-sort-word="the same logic, wording or type is written in two places, which can drift apart.">The same logic, wording or type is written in two places, which can drift apart.</td><td class="number" data-sort="49">49</td><td class="number" data-sort="9">9</td></tr>
+<tr><td data-sort-word="words a reader cannot follow">words a reader cannot follow</td><td class="wide" data-sort-word="a text for a human uses words of the code or of this build, an id alone, or a vague phrase, so a reader with no file open cannot follow it.">A text for a human uses words of the code or of this build, an id alone, or a vague phrase, so a reader with no file open cannot follow it.</td><td class="number" data-sort="50">50</td><td class="number" data-sort="3">3</td></tr>
+<tr><td data-sort-word="work done more often than needed">work done more often than needed</td><td class="wide" data-sort-word="the code reads the record or works something out more times than it needs to, or is slower than its aim.">The code reads the record or works something out more times than it needs to, or is slower than its aim.</td><td class="number" data-sort="17">17</td><td class="number" data-sort="3">3</td></tr>
+<tr data-bottom><td>All</td><td>16 kinds</td><td class="number">1,302</td><td class="number">61</td></tr>
+</tbody>
+</table></div>
+<p>Findings under no kind: 36.</p>
+</div></section>
+</div>
+</main>
+</body>
+</html>
