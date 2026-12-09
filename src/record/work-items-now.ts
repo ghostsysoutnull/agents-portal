@@ -1,7 +1,7 @@
-import { EPIC_KIND } from "./epics.ts";
+import { EPIC_RECORDING } from "./epics.ts";
 import type { RecordedEvent } from "./event.ts";
-import { SLICE_KIND } from "./slices.ts";
-import { type TitledKind, titledThingsIn } from "./titled-things.ts";
+import { type GroupRecording, groupsIn } from "./groups.ts";
+import { SLICE_RECORDING } from "./slices.ts";
 import type { WorkItem } from "./work-items.ts";
 
 // A slice or an epic as an entry names it: by its number and its title alone.
@@ -25,8 +25,8 @@ export function workItemsNowIn(
 	events: readonly RecordedEvent[],
 	workItems: readonly WorkItem[],
 ): ReadonlyMap<string, WorkItemNow> {
-	const slices = namedIn(events, SLICE_KIND);
-	const epics = namedIn(events, EPIC_KIND);
+	const slices = namedIn(events, SLICE_RECORDING);
+	const epics = namedIn(events, EPIC_RECORDING);
 	return new Map(
 		workItems.map(({ id, title, slice, epic }) => [
 			id,
@@ -39,26 +39,26 @@ export function workItemsNowIn(
 	);
 }
 
-// The things of one kind by their number.
+// The groups of one field by their number.
 function namedIn(
 	events: readonly RecordedEvent[],
-	kind: TitledKind,
+	recording: GroupRecording,
 ): ReadonlyMap<number, NumberAndTitle> {
 	return new Map(
-		titledThingsIn(events, kind).map(({ number, title }) => [
+		groupsIn(events, recording).map(({ number, title }) => [
 			number,
 			{ number, title },
 		]),
 	);
 }
 
-// The thing of that number under its key, or nothing for a work item in no
-// such thing.
+// The group of that number under its key, or nothing for a work item in no
+// such group.
 function placeOf(
 	key: PlaceKey,
 	number: number | undefined,
-	things: ReadonlyMap<number, NumberAndTitle>,
+	groups: ReadonlyMap<number, NumberAndTitle>,
 ): Partial<Record<PlaceKey, NumberAndTitle>> {
-	const thing = number === undefined ? undefined : things.get(number);
-	return thing === undefined ? {} : { [key]: thing };
+	const group = number === undefined ? undefined : groups.get(number);
+	return group === undefined ? {} : { [key]: group };
 }

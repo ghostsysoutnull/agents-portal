@@ -26,5 +26,5 @@ function partOf(links: GroupLinks, group: NumberAndTitle | undefined): Html {
 	if (group === undefined) {
 		return html``;
 	}
-	return html` <span class="muted">·</span> ${links.titledLink(group)}`;
+	return html` <span class="muted">·</span> ${links.linkWithTitle(group)}`;
 }

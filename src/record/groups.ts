@@ -9,31 +9,36 @@ import type { EventLog } from "./event-log.ts";
 import type { Projects } from "./projects.ts";
 import { valuesThatDiffer } from "./values-that-differ.ts";
 
-// A thing of a project with a number, a title and a description: a slice or
+// A group of a project with a number, a title and a description: a slice or
 // an epic.
-export type TitledThing = { readonly number: number } & TitleAndDescription;
+export type Group = { readonly number: number } & TitleAndDescription;
 
-export type NewTitledThing = { readonly project: string } & TitleAndDescription;
+export type NewGroup = { readonly project: string } & TitleAndDescription;
 
-export type TitledNamed = {
+// A group as a caller names it: by its project and its number, the number
+// under the name of the key.
+export type GroupNamedBy<Key extends string> = {
 	readonly project: string;
-	readonly number: number;
+} & {
+	readonly [key in Key]: number;
 };
 
-// Of a titled thing's values, those the edit names.
-export type TitledEdit = TitledNamed & Partial<TitleAndDescription>;
+export type GroupNamed = GroupNamedBy<"number">;
 
-// What an event of a titled kind says: a thing created, or the values of an
+// Of a group's values, those the edit names.
+export type GroupEdit = GroupNamed & Partial<TitleAndDescription>;
+
+// What an event of a group recording says: a group created, or the values of an
 // edit.
-export type TitledReading =
-	| { readonly change: "created"; readonly thing: TitledThing }
+export type GroupReading =
+	| { readonly change: "created"; readonly group: Group }
 	| {
 			readonly change: "edited";
 			readonly number: number;
 			readonly values: Partial<TitleAndDescription>;
 	  };
 
-// A work item placed in a thing of one kind, moved from one, or taken out of
+// A work item placed in a group of one field, moved from one, or taken out of
 // one: the number placed in, absent when it is taken out, and the one left,
 // absent when it was in none.
 export type PlacingEnds = {
@@ -42,45 +47,48 @@ export type PlacingEnds = {
 	readonly from?: number;
 };
 
-// One kind of titled thing: how its events and the placings of work items in
+// One field's way of recording a group: how its events and the placings of work items in
 // it are written and read, and how a number its project has none of is
 // refused.
-export interface TitledKind {
+export interface GroupRecording {
 	createdEvent(number: number, values: TitleAndDescription): EventBody;
 	editedEvent(number: number, values: Partial<TitleAndDescription>): EventBody;
 	// Undefined for an event of any other kind.
-	read(event: RecordedEvent): TitledReading | undefined;
+	read(event: RecordedEvent): GroupReading | undefined;
 	placedEvent(placing: PlacingEnds): EventBody;
-	// Undefined for an event that is no placing in a thing of the kind.
+	// Undefined for an event that is no placing in a group of the field.
 	readPlacing(event: RecordedEvent): PlacingEnds | undefined;
 	unknown(project: string, number: number | string): Error;
 }
 
-// The things of one titled kind, each numbered within its project from 1 in
+// The groups of one field, each numbered within its project from 1 in
 // the order they were created.
-export class TitledThings {
+export class Groups {
 	readonly #log: EventLog;
 	readonly #projects: Projects;
-	readonly #kind: TitledKind;
+	readonly #recording: GroupRecording;
 
-	constructor(log: EventLog, projects: Projects, kind: TitledKind) {
+	constructor(log: EventLog, projects: Projects, recording: GroupRecording) {
 		this.#log = log;
 		this.#projects = projects;
-		this.#kind = kind;
+		this.#recording = recording;
 	}
 
 	// Answers with the number because the caller has no other way to learn it.
-	create(newThing: NewTitledThing, actor: Actor): number {
-		const { project, title, description } = newThing;
+	create(newGroup: NewGroup, actor: Actor): number {
+		const { project, title, description } = newGroup;
 		const number = this.getAll(project).length + 1;
-		const created = this.#kind.createdEvent(number, { title, description });
+		const created = this.#recording.createdEvent(number, {
+			title,
+			description,
+		});
 		this.#log.add({ project, actor, ...created });
 		return number;
 	}
 
-	// Records only the values that differ from the ones the thing has, and
+	// Records only the values that differ from the ones the group has, and
 	// nothing when none does.
-	edit(edit: TitledEdit, actor: Actor): void {
+	edit(edit: GroupEdit, actor: Actor): void {
 		const { project, number, ...values } = edit;
 		const differing = valuesThatDiffer(
 			TITLE_AND_DESCRIPTION_FIELDS,
@@ -88,28 +96,28 @@ export class TitledThings {
 			values,
 		);
 		if (Object.keys(differing).length > 0) {
-			const edited = this.#kind.editedEvent(number, differing);
+			const edited = this.#recording.editedEvent(number, differing);
 			this.#log.add({ project, actor, ...edited });
 		}
 	}
 
 	// In the order of their numbers.
-	getAll(project: string): readonly TitledThing[] {
+	getAll(project: string): readonly Group[] {
 		this.#projects.get(project);
-		return titledThingsIn(this.#log.getEvents(project), this.#kind);
+		return groupsIn(this.#log.getEvents(project), this.#recording);
 	}
 
-	get(named: TitledNamed): TitledThing {
+	get(named: GroupNamed): Group {
 		this.#projects.get(named.project);
-		return getTitledThingIn(this.#log.getEvents(named.project), {
+		return getGroupIn(this.#log.getEvents(named.project), {
 			named,
-			kind: this.#kind,
+			recording: this.#recording,
 		});
 	}
 
-	// Its creation, its edits and the placings that name it as the thing
-	// placed in or the thing left, oldest first.
-	getHistory(named: TitledNamed): readonly RecordedEvent[] {
+	// Its creation, its edits and the placings that name it as the group
+	// placed in or the group left, oldest first.
+	getHistory(named: GroupNamed): readonly RecordedEvent[] {
 		this.get(named);
 		return this.#log
 			.getEvents(named.project)
@@ -117,60 +125,63 @@ export class TitledThings {
 	}
 
 	#isInHistory(event: RecordedEvent, number: number): boolean {
-		const reading = this.#kind.read(event);
-		const placing = this.#kind.readPlacing(event);
+		const reading = this.#recording.read(event);
+		const placing = this.#recording.readPlacing(event);
 		const isAbout = reading !== undefined && numberOf(reading) === number;
 		const isPlacing = placing?.into === number || placing?.from === number;
 		return isAbout || isPlacing;
 	}
 }
 
-// The thing named as the events of its project tell it.
-export function getTitledThingIn(
+// The group named as the events of its project tell it.
+export function getGroupIn(
 	events: readonly RecordedEvent[],
-	{ named, kind }: { readonly named: TitledNamed; readonly kind: TitledKind },
-): TitledThing {
-	const thing = titledThingsIn(events, kind).find(
+	{
+		named,
+		recording,
+	}: { readonly named: GroupNamed; readonly recording: GroupRecording },
+): Group {
+	const group = groupsIn(events, recording).find(
 		(candidate) => candidate.number === named.number,
 	);
-	if (!thing) {
-		throw kind.unknown(named.project, named.number);
+	if (!group) {
+		throw recording.unknown(named.project, named.number);
 	}
-	return thing;
+	return group;
 }
 
 // In the order of their numbers, which is the order they were created in.
-export function titledThingsIn(
+export function groupsIn(
 	events: readonly RecordedEvent[],
-	kind: TitledKind,
-): TitledThing[] {
-	const things = new Map<number, TitledThing>();
+	recording: GroupRecording,
+): Group[] {
+	const groups = new Map<number, Group>();
 	for (const event of events) {
-		const reading = kind.read(event);
+		const reading = recording.read(event);
 		if (reading?.change === "created") {
-			things.set(reading.thing.number, reading.thing);
+			groups.set(reading.group.number, reading.group);
 		} else if (reading?.change === "edited") {
-			applyEdit(things, reading);
+			applyEdit(groups, reading);
 		}
 	}
-	return [...things.values()];
+	return [...groups.values()];
 }
 
-// The reading of an event that creates the thing, without the event's other
+// The reading of an event that creates the group, without the event's other
 // details.
 export function creationReading(
 	number: number,
 	{ title, description }: TitleAndDescription,
-): TitledReading {
-	return { change: "created", thing: { number, title, description } };
+): GroupReading {
+	return { change: "created", group: { number, title, description } };
 }
 
-// The reading of an event that edits the thing, with only the values it
+// The reading of an event that edits the group, with only the values it
 // holds.
 export function editReading(
 	number: number,
 	details: Partial<TitleAndDescription>,
-): TitledReading {
+): GroupReading {
 	const values = Object.fromEntries(
 		TITLE_AND_DESCRIPTION_FIELDS.filter((field) => field in details).map(
 			(field) => [field, details[field]],
@@ -191,16 +202,16 @@ export function presentAs<Field extends string>(
 		: ({ [field]: value } as Record<Field, number>);
 }
 
-function numberOf(reading: TitledReading): number {
-	return reading.change === "created" ? reading.thing.number : reading.number;
+function numberOf(reading: GroupReading): number {
+	return reading.change === "created" ? reading.group.number : reading.number;
 }
 
 function applyEdit(
-	things: Map<number, TitledThing>,
-	{ number, values }: Extract<TitledReading, { change: "edited" }>,
+	groups: Map<number, Group>,
+	{ number, values }: Extract<GroupReading, { change: "edited" }>,
 ): void {
-	const edited = things.get(number);
+	const edited = groups.get(number);
 	if (edited) {
-		things.set(number, { ...edited, ...values });
+		groups.set(number, { ...edited, ...values });
 	}
 }

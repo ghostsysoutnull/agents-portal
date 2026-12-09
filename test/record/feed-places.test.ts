@@ -24,7 +24,7 @@ function task(title = "A task", project = "AP") {
 	return { project, kind: "task", title, description: "" } as const;
 }
 
-function titled(title: string, project = "AP") {
+function newGroup(title: string, project = "AP") {
 	return { project, title, description: "What it is for." } as const;
 }
 
@@ -36,10 +36,10 @@ function recordWithGroups(): PortalRecord {
 	});
 	record.projects.create({ key: "AP", name: "Agents Portal" }, api);
 	record.workItems.create(task(), api);
-	record.slices.create(titled(SEEN.title), api);
-	record.slices.create(titled(CHANGED.title), api);
-	record.epics.create(titled(QUALITY.title), api);
-	record.epics.create(titled(SPEED.title), api);
+	record.slices.create(newGroup(SEEN.title), api);
+	record.slices.create(newGroup(CHANGED.title), api);
+	record.epics.create(newGroup(QUALITY.title), api);
+	record.epics.create(newGroup(SPEED.title), api);
 	record.sessions.open({
 		project: "AP",
 		agent: "Claude Code",
@@ -362,8 +362,8 @@ test("a work item of another project has the title of that project's slice and e
 	const record = recordWithGroups();
 	record.projects.create({ key: "XY", name: "Another project" }, api);
 	const other = record.workItems.create(task("Another task", "XY"), api);
-	record.slices.create(titled("Another slice", "XY"), api);
-	record.epics.create(titled("Another epic", "XY"), api);
+	record.slices.create(newGroup("Another slice", "XY"), api);
+	record.epics.create(newGroup("Another epic", "XY"), api);
 
 	record.workItems.place({ item: other, slice: 1 }, api);
 	record.workItems.placeInEpic({ item: other, epic: 1 }, api);

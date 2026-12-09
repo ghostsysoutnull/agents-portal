@@ -1,7 +1,8 @@
-import { EPIC_KIND } from "./epics.ts";
+import { EPIC_RECORDING } from "./epics.ts";
 import type { RecordedEvent } from "./event.ts";
-import { SLICE_KIND } from "./slices.ts";
-import { type TitledThing, titledThingsIn } from "./titled-things.ts";
+import type { GroupField } from "./groupings.ts";
+import { type Group, groupsIn } from "./groups.ts";
+import { SLICE_RECORDING } from "./slices.ts";
 
 // The titles that name the slices and the epics a sentence says: `sliceTitle`
 // beside `slice`, `epicTitle` beside `epic` and `fromTitle` beside `from`.
@@ -19,7 +20,7 @@ type GroupNumbers = {
 };
 
 type Place = {
-	readonly numberKey: "slice" | "epic";
+	readonly numberKey: GroupField;
 	readonly titleKey: "sliceTitle" | "epicTitle";
 };
 
@@ -44,8 +45,8 @@ export class GroupTitles {
 
 	// From the events of one project, read once.
 	constructor(events: readonly RecordedEvent[]) {
-		this.#slices = titlesOf(titledThingsIn(events, SLICE_KIND));
-		this.#epics = titlesOf(titledThingsIn(events, EPIC_KIND));
+		this.#slices = titlesOf(groupsIn(events, SLICE_RECORDING));
+		this.#epics = titlesOf(groupsIn(events, EPIC_RECORDING));
 	}
 
 	// The keys for an entry of the feed of that kind. None for another kind, and
@@ -72,8 +73,8 @@ export class GroupTitles {
 	}
 }
 
-function titlesOf(things: readonly TitledThing[]): ReadonlyMap<number, string> {
-	return new Map(things.map(({ number, title }) => [number, title]));
+function titlesOf(groups: readonly Group[]): ReadonlyMap<number, string> {
+	return new Map(groups.map(({ number, title }) => [number, title]));
 }
 
 function titleKey(

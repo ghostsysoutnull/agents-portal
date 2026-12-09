@@ -80,7 +80,7 @@ function applyPlacings(
 	event: RecordedEvent,
 ): void {
 	for (const grouping of GROUPINGS) {
-		const placing = grouping.kind.readPlacing(event);
+		const placing = grouping.recording.readPlacing(event);
 		if (placing) {
 			applyPlacing(workItems, { grouping, ...placing });
 		}

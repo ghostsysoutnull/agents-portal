@@ -1,6 +1,6 @@
-import { UnknownTitledThingError } from "./unknown-titled-thing-error.ts";
+import { UnknownGroupError } from "./unknown-group-error.ts";
 
-export class UnknownEpicError extends UnknownTitledThingError {
+export class UnknownEpicError extends UnknownGroupError {
 	constructor(project: string, epic: number | string) {
 		super(project, "epic", epic);
 	}

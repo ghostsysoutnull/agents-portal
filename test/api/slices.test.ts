@@ -461,3 +461,42 @@ test("the activity's feed has the slices created, edited and put in order", asyn
 		},
 	]);
 });
+
+for (const number of ["9", "0", "01", "x", "1.5"]) {
+	test(`a slice "${number}" is not found`, async () => {
+		const portal = await portalWithThreeSlices();
+
+		const answer = await portal.get(`${SLICES}/${number}`);
+
+		assert.equal(answer.status, 404);
+		assert.match(answer.body.refusal, /no slice/);
+	});
+}
+
+test("an unknown slice's refusal names the project and the number, and says where the numbers are", async () => {
+	const portal = await portalWithThreeSlices();
+
+	const answer = await portal.get(`${SLICES}/9`);
+
+	assert.equal(
+		answer.body.refusal,
+		"Project AP has no slice 9: list the project's slices for their numbers.",
+	);
+});
+
+for (const number of ["9", "0", "x"]) {
+	test(`an edit of slice "${number}" is refused as not found, after the sign of life`, async () => {
+		const portal = await portalWithThreeSlices();
+		const before = await eventCount(portal);
+
+		const answer = await portal.post(`${SLICES}/${number}/edit`, {
+			title: "New thing",
+			session: 1,
+		});
+
+		assert.equal(answer.status, 404);
+		assert.deepEqual(await eventsSince(portal, before), [
+			{ kind: "session-seen", actor: bySessionOne },
+		]);
+	});
+}

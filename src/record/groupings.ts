@@ -1,19 +1,25 @@
-import { EPIC_KIND } from "./epics.ts";
-import { SLICE_KIND } from "./slices.ts";
-import type { TitledKind } from "./titled-things.ts";
+import { EPIC_RECORDING } from "./epics.ts";
+import type { GroupRecording } from "./groups.ts";
+import { SLICE_RECORDING } from "./slices.ts";
+
+// The field of a work item that holds the group it is in: its slice or its epic.
+export type GroupField = "slice" | "epic";
 
 // One way a work item is grouped, by its slice or by its epic: the field of
-// the work item that holds it, and the kind of thing it is in.
+// the work item that holds it, and how the groups of that field are recorded.
 export type Grouping = {
-	readonly field: "slice" | "epic";
-	readonly kind: TitledKind;
+	readonly field: GroupField;
+	readonly recording: GroupRecording;
 };
 
-export const BY_SLICE: Grouping = { field: "slice", kind: SLICE_KIND };
-export const BY_EPIC: Grouping = { field: "epic", kind: EPIC_KIND };
+export const BY_SLICE: Grouping = {
+	field: "slice",
+	recording: SLICE_RECORDING,
+};
+export const BY_EPIC: Grouping = { field: "epic", recording: EPIC_RECORDING };
 export const GROUPINGS: readonly Grouping[] = [BY_SLICE, BY_EPIC];
 
-// A work item placed by one grouping in the thing of that number, or taken out
+// A work item placed by one grouping in the group of that number, or taken out
 // of the one it is in when the number is absent.
 export type GroupPlacing = {
 	readonly grouping: Grouping;

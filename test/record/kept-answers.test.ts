@@ -238,9 +238,9 @@ test("a portal that keeps answers every address as one that starts anew, step by
 	scenario.createItem("task", "The fifth thing");
 	const first = scenario.openSession(FIRST);
 	const second = scenario.openSession(SECOND);
-	const titled = { project: "AP", title: "A thing", description: "" };
-	kept.slices.create(titled, api);
-	kept.epics.create(titled, api);
+	const newGroup = { project: "AP", title: "A thing", description: "" };
+	kept.slices.create(newGroup, api);
+	kept.epics.create(newGroup, api);
 	kept.workItems.place({ item: "AP-1", slice: 1 }, api);
 	kept.workItems.placeInEpic({ item: "AP-1", epic: 1 }, api);
 	kept.workItems.create(

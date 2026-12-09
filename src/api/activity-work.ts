@@ -1,7 +1,8 @@
 import type { FeedEntry } from "../record/activity-feed.ts";
 import type { Claim } from "../record/claims.ts";
+import type { GroupField } from "../record/groupings.ts";
+import type { Group } from "../record/groups.ts";
 import type { Question } from "../record/questions.ts";
-import type { TitledThing } from "../record/titled-things.ts";
 import type { WorkItem } from "../record/work-items.ts";
 import { numberAndTitle } from "./number-and-title.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -18,14 +19,14 @@ export type WorkReading = {
 type HeldClaims = ReadonlyMap<string, Claim>;
 
 // The slices and the epics of a project, each by its number.
-type Groups = {
-	readonly slices: ReadonlyMap<number, TitledThing>;
-	readonly epics: ReadonlyMap<number, TitledThing>;
+type GroupsByNumber = {
+	readonly slices: ReadonlyMap<number, Group>;
+	readonly epics: ReadonlyMap<number, Group>;
 };
 
 // The feed of a project and its work as the Activity page shows it: the work
 // items under way, those finished today and how many are open. The page asks
-// every 5 seconds and each read goes through the whole log, so each thing is
+// every 5 seconds and each read goes through the whole log, so each group is
 // read once for the answer, never once for each work item. Each session is
 // named beside its number.
 export function feedAndWorkOf(
@@ -63,7 +64,7 @@ export function feedAndWorkOf(
 // What a started work item is answered with, besides itself. A session has
 // at most one question that waits.
 type StartedReading = {
-	readonly groups: Groups;
+	readonly groups: GroupsByNumber;
 	readonly last: ReadonlyMap<string, FeedEntry>;
 	readonly waitingBySession: ReadonlyMap<number, Question>;
 	readonly names: SessionNames;
@@ -147,22 +148,20 @@ function lastOf(
 	return entry;
 }
 
-function groupsOf(record: PortalRecord, project: string): Groups {
+function groupsOf(record: PortalRecord, project: string): GroupsByNumber {
 	return {
 		slices: byNumber(record.slices.getAll(project)),
 		epics: byNumber(record.epics.getAll(project)),
 	};
 }
 
-function byNumber(
-	things: readonly TitledThing[],
-): ReadonlyMap<number, TitledThing> {
-	return new Map(things.map((thing) => [thing.number, thing]));
+function byNumber(groups: readonly Group[]): ReadonlyMap<number, Group> {
+	return new Map(groups.map((group) => [group.number, group]));
 }
 
 // Without its description and its status, and with its slice and its epic
 // named by their numbers and their titles, each only if it is in one.
-function listed(workItem: WorkItem, { slices, epics }: Groups) {
+function listed(workItem: WorkItem, { slices, epics }: GroupsByNumber) {
 	const { id, kind, title } = workItem;
 	return {
 		id,
@@ -174,10 +173,10 @@ function listed(workItem: WorkItem, { slices, epics }: Groups) {
 }
 
 function groupOf(
-	key: "slice" | "epic",
+	key: GroupField,
 	number: number | undefined,
-	things: ReadonlyMap<number, TitledThing>,
+	groups: ReadonlyMap<number, Group>,
 ): object {
-	const thing = number === undefined ? undefined : things.get(number);
-	return thing === undefined ? {} : { [key]: numberAndTitle(thing) };
+	const group = number === undefined ? undefined : groups.get(number);
+	return group === undefined ? {} : { [key]: numberAndTitle(group) };
 }

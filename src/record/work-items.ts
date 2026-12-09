@@ -10,6 +10,7 @@ import {
 import type { EventLog } from "./event-log.ts";
 import { causeEvent } from "./finish-rules.ts";
 import { BY_EPIC, BY_SLICE, type GroupPlacing } from "./groupings.ts";
+import { getGroupIn } from "./groups.ts";
 import { isBefore } from "./is-before.ts";
 import { requireLaterCauseFit } from "./later-cause-rules.ts";
 import {
@@ -20,7 +21,6 @@ import {
 import { projectKeyOf } from "./project-key-of.ts";
 import type { ProjectReadings } from "./project-readings.ts";
 import type { Projects } from "./projects.ts";
-import { getTitledThingIn } from "./titled-things.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
 import { valuesThatDiffer } from "./values-that-differ.ts";
 import { WorkItemReading } from "./work-item-reading.ts";
@@ -193,9 +193,9 @@ export class WorkItems {
 	#requirePlacedIn({ grouping, item, into }: GroupPlacing): void {
 		if (into !== undefined) {
 			const project = projectKeyOf(item);
-			getTitledThingIn(this.#log.getEvents(project), {
+			getGroupIn(this.#log.getEvents(project), {
 				named: { project, number: into },
-				kind: grouping.kind,
+				recording: grouping.recording,
 			});
 		}
 	}
@@ -347,7 +347,7 @@ function placedEvent(
 	{ grouping, item, into, from }: GroupPlacing,
 	actor: Actor,
 ): NewEvent {
-	const placed = grouping.kind.placedEvent({ item, into, from });
+	const placed = grouping.recording.placedEvent({ item, into, from });
 	return { project: projectKeyOf(item), actor, ...placed };
 }
 

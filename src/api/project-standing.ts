@@ -75,9 +75,9 @@ export class ProjectStanding {
 }
 
 function summariesOf(standings: readonly StandingOf<string>[]) {
-	return standings.map(({ thing, standing }) => ({
-		number: thing.number,
-		title: thing.title,
+	return standings.map(({ group, standing }) => ({
+		number: group.number,
+		title: group.title,
 		state: standing.state,
 		counts: standing.counts,
 	}));

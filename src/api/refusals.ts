@@ -33,6 +33,7 @@ import { SuggestionJudgedTooSoonError } from "../record/suggestion-judged-too-so
 import { SuggestionMoveNotAllowedError } from "../record/suggestion-move-not-allowed-error.ts";
 import { SuggestionsUsedUpError } from "../record/suggestions-used-up-error.ts";
 import { UnknownFindingError } from "../record/unknown-finding-error.ts";
+import { UnknownGroupError } from "../record/unknown-group-error.ts";
 import { UnknownIsNoCauseError } from "../record/unknown-is-no-cause-error.ts";
 import { UnknownKindError } from "../record/unknown-kind-error.ts";
 import { UnknownProjectError } from "../record/unknown-project-error.ts";
@@ -40,7 +41,6 @@ import { UnknownQuestionError } from "../record/unknown-question-error.ts";
 import { UnknownRetrospectiveError } from "../record/unknown-retrospective-error.ts";
 import { UnknownSessionError } from "../record/unknown-session-error.ts";
 import { UnknownSuggestionError } from "../record/unknown-suggestion-error.ts";
-import { UnknownTitledThingError } from "../record/unknown-titled-thing-error.ts";
 import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
 import { WorkItemArchivedError } from "../record/work-item-archived-error.ts";
 import { WorkItemDoneError } from "../record/work-item-done-error.ts";
@@ -87,7 +87,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[UnknownWorkItemError, DOES_NOT_EXIST],
 	[UnknownSessionError, DOES_NOT_EXIST],
 	[UnknownFindingError, DOES_NOT_EXIST],
-	[UnknownTitledThingError, DOES_NOT_EXIST],
+	[UnknownGroupError, DOES_NOT_EXIST],
 	[UnknownQuestionError, DOES_NOT_EXIST],
 	[UnknownKindError, DOES_NOT_EXIST],
 	[UnknownSuggestionError, DOES_NOT_EXIST],

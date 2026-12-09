@@ -55,7 +55,7 @@ export class GroupsSection {
 	}
 
 	#row(group: GroupSummary): Html {
-		return html`<tr><td>${this.#links.titledLink(group)}</td><td>${group.title}</td><td>${groupStateMark(group.state)}</td><td class="progress">${progressCell(group.counts)}</td></tr>
+		return html`<tr><td>${this.#links.linkWithTitle(group)}</td><td>${group.title}</td><td>${groupStateMark(group.state)}</td><td class="progress">${progressCell(group.counts)}</td></tr>
 `;
 	}
 }

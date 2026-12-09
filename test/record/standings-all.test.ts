@@ -8,7 +8,7 @@ import { SliceStandings } from "../../src/record/slice-standings.ts";
 import type { WorkItems } from "../../src/record/work-items.ts";
 
 const api: Actor = { kind: "api" };
-const aThing = { project: "AP", title: "A thing", description: "" };
+const aGroup = { project: "AP", title: "A group", description: "" };
 
 function recordWithSlicesAndEpics(count: number) {
 	const record = assembleRecord(new DatabaseSync(":memory:"), {
@@ -16,8 +16,8 @@ function recordWithSlicesAndEpics(count: number) {
 	});
 	record.projects.create({ key: "AP", name: "Agents Portal" }, api);
 	for (let each = 0; each < count; each++) {
-		record.slices.create(aThing, api);
-		record.epics.create(aThing, api);
+		record.slices.create(aGroup, api);
+		record.epics.create(aGroup, api);
 	}
 	return record;
 }
@@ -57,7 +57,7 @@ test("the standings of every epic read the work items once, however many epics t
 
 test("the standing of a slice among all is the one getOf answers for it", () => {
 	const record = recordWithSlicesAndEpics(2);
-	record.workItems.create({ ...aThing, kind: "task", slice: 2 }, api);
+	record.workItems.create({ ...aGroup, kind: "task", slice: 2 }, api);
 
 	const all = record.sliceStandings.getAll("AP");
 
@@ -71,7 +71,7 @@ test("the standing of a slice among all is the one getOf answers for it", () => 
 
 test("the standing of an epic among all is the one getOf answers for it", () => {
 	const record = recordWithSlicesAndEpics(2);
-	record.workItems.create({ ...aThing, kind: "task", epic: 2 }, api);
+	record.workItems.create({ ...aGroup, kind: "task", epic: 2 }, api);
 
 	const all = record.epicStandings.getAll("AP");
 
@@ -88,7 +88,7 @@ test("the standings of all slices follow the order set for the slices, not their
 	const all = record.sliceStandings.getAll("AP");
 
 	assert.deepEqual(
-		all.map(({ thing }) => thing.number),
+		all.map(({ group }) => group.number),
 		[3, 1, 2],
 	);
 });

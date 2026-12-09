@@ -17,13 +17,13 @@ export class GroupLinks {
 	// pointer when the sentence has it.
 	link(number: number, title?: string): Html {
 		if (title !== undefined) {
-			return this.titledLink({ number, title });
+			return this.linkWithTitle({ number, title });
 		}
 		return html`<a href="${this.#pathOf(number)}">${this.#kind.word} ${number}</a>`;
 	}
 
 	// Such as "slice 3", as a row names it: with its title under the pointer.
-	titledLink({ number, title }: NumberAndTitle): Html {
+	linkWithTitle({ number, title }: NumberAndTitle): Html {
 		return html`<a href="${this.#pathOf(number)}" title="${title}">${this.#kind.word} ${number}</a>`;
 	}
 
@@ -42,7 +42,7 @@ export class GroupLinks {
 			return "";
 		}
 		const named = among.find((group) => group.number === number);
-		return named === undefined ? this.link(number) : this.titledLink(named);
+		return named === undefined ? this.link(number) : this.linkWithTitle(named);
 	}
 
 	#pathOf(number: number): string {

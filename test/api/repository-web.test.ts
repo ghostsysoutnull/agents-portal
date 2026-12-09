@@ -16,9 +16,9 @@ const ANSWERS = [
 // The portal of portalWithTwoSessions, with the slice 1 and the epic 1 of AP.
 async function portalWithSliceAndEpic(): Promise<Portal> {
 	const portal = await portalWithTwoSessions();
-	const titled = { title: "A thing", description: "" };
-	await portal.post("/projects/AP/slices", titled);
-	await portal.post("/projects/AP/epics", titled);
+	const newGroup = { title: "A thing", description: "" };
+	await portal.post("/projects/AP/slices", newGroup);
+	await portal.post("/projects/AP/epics", newGroup);
 	return portal;
 }
 

@@ -1,30 +1,21 @@
 import type { Actor, RecordedEvent, TitleAndDescription } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { groupRecording } from "./group-recording.ts";
+import type { GroupNamedBy } from "./groups.ts";
+import { type Group, Groups, type NewGroup } from "./groups.ts";
 import type { Projects } from "./projects.ts";
 import {
 	SliceOrderDoesNotFitError,
 	type SliceOrderMisfits,
 } from "./slice-order-does-not-fit-error.ts";
-import {
-	creationReading,
-	editReading,
-	type NewTitledThing,
-	presentAs,
-	type TitledKind,
-	type TitledThing,
-	TitledThings,
-} from "./titled-things.ts";
 import { UnknownSliceError } from "./unknown-slice-error.ts";
 
-export type Slice = TitledThing;
+export type Slice = Group;
 
-export type NewSlice = NewTitledThing;
+export type NewSlice = NewGroup;
 
 // A slice as a caller names it: by its project and its number.
-export type SliceNamed = {
-	readonly project: string;
-	readonly slice: number;
-};
+export type SliceNamed = GroupNamedBy<"slice">;
 
 // Of a slice's values, those the edit names.
 export type SliceEdit = SliceNamed & Partial<TitleAndDescription>;
@@ -41,45 +32,18 @@ export type SliceEvent = Extract<
 	{ kind: "slice-created" | "slice-edited" }
 >;
 
-export const SLICE_KIND: TitledKind = {
-	createdEvent: (slice, values) => ({
-		kind: "slice-created",
-		details: { slice, ...values },
-	}),
-	editedEvent: (slice, values) => ({
-		kind: "slice-edited",
-		details: { slice, ...values },
-	}),
-	read(event) {
-		if (event.kind === "slice-created") {
-			return creationReading(event.details.slice, event.details);
-		}
-		if (event.kind === "slice-edited") {
-			return editReading(event.details.slice, event.details);
-		}
-		return undefined;
-	},
-	placedEvent: ({ item, into, from }) => ({
-		kind: "item-placed",
-		details: { item, ...presentAs("slice", into), ...presentAs("from", from) },
-	}),
-	readPlacing(event) {
-		if (event.kind !== "item-placed") {
-			return undefined;
-		}
-		const { item, slice, from } = event.details;
-		return { item, into: slice, from };
-	},
-	unknown: (project, slice) => new UnknownSliceError(project, slice),
-};
+export const SLICE_RECORDING = groupRecording(
+	"slice",
+	(project, slice) => new UnknownSliceError(project, slice),
+);
 
 export class Slices {
 	readonly #log: EventLog;
-	readonly #slices: TitledThings;
+	readonly #slices: Groups;
 
 	constructor(log: EventLog, projects: Projects) {
 		this.#log = log;
-		this.#slices = new TitledThings(log, projects, SLICE_KIND);
+		this.#slices = new Groups(log, projects, SLICE_RECORDING);
 	}
 
 	// Answers with the number because the caller has no other way to learn it.

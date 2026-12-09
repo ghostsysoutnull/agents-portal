@@ -252,15 +252,15 @@ test("the runs kept are the runs read from the whole list after a claim begins, 
 test("the work items kept are the work items of the whole list after each event", () => {
 	const setup = recordWithTwoSessions();
 	const { record } = setup;
-	const titled = { project: "AP", title: "A thing", description: "" };
+	const newGroup = { project: "AP", title: "A thing", description: "" };
 	const stepsOnRecord: readonly (() => void)[] = [
-		() => record.workItems.create({ ...titled, kind: "defect" }, api),
+		() => record.workItems.create({ ...newGroup, kind: "defect" }, api),
 		() => record.workItems.edit({ item: "AP-3", title: "Another title" }, api),
 		() => record.workItems.edit({ item: "AP-3", description: "Why." }, api),
 		() => record.workItems.edit({ item: "AP-3", kind: "task" }, api),
 		() => record.workItems.edit({ item: "AP-3", kind: "defect" }, api),
-		() => record.slices.create(titled, api),
-		() => record.epics.create(titled, api),
+		() => record.slices.create(newGroup, api),
+		() => record.epics.create(newGroup, api),
 		() => record.workItems.place({ item: "AP-3", slice: 1 }, api),
 		() => record.workItems.placeInEpic({ item: "AP-3", epic: 1 }, api),
 		() => record.workItems.takeOutOfSlice("AP-3", api),
