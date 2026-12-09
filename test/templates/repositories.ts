@@ -174,7 +174,7 @@ export function writeRegistration(clone: string, mcpUrl: string): void {
 
 // The test's environment without what points git at a repository, such as
 // GIT_DIR when the tests are run from a hook of this repository.
-function environment(extra: Extra): NodeJS.ProcessEnv {
+export function environment(extra: Extra): NodeJS.ProcessEnv {
 	const kept = Object.entries(process.env).filter(
 		([name]) =>
 			!name.startsWith("GIT_") && !name.toLowerCase().endsWith("_proxy"),

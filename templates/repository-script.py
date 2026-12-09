@@ -41,6 +41,8 @@ REGISTRATION_FILE_NAME = "registration.json"
 LAST_ERROR_FILE_NAME = "last-error"
 SEND_LOCK_FILE_NAME = "lock"
 NOTE_LOCK_FILE_NAME = "note-lock"
+MOVES_FILE_PREFIX = "moves-"
+NOTING_FILE_PREFIX = "noting-"
 MCP_FILE_NAME = ".mcp.json"
 MCP_SERVER_NAME = "agents-portal"
 
@@ -55,6 +57,10 @@ WAITS_VARIABLE = "PORTAL_SCRIPT_WAITS"
 NO_FURTHER_TRY: tuple[float, ...] = ()
 INSTALL_WAIT_SECONDS = sum(DEFAULT_WAITS_SECONDS)
 NOTED_TIME_DIGITS = 20
+NOTED_STATE_GLOB = "[0-9]" * NOTED_TIME_DIGITS + "-[0-9]*.json"
+MOVED_NAMES = ("refs/heads/", "refs/remotes/")
+POINTER_MARK = "ref:"
+OLD_FORM_BRANCHES = "branches"
 NAMELESS_AUTHOR = "(no name)"
 NOT_ANSWERED_LINE = "Installed. The portal did not answer: the commits are sent when a branch next moves."
 ANSWERED = 200
@@ -83,19 +89,45 @@ GITHUB_ADDRESSES = (
 GITHUB_WEB = "https://github.com/"
 NAMES_GITHUB_HAS_NOT = ("", ".", "..")
 
+# The hook. While the file of moves of git's command is open, a run adds its
+# moves there with the shell's builtins alone, so that a push of many branches
+# starts Python once. Git makes a move before it runs the hook for it.
 HOOK_TEXT = f"""#!/bin/sh
 {HOOK_MARK}
 # Written by the repository script of the Agents Portal: "python3 {SCRIPT_COPY_NAME} uninstall"
 # takes it out. It always exits 0 and writes nothing, so git's command is never touched.
+exec >/dev/null 2>&1
 [ "$1" = committed ] || exit 0
-moved=no
+moves=
 while read -r old new name; do
 	case "$name" in
-	refs/heads/* | refs/remotes/*) moved=yes ;;
+	refs/heads/* | refs/remotes/*) moves="$moves$old $new $name
+" ;;
 	esac
 done
-[ "$moved" = yes ] || exit 0
-python3 "${{0%/*}}/{SCRIPT_COPY_NAME}" note "$PPID" </dev/null >/dev/null 2>&1
+[ -n "$moves" ] || exit 0
+states="${{0%/*}}/../{STATES_FOLDER_NAME}"
+moves_file="$states/{MOVES_FILE_PREFIX}$PPID"
+
+# Open: no state is being noted, and its first line names the newest noted state.
+# Looked at in this order, a note that read the branches before this move is
+# either still marked or has already written its newer state.
+is_open() {{
+	for noting in "$states"/{NOTING_FILE_PREFIX}*; do
+		[ -e "$noting" ] && return 1
+	done
+	[ -f "$moves_file" ] && read -r first <"$moves_file" || return 1
+	newest=
+	for noted in "$states"/{NOTED_STATE_GLOB}; do
+		[ -e "$noted" ] && newest="${{noted##*/}}"
+	done
+	[ -n "$newest" ] && [ "$first" = "$newest" ]
+}}
+
+if is_open && printf '%s' "$moves" >>"$moves_file"; then
+	exit 0
+fi
+python3 "${{0%/*}}/{SCRIPT_COPY_NAME}" note "$PPID" </dev/null
 exit 0
 """
 
@@ -174,11 +206,13 @@ class Git:
     def config(self, name: str) -> Optional[str]:
         return self.answers("config", "--get", name)
 
-    def branches(self) -> list[dict]:
-        """Every branch of the clone and of its remotes, in the order a state lists them."""
-        checked_out = self.answers("symbolic-ref", "-q", "HEAD")
-        tips = self.branch_tips()
-        names = sorted(tips, key=lambda name: (name != checked_out, name))
+    def checked_out(self) -> Optional[str]:
+        """The full name of the branch checked out where git runs, or None with HEAD detached."""
+        return self.answers("symbolic-ref", "-q", "HEAD")
+
+    def branches(self, tips: dict[str, str], head: Optional[str]) -> list[dict]:
+        """The branches of these tips in the order a state lists them, split by the remotes git has now."""
+        names = sorted(tips, key=lambda name: (name != head, name))
         remotes = self.remotes()
         branches = [branch_of(name, tips[name], remotes) for name in names]
         return [branch for branch in branches if branch is not None]
@@ -361,11 +395,17 @@ class StatesFolder:
         return Registration(data["api"], data["project"])
 
     def write_registration(self, registration: Registration) -> None:
-        """Written under another name first, so that a try of send never reads half a file."""
         text = json.dumps({"project": registration.project, "api": registration.api})
-        written = self.folder / f".{REGISTRATION_FILE_NAME}.part"
-        written.write_text(text + "\n", encoding="utf-8")
-        os.replace(written, self.folder / REGISTRATION_FILE_NAME)
+        self.write_whole(REGISTRATION_FILE_NAME, text + "\n")
+
+    def write_whole(self, name: str, text: str) -> None:
+        """Written under another name first, so that no reader ever finds half a file.
+
+        The other name starts with a dot, so the hook never takes it for a noted state.
+        """
+        written = self.folder / f".{name}.part"
+        written.write_text(text, encoding="utf-8")
+        os.replace(written, self.folder / name)
 
     @contextlib.contextmanager
     def locked(self, lock_name: str) -> Iterator[None]:
@@ -392,17 +432,63 @@ class StatesFolder:
         noted = self.noted_states()
         return int(noted[-1].name[:NOTED_TIME_DIGITS]) if noted else 0
 
-    def write_noted_state(self, state: dict, noted_at_ns: int) -> None:
-        """Written under another name first, so that send never reads half a file."""
-        name = f"{noted_at_ns:0{NOTED_TIME_DIGITS}d}-{os.getpid()}.json"
-        written = self.folder / f".{name}.part"
-        written.write_text(json.dumps(state), encoding="utf-8")
-        os.replace(written, self.folder / name)
+    def write_noted_state(self, name: str, state: dict) -> None:
+        self.write_whole(name, json.dumps(state))
 
     def noted_states(self) -> list[Path]:
         """Oldest first."""
         names = sorted(path.name for path in self.folder.iterdir() if NOTED_STATE_NAME.match(path.name))
         return [self.folder / name for name in names]
+
+    @contextlib.contextmanager
+    def noting(self) -> Iterator[None]:
+        """Marks that a state is being noted, which closes every file of moves while it lasts."""
+        mark = self.folder / f"{NOTING_FILE_PREFIX}{os.getpid()}"
+        mark.touch()
+        try:
+            yield
+        finally:
+            remove_file(mark)
+
+    def open_moves(self, command: int, noted_name: str) -> None:
+        """The file of moves of git's command, with no move yet: its first line names the noted state."""
+        self.write_whole(f"{MOVES_FILE_PREFIX}{command}", noted_name + "\n")
+
+    def take_moves(self, command: Optional[int], noted_name: str) -> list[str]:
+        """The lines of moves the hook added for this noted state, in their order; the file is removed."""
+        if command is None:
+            return []
+        path = self.folder / f"{MOVES_FILE_PREFIX}{command}"
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except FileNotFoundError:
+            return []
+        lines = whole_lines(text)
+        if not lines or lines[0] != noted_name:
+            return []
+        remove_file(path)
+        return lines[1:]
+
+    def remove_leftovers(self) -> None:
+        """The files of moves that name no noted state, and the marks of a noting whose process has ended."""
+        self.remove_moves_left_behind()
+        self.remove_marks_of_ended_noting()
+
+    def remove_moves_left_behind(self) -> None:
+        """The files are listed before the noted states: note writes a state before its file of moves."""
+        moves_files = list(self.folder.glob(f"{MOVES_FILE_PREFIX}*"))
+        noted = {path.name for path in self.noted_states()}
+        for path in moves_files:
+            with contextlib.suppress(OSError):
+                if first_line(path) not in noted:
+                    remove_file(path)
+
+    def remove_marks_of_ended_noting(self) -> None:
+        for path in self.folder.glob(f"{NOTING_FILE_PREFIX}*"):
+            process_id = path.name.removeprefix(NOTING_FILE_PREFIX)
+            with contextlib.suppress(OSError):
+                if not (process_id.isdigit() and is_running(int(process_id))):
+                    remove_file(path)
 
     def write_last_error(self, what: str) -> None:
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -429,6 +515,20 @@ def take_lock_within(lock, seconds: float) -> bool:
             if time.monotonic() >= deadline:
                 return False
             time.sleep(COMMAND_POLL_SECONDS)
+
+
+def noted_state_name(noted_at_ns: int) -> str:
+    return f"{noted_at_ns:0{NOTED_TIME_DIGITS}d}-{os.getpid()}.json"
+
+
+def whole_lines(text: str) -> list[str]:
+    """The lines that end with a line break: a hook may still be writing the last one."""
+    return text.split("\n")[:-1]
+
+
+def first_line(path: Path) -> str:
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    return lines[0] if lines else ""
 
 
 def one_line(text: str) -> str:
@@ -589,14 +689,25 @@ def note_state(clone: Clone, command: Optional[int]) -> None:
     """The time and the branches are read under one lock, so the names keep their order.
 
     A name never sorts before one already noted, also when the clock steps back.
+    Without its file of moves, the command's next move starts note again, as before the file.
     """
     states = clone.states
-    with states.locked_at_most(NOTE_LOCK_FILE_NAME, NOTE_LOCK_WAIT_SECONDS):
-        noted_at_ns = max(time.time_ns(), states.newest_noted_time() + 1)
-        state: dict = {"branches": clone.git.branches()}
-        if command is not None:
-            state["command"] = command
-        states.write_noted_state(state, noted_at_ns)
+    with states.locked_at_most(NOTE_LOCK_FILE_NAME, NOTE_LOCK_WAIT_SECONDS), states.noting():
+        name = noted_state_name(max(time.time_ns(), states.newest_noted_time() + 1))
+        states.write_noted_state(name, noted_state(clone.git, command))
+    if command is not None:
+        with contextlib.suppress(OSError):
+            states.open_moves(command, name)
+
+
+def noted_state(git: Git, command: Optional[int]) -> dict:
+    state: dict = {"tips": git.branch_tips()}
+    head = git.checked_out()
+    if head is not None:
+        state["head"] = head
+    if command is not None:
+        state["command"] = command
+    return state
 
 
 def start_send() -> None:
@@ -624,6 +735,13 @@ def send() -> None:
 
 def send_noted_states(clone: Clone, waits: tuple[float, ...]) -> bool:
     """Oldest first, until none is left. False when the portal did not answer."""
+    try:
+        return send_until_none_left(clone, waits)
+    finally:
+        clone.states.remove_leftovers()
+
+
+def send_until_none_left(clone: Clone, waits: tuple[float, ...]) -> bool:
     states = clone.states
     while True:
         noted = states.noted_states()
@@ -646,7 +764,7 @@ def send_oldest(clone: Clone, oldest: Path, waits: tuple[float, ...]) -> None:
     last = oldest
     try:
         last = last_of_its_command(clone.states, oldest)
-        send_trying_again(clone, read_noted_state(last), waits)
+        send_trying_again(clone, branches_to_send(clone, last), waits)
     except NotAnswered:
         raise
     except PortalRefused as refused:
@@ -656,19 +774,19 @@ def send_oldest(clone: Clone, oldest: Path, waits: tuple[float, ...]) -> None:
     remove_file(last)
 
 
-def send_trying_again(clone: Clone, state: dict, waits: tuple[float, ...]) -> None:
+def send_trying_again(clone: Clone, branches: list[dict], waits: tuple[float, ...]) -> None:
     """One try, and one more after each wait while a call does not reach the portal.
 
     The count is for the state over all its calls; an answered call does not start it anew.
     """
     for wait in waits:
         try:
-            send_state(clone, state)
+            send_state(clone, branches)
             return
         except NotReached as error:
             clone.states.write_last_error(str(error))
             time.sleep(wait)
-    send_state(clone, state)
+    send_state(clone, branches)
 
 
 def last_of_its_command(states: StatesFolder, oldest: Path) -> Path:
@@ -687,6 +805,43 @@ def last_of_its_command(states: StatesFolder, oldest: Path) -> Path:
     return run[-1]
 
 
+def branches_to_send(clone: Clone, noted: Path) -> list[dict]:
+    """The noted state's branches once its command's moves are made; an older copy of the script wrote them whole."""
+    state = read_noted_state(noted)
+    if OLD_FORM_BRANCHES in state:
+        return state[OLD_FORM_BRANCHES]
+    moves = clone.states.take_moves(state.get("command"), noted.name)
+    return clone.git.branches(tips_after(state["tips"], moves), state.get("head"))
+
+
+def tips_after(tips: dict[str, str], moves: list[str]) -> dict[str, str]:
+    """The tips once the moves are made, in their order. A line that is no move is left out."""
+    moved = dict(tips)
+    for line in moves:
+        move = move_of(line)
+        if move is None:
+            continue
+        new, name = move
+        if is_removal(new):
+            moved.pop(name, None)
+        else:
+            moved[name] = new
+    return moved
+
+
+def move_of(line: str) -> Optional[tuple[str, str]]:
+    """The new id and the full name of a move as git gave it, or None for a line that is no move of a branch."""
+    parts = line.split(" ")
+    if len(parts) != 3 or "" in parts or not parts[2].startswith(MOVED_NAMES):
+        return None
+    return parts[1], parts[2]
+
+
+def is_removal(new: str) -> bool:
+    """A branch deleted has a new id of zeros; one turned into a pointer to another name, ref:."""
+    return new.startswith(POINTER_MARK) or new.strip("0") == ""
+
+
 def wait_for_end(process_id: int) -> None:
     deadline = time.monotonic() + COMMAND_WAIT_SECONDS
     while is_running(process_id) and time.monotonic() < deadline:
@@ -703,13 +858,12 @@ def is_running(process_id: int) -> bool:
     return True
 
 
-def send_state(clone: Clone, state: dict) -> None:
+def send_state(clone: Clone, branches: list[dict]) -> None:
     """Steps 3 to 8, to the address the registration has now: install may have changed it.
 
     The remotes are read at the try's start, and both sendings hold them as read then.
     """
     portal = Portal(clone.states.registration())
-    branches = state["branches"]
     tips = [branch["tip"] for branch in branches]
     standing = {"branches": branches, "remotes": clone.git.github_remotes()}
     held = portal.get("/repository")
@@ -747,16 +901,19 @@ def install() -> None:
     registration = Registration.from_mcp_file(clone.top())
     clone.refuse_a_hook_of_its_own()
     put_in_place(clone, registration)
-    note_state(clone, None)
-    if send_once(clone):
+    if note_and_send_once(clone):
         print(installed_line(clone, Portal(registration)))
     else:
         print(NOT_ANSWERED_LINE)
 
 
-def send_once(clone: Clone) -> bool:
-    """A human waits for install's line, so it makes one try, after a send that waits to try again."""
+def note_and_send_once(clone: Clone) -> bool:
+    """A human waits for install's line, so it makes one try, after a send that waits to try again.
+
+    It notes only once that send has ended: a send of an older copy of the script cannot read the state.
+    """
     with clone.states.locked_at_most(SEND_LOCK_FILE_NAME, INSTALL_WAIT_SECONDS):
+        note_state(clone, None)
         return send_noted_states(clone, NO_FURTHER_TRY)
 
 

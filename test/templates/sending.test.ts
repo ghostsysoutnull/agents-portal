@@ -115,11 +115,11 @@ test("a noted state whose tip the clone lacks is removed, and the same send goes
 	const { portal, repositories, clone } = await installedScene(t);
 	const tip = await repositories.commit(clone, "AP-1: a change");
 	await repositories.send(clone);
-	writeNotedState(clone, 1, [{ name: "main", tip: "d".repeat(40) }]);
-	writeNotedState(clone, 2, [
-		{ name: "main", tip },
-		{ name: "extra", tip },
-	]);
+	writeNotedState(clone, 1, { "refs/heads/main": "d".repeat(40) });
+	writeNotedState(clone, 2, {
+		"refs/heads/main": tip,
+		"refs/heads/extra": tip,
+	});
 
 	await repositories.send(clone);
 
@@ -133,7 +133,7 @@ test("a noted state whose tip the clone lacks is removed, and the same send goes
 
 test("a noted state that fails leaves its line in last-error", async (t) => {
 	const { repositories, clone } = await installedScene(t);
-	writeNotedState(clone, 1, [{ name: "main", tip: "d".repeat(40) }]);
+	writeNotedState(clone, 1, { "refs/heads/main": "d".repeat(40) });
 
 	await repositories.send(clone);
 
@@ -237,8 +237,8 @@ for (const refused of [409, 400]) {
 test("a call that outlasts the limit counts as not answered: every noted state is removed", async (t) => {
 	const { repositories, clone, standIn } = await standInScene(t, () => "never");
 	const tip = await repositories.git(clone, "rev-parse", "HEAD");
-	writeNotedState(clone, 1, [{ name: "main", tip }]);
-	writeNotedState(clone, 2, [{ name: "main", tip }]);
+	writeNotedState(clone, 1, { "refs/heads/main": tip });
+	writeNotedState(clone, 2, { "refs/heads/main": tip });
 	const postedBefore = standIn.statesPosted().length;
 	const started = performance.now();
 
@@ -255,7 +255,7 @@ test("a call that trickles past the limit in all counts as not answered", {
 }, async (t) => {
 	const { repositories, clone } = await standInScene(t, () => "trickle");
 	const tip = await repositories.git(clone, "rev-parse", "HEAD");
-	writeNotedState(clone, 1, [{ name: "main", tip }]);
+	writeNotedState(clone, 1, { "refs/heads/main": tip });
 	const started = performance.now();
 
 	await repositories.send(clone, { PORTAL_SCRIPT_TIMEOUT: "2" });
@@ -300,7 +300,7 @@ async function noteMainsTip(
 	place = 1,
 ) {
 	const tip = await repositories.git(clone, "rev-parse", "HEAD");
-	writeNotedState(clone, place, [{ name: "main", tip }]);
+	writeNotedState(clone, place, { "refs/heads/main": tip });
 }
 
 // Breaks the connection of the first sending, and takes every later one.

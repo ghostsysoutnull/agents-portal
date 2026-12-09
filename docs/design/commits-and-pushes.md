@@ -31,8 +31,10 @@ commits that built it either, though each commit's message starts with the work 
 - **Sending is apart from git's command.** The script sends each state it noted to the
   portal, in the order it noted them: the commits the portal lacks, where every branch
   stood, and the remotes on GitHub. The portal never reads a repository.
-- **One command of git is one state.** Git runs the hook once for each branch that a
-  command moves, and the script sends only the last state that the command left.
+- **One command of git is one state.** Git can run the hook many times in one command:
+  once for each branch that a push moves. The script notes where every branch stands
+  only the first time, keeps what the later runs moved, and sends one state: the
+  branches as the command left them.
 - **The agent does nothing.** There is no tool for it and no step in a skill. A commit
   made by the human in a terminal is recorded the same way.
 - **The same script brings in the commits from before.** It is run once when the clone is
@@ -526,8 +528,10 @@ A reviewer checked these rules against git 2.53 before the code.
      `project` and `api`: the registration's `url` with `/api` in place of
      `/mcp/{project}`. It is written under another name first and renamed, so that a
      `send` never reads half a file;
-  4. notes the state as `note` does, with no command to wait for, and sends as `send`
-     does, waiting for it to end.
+  4. waits for a `send` that is still at work, as below, then notes the state as `note`
+     does, with no command to wait for, and sends as `send` does, waiting for it to
+     end. A `send` of an older copy of the script cannot read a noted state of the new
+     form, so `install` notes only once it has ended.
 - **It then says one of three lines and exits 0:**
   - "OK: the portal has {n} commits of this repository.", with the count of
     `GET .../commits`, when the state was answered 200;
@@ -538,8 +542,8 @@ A reviewer checked these rules against git 2.53 before the code.
 - **It makes one try,** whatever the waits of "Trying again": a human waits for its
   line. When the portal did not answer the sending, `install` asks it nothing more.
 - **When a `send` that the hook started is still at work,** waiting to try again or
-  not, `install` waits for it to end first, for 22 seconds at most, and then says its
-  line.
+  not, `install` waits for it to end before it notes, for 22 seconds at most. When it
+  is still at work after that, `install` notes all the same.
 - **Run again, it writes the script, the hook and the registration anew,** and sends as
   before. This is how a repository is moved to another project or another address, and
   how an older copy of the script is brought up to date. Run from the copy in the hooks
@@ -555,39 +559,51 @@ It tells the portal nothing, and the portal keeps the commits and the remotes it
 - **It is a shell script.** Git runs it with a word, and with one line on its input for
   each pointer that one change of git moves: the old id, the new id and the name. One
   command of git can make several such changes: a push of two branches makes two.
-- **It starts `note` only when** the word is `committed` and at least one name starts
-  with `refs/heads/` or `refs/remotes/`. So a step of a rebase, which moves `HEAD`
-  alone, starts nothing, and neither does a commit made on no branch, with `HEAD`
-  detached.
-- **It hands `note` the id of the process that ran it,** which is git's command.
+- **It acts only when** the word is `committed` and at least one name starts with
+  `refs/heads/` or `refs/remotes/`. So a step of a rebase, which moves `HEAD` alone,
+  does nothing, and neither does a commit made on no branch, with `HEAD` detached. Its
+  moves are those of its lines whose name starts so, as git gave them.
+- **It adds its moves to the file of moves of git's command,** and starts nothing, no
+  Python and no git, when the file is open, as "The moves of one command" says. That is
+  what keeps a push of many branches quick.
+- **Otherwise it starts `note`,** and hands it the id of the process that ran it, which
+  is git's command. So the first time it acts in a command, it starts `note`.
 - **It always exits 0 and writes nothing,** to either output: also when Python is
-  missing, when the copy of the script is gone and when `note` fails.
+  missing, when the copy of the script is gone, when `note` fails and when the file of
+  moves cannot be written.
 
 **`note`**
 
-- **It writes one noted state** into the states folder, starts `send` apart from git's
+- **It writes one noted state** into the states folder, then, when the hook gave it a
+  command, the file of moves for that command, with no moves yet. It starts `send` apart from git's
   command, and returns without waiting for it. `send` gets no input and no output, and
   lives on when git's command ends.
 - **It takes the time and reads the branches under one lock,** on the file `note-lock`
   of the states folder, held only for that. So the order of the files' names is the
   order in which the branches were read.
+- **It marks that it is noting,** with a file `noting-{id}` in the states folder, its
+  own process id: written before it takes the time, with the lock or after 2 seconds
+  without it, and removed once the noted state is written. It is removed also when the noting fails.
 - **It waits for that lock 2 seconds at most,** then notes without it. A `note` that was
   stopped while it held the lock would otherwise hang every other command of git.
-- **A noted state is a file of JSON** with `branches`, as a state has them, each with
-  `name`, `remote` for a remote's branch, and `tip`; and with `command`, the id of
-  git's process, when the hook gave one. It holds no commits and no remotes.
+- **A noted state is a file of JSON** with `tips`, each branch's full name and its tip;
+  `head`, the full name of the branch that is checked out where the command ran, when
+  one is; and `command`, the id of git's process, when the hook gave one. It holds no
+  commits and no remotes. `send` makes the state's branches from `tips` and `head`, as
+  the next bullets say, once it has added the command's moves.
 - **The branches are** every name under `refs/heads/` and `refs/remotes/` that is not a
   pointer to another name. `refs/remotes/origin/HEAD` is such a pointer when git made
   it.
-- **Their order:** the branch that is checked out where the command ran, when one is;
-  then the clone's other branches; then the remotes' branches. Each of the two groups
+- **Their order:** the branch that `head` names, when one is and it is still among the
+  tips; then the clone's other branches; then the remotes' branches. Each of the two groups
   is in the order of their full names, compared as plain text.
 - **During a rebase no branch is checked out** when the hook runs. The rebased commits
   then get the first branch by name that has them, which is their own unless the rebase
   moved several branches.
 - **A remote's branch is split** into `remote` and `name` at the longest name of
-  `git remote` that its name starts with, followed by `/`. With no such remote, it is
-  split at the first `/`.
+  `git remote`, as `send` reads it, that its name starts with, followed by `/`. With no
+  such remote, it is split at the first `/`. Each branch has `name`, `remote` for a
+  remote's branch, and `tip`.
 - **The file's name** is the time it was noted, in nanoseconds since 1970 written with
   20 digits, a hyphen, the id of `note`'s own process, and `.json`. The time is the
   present one, or one more than that of the newest noted state, whichever is greater:
@@ -607,8 +623,9 @@ It tells the portal nothing, and the portal keeps the commits and the remotes it
   1. When it has a `command`, `send` waits until that process has ended, for 30 seconds
      at most.
   2. It then takes the noted states that follow it without a break and have the same
-     `command`, removes all of them but the last, and sends that last one. So one
-     command of git gives one state: a push of two branches is one push.
+     `command`, removes all of them but the last, adds the command's moves to that last
+     one, as "The moves of one command" says, and sends it. So one command of git gives
+     one state: a push of two branches is one push.
   3. It reads the remotes' addresses, as "The remotes it sends" says.
   4. It asks `GET /projects/{project}/repository` for the tips the portal has.
   5. It sends the state with its `remotes` and these `commits`: every commit reached
@@ -637,6 +654,76 @@ It tells the portal nothing, and the portal keeps the commits and the remotes it
   time and what happened. It is written anew each time, at each try that does not reach
   the portal too, and removed when a state is answered 200.
 - **It exits 0 and writes nothing else,** whatever happens.
+
+**The moves of one command**
+
+Git 2.53 runs the hook once for each branch that a push moves, each time with one line,
+and once for a fetch, with a line for each branch. Tried on 2026-12-08 in a clone made
+for it, with `git push origin 'refs/heads/b*:refs/heads/b*'` and `git fetch origin` on
+100 branches. Whether an older git runs it for each branch of a fetch too was not
+tried. The rules hold either way.
+
+- **The file of moves** of a command is `moves-{id}` in the states folder, with git's
+  process id. Its first line is the name of the noted state it belongs to. `note`
+  writes it with that line alone, after the noted state, under another name first and
+  renamed. Each move after it is one line, as git gave it: the old id, the new id and
+  the full name, separated by single spaces.
+- **The file is open** when, as the hook finds it, these all hold, looked at in this
+  order:
+  - no file `noting-{id}` is in the states folder;
+  - the file is there and its first line can be read;
+  - that line is the name of the newest noted state in the states folder, by name.
+- **The order matters.** A `note` that read the branches before the hook's move has its
+  `noting-{id}` there when the hook looks for one, or has written its noted state
+  before the hook looks for the newest. Either way the file is closed.
+- **So the hook adds a move only while no other state was noted after its command's,**
+  and none is being noted. A state that another command notes while a push still moves
+  branches closes the file: the push's next move starts `note` again, which reads every
+  branch after that state. An older state never arrives after a newer one.
+- **A state noted just after the hook found the file open** was read after the hook's
+  move was made, since git makes the move before it runs the hook. So that state has the
+  move too.
+- **When the move cannot be added to the file,** the hook starts `note` in its place.
+- **A new noted state of the same command** writes the file anew, with its own name.
+  The moves added for the older state are then lost, and that state is sent without
+  them. The newer one read them all.
+- **`send` reads the file and removes it** at step 2, after waiting for the command's
+  end, when the file's first line names the noted state that it sends. It adds the
+  moves to that state, in the file's order:
+  - a move whose new id is all zeros, or starts with `ref:`, takes its name out of the
+    tips: the branch was deleted, or is now a pointer to another name;
+  - any other move sets its name's tip to the new id, and adds the name when it is not
+    among the tips.
+- **A line that is not three parts separated by single spaces,** or whose name does not
+  start with `refs/heads/` or `refs/remotes/`, is left out. So is a last line with no
+  line break at its end: a hook may still be writing it.
+- **With no file, or one that names another noted state, there are no moves.** A file
+  that is there and cannot be read counts as whatever else fails, below: the noted
+  state is removed.
+- **A command that still runs after the 30 seconds of step 1** may move more branches
+  after `send` has read its file. The hook then finds no file, or one that is not open,
+  and starts `note` again. A move added between the reading and the removing is lost,
+  and the next state brings it. That is accepted.
+- **When the noted states are removed because the portal did not answer,** a command
+  still running finds its file no longer open, and its next move starts `note` and a
+  `send`, which tries the portal again.
+- **A move git does not tell the hook of** is not in the state either. Renaming a branch
+  with `git branch -m`, seen with git 2.53, tells it only that the old name was
+  deleted. Before AP-82 a later run in the same command read every branch again; no
+  command was found that moves a branch unseen after its first run. The next noted
+  state reads every branch again.
+- **A process id used again:** a command of git that gets the id of one whose noted
+  state is still the newest and not sent adds its moves to that state, and the two are
+  sent as one. A commit followed by a push could then be one state, with no push
+  recorded. Ids are used again only after millions of processes here, so that is
+  accepted.
+- **A file of moves left behind** is removed by `send` before it ends, when its first
+  line names no noted state in the states folder. A file `noting-{id}` whose process has
+  ended is removed then too, or it would close every file of moves.
+- **A noted state from an older copy of the script,** with `branches` in place of
+  `tips`, is sent as it is, with no moves. Such a state can wait in the folder when
+  `install` is run again while the portal is down.
+- **`uninstall` removes these files** with the states folder.
 
 **Trying again**
 
@@ -752,10 +839,18 @@ push" says.
 
 **What it costs a command of git**
 
-- **About 85 milliseconds for each branch that the command moves,** measured on
-  2026-12-05: the hook starts Python once for each. A commit moves one. A push of 100
-  branches takes about 8 seconds more than without the hook. Making it cheaper is left
-  to a work item of its own.
+Measured on 2026-12-08 with git 2.53, each figure the middle one of 7 runs, against a
+stand-in for the portal:
+
+- **About 90 milliseconds once in each command that moves a branch:** the hook starts
+  Python and `note`. A commit took 99 milliseconds with the hook and 13 without.
+- **About 1.4 milliseconds for each further run of the hook,** which adds a line to a
+  file. Git runs it twice for each branch a push moves, and spends 1.2 milliseconds on
+  a run of a hook that does nothing.
+- **A push of 100 branches** took 0.32 seconds with the hook and 0.05 without. With the
+  hook before AP-82, which started Python at each run, it took 8.2 seconds.
+- **In a clone with no registration, or a shallow one,** `note` writes no file of moves,
+  so the hook starts Python for each branch, as before AP-82.
 
 ## When something goes wrong
 
@@ -856,3 +951,4 @@ that was truly lost and shared a message with another.
 | AP-92 | The fold of the commits no longer on a branch, on the Item page. |
 | AP-94 | A commit's link to GitHub: the remotes, `web` and the link. |
 | AP-138 | The check of a commit's link, shared with the link of a path in a text. |
+| AP-82 | One start of Python for each command of git: the moves of one command. |

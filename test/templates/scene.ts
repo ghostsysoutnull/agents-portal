@@ -46,24 +46,34 @@ export function lastErrorFile(clone: string): string {
 	return join(statesFolder(clone), "last-error");
 }
 
-// A noted state as the hook writes it, at the place in the order a test
-// gives: 1 before 2, and both before any the hook notes.
+// A noted state as the hook writes it, with each branch's tip by its full
+// name, at the place in the order a test gives: 1 before 2, and both before
+// any the hook notes.
 export function writeNotedState(
 	clone: string,
 	place: number,
-	branches: object[],
+	tips: Readonly<Record<string, string>>,
 ): void {
-	const name = `${String(place).padStart(20, "0")}-1.json`;
-	writeFileSync(join(statesFolder(clone), name), JSON.stringify({ branches }));
+	writeFileSync(notedStateAt(clone, place), JSON.stringify({ tips }));
+}
+
+// The file of the noted state at a place in the order.
+export function notedStateAt(clone: string, place: number): string {
+	return join(statesFolder(clone), `${String(place).padStart(20, "0")}-1.json`);
 }
 
 // Returns once send has written last-error, as it does at a try that does
 // not reach the portal.
 export async function untilLastError(clone: string): Promise<void> {
+	await untilExists(lastErrorFile(clone));
+}
+
+// Returns once the file is there.
+export async function untilExists(file: string): Promise<void> {
 	const deadline = performance.now() + LONGEST_POLL_MS;
-	while (!existsSync(lastErrorFile(clone))) {
+	while (!existsSync(file)) {
 		if (performance.now() > deadline) {
-			throw new Error("send wrote no last-error.");
+			throw new Error(`${file} never came.`);
 		}
 		await sleep(POLL_MS);
 	}

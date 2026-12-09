@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { Repositories, writeRegistration } from "./repositories.ts";
 import {
 	commitOf,
 	install,
 	installedScene,
 	sceneWithPortal,
+	statesFolder,
+	untilExists,
 	untilLastError,
 } from "./scene.ts";
 import { freePort, mcpUrl } from "./served-portal.ts";
@@ -18,6 +22,8 @@ import {
 } from "./stand-in-portal.ts";
 
 const EXECUTABLE_BY_OWNER = 0o100;
+// Time enough for an install that noted before it waited to have noted.
+const ROOM_TO_NOTE_MS = 500;
 
 test("install in a clone brings every commit a branch has, and those of a remote's branch arrive pushed", async (t) => {
 	const { portal, repositories } = await sceneWithPortal(t);
@@ -303,6 +309,47 @@ test("install with another address, while a send waits on a portal that is down,
 			"GET /api/projects/AP/commits",
 		],
 	);
+	assert.equal(
+		run.stdout,
+		"OK: the portal has 1 commits of this repository.\n",
+	);
+});
+
+// Stands in for a send of an older copy of the script at work: it holds send's
+// lock until the test lets go, then drops every noted state, as such a send
+// drops a state of the new form, which it cannot read.
+async function olderSendAtWork(states: string): Promise<() => void> {
+	mkdirSync(states, { recursive: true });
+	const holder = spawn("python3", [
+		"-c",
+		[
+			"import fcntl, pathlib, re, sys",
+			"states = pathlib.Path(sys.argv[1])",
+			"lock = open(states / 'lock', 'a')",
+			"fcntl.flock(lock, fcntl.LOCK_EX)",
+			"print('held', flush=True)",
+			"sys.stdin.readline()",
+			"[path.unlink() for path in states.iterdir() if re.fullmatch(r'\\d{20}-\\d+\\.json', path.name)]",
+		].join("\n"),
+		states,
+	]);
+	await new Promise((held) => holder.stdout.once("data", held));
+	return () => holder.stdin.end("go\n");
+}
+
+test("install waits for a send still at work before it notes its state", async (t) => {
+	const { portal, repositories } = await sceneWithPortal(t);
+	await repositories.remote();
+	const clone = await repositories.clone("work", portal.mcpUrl());
+	await repositories.commit(clone, "AP-1: before install");
+	const letGo = await olderSendAtWork(statesFolder(clone));
+
+	const installing = repositories.script(clone, "install");
+	await untilExists(join(statesFolder(clone), "registration.json"));
+	await sleep(ROOM_TO_NOTE_MS);
+	letGo();
+	const run = await installing;
+
 	assert.equal(
 		run.stdout,
 		"OK: the portal has 1 commits of this repository.\n",

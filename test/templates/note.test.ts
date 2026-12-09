@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { commitOf, installedScene } from "./scene.ts";
+import { commitOf, installedScene, writeNotedState } from "./scene.ts";
 
 const NOTED_STATE = /^\d{20}-\d+\.json$/;
 
@@ -126,7 +126,7 @@ test("a noted state's name never sorts before one already noted, though its time
 	await repositories.send(clone);
 	writeFileSync(
 		join(clone, ".git", "agents-portal-states", `09${"0".repeat(18)}-1.json`),
-		JSON.stringify({ branches: [{ name: "main", tip: before }] }),
+		JSON.stringify({ tips: { "refs/heads/main": before } }),
 	);
 
 	const after = await repositories.commit(clone, "AP-1: after");
@@ -134,4 +134,18 @@ test("a noted state's name never sorts before one already noted, though its time
 
 	const { branches } = await portal.get("/projects/AP/repository");
 	assert.deepEqual(branches, [{ name: "main", tip: after }]);
+});
+
+test("a remote's branch is split by the remotes git has when the state is sent, not when it was noted", async (t) => {
+	const { portal, repositories, clone } = await installedScene(t);
+	const tip = await repositories.commit(clone, "AP-1: a change");
+	await repositories.send(clone);
+	writeNotedState(clone, 1, { "refs/remotes/team/a/main": tip });
+
+	const remote = repositories.path("remote.git");
+	await repositories.git(clone, "config", "remote.team/a.url", remote);
+	await repositories.send(clone);
+
+	const { branches } = await portal.get("/projects/AP/repository");
+	assert.deepEqual(branches, [{ name: "main", remote: "team/a", tip }]);
 });

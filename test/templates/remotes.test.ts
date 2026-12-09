@@ -182,7 +182,7 @@ test("a state noted before a remote was added is sent with it", async (t) => {
 	const { standIn, repositories, clone } = await standInFor(t);
 	const tip = await repositories.commit(clone, "AP-1: a change");
 	await install(repositories, clone);
-	writeNotedState(clone, 1, [{ name: "main", tip }]);
+	writeNotedState(clone, 1, { "refs/heads/main": tip });
 
 	await repositories.git(clone, "remote", "add", "github", `${ENGINE}.git`);
 	await repositories.send(clone);

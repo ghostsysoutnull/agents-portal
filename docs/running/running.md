@@ -247,6 +247,8 @@ project from `.mcp.json`, and says in one line what it did or why it refused.
   of the script;
 - `agents-portal-states/registration.json`, the project and the portal's API address;
 - `agents-portal-states/` also holds the states noted and not yet sent, one file each;
+- `agents-portal-states/moves-{id}`, one file for each command of git, with the branches
+  it moved after the hook's first run; it stays until the state is sent;
 - `agents-portal-states/last-error`, one line: when and what went wrong last. It is gone
   once a state is taken.
 
