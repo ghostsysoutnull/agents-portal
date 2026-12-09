@@ -73,6 +73,7 @@ for the doc and the docs it links to. Do not write a page by hand. The HTML sits
 | [docs/design/session-names.md](docs/design/session-names.md) | Design part 15: a name for each session: how the agent gives it with its claim, how it is recorded, where it is shown, and the terminal tab's title |
 | [docs/design/setup-guide.md](docs/design/setup-guide.md) | Design part 16: the setup guide: the `setup` address that serves it, what it tells the agent step by step, and what it does with what a repository already has |
 | [docs/design/public-site.md](docs/design/public-site.md) | Design part 17: the public site and the public repository: the page and its sample, its pictures and figures, how it is published, the readme, the checks, the trial and the opening |
+| [docs/design/worktrees.md](docs/design/worktrees.md) | Design part 18: worktrees: the script that lists, makes, brings up to date and removes one, where a clone is, the folder a session works in, the addresses, what is recorded, and the Worktrees page |
 | [docs/setup/setup-guide.md](docs/setup/setup-guide.md) | The setup guide itself, for an agent in another repository, which the portal serves at `GET /setup` |
 | [docs/design/telegram-formatting.md](docs/design/telegram-formatting.md) | How the Telegram messages look: what Telegram's formatting offers, and the look the human chose on samples |
 | [docs/retrospective/whole-record-review.md](docs/retrospective/whole-record-review.md) | A review of this build's whole record on 2026-12-06, with nine changes to how the agents work, ranked |

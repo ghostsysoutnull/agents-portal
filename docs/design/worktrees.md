@@ -1,0 +1,516 @@
+# Design part 18: worktrees
+
+Agreed on 2026-12-08, with AP-222, with the sample of the page. Nothing of it is built.
+
+It says how to make what the [scope](../scope/scope.md) lists under "Worktrees": the
+Worktrees page, the three buttons, the script for every repository, and what is
+recorded. The words of the scope hold here: a worktree, the main folder, and a
+project's main branch.
+
+The sample of the page is [samples/worktrees-look.html](samples/worktrees-look.html).
+The human agreed its look on 2026-12-08.
+
+## The parts
+
+| Part | What it does |
+| --- | --- |
+| The worktree script, `templates/worktree-script.py` | Every call of git for worktrees is in it: it lists a clone's worktrees, makes one, brings one up to date and removes one. |
+| The portal | Runs its own copy of the script for the page and the API, adds what the record knows of sessions, records what was done, and serves the page. |
+| The copy of the script in a clone | Does the same from the terminal, and tells the portal where the clone is. |
+| The `lead` call | Carries the folder the session works in. |
+
+**One script does the work for the page and for the terminal,** so both do the same and
+refuse the same. The portal runs the copy in its own `templates/` folder, which is
+always the copy of the code it runs. It never runs the copy in a clone.
+
+**What was read or tried for this design,** on this machine, with git 2.53.0:
+
+- **The portal runs no program today.** Nothing under `src/` uses `child_process`.
+- **The portal listens on `127.0.0.1` only:** `HOSTNAME` in `src/main.ts`.
+- **The running portal's own `PATH` starts with npm's and nvm's folders,** and its
+  environment holds npm's own values: read by the reviewer in the process's
+  environment. So the portal hands the script an environment of its own: "The
+  environment" below.
+- **`git ls-remote origin` answered with that environment,** through the credential
+  helper this machine has. A fetch from the service itself was not tried.
+- **`git worktree list --porcelain`** names the main folder first, then each worktree,
+  with `branch`, or `detached` for one with no branch, `locked` for a locked one, and
+  `prunable` for one whose folder was deleted by hand. A worktree in the middle of a
+  rebase is `detached`.
+- **What the main folder's branch follows is no sure sign of the main branch.**
+  `@{upstream}` gives `origin/main` here. After `git remote add` and a push with no
+  `-u` it gives nothing, though the remote has the branch. With the main folder
+  switched to another branch it gives that branch's.
+- **A value of the clone's git config is read from each of its worktrees.**
+- **Each worktree has a `FETCH_HEAD` of its own,** in its git folder, written by a
+  fetch run there.
+- **`git status` locks and writes a worktree's index** unless it is run with
+  `--no-optional-locks`: `git help status`, "Background refresh".
+- **`git status --porcelain --untracked-files=all --ignored`** writes one line for each
+  new file, and one for each top entry that git ignores.
+- **A rebase that meets a conflict** exits 1. `git rebase --abort` then leaves the
+  worktree on its branch, at the commit it had, with nothing uncommitted.
+- **`git worktree add` that is cut short** after git wrote the worktree and before the
+  files are there leaves a worktree in which every file reads as deleted.
+- **`git worktree remove` with no `--force`** refuses a worktree with a changed or a new
+  file, and one that is locked. It removes the files that git ignores without asking.
+  For a worktree whose folder is gone it forgets that one alone.
+- **`git worktree add` on a branch that another worktree is on** fails, and
+  **`git branch -D`** refuses a branch that a worktree is on.
+
+## Where a clone is
+
+- **The portal learns it from the script's `install`,** run in the clone. `install`
+  sends the main folder: the first folder that `git worktree list --porcelain` names.
+  It sends its whole path, with every symbolic link followed.
+- **`POST /projects/{project}/clone`** takes `folder`, and `session` if there is one.
+  `folder` is text that starts with `/` and has no line break. Anything else is
+  refused with 400.
+- **The portal runs the script's `list` there.** When `list` succeeds and names that
+  folder as the main folder, the portal adds `clone-located` with `folder`. Otherwise
+  it refuses with 409 and the script's line, and adds nothing.
+- **The portal takes the folder at the caller's word.** It does not check that the
+  clone is this project's repository. It answers on this machine alone, to its one
+  human.
+- **Sent again with the folder the portal has,** it adds no event and is answered as
+  any other.
+- **A project has one clone,** as for [commits and pushes](commits-and-pushes.md). A
+  second `install`, from another clone, moves the project to that clone.
+- **A bare clone has no main folder.** `install` refuses it.
+
+## The main branch
+
+- **`install` names it once,** and keeps it in the clone's git config, as
+  `agents-portal.mainBranch`: `origin/main` in this build. Every worktree reads it
+  there. The script reads it for each run, and never works it out again.
+- **`install` takes the first of these that holds:**
+  1. what `--main-branch` names, such as `--main-branch upstream/trunk`;
+  2. what the config has already;
+  3. the branch that the main folder's branch follows;
+  4. the branch with the name of the main folder's branch on the clone's remote, when
+     the clone has one remote alone and that remote has it;
+  5. the main folder's own branch, in a clone with no remote.
+- **With none of them, `install` is refused,** and says to name the branch with
+  `--main-branch`.
+- **`install` says which branch it took,** and the page names it above the table.
+- **A main branch on a remote is fetched** before a worktree is made or brought up to
+  date. A main branch of the clone alone is not.
+
+**Behind** counts the commits of the main branch that the worktree's commit does not
+have, as the clone has the main branch now. `list` fetches nothing.
+
+**Not pushed** counts the commits of the worktree's commit that no branch of a remote
+has: `git rev-list --count <commit> --not --remotes`. The scope's "Link to code" counts
+them so, and so does the Project page.
+
+**A clone with no remote** has every commit not pushed. There, and only there, a
+removal is refused for the commits that the main branch does not have. The column
+still counts as above.
+
+**When the clone last fetched** is the newest change of a `FETCH_HEAD`, of the clone's
+git folder or of a worktree's, by the machine's clock. With no such file it is not
+known.
+
+## The project's own steps
+
+- **A project names its steps in one file of its repository:**
+  `.agents-portal/worktree-steps.sh`. Git tracks it, so each worktree has its own copy,
+  as its commit has it.
+- **The script runs it with `bash`, in the worktree's folder,** after a worktree is
+  made and after one is brought up to date. With no such file there are no steps.
+- **The script stops the steps after 10 minutes,** with every program they started,
+  and they count as failed. An exit other than 0 counts as failed too. They get no
+  input.
+- **Steps that failed leave the worktree as it is.** The answer has the last 20 lines
+  they wrote. Bringing the worktree up to date runs them again.
+- **This build's file** installs the dependencies when `package-lock.json` changed, as
+  `install_dependencies` in `tools/portal-places.sh` does today. It loads nvm itself.
+
+**The environment.** The portal runs the script with `HOME`, `USER` and `LANG` as it
+has them, `PATH` as `/usr/local/bin:/usr/bin:/bin`, and nothing else. The steps get the
+same. From the terminal, the script and the steps get what the terminal has.
+
+## The script
+
+`templates/worktree-script.py`, for Python 3.9 or newer, as the repository script. It
+has five commands. Each writes one JSON text for the portal with `--json`, and lines
+for a human without it.
+
+**A name** is what a worktree is called: lower-case letters, digits and dashes, from 1
+to 40 characters, starting with a letter. Its folder is beside the main folder, named
+after the main folder and the name, and its branch has the name. A worktree has a name
+when its folder fits one, whatever branch it is on.
+
+**Its own folder in the clone** is `agents-portal-worktrees`, in the clone's common git
+folder, which all worktrees share. It holds the copy of the script, `worktree.py`, the
+file `lock`, and a file `NAME.making` while a worktree is being made.
+
+**One change at a time for a clone.** `make`, `bring-up-to-date` and `remove` hold
+`lock` for their whole run, from the page and from the terminal alike. A run that
+finds it held is refused at once, with "Another worktree of this clone is being
+changed." A run that was cut short holds nothing: the lock goes with its process.
+
+**`list`** changes nothing. It runs git with `--no-optional-locks`. It answers with:
+
+- **`clone`:** `folder`, `mainBranch` or none, `lastFetch` or none, and `changing`,
+  true while `lock` is held.
+- **`worktrees`,** the main folder first, then the others by folder. Each has:
+  - `folder`, and `name` when the folder fits one;
+  - `main`, true for the main folder;
+  - `branch`, or none, and `head`, the first seven characters of its commit;
+  - `behind` and `notPushed`, or none for both when the main branch is not there;
+  - `notCommitted`: how many files are changed or new there, one for each line of
+    git's status with every new file on a line of its own;
+  - `ignored`: the first 10 entries that git ignores there, and `ignoredCount`;
+  - `upToDateRefusal` and `removeRefusal`: the line the script would refuse each
+    with, or none. "The rules of a refusal" below has them.
+- **A worktree whose folder is gone** is listed with `gone`, and nothing that is read
+  from its folder.
+- **`.claude/settings.local.json`, when the script copied it and git does not ignore
+  it,** is not counted in `notCommitted`. It is named in `ignored`, and goes with the
+  folder.
+
+**`make NAME`:**
+
+1. **It checks** the name, the main branch, and the rules of a refusal for making.
+2. **It fetches** the main branch's remote, when it is on one. A fetch that is not
+   done after 2 minutes is stopped. A fetch that fails ends the run, with nothing
+   changed.
+3. **It writes `NAME.making`,** then makes the worktree on a new branch that starts at
+   the main branch and follows it, then removes `NAME.making`.
+4. **It goes on as `bring-up-to-date` does,** from its step 3.
+
+**A branch of that name that is there already** and that no worktree is on is taken
+over: the worktree is made on it, and step 4 brings it up to date. It is what
+`tools/worktree.sh` does today, and it is how a branch left by a removal that was cut
+short is used again.
+
+**A making that was cut short** left `NAME.making`. The next `make NAME` finds it,
+removes what is there of that worktree with `git worktree remove --force`, and makes
+it anew. Nothing but the script wrote in that folder.
+
+**`bring-up-to-date NAME`:**
+
+1. **It checks** the rules of a refusal for bringing up to date.
+2. **It fetches,** as `make` does.
+3. **It writes the branch's commits that the main branch lacks anew on the main
+   branch,** with `git rebase`.
+4. **It copies `.claude/settings.local.json`** from the main folder, when the main
+   folder has it and the worktree does not: under another name first, then renamed. It
+   holds the approval of the portal's MCP server.
+5. **It runs the project's own steps.**
+6. **It looks for the portal's registration** in the worktree's `.mcp.json`. Without
+   it the answer has a `warning`: "This worktree has no registration of the portal:
+   commit .mcp.json and .claude in the main folder, push them, and bring this worktree
+   up to date."
+
+**A conflict in step 3:** from the terminal, the script stops there and says how to go
+on, with `git rebase --continue` or `git rebase --abort`. With `--undo-conflict`, which
+the portal always passes, it runs `git rebase --abort`, and the run is refused with
+the files in conflict.
+
+**`remove NAME`:**
+
+1. **It checks** the rules of a refusal for removing. It fetches nothing.
+2. **It deletes `.claude/settings.local.json`** when the script copied it and git does
+   not ignore it.
+3. **`git worktree remove`,** with no `--force`.
+4. **`git branch -D`** for the branch.
+
+With the folder gone, step 3 forgets that worktree. With no worktree and a branch of
+that name that no worktree is on, steps 2 and 3 are left out, and step 1 checks only
+the commits not pushed.
+
+**`install`** reads the registration from `.mcp.json`, as the repository script does.
+It copies itself to `worktree.py` in the script's own folder, names the main branch,
+and sends the clone's main folder to the portal. Run again, it writes the copy anew.
+It prints "OK: the portal knows this clone at {folder}, and its main branch is
+{branch}.", or a line that starts with "Refused" and says why. It does not need the
+repository script, and works in a clone that keeps its hooks elsewhere.
+
+**From the terminal** a worktree is made with:
+
+```
+python3 "$(git rev-parse --git-common-dir)/agents-portal-worktrees/worktree.py" make NAME
+```
+
+**The rules of a refusal.** They are checked in the order of the table, and the first
+that holds gives the line. The page and the terminal both show it.
+
+| Refused when | For | The line |
+| --- | --- | --- |
+| The main branch that the config names is not there | all three | "The main branch {branch} is not there: run install again with --main-branch." |
+| The text is no name, or is the name of the main branch | all three | "A name is lower-case letters, digits and dashes, and not the main branch's." |
+| The main folder itself is named | all three | "The main folder is not changed." |
+| A folder of that name is there | making | "{folder} is there already." |
+| A branch of that name is in use by another worktree | making | "The branch {name} is in use by the worktree at {folder}." |
+| No worktree and no branch of that name is there | the other two | "There is no worktree {name}." |
+| The worktree is locked | the other two | "It is locked: unlock it with git worktree unlock." |
+| A rebase is under way in it | the other two | "A rebase is under way there: finish it with git rebase --continue, or undo it with git rebase --abort." |
+| It has no branch | the other two | "A worktree with no branch is not changed." |
+| It is on another branch than its name | the other two | "It is not on its branch {name}." |
+| `notCommitted` is not 0 | the other two | "1 file there is not committed.", or "{n} files there are not committed." |
+| `notPushed` is not 0 | removing | "1 commit of {branch} is not pushed.", or "{n} commits of {branch} are not pushed." |
+
+A worktree with no name has, for both, "This worktree was not made under a name."
+
+**What a run that stops part way leaves.** The portal restarted, the portal stopped
+the script at its limit, or the machine went down:
+
+- **During the fetch, the copy or the steps:** the worktree is whole. Bringing it up to
+  date goes on.
+- **During the making:** `NAME.making`. The next `make NAME` makes it anew, as above.
+  Until then the page lists the worktree with files not committed.
+- **During the rebase:** a rebase is under way there. The page shows the worktree with
+  that line, and it is settled at the terminal.
+- **During the removing, after the worktree and before the branch:** a branch that no
+  worktree is on. The page does not list it. `remove NAME` deletes it, and `make NAME`
+  takes it over.
+
+**From the terminal, the script asks the portal first** whether a live session works in
+the worktree, before it brings it up to date or removes it: it reads
+`GET /projects/{project}/sessions`. With one there, it refuses as the page does. When
+the portal does not answer within 5 seconds, it says "The portal did not answer: a
+session at work there is not seen." and goes on. The portal passes `--asked`, having
+checked itself.
+
+**After a run from the terminal that changed something,** the script tells the portal,
+with `POST /projects/{project}/worktrees/reports`, and waits 5 seconds at most. When
+that fails it says so in one line, and the record lacks the change. `--session N`
+names the session that ran it.
+
+## The folder a session works in
+
+- **`lead` gains `folder`,** in the MCP tool and in `POST /projects/{project}/lead`:
+  text that starts with `/` and has no line break, not needed. Anything else is
+  refused. The `/lead` skill's first step passes what `git rev-parse --show-toplevel`
+  prints.
+- **`session-started` holds it** as `folder`, beside `agent`. A session from before has
+  none.
+- **`GET /projects/{project}/sessions` and `.../sessions/{session}` answer it** as
+  `folder`, when the session has one.
+- **A session works in a worktree** when its `folder` is the worktree's `folder`, each
+  with every symbolic link followed where the folder is there. Several sessions can
+  work in one.
+- **A live session** is one that is neither ended nor found dead. A session found dead
+  refuses nothing: a file that is not committed still does.
+- **When a session last worked in a worktree** is the newest sign of life of the
+  sessions with that folder, by the record's clock. With no such session the page
+  writes "none known".
+
+## The addresses
+
+All under `/api`, as the others.
+
+| Address | What it does |
+| --- | --- |
+| `POST /projects/{project}/clone` | Makes the clone's main folder known: "Where a clone is" above. |
+| `GET /projects/{project}/worktrees` | What the Worktrees page shows. |
+| `POST /projects/{project}/worktrees` | Makes a worktree. It takes `name`. |
+| `POST /projects/{project}/worktrees/{name}/bring-up-to-date` | Brings one up to date. |
+| `POST /projects/{project}/worktrees/{name}/remove` | Removes one. |
+| `POST /projects/{project}/worktrees/reports` | Records what the script did from the terminal. |
+
+**`GET /projects/{project}/worktrees`** runs `list`, and answers with:
+
+- **`clone`,** as `list` has it, or `null` when the portal knows no clone. Then it has
+  `command`, the line that makes the clone known, and no `worktrees`.
+- **`worktrees`,** each as `list` has it, and with:
+  - `sessions`: the live sessions that work in it, by number, each with `number`,
+    `name` when it has one, and `item` when it holds a work item: `id`, `kind` and
+    `title`;
+  - `lastWorked`: a time, or none;
+  - `upToDateRefusal` and `removeRefusal`: when a live session works there, the line
+    of "A session at work" below, before the script's own;
+  - `canBeRemoved`: true when `removeRefusal` is none;
+  - `startCommand`: `cd {folder} && claude`, for the main folder and for a worktree
+    with a name and a branch, when no live session works there and its folder is not
+    gone.
+- **A clone whose folder is gone** is answered with `clone`, its `folder` and `gone`,
+  and no `worktrees`. The portal looks for the folder itself.
+- **A `list` that fails for any other reason,** or is not done after 20 seconds, is
+  answered with `clone`, its `folder` and `failure`, the script's line, and no
+  `worktrees`.
+- **What it may cost:** it reads the record once and runs the script once, and the
+  script runs git three times for each worktree. On this build's clone, with five
+  worktrees, it answers within 2 seconds. The lead measures it before the commit.
+
+**A session at work.** The line names each live session that works there as the pages
+write a session, the lowest number first: `Session 64 "public site page" works
+here.`, or `Session 62 "rebased commits design" and session 64 "public site page"
+work here.`
+
+**The three calls that change something** take `session` if there is one, and `where`,
+which is `page` when the page calls. They refuse in this order:
+
+1. **A body that does not fit:** 400, as an epic's creation refuses it.
+2. **An unknown session:** 404. **An ended one:** 409.
+3. **No clone known, or its folder gone:** 409, with the line the page shows for it.
+4. **A live session works in the worktree:** 409, with the line above. A session
+   cannot bring up to date or remove the worktree it works in itself.
+5. **What the script refuses:** 409 with its line, but 404 for "There is no worktree
+   {name}.". A fetch that failed is a 409, and so is a held lock.
+
+- **Each runs the script:** `make`, `bring-up-to-date` with `--undo-conflict`, or
+  `remove`, each with `--asked`.
+- **Making or bringing up to date answers 200** with `worktree`, as `GET` has it,
+  `steps`, which is `none`, `ran` or `failed`, `stepsOutput` when they failed, and
+  `warning` when the script gave one.
+- **Removing answers 200** with `removed`: `name`, `branch` and `head`.
+- **The portal stops the script after 15 minutes,** with every program it started, and
+  answers 409: "It was not done after 15 minutes, and was stopped." What is left is as
+  "What a run that stops part way leaves" says.
+- **The portal goes on answering every other call meanwhile,** the repository script's
+  among them, which git's hook sends while the script runs.
+
+**`POST /projects/{project}/worktrees/reports`** takes `what`, which is `made`,
+`brought-up-to-date` or `removed`, and what that event holds, as the table below has
+it. It takes `session` if there is one. It adds the event with `where` as `terminal`.
+It does not look whether the worktree is there.
+
+**No MCP tool.** An ordinary session needs none of this, and a tool's description
+would weigh on each one. An agent uses the addresses.
+
+## What is recorded
+
+| Kind | When | What it holds |
+| --- | --- | --- |
+| `clone-located` | the clone's main folder becomes known, or changes | `folder` |
+| `worktree-made` | a worktree is made | `name`, `branch`, `folder`, `head`, `steps`, and `where` when it has one |
+| `worktree-brought-up-to-date` | one is brought up to date | `name`, `branch`, `from` and `to`, the commits it was at before and after, `steps`, and `where` |
+| `worktree-removed` | one is removed | `name`, `branch`, `head`, and `where` |
+
+- **The one who did it** is a session when the call names one, and otherwise an API
+  caller, as for every event. The record knows no human. `where` says that it came
+  from the page or from the terminal.
+- **A refusal adds no event.** A run whose steps failed adds its event, with `steps`
+  as `failed`: the worktree is there.
+- **The portal keeps no list of worktrees.** Git has it. The events are their
+  history, for the feed.
+- **`session-started` gains `folder`,** as above.
+
+**In the feed of the Activity page,** each has a line:
+
+| Event | The line |
+| --- | --- |
+| `worktree-made` | "made the worktree ui" |
+| `worktree-brought-up-to-date` | "brought the worktree ui up to date" |
+| Either, with steps that failed | the same, and ", and its steps failed" |
+| `worktree-removed` | "removed the worktree ui" |
+| `clone-located` | "made the clone known at {folder}" |
+
+Before it stands who did it, as on every line: a session with its name, or "an API
+caller". With `where`, the line ends with "from the Worktrees page" or "at the
+terminal".
+
+**Telegram sends none of them.** Its list of what it sends stays as it is.
+
+## The Worktrees page
+
+At `/projects/{project}/worktrees`. The Project page's head links to it, beside
+Activity and Quality, and its own head links back to the Project page.
+
+It shows what `GET /projects/{project}/worktrees` answers, as the sample has it:
+
+- **The head** says when the page was loaded. The page does not update itself.
+- **One line above the table** says where the clone's folders are, which branch behind
+  is counted against, and when the clone last fetched.
+- **One row for each worktree,** with the columns of the sample.
+- **Three marks:** "main folder", "can be removed" when `canBeRemoved` is true, and "no
+  branch".
+- **The two buttons** stand in the row of a worktree with a name and a branch. A
+  button whose refusal is not none is greyed, with the line under it.
+- **A row with no buttons** shows its refusal's line in their place, but for the main
+  folder, which shows nothing there.
+- **A row with a `startCommand`** shows it.
+- **The panel "A new worktree"** has a box for the name and the button "Make it".
+- **While `changing` is true,** every button is greyed, and one line says "A worktree
+  of this clone is being changed. Reload to see when it is done."
+
+**What a click does:**
+
+- **"Make it" and "Bring up to date"** call their address at once. The row, or the
+  panel, says "Working, this can take a minute" until the answer comes, and every
+  button of the page is greyed meanwhile. The page waits 16 minutes at most, then
+  says "The portal has not answered. Reload to see how it stands."
+- **"Remove" asks first,** in a box that opens over the page: the name, the branch,
+  and the `ignored` entries of the worktree, which go with the folder. With more than
+  10 it says how many more. "Remove it" calls the address, and "Keep it" closes the
+  box.
+- **After a 200** the page loads again, and says once what was done, with the start
+  command after a making, the `warning` when there is one, and the steps' last lines
+  when they failed.
+- **After a refusal** the page shows the refusal's line beside the button, and loads
+  the table again.
+
+**Words that must be exact:**
+
+| Where | The words |
+| --- | --- |
+| No clone known | "The portal does not know where this project's clone is. Run this in the clone:" and `command` |
+| A clone whose folder is gone | "The clone was at {folder}, and is not there now. Run this in the clone where it is now:" and `command` |
+| A `failure` | "The worktrees of the clone at {folder} could not be read:" and the line |
+| No live session | "no live session" |
+| `lastWorked` is none | "none known" |
+| `lastFetch`, `behind` or `notPushed` is none | "no data" |
+| A worktree whose folder is gone | "its folder is gone" in place of the figures |
+
+## What the human's word did not name
+
+The scope's "Added to that choice" holds here too. This design adds:
+
+- **`where`, and the report from the terminal:** the scope records each worktree made,
+  brought up to date or removed. A run from the terminal is one too.
+- **The file `.agents-portal/worktree-steps.sh`:** the scope says a project names its
+  steps, and not where.
+- **The main branch is named once, at `install`:** the scope says each project has
+  one, and not how the portal knows which.
+- **A locked worktree is refused,** and a worktree with no name is listed and not
+  changed: the script changes only what it could have made.
+- **The mark "can be removed" stands only where the button works.** By the scope it
+  would also stand on a locked worktree, or one with no name, that holds no work. A
+  mark beside no button would send the human looking for one.
+- **In a clone with no remote, a removal is refused for the commits that the main
+  branch lacks:** by the scope's words every commit there is not pushed, and no
+  worktree could ever be removed.
+- **One change at a time for a clone:** two runs of git in one clone at once can meet.
+- **The script no longer refuses the name `service`.** That name is this build's own.
+  `tools/portal-service.sh install` refuses a service's folder that is on a branch
+  in its place.
+
+## The docs that change when it is built
+
+- **[Records](records.md):** the four kinds, and `folder` on `session-started`.
+- **[API and MCP](api-and-mcp.md):** the addresses, and `folder` on `lead`.
+- **[The pages](pages.md):** one more page, and its buttons among the exceptions to
+  "Pages only show".
+- **[The setup guide](../setup/setup-guide.md) and [its design](setup-guide.md):** one
+  more step, which runs the script's `install`.
+- **[The build guidelines](../build/guidelines.md), "Several sessions at once", and
+  [running the portal](../running/running.md):** the script's commands in place of
+  `tools/worktree.sh`, which is removed.
+- **[The public site](public-site.md):** its sample says that the portal sends nothing
+  outside the machine unless Telegram is connected. With this built, a fetch does too,
+  when a worktree is made or brought up to date.
+
+## The order it is built in
+
+Each entry becomes a work item of epic 14, "Worktrees: a folder for each session",
+once this design is agreed.
+
+1. **A session says which folder it works in.** `folder` on `lead`, on the event and
+   in the answers, and the skill's step.
+2. **The script lists, and the portal knows the clone.** `list` and `install`, the
+   main branch, the address `clone`, and `clone-located`.
+3. **The Worktrees page shows a project's worktrees.** The address, the page with no
+   button, and the link on the Project page.
+4. **The script makes, brings up to date and removes from the terminal.** The three
+   commands, the lock, the project's own steps, the reports, the three events and
+   their lines in the feed.
+5. **The setup guide hands the script out, and this build uses it.** The guide's
+   step, this build's steps file, the guidelines, `tools/worktree.sh` removed, and
+   the refusal in `tools/portal-service.sh`.
+6. **The page and the API make a worktree, bring one up to date and remove one.** The
+   three addresses, the buttons and the box that Remove opens.
+7. **The whole of it is checked** on a second portal, with real sessions in real
+   worktrees.
