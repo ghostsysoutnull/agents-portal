@@ -1,8 +1,8 @@
 import { EDITED_FIELDS, type FeedEntry } from "./activity-answer.ts";
 import { FeedSentences } from "./feed-sentences.ts";
+import { type HistoryRow, historyPanel } from "./history-panel.ts";
 import { type Html, html } from "./html.ts";
 import type { HistoryEvent } from "./item-answer.ts";
-import { panel } from "./panel.ts";
 import type { TimeText } from "./time-text.ts";
 import { entryWhoText, whoText } from "./who-text.ts";
 
@@ -47,19 +47,19 @@ export class HistorySection {
 	}
 
 	render(history: readonly HistoryItem[]): Html {
-		return panel(
-			html`History`,
-			html`<table class="narrow">
-<thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead>
-<tbody>${runsOf(linesOf(this.#project, history)).map((run) => this.#row(run))}</tbody>
-</table>`,
+		const rows = runsOf(linesOf(this.#project, history)).map((run) =>
+			this.#row(run),
 		);
+		return historyPanel(rows, "narrow");
 	}
 
-	#row(run: HistoryRun): Html {
+	#row(run: HistoryRun): HistoryRow {
 		const [first] = run;
-		return html`<tr><td class="time">${this.#times.clockTime(first.at)}</td><td>${first.who}</td><td>${this.#sentenceOf(run)}</td></tr>
-`;
+		return {
+			time: this.#times.clockTime(first.at),
+			who: first.who,
+			what: this.#sentenceOf(run),
+		};
 	}
 
 	// A run of several reads as its sentence for several, then until the clock

@@ -369,6 +369,14 @@ test("the history has the time, who and what happened, oldest first", async () =
 	);
 });
 
+test("the history table of the slice page has no class", async () => {
+	const portal = await portalWithThreeSlices();
+
+	const page = await slicePage(portal);
+
+	assert.match(sectionOf(page, "History"), /<table>\n<thead>/);
+});
+
 test("the history names what an edit changed, leaving the slice out", async () => {
 	const portal = await portalWithThreeSlices();
 	await portal.post(`${SLICES}/2/edit`, { description: "Why." });

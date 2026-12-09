@@ -65,7 +65,7 @@ ${this.#subject(group)}
 ${panel(html`${descriptionHeading}`, this.#description(group.description))}
 ${this.#workItems()}
 </div>
-${panel(html`History`, this.#history().renderTable(group.history))}`;
+${this.#history().render(group.history)}`;
 	}
 
 	#history(): GroupHistorySection {

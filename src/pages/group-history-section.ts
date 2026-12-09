@@ -9,6 +9,7 @@ import {
 import type { GroupHistoryEvent } from "./group-answer.ts";
 import type { GroupKind } from "./group-kind.ts";
 import { GroupLinks } from "./group-links.ts";
+import { type HistoryRow, historyPanel } from "./history-panel.ts";
 import { type Html, html } from "./html.ts";
 import type { TimeText } from "./time-text.ts";
 import { whoText } from "./who-text.ts";
@@ -45,20 +46,15 @@ export class GroupHistorySection {
 	}
 
 	render(history: readonly GroupHistoryEvent[]): Html {
-		return html`<h2>History</h2>
-${this.renderTable(history)}`;
+		return historyPanel(history.map((event) => this.#row(event)));
 	}
 
-	renderTable(history: readonly GroupHistoryEvent[]): Html {
-		return html`<table>
-<thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead>
-<tbody>${history.map((event) => this.#row(event))}</tbody>
-</table>`;
-	}
-
-	#row(event: GroupHistoryEvent): Html {
-		return html`<tr><td class="time">${this.#times.clockTime(event.at)}</td><td>${whoText(this.#project, event.actor)}</td><td>${this.#sentence(event)}</td></tr>
-`;
+	#row(event: GroupHistoryEvent): HistoryRow {
+		return {
+			time: this.#times.clockTime(event.at),
+			who: whoText(this.#project, event.actor),
+			what: this.#sentence(event),
+		};
 	}
 
 	#sentence(event: GroupHistoryEvent): Html | string {

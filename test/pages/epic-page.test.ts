@@ -415,6 +415,14 @@ test("the history has the time, who and what happened, oldest first", async () =
 	);
 });
 
+test("the history table of the epic page has no class", async () => {
+	const portal = await portalWithThreeEpics();
+
+	const page = await epicPage(portal);
+
+	assert.match(sectionOf(page, "History"), /<table>\n<thead>/);
+});
+
 test("the history names what an edit changed, and the new title, leaving the epic out", async () => {
 	const portal = await portalWithThreeEpics();
 	await portal.post(`${EPICS}/2/edit`, { description: "Why." });
