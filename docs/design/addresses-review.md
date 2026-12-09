@@ -1,7 +1,8 @@
 # Review of the addresses: the API, the pages, and how a page is found
 
-Status: for the human to choose from. Written on 2026-12-09, with AP-240. It changes
-nothing: each change below becomes a work item once the human has chosen it.
+Status: written on 2026-12-09, with AP-240. The human chose all five changes the same
+day. Slice 21, You reach every page and every address from any page, holds them as
+AP-242 to AP-246, in the order of "The changes, ranked". None is designed or built yet.
 
 What was read: the table of routes of the running code, built over an empty record, and
 the pages of the running portal on `127.0.0.1:4270`, fetched one of each kind, with the
