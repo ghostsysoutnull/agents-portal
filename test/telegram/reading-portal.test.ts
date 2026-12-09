@@ -29,13 +29,22 @@ async function waitFor(isDone: () => boolean): Promise<void> {
 	}
 }
 
-// Telegram that gives the tap to the first getUpdates and holds every later
-// one open, and answers every other call.
+// Telegram that gives the tap to the first getUpdates after the question was
+// sent, as a tap is on the question's message, and holds every later one
+// open. Before the question is sent, getUpdates finds nothing. It answers
+// every other call.
 function telegramWithTap() {
+	let isQuestionSent = false;
 	let isTapGiven = false;
-	return ({ method }: TelegramCall) => {
+	return ({ method, body }: TelegramCall) => {
 		if (method !== "getUpdates") {
+			if (method === "sendMessage" && /Which\?/.test(String(body.text))) {
+				isQuestionSent = true;
+			}
 			return answered({ message_id: 77 });
+		}
+		if (!isQuestionSent) {
+			return answered([]);
 		}
 		if (isTapGiven) {
 			return "never" as const;
