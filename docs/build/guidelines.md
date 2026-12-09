@@ -467,8 +467,13 @@ or could not be built. A session adds no line here; a retrospective changes the 
   is left after each, and what the next run does with it.
 - **The rule says what an answer may cost,** how often it reads the record, and the lead
   measures it on a copy of the real record before the commit.
-- **Who may do it:** a done work item, one that another session holds, and a session
-  that is unknown, has ended or was taken for dead.
+- **Who may do it, and two at once:** a done work item, one that another session holds,
+  and a session that is unknown, has ended or was taken for dead. Then two runs of the
+  same change at once, from two sessions or from the page and the terminal: what each
+  one sees, and what a page loaded during a run shows. Widened on 2026-12-08 by
+  retrospective 13, AP-236: on the worktrees' design a run from the terminal and one
+  from the page could make the same worktree at once, and on AP-82 a state noted during
+  a push moved the pushed branches back.
 - **Every doc that states the changed thing changes with it,** older blocks of the same
   doc included: the lead searches the docs for each address, key, count and section the
   block names.
