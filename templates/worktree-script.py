@@ -226,13 +226,16 @@ class Clone:
         return self.common / OWN_FOLDER_NAME
 
     def is_changing(self) -> bool:
-        """Whether a run that changes the clone holds the lock: taken without waiting, and let go at once."""
+        """Whether a run that changes the clone holds the lock: taken shared without waiting, and let go at once.
+
+        Shared, so that another list at the same moment does not read as a change.
+        """
         lock_file = self.own_folder() / LOCK_FILE_NAME
         if not lock_file.is_file():
             return False
         with open(lock_file) as lock:
             try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
             except BlockingIOError:
                 return True
             fcntl.flock(lock, fcntl.LOCK_UN)

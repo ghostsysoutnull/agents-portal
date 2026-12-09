@@ -204,7 +204,7 @@ folder, which all worktrees share. It holds the copy of the script, `worktree.py
 file `lock`, and a file `NAME.making` while a worktree is being made.
 
 **One change at a time for a clone.** `make`, `bring-up-to-date` and `remove` hold
-`lock` for their whole run, from the page and from the terminal alike. A run that
+`lock` alone for their whole run, from the page and from the terminal alike. A run that
 finds it held waits 2 seconds at most, then is refused with "Another worktree of this
 clone is being changed." The wait lets a `list` that holds it for a moment go by.
 A run that was cut short holds nothing: the lock goes with its process.
@@ -232,9 +232,10 @@ ASCII comes quoted. It needs no main
 branch named: with none it lists the worktrees all the same. It answers with:
 
 - **`clone`:** `folder`, `mainBranch` or none, `lastFetch` or none, and `changing`,
-  true while `lock` is held. `list` learns it by trying to take `lock` without
-  waiting, and lets it go at once; with no `lock` file it is false. `lastFetch` is a
-  time in UTC, to the whole second, such as `2026-12-08T20:31:07Z`.
+  true while a change holds `lock`. `list` learns it by trying to take `lock` shared,
+  without waiting, and lets it go at once: a change holds it alone, so another `list`
+  at the same moment does not read as a change. With no `lock` file it is false.
+  `lastFetch` is a time in UTC, to the whole second, such as `2026-12-08T20:31:07Z`.
 - **`worktrees`,** the main folder first, then the others by folder. Each has:
   - `folder`, and `name` when the folder fits one;
   - `main`, true for the main folder;

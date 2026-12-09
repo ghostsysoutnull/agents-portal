@@ -9,7 +9,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
 import { WorktreeClones } from "./worktree-clones.ts";
 
 test("list answers a clone with no remote: its folder, no main branch, no last fetch, and not changing", async (t) => {
@@ -403,14 +403,26 @@ test("changing is true while the lock is held, and false when it is not or there
 	mkdirSync(ownFolder);
 	writeFileSync(join(ownFolder, "lock"), "");
 	const notHeld = await clones.list(clone);
-	const holder = await holdLock(join(ownFolder, "lock"));
+	await holdLock(t, join(ownFolder, "lock"));
 	const held = await clones.list(clone);
-	holder.kill();
 
 	assert.deepEqual(
 		[withNoFile, notHeld, held].map((listing) => listing.clone.changing),
 		[false, false, true],
 	);
+});
+
+test("changing is false while another list holds the lock for a moment", async (t) => {
+	const clones = new WorktreeClones(t);
+	const clone = await clones.cloneWithNoRemote();
+	const ownFolder = join(clone, ".git", "agents-portal-worktrees");
+	mkdirSync(ownFolder);
+	writeFileSync(join(ownFolder, "lock"), "");
+
+	await holdLock(t, join(ownFolder, "lock"), "LOCK_SH");
+	const listing = await clones.list(clone);
+
+	assert.equal(listing.clone.changing, false);
 });
 
 test("list changes nothing: it makes no folder of its own in the clone", async (t) => {
@@ -504,12 +516,19 @@ test("an unknown command or option is answered with the usage and the exit code 
 
 // One process that holds the lock until it is killed: the lock goes with it.
 const HOLD_LOCK =
-	"import fcntl, sys, time\nlock = open(sys.argv[1])\nfcntl.flock(lock, fcntl.LOCK_EX)\nprint('held', flush=True)\ntime.sleep(30)";
+	"import fcntl, sys, time\nlock = open(sys.argv[1])\nfcntl.flock(lock, getattr(fcntl, sys.argv[2]))\nprint('held', flush=True)\ntime.sleep(30)";
 
-async function holdLock(lockFile: string) {
-	const holder = spawn("python3", ["-c", HOLD_LOCK, lockFile], {
+// Holds the lock as a change does, LOCK_EX, or as another list does, LOCK_SH.
+// It is let go when the test ends, whether the test passes or not.
+async function holdLock(
+	t: TestContext,
+	lockFile: string,
+	kind: "LOCK_EX" | "LOCK_SH" = "LOCK_EX",
+) {
+	const holder = spawn("python3", ["-c", HOLD_LOCK, lockFile, kind], {
 		stdio: ["ignore", "pipe", "ignore"],
 	});
+	t.after(() => holder.kill());
 	await once(holder.stdout, "data");
 	return holder;
 }
