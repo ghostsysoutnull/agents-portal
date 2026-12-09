@@ -256,11 +256,16 @@ What the human chose, on 2026-12-08:
   and a line in `/etc/sudoers.d/portal-trial` that lets the human's user run commands
   as `portal-trial` with no password. As that user, with `XDG_RUNTIME_DIR` set to
   `/run/user/1001`, `systemctl --user is-system-running` answered `running`, so
-  `install` takes the path with systemd. That user has git, curl and Python 3.14, and
-  no Node. A clone of the copy as that user gave `main` at the lead's commit.
+  `install` takes the path with systemd. That user has git, curl, Python 3.14 and the
+  system's Node 22 at `/usr/bin/node`, and no nvm: the portal ran on nvm's Node 26. A clone of the copy as that user gave `main` at the lead's commit.
 - **Removed afterwards** with, in this order: `sudo loginctl disable-linger portal-trial`,
   `sudo rm /etc/sudoers.d/portal-trial`, and `sudo userdel -r portal-trial`, after the
-  trial's portal is stopped; the copy in `/tmp` is removed by the lead.
+  trial's portal is stopped; the copy in `/tmp` is removed by the lead. Done so on
+  2026-12-08.
+- **What the trial found,** on 2026-12-08: step 2 failed inside the clone on a machine
+  with no Node yet, fixed by AP-233; step 3 did not say it makes the service's folder,
+  now said in the readme and on the site; the second run, from an empty home, passed
+  each step.
 
 ## The opening
 
