@@ -13,6 +13,7 @@ The timeline of the live sessions was added and agreed on 2026-12-07, on a sampl
 human agreed.
 Session names were added and agreed on 2026-12-07.
 The public site and the public repository were added and agreed on 2026-12-08.
+Worktrees were added and agreed on 2026-12-08.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -31,6 +32,8 @@ Agreed on 2026-12-04.
   human changes on a page, and Telegram is a second place to read and to answer. Added
   on 2026-12-07: the Telegram page has the same switch. Added on 2026-12-08: a click on
   an option answers an agent's question on the Activity page.
+  Added on 2026-12-08: buttons on the Worktrees page make a worktree, bring one up to
+  date and remove one.
 
 ## In the first version
 
@@ -55,6 +58,7 @@ Agreed on 2026-12-04.
 | The record | Nothing recorded is erased. Removing means archiving, and every change is itself recorded. |
 | Telegram | Added on 2026-12-06. The human follows a project and answers the agents' questions on Telegram, while a switch on the Activity page is on. Added on 2026-12-07: every question an agent asks is recorded and shown on the pages, with the switch on or off, and one page for the whole portal shows the connection, each project's switch, when and why Telegram was not reached, and the questions with their answers. "Telegram" below has it in full. |
 | Retrospective | Added on 2026-12-06. A retrospective is a step of its own, outside the ordinary session: an agent runs the skill `/retrospective`, reads what the portal recorded about how the work went, and suggests changes to how the agents work. Any agent with the portal's tools can run it. The portal records each retrospective and each of its suggestions, with the figure the suggestion expects to move and its state: made, in effect, helped or withdrawn. The retrospective puts each review finding it reads under a kind of fault, and the portal counts the kinds, so that a page can show whether a kind came back. An ordinary session records nothing more for it. Each time a work item is finished, the portal works out whether a retrospective is due, from a short fixed list of simple signs that the design names. The briefing says when one is due, and lists the suggestions in effect that are still watched, one line each. The agent puts a suggestion into effect itself when it changes the agents' own rules and instructions, in a commit the human can read and undo. The choice of model and effort stays with the human. A new section of the Quality page shows the retrospectives, their suggestions, what was changed for each and whether its figure moved. |
+| Worktrees | Added on 2026-12-08, at the human's word. A page for each project lists the main folder of its clone and each worktree, with the session at work in it and what it holds that is not committed or not pushed. The page makes a worktree, brings one up to date and removes one, each with a button, an agent does the same through the API, and the setup guide gives every repository a script that does it from the terminal. "Worktrees" below has it in full. |
 | Session names | Added on 2026-12-07, at the human's word. A session has a name beside its number, so that the human tells the live sessions apart at a glance, on a page and among the terminal's tabs. The name is two or three words that say what the session works on, such as "session names". The agent gives it when it first claims a work item, and can give a new one when its work changes. The record keeps each name. A session with no name yet is written with its number alone, as before. Wherever a page, a message on Telegram or the briefing names a session, it writes the name with the number. The agent also sets the title of its terminal's tab to the number and the name, such as "44 session names", and to "session 44" from the session's start until it has a name. For that the repository's own settings turn off the title that Claude Code writes itself, with no step of the human's. Changed on 2026-12-07, at the human's word: until then the human was to turn that setting on once for each machine. On Windows Terminal with WSL the human turns off "Suppress title changes" for the profile once, and a tab the human renamed by hand keeps the human's name. The title is checked on Windows Terminal alone. The portal does not see the tab, so it does not know whether the title shows. Claude Code's own name for a session, the one `/rename` gives, stays as it is: an agent at the terminal cannot set it. |
 
 ## Telegram
@@ -297,6 +301,170 @@ human chose the licence, the pictures and what happens to the history on 2026-12
 - No page, figure or quote that is made up.
 - No promise of support, or of dates.
 
+## Worktrees
+
+Added and agreed on 2026-12-08, at the human's word, with AP-220.
+
+Several sessions build at the same time only when each has a folder of its own. In one
+folder, the half-built work of one breaks the tests of the other. Git gives such a
+folder as a worktree: one more folder of a clone, as a rule on a branch of its own. It
+follows the vision's problem "Agents working at the same time collide".
+
+The human chose on 2026-12-08: a page of its own shows a project's worktrees, the page
+makes one, brings one up to date and removes one, for which the portal runs git on the
+machine, and the setup guide gives every repository the script. Making a worktree goes
+the whole way: the fetch, and the project's own steps. "Added to that choice" below
+lists what this section adds, each with its reason.
+
+In this section, a project's main branch is the branch of its remote that its sessions
+build on: `main` of `origin` in this build. Another project may have another.
+
+**How it is today**
+
+- **This build makes its worktrees with a script of its own,** `tools/worktree.sh`. The
+  setup guide gives a repository no such script.
+- **No page shows a worktree.** On 2026-12-08 this build's clone had seven beside its
+  main folder. Four of them were 38 commits behind the main branch, and two held
+  changes that were not committed.
+- **The portal does not know which folder a session works in,** and not where a
+  project's clone is on the machine.
+- **The portal runs no command on the machine:** no git, and no other program.
+
+**The Worktrees page**
+
+- **One page for each project.**
+- **It lists the main folder of the project's clone and each worktree of that clone.**
+  For each of them it shows:
+  - its folder and its branch;
+  - the live session that works in it, with the work item that session holds, or that
+    no live session is known to work in it;
+  - how many commits it is behind the main branch;
+  - how many of its commits are not pushed;
+  - whether it holds changes that are not committed;
+  - when a session last worked in it.
+- **The page fetches nothing.** How far behind a worktree is, is counted against the
+  main branch as the clone last fetched it, and the page says when that was.
+- **A worktree that can be removed with no work lost is marked.** It has a branch, no
+  live session is known to work in it, and it holds no change that is not committed and
+  no commit that is not pushed. The main folder is never marked.
+- **A worktree with no branch is listed and says so,** such as the folder that this
+  portal's service runs from, or a worktree in the middle of a rebase. The page neither
+  marks it nor removes it.
+- **A project whose clone the portal does not know has no list,** and the page says
+  what makes the clone known.
+- **What it cannot show:** a session that did not say which folder it works in. Those
+  are the sessions from before, a session that never took the lead on the portal, and
+  an agent that leaves its folder out. The page shows no session for them.
+
+**Making and removing a worktree**
+
+- **A button on the page makes a worktree.** The human types a name for it. The portal
+  fetches from the remote, then makes the folder beside the main folder, named after
+  the main folder and that name, on a new branch of that name that starts at the main
+  branch. This build's `agents-portal-ui`, on the branch `ui`, is one.
+- **The new worktree is ready for a session.** It gets the approval of the portal's MCP
+  server, which Claude Code keeps in a file that git does not carry. When the project
+  names steps of its own for a worktree, such as installing what it depends on, the
+  portal runs them too.
+- **The page then shows the command that starts a session there.** The portal starts no
+  session.
+- **A button brings a worktree up to date.** The portal fetches from the remote, then
+  writes the worktree's commits that are not pushed anew on the main branch, and runs
+  the project's own steps again. It is refused, with the reason on the page, while a
+  live session is known to work in the worktree, and while the worktree holds a change
+  that is not committed, a new file included.
+- **A conflict undoes it.** When the worktree's commits do not fit on the main branch,
+  the portal leaves the worktree as it was, and the page says so. The conflict is
+  settled at the terminal.
+- **A button removes a worktree and its branch.** It is refused, with the reason on the
+  page, while a live session is known to work in the worktree, and while the worktree
+  holds a change that is not committed, a new file included, or a commit that is not
+  pushed.
+- **What goes with the folder:** the files in it that git ignores, such as what was
+  installed there, or a file of settings. Git removes them without asking. The page
+  says so before it removes.
+- **A session that did not say its folder is not seen,** so its worktree can be brought
+  up to date or removed under it when it holds nothing that is not committed. A change
+  that is not committed still refuses both, whoever made it.
+- **The main folder and a worktree with no branch are neither brought up to date nor
+  removed** from the page.
+- **The portal runs git for this,** in the project's clone, on the machine the portal
+  runs on: to read what the page shows, and to make a worktree, bring one up to date
+  and remove one. Git runs the clone's own hooks then, as it does at the terminal, the
+  portal's own repository script among them. It also runs the project's own steps for
+  a worktree.
+- **Of the project's files, the portal touches only those in the worktree it makes,
+  brings up to date or removes.** It makes no commit of its own and pushes nothing.
+- **It reaches outside the machine only when a worktree is made or brought up to
+  date:** for the fetch, and for the project's own steps when they do. It does so at
+  the word of the human or of an agent, with Telegram's switch on or off.
+
+**What is recorded**
+
+- **Each worktree that is made, brought up to date or removed,** with its name, its
+  branch, and who asked for it: the human on the page, or a session. Each has a line in
+  the feed of what is happening now. A refusal is not recorded.
+- **The folder a session works in.** The session says it when it takes the lead, and
+  makes no call more for it. The sessions from before said none.
+- **Not recorded:** how far behind a worktree is, and what it holds that is not
+  committed. They are read from git for the page. The portal keeps nothing of the code.
+
+**For agents**
+
+- **An agent makes a worktree, brings one up to date and removes one through the API,**
+  with the same refusals. No ordinary session needs to.
+
+**The script for every repository**
+
+- **The setup guide gives a repository a script** that makes a worktree, removes one,
+  and brings one up to date with the main branch, from the terminal.
+- **It refuses to remove a worktree that holds a change that is not committed or a
+  commit that is not pushed,** as the page does. Whether it also asks the portal for a
+  live session is for the design.
+- **Bringing up to date does what the page's button does,** but for a conflict: the
+  script stops at it, and leaves it to whoever ran it, as this build's script does
+  today.
+- **This build uses it too,** in place of `tools/worktree.sh`.
+
+**Added to that choice**
+
+The human's choice did not name these. Each is here for the reason given.
+
+- **What the page shows of a worktree beyond its folder and its branch:** they tell a
+  worktree in use from one left behind.
+- **The folder a session says when it takes the lead:** without it no page can say who
+  works where, and no removal can be refused for a session at work.
+- **A line in the feed for each worktree made, brought up to date or removed:** every
+  change made through the portal is recorded and shown.
+- **The API for agents:** the vision's principle 9.
+- **A conflict undoes the page's bringing up to date:** nobody is at a terminal in that
+  worktree to settle it.
+- **The script brings a worktree up to date too:** this build's script does today.
+
+**Where it holds**
+
+- **The portal and the clone are on one machine,** as in the first version.
+- **One clone for each project,** as for commits and pushes.
+
+**Not in it**
+
+- **Starting a session.** The human starts Claude Code in the folder, at the terminal.
+- **Commits, pushes and conflicts.** The portal makes no commit of its own, pushes
+  nothing and settles no conflict.
+- **Removing work.** The portal removes no worktree that holds a change that is not
+  committed or a commit that is not pushed, at anyone's word.
+- **Telegram.** No message says that a worktree was made or removed, and the menu lists
+  none.
+- **Which session builds what.** The human says it, as today.
+- **The rules that a project's sessions follow when several work at once,** such as how
+  their commits meet. A project's own instructions have them.
+
+**The order it is built in**
+
+1. The Worktrees page, with what it shows.
+2. The script, through the setup guide.
+3. Making, bringing up to date and removing, on the page and through the API.
+
 ## Later
 
 | What | Why it waits |
@@ -323,6 +491,9 @@ human chose the licence, the pictures and what happens to the history on 2026-12
 | A film of the portal at work | Added on 2026-12-08. The pictures come first. |
 | How strangers take part: a guide for changes, and what happens to their reports and pull requests | Added on 2026-12-08. The repository is opened to be read and installed first. |
 | Telling the world about the site, such as in a post | Added on 2026-12-08. The human does that when the site is there. |
+| Starting a session in a worktree from a page | Added on 2026-12-08. The page shows the command, and the human runs it at the terminal. |
+| Worktrees of a clone on another machine than the portal's | Added on 2026-12-08. The first version has one human, with the portal and the clones on one machine. |
+| The rules for several sessions at once, for every project | Added on 2026-12-08. This build's own are in its build guidelines. Another project writes its own. |
 | Lessons about one piece of code | Added on 2026-12-06. Such as a file that caused two defects, handed to the agent that changes it next. The portal keeps nothing of the code. |
 | Choosing or tuning what makes a retrospective due | Added on 2026-12-06. One fixed list first. |
 | A retrospective over several projects | Added on 2026-12-06. Each project's record is read by itself first. |
