@@ -12,11 +12,15 @@ const EVENT_KINDS = {
 	slice: {
 		created: "slice-created",
 		edited: "slice-edited",
+		archived: "slice-archived",
+		restored: "slice-restored",
 		placed: "item-placed",
 	},
 	epic: {
 		created: "epic-created",
 		edited: "epic-edited",
+		archived: "epic-archived",
+		restored: "epic-restored",
 		placed: "item-placed-in-epic",
 	},
 } as const satisfies Record<
@@ -24,6 +28,8 @@ const EVENT_KINDS = {
 	{
 		created: EventBody["kind"];
 		edited: EventBody["kind"];
+		archived: EventBody["kind"];
+		restored: EventBody["kind"];
 		placed: EventBody["kind"];
 	}
 >;
@@ -50,6 +56,12 @@ export type EventsHoldTheirNumber = [
 		Holds<DetailsOfKind<typeof EVENT_KINDS.slice.edited>, { slice: number }>
 	>,
 	Require<
+		Holds<DetailsOfKind<typeof EVENT_KINDS.slice.archived>, { slice: number }>
+	>,
+	Require<
+		Holds<DetailsOfKind<typeof EVENT_KINDS.slice.restored>, { slice: number }>
+	>,
+	Require<
 		Holds<DetailsOfKind<typeof EVENT_KINDS.slice.placed>, { slice?: number }>
 	>,
 	Require<
@@ -60,6 +72,12 @@ export type EventsHoldTheirNumber = [
 	>,
 	Require<
 		Holds<DetailsOfKind<typeof EVENT_KINDS.epic.edited>, { epic: number }>
+	>,
+	Require<
+		Holds<DetailsOfKind<typeof EVENT_KINDS.epic.archived>, { epic: number }>
+	>,
+	Require<
+		Holds<DetailsOfKind<typeof EVENT_KINDS.epic.restored>, { epic: number }>
 	>,
 	Require<
 		Holds<DetailsOfKind<typeof EVENT_KINDS.epic.placed>, { epic?: number }>
@@ -86,8 +104,9 @@ export function groupRecording(
 	field: GroupField,
 	unknown: GroupRecording["unknown"],
 ): GroupRecording {
-	const { created, edited, placed } = EVENT_KINDS[field];
+	const { created, edited, archived, restored, placed } = EVENT_KINDS[field];
 	return {
+		field,
 		createdEvent: (number, values) =>
 			({
 				kind: created,
@@ -98,6 +117,10 @@ export function groupRecording(
 				kind: edited,
 				details: { [field]: number, ...values },
 			}) as EventBody,
+		archivedEvent: (number) =>
+			({ kind: archived, details: { [field]: number } }) as EventBody,
+		restoredEvent: (number) =>
+			({ kind: restored, details: { [field]: number } }) as EventBody,
 		read(event) {
 			if (event.kind === created) {
 				const details = detailsOf(event);
@@ -109,6 +132,10 @@ export function groupRecording(
 			if (event.kind === edited) {
 				const details = detailsOf(event);
 				return editReading(Number(details[field]), details);
+			}
+			if (event.kind === archived || event.kind === restored) {
+				const change = event.kind === archived ? "archived" : "restored";
+				return { change, number: Number(detailsOf(event)[field]) };
 			}
 			return undefined;
 		},

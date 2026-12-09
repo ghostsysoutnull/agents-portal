@@ -20,7 +20,7 @@ export type SliceAnswer = {
 };
 
 // What GET /projects/{project}/slices answers, as the Slice page reads it:
-// every slice of the project, in the slices' own order.
+// every slice of the project that is not archived, in the slices' own order.
 export type SlicesAnswer = {
 	readonly slices: readonly GroupSummary[];
 };

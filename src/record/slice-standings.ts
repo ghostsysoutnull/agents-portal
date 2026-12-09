@@ -5,7 +5,7 @@ import type { WorkItems } from "./work-items.ts";
 // Works out how far a slice is: to be checked when all its work items are done.
 export class SliceStandings extends Standings<"slice", "to-be-checked"> {
 	constructor(
-		slices: Pick<Slices, "get" | "getAll">,
+		slices: Pick<Slices, "isArchived" | "getAll">,
 		workItems: Pick<WorkItems, "getAll">,
 	) {
 		super(slices, workItems, {

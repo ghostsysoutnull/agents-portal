@@ -58,7 +58,7 @@ ${new GroupsSection(EPICS, key).render(answer.epics)}
 </div>
 ${lists.renderStarted(answer.startedItems)}
 ${lists.renderOpen(answer.openItems)}
-${lists.renderRecentlyDone(answer.recentlyDone)}
+${lists.renderRecentlyDone(answer.recentlyDone, answer.archivedSlices ?? [])}
 ${new RecentSessionsSection(this.#times, key).render(answer.recentSessions)}`;
 	}
 }

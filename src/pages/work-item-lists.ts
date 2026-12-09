@@ -81,14 +81,19 @@ export class WorkItemLists {
 		return panel(html`${OPEN.heading}`, openTable(groups));
 	}
 
-	// Newest first.
-	renderRecentlyDone(items: readonly DoneItem[]): Html {
+	// Newest first. A done work item may be in an archived slice, which is
+	// found among the archived slices for its title.
+	renderRecentlyDone(
+		items: readonly DoneItem[],
+		archivedSlices: readonly NumberAndTitle[],
+	): Html {
+		const among = [...this.#slices, ...archivedSlices];
 		return listSection(
 			RECENTLY_DONE,
 			items.map((item) =>
 				this.#row(
 					item,
-					html`<td class="time">${this.#times.clockTime(item.doneAt)}</td><td>${this.#sliceOf(item)}</td>`,
+					html`<td class="time">${this.#times.clockTime(item.doneAt)}</td><td>${this.#sliceLinks.cellOf(item.slice, among)}</td>`,
 				),
 			),
 		);

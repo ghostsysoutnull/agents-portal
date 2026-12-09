@@ -420,7 +420,7 @@ test("a refused order names every number that does not fit, of all three sorts, 
 			setup.slices.setOrder({ project: "AP", slices: [5, 1, 4, 1, 1] }, api),
 		{
 			message:
-				"The order must name every slice of the project once. Left out: 2, 3. Named twice: 1. Not a slice: 4, 5.",
+				"The order must name every slice of the project that is not archived, once. Left out: 2, 3. Named twice: 1. Not a slice: 4, 5.",
 		},
 	);
 });
@@ -433,7 +433,7 @@ test("a refused order lists a number that is not a slice under that sort alone, 
 			setup.slices.setOrder({ project: "AP", slices: [1, 2, 3, 4, 4] }, api),
 		{
 			message:
-				"The order must name every slice of the project once. Not a slice: 4.",
+				"The order must name every slice of the project that is not archived, once. Not a slice: 4.",
 		},
 	);
 });
@@ -445,7 +445,7 @@ test("a refused order leaves out of its line a sort with no number", () => {
 		() => setup.slices.setOrder({ project: "AP", slices: [3, 1] }, api),
 		{
 			message:
-				"The order must name every slice of the project once. Left out: 2.",
+				"The order must name every slice of the project that is not archived, once. Left out: 2.",
 		},
 	);
 });

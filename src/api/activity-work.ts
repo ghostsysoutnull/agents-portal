@@ -150,8 +150,8 @@ function lastOf(
 
 function groupsOf(record: PortalRecord, project: string): GroupsByNumber {
 	return {
-		slices: byNumber(record.slices.getAll(project)),
-		epics: byNumber(record.epics.getAll(project)),
+		slices: byNumber(record.slices.getAllWithArchived(project)),
+		epics: byNumber(record.epics.getAllWithArchived(project)),
 	};
 }
 

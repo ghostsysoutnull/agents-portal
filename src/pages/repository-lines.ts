@@ -1,3 +1,4 @@
+import { listText } from "../list-text.ts";
 import type {
 	CommitRecordedEntry,
 	PushRecordedEntry,
@@ -6,7 +7,6 @@ import type {
 import { commitIdLink } from "./commit-link.ts";
 import { branchText, commitWhoText } from "./commit-text.ts";
 import { type Html, html } from "./html.ts";
-import { listText } from "./list-text.ts";
 import { messageWithLinks } from "./message-links.ts";
 
 // What a line of the feed says: who did it, and what happened.

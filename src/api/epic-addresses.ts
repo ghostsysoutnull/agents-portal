@@ -15,6 +15,10 @@ export class EpicAddresses {
 			plural: "epics",
 			groups: record.epics,
 			standings: record.epicStandings,
+			archiving: {
+				archive: (named, actor) => record.archive.archiveEpic(named, actor),
+				restore: (named, actor) => record.archive.restoreEpic(named, actor),
+			},
 			unknown: EPIC_RECORDING.unknown,
 			alongside: { field: "slice", plural: "slices", groups: record.slices },
 		});

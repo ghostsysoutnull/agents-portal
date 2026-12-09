@@ -4,7 +4,7 @@ import type {
 	PricedUsageTotal,
 	WorkItemAnswer,
 } from "./activity-answer.ts";
-import type { GroupSummary } from "./group-answer.ts";
+import type { GroupSummary, NumberAndTitle } from "./group-answer.ts";
 
 // What GET /projects/{project} answers, as the Project page reads it: times
 // are text, and only the fields the page shows are named.
@@ -82,6 +82,9 @@ export type ProjectAnswer = {
 	readonly startedItems: readonly StartedItem[];
 	readonly openItems: readonly ProjectWorkItem[];
 	readonly recentlyDone: readonly DoneItem[];
+	// The archived slices a work item of recentlyDone is in, in the order of
+	// their numbers. Absent when there is none.
+	readonly archivedSlices?: readonly NumberAndTitle[];
 	readonly recentSessions: readonly RecentSession[];
 	// Absent while the portal has no commit of the project.
 	readonly commitsNotPushed?: CommitsNotPushedAnswer;

@@ -14,7 +14,7 @@ export class GroupPager {
 	readonly #current: number;
 
 	// The groups are all of the project's slices or all of its epics, in the
-	// order the project's answer gives them.
+	// order the project's answer gives them. An archived one is not among them.
 	constructor(
 		kind: GroupKind,
 		project: string,
@@ -27,8 +27,18 @@ export class GroupPager {
 	}
 
 	render(): Html {
+		const { before, after } = this.#neighbours();
+		return html`<nav class="pager">${this.#step("prev", "‹", before)}<details class="picker"><summary>${this.#kind.heading} ${this.#current} <span class="caret">▾</span></summary><div class="pick-list">${this.#groups.map((group) => this.#line(group))}</div></details>${this.#step("next", "›", after)}</nav>`;
+	}
+
+	// The current one has none when it is not among the groups, as an archived
+	// one is not.
+	#neighbours(): { before?: GroupSummary; after?: GroupSummary } {
 		const at = this.#groups.findIndex(({ number }) => number === this.#current);
-		return html`<nav class="pager">${this.#step("prev", "‹", this.#groups[at - 1])}<details class="picker"><summary>${this.#kind.heading} ${this.#current} <span class="caret">▾</span></summary><div class="pick-list">${this.#groups.map((group) => this.#line(group))}</div></details>${this.#step("next", "›", this.#groups[at + 1])}</nav>`;
+		if (at === -1) {
+			return {};
+		}
+		return { before: this.#groups[at - 1], after: this.#groups[at + 1] };
 	}
 
 	// An arrow that leads to the group, or is greyed and leads nowhere.

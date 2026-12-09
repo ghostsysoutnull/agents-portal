@@ -6,6 +6,8 @@ import {
 	type TitleAndDescription,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
+import { GroupArchivedError } from "./group-archived-error.ts";
+import type { GroupField } from "./groupings.ts";
 import type { Projects } from "./projects.ts";
 import { valuesThatDiffer } from "./values-that-differ.ts";
 
@@ -28,15 +30,16 @@ export type GroupNamed = GroupNamedBy<"number">;
 // Of a group's values, those the edit names.
 export type GroupEdit = GroupNamed & Partial<TitleAndDescription>;
 
-// What an event of a group recording says: a group created, or the values of an
-// edit.
+// What an event of a group recording says: a group created, the values of an
+// edit, or a group archived or brought back.
 export type GroupReading =
 	| { readonly change: "created"; readonly group: Group }
 	| {
 			readonly change: "edited";
 			readonly number: number;
 			readonly values: Partial<TitleAndDescription>;
-	  };
+	  }
+	| { readonly change: "archived" | "restored"; readonly number: number };
 
 // A work item placed in a group of one field, moved from one, or taken out of
 // one: the number placed in, absent when it is taken out, and the one left,
@@ -48,11 +51,14 @@ export type PlacingEnds = {
 };
 
 // One field's way of recording a group: how its events and the placings of work items in
-// it are written and read, and how a number its project has none of is
-// refused.
+// it are written and read, the field it is of, and how a number its project
+// has none of is refused.
 export interface GroupRecording {
+	readonly field: GroupField;
 	createdEvent(number: number, values: TitleAndDescription): EventBody;
 	editedEvent(number: number, values: Partial<TitleAndDescription>): EventBody;
+	archivedEvent(number: number): EventBody;
+	restoredEvent(number: number): EventBody;
 	// Undefined for an event of any other kind.
 	read(event: RecordedEvent): GroupReading | undefined;
 	placedEvent(placing: PlacingEnds): EventBody;
@@ -75,9 +81,10 @@ export class Groups {
 	}
 
 	// Answers with the number because the caller has no other way to learn it.
+	// The archived are counted, so that no number is used twice.
 	create(newGroup: NewGroup, actor: Actor): number {
 		const { project, title, description } = newGroup;
-		const number = this.getAll(project).length + 1;
+		const number = this.getAllWithArchived(project).length + 1;
 		const created = this.#recording.createdEvent(number, {
 			title,
 			description,
@@ -101,10 +108,59 @@ export class Groups {
 		}
 	}
 
-	// In the order of their numbers.
+	// Records nothing when the group is archived already.
+	archive(named: GroupNamed, actor: Actor): void {
+		if (!this.isArchived(named)) {
+			const archived = this.#recording.archivedEvent(named.number);
+			this.#log.add({ project: named.project, actor, ...archived });
+		}
+	}
+
+	// Records nothing when the group is not archived.
+	restore(named: GroupNamed, actor: Actor): void {
+		if (this.isArchived(named)) {
+			const restored = this.#recording.restoredEvent(named.number);
+			this.#log.add({ project: named.project, actor, ...restored });
+		}
+	}
+
+	// In the order of their numbers, without the archived.
 	getAll(project: string): readonly Group[] {
+		const { groups, archived } = this.#readAll(project);
+		return groups.filter(({ number }) => !archived.has(number));
+	}
+
+	// In the order of their numbers.
+	getAllWithArchived(project: string): readonly Group[] {
+		return this.#readAll(project).groups;
+	}
+
+	// In the order of their numbers.
+	getArchived(project: string): readonly Group[] {
+		const { groups, archived } = this.#readAll(project);
+		return groups.filter(({ number }) => archived.has(number));
+	}
+
+	// Refuses a group the project does not have.
+	isArchived(named: GroupNamed): boolean {
+		this.get(named);
+		return archivedIn(this.#log.getEvents(named.project), this.#recording).has(
+			named.number,
+		);
+	}
+
+	// Every group of the project, the archived included, and the numbers of the
+	// archived.
+	#readAll(project: string): {
+		readonly groups: readonly Group[];
+		readonly archived: ReadonlySet<number>;
+	} {
 		this.#projects.get(project);
-		return groupsIn(this.#log.getEvents(project), this.#recording);
+		const events = this.#log.getEvents(project);
+		return {
+			groups: groupsIn(events, this.#recording),
+			archived: archivedIn(events, this.#recording),
+		};
 	}
 
 	get(named: GroupNamed): Group {
@@ -115,8 +171,9 @@ export class Groups {
 		});
 	}
 
-	// Its creation, its edits and the placings that name it as the group
-	// placed in or the group left, oldest first.
+	// Its creation, its edits, its archivings and bringings back, and the
+	// placings that name it as the group placed in or the group left, oldest
+	// first.
 	getHistory(named: GroupNamed): readonly RecordedEvent[] {
 		this.get(named);
 		return this.#log
@@ -150,7 +207,43 @@ export function getGroupIn(
 	return group;
 }
 
-// In the order of their numbers, which is the order they were created in.
+// Refuses a group the project does not have, and one that is archived, since
+// nothing is put into an archived group.
+export function requireNotArchivedIn(
+	events: readonly RecordedEvent[],
+	{
+		named,
+		recording,
+	}: { readonly named: GroupNamed; readonly recording: GroupRecording },
+): void {
+	getGroupIn(events, { named, recording });
+	if (archivedIn(events, recording).has(named.number)) {
+		throw new GroupArchivedError({
+			field: recording.field,
+			number: named.number,
+		});
+	}
+}
+
+// The numbers of the groups of the recording that are archived now.
+function archivedIn(
+	events: readonly RecordedEvent[],
+	recording: GroupRecording,
+): ReadonlySet<number> {
+	const archived = new Set<number>();
+	for (const event of events) {
+		const reading = recording.read(event);
+		if (reading?.change === "archived") {
+			archived.add(reading.number);
+		} else if (reading?.change === "restored") {
+			archived.delete(reading.number);
+		}
+	}
+	return archived;
+}
+
+// In the order of their numbers, which is the order they were created in, the
+// archived included.
 export function groupsIn(
 	events: readonly RecordedEvent[],
 	recording: GroupRecording,

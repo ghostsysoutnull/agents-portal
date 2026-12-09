@@ -29,7 +29,13 @@ export type SliceOrder = {
 // The events of one slice alone.
 export type SliceEvent = Extract<
 	RecordedEvent,
-	{ kind: "slice-created" | "slice-edited" }
+	{
+		kind:
+			| "slice-created"
+			| "slice-edited"
+			| "slice-archived"
+			| "slice-restored";
+	}
 >;
 
 export const SLICE_RECORDING = groupRecording(
@@ -56,7 +62,20 @@ export class Slices {
 		this.#slices.edit({ ...edit, number: slice }, actor);
 	}
 
-	// Records nothing when the order is the one the slices have.
+	// Records nothing when the slice is archived already. Whether it may be
+	// archived is the archive's to judge.
+	archive({ project, slice }: SliceNamed, actor: Actor): void {
+		this.#slices.archive({ project, number: slice }, actor);
+	}
+
+	// Records nothing when the slice is not archived. The slice brought back
+	// goes last in the order.
+	restore({ project, slice }: SliceNamed, actor: Actor): void {
+		this.#slices.restore({ project, number: slice }, actor);
+	}
+
+	// Records nothing when the order is the one the slices have. An archived
+	// slice is in no order.
 	setOrder(order: SliceOrder, actor: Actor): void {
 		const { project, slices } = order;
 		const current = this.getAll(project).map((slice) => slice.number);
@@ -71,7 +90,7 @@ export class Slices {
 		}
 	}
 
-	// In their order.
+	// In their order, without the archived.
 	getAll(project: string): readonly Slice[] {
 		const byNumber = new Map(
 			this.#slices.getAll(project).map((slice) => [slice.number, slice]),
@@ -81,13 +100,29 @@ export class Slices {
 		);
 	}
 
+	// In their order, and the archived after them in the order of their
+	// numbers.
+	getAllWithArchived(project: string): readonly Slice[] {
+		return [...this.getAll(project), ...this.getArchived(project)];
+	}
+
+	// In the order of their numbers.
+	getArchived(project: string): readonly Slice[] {
+		return this.#slices.getArchived(project);
+	}
+
+	// The archived included.
 	get({ project, slice }: SliceNamed): Slice {
 		return this.#slices.get({ project, number: slice });
 	}
 
-	// Its creation, its edits and the placings that name it as the slice placed
-	// in or the slice left, oldest first. An order names every slice, so it is
-	// in no slice's history.
+	isArchived({ project, slice }: SliceNamed): boolean {
+		return this.#slices.isArchived({ project, number: slice });
+	}
+
+	// Its creation, its edits, its archivings and bringings back, and the
+	// placings that name it as the slice placed in or the slice left, oldest
+	// first. An order names every slice, so it is in no slice's history.
 	getHistory({ project, slice }: SliceNamed): readonly RecordedEvent[] {
 		return this.#slices.getHistory({ project, number: slice });
 	}
@@ -131,12 +166,14 @@ function isSameOrder(
 }
 
 // Until an order is set, the slices are in the order of their numbers, and a
-// slice created after one was set goes last.
+// slice created or brought back after that goes last. An archived slice keeps
+// its place here, and the list leaves it out.
 function orderIn(events: readonly RecordedEvent[]): readonly number[] {
 	let order: readonly number[] = [];
 	for (const event of events) {
-		if (event.kind === "slice-created") {
-			order = [...order, event.details.slice];
+		if (event.kind === "slice-created" || event.kind === "slice-restored") {
+			const { slice } = event.details;
+			order = [...order.filter((number) => number !== slice), slice];
 		} else if (event.kind === "slices-ordered") {
 			order = event.details.slices;
 		}

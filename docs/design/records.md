@@ -434,8 +434,8 @@ Review findings add three kinds. They were named on 2026-12-05, with AP-36.
 | `finding-rejected` | a finding is recorded as rejected, or a fault is rejected later | item, the finding's number |
 | `finding-withdrawn` | a finding recorded by mistake is withdrawn | item, the finding's number |
 
-Slices add four kinds. Three were named on 2026-12-05, with AP-50, and `item-placed` on
-the same day, with AP-51.
+Slices add six kinds. Three were named on 2026-12-05, with AP-50, `item-placed` on
+the same day, with AP-51, and two on 2026-12-08, with AP-99.
 [Epics and slices](epics-and-slices.md) has their rules, and the kinds that come with the
 work items after it.
 
@@ -445,9 +445,11 @@ work items after it.
 | `slice-edited` | a slice's title or description changes | slice, and of the two the new values that differ from the old ones |
 | `slices-ordered` | the order of a project's slices is set | the slices, in order |
 | `item-placed` | a work item is placed in a slice, moved to another, or taken out | item; slice, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none. Added with AP-51. |
+| `slice-archived` | a slice is archived | slice. Added on 2026-12-08, with AP-99. |
+| `slice-restored` | an archived slice is brought back | slice. Added with AP-99. |
 
-Epics add three kinds, named on 2026-12-05: two with AP-78, and `item-placed-in-epic`
-with AP-79.
+Epics add five kinds: two named on 2026-12-05 with AP-78, `item-placed-in-epic` on the
+same day with AP-79, and two on 2026-12-08, with AP-99.
 [Epics and slices](epics-and-slices.md), "The rules in full", has their rules.
 
 | Kind | Added when | Details |
@@ -455,6 +457,8 @@ with AP-79.
 | `epic-created` | an epic is created | epic, title, description |
 | `epic-edited` | an epic's title or description changes | epic, and of the two the new values that differ from the old ones |
 | `item-placed-in-epic` | a work item is placed in an epic, moved to another, or taken out | item; epic, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none. Added with AP-79. |
+| `epic-archived` | an epic is archived | epic. Added on 2026-12-08, with AP-99. |
+| `epic-restored` | an archived epic is brought back | epic. Added with AP-99. |
 
 Commits and branches add three kinds. The first two were named on 2026-12-05, with AP-63,
 and `push-recorded` on the same day, with AP-64.
@@ -501,8 +505,8 @@ into them (AP-125)". AP-126 adds the last two: "Suggestions, their states and th
 | Handoff | What a session leaves for the next one. | What was done, what is left, what was learned. |
 | Note | A remark on a work item. | Its text, who wrote it and when. |
 | Defect | A work item of kind defect. | Besides the usual: when it was found, and which work item caused it. |
-| Slice | A group of work items that ends in something a human can see or do. | Its number within the project, title, description and place in the order of the project's slices. Added on 2026-12-05, with AP-50. |
-| Epic | A group of work items by what the work is for. | Its number within the project, title and description. Added on 2026-12-05, with AP-78. |
+| Slice | A group of work items that ends in something a human can see or do. | Its number within the project, title, description and place in the order of the project's slices. Added on 2026-12-05, with AP-50. Since AP-99 it can be archived and brought back, and keeps its work items. |
+| Epic | A group of work items by what the work is for. | Its number within the project, title and description. Added on 2026-12-05, with AP-78. Since AP-99 it can be archived and brought back, and keeps its work items. |
 | Finding | A fault caught in a work item before it is done, or a report of one that was rejected. | Its number within the work item, who found it, whose work it counts against or that it was rejected, the run of each side when it was named, one line of text, and when. Since AP-56, or that it is for later, with the work item it concerns. |
 | Commit | One commit of a project's repository, as git made it. | Its id, its parents, the first line of its message, its author's name, its time, the branch it was first seen on, and the ids of work items its message names. Never removed. Its state, pushed, not pushed or no longer on a branch, is worked out from where the branches stand. Added on 2026-12-05, with AP-63. |
 | Branch | A branch of the clone, or of a remote that the clone knows. | Its name, its remote when it has one, and the commit at its tip. It is one by its name and its remote together. Added on 2026-12-05, with AP-63. |

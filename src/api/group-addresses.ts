@@ -25,9 +25,10 @@ import { repositoryWebOf } from "./repository-web.ts";
 import { sessionNamesOf } from "./session-names.ts";
 import { recordSignOfLifeIfNamed } from "./work-item-addresses.ts";
 
-// What the addresses of a slice and of an epic do alike: read and write a
-// group made of a title and a description, under its number in the address,
-// and answer it with its state and the counts of its work items by status.
+// What the addresses of a slice and of an epic do alike: read, write, archive
+// and bring back a group made of a title and a description, under its number
+// in the address, and answer it with its state and the counts of its work
+// items by status.
 
 const NewGroupBody = z.object({
 	title,
@@ -46,6 +47,8 @@ const GroupEditBody = z
 			title !== undefined || description !== undefined,
 		"an edit names at least one of title and description",
 	);
+
+const ArchivingBody = z.object({ session: sessionNumber.optional() });
 
 // What the addresses of one field need of the record, and of the other field
 // whose groups an answer names beside the group.
@@ -66,12 +69,18 @@ export type GroupAddressSide<Field extends GroupField> = {
 		getOf(named: GroupNamedBy<Field>): Standing<string>;
 		getAll(project: string): readonly StandingOf<string>[];
 	};
+	// The archive's rules for a group of the field.
+	readonly archiving: {
+		archive(named: GroupNamedBy<Field>, actor: Actor): void;
+		restore(named: GroupNamedBy<Field>, actor: Actor): void;
+	};
 	// Refuses a number the project has no group of.
 	readonly unknown: GroupRecording["unknown"];
 	readonly alongside: {
 		readonly field: GroupField;
 		readonly plural: string;
-		readonly groups: { getAll(project: string): readonly Group[] };
+		// The archived included, since a work item may be in an archived one.
+		readonly groups: { getAllWithArchived(project: string): readonly Group[] };
 	};
 };
 
@@ -103,6 +112,8 @@ export class GroupAddresses<Field extends GroupField> {
 		api.post(groups, (context) => this.#create(context));
 		api.get(`${groups}/:number`, (context) => this.#get(context));
 		api.post(`${groups}/:number/edit`, (context) => this.#edit(context));
+		api.post(`${groups}/:number/archive`, (context) => this.#archive(context));
+		api.post(`${groups}/:number/restore`, (context) => this.#restore(context));
 	}
 
 	getAll(context: ProjectContext): Response {
@@ -135,7 +146,7 @@ export class GroupAddresses<Field extends GroupField> {
 			},
 			items: standing.workItems,
 			[alongside.plural]: namedAmong(
-				alongside.groups.getAll(named.project),
+				alongside.groups.getAllWithArchived(named.project),
 				standing.workItems.map((workItem) => workItem[alongside.field]),
 			),
 			...repositoryWebOf(this.#record, named.project),
@@ -146,6 +157,20 @@ export class GroupAddresses<Field extends GroupField> {
 		const { values, actor } = await readEdit(context, this.#record);
 		const named = this.#getNamed(context);
 		this.#side.groups.edit({ ...named, ...values }, actor);
+		return this.#answerWithGroup(context, named);
+	}
+
+	async #archive(context: GroupContext): Promise<Response> {
+		const actor = await readArchiving(context, this.#record);
+		const named = this.#getNamed(context);
+		this.#side.archiving.archive(named, actor);
+		return this.#answerWithGroup(context, named);
+	}
+
+	async #restore(context: GroupContext): Promise<Response> {
+		const actor = await readArchiving(context, this.#record);
+		const named = this.#getNamed(context);
+		this.#side.archiving.restore(named, actor);
 		return this.#answerWithGroup(context, named);
 	}
 
@@ -196,6 +221,17 @@ async function readEdit(
 	const { session, ...values } = await readBody(context, GroupEditBody);
 	recordSignOfLifeIfNamed(context, record, session);
 	return { values, actor: actorFor(session) };
+}
+
+// Reads the body of an archive or of a bringing back, then records the sign of
+// life of the session it names. Answers with who makes it.
+async function readArchiving(
+	context: ProjectContext,
+	record: PortalRecord,
+): Promise<Actor> {
+	const { session } = await readBody(context, ArchivingBody);
+	recordSignOfLifeIfNamed(context, record, session);
+	return actorFor(session);
 }
 
 // The group, its state and the counts of its work items by status.

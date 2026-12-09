@@ -160,9 +160,15 @@ value that says which of the two an absent number means.
 | --- | --- | --- |
 | `item-placed-in-epic` | a work item is placed in an epic, moved to another, or taken out | item; epic, the one it is placed in, absent when it is taken out; from, the one it was in, absent when it was in none |
 
-Archiving an epic or a slice comes with AP-27, archiving. Changed on 2026-12-06, at the
-human's word: AP-27 archives work items alone, and archiving an epic or a slice is a
-work item of its own.
+Archiving an epic or a slice has four kinds, settled on 2026-12-08 with AP-99:
+"Archiving an epic or a slice (AP-99)" below has the rules.
+
+| Kind | Added when | Details |
+| --- | --- | --- |
+| `slice-archived` | a slice is archived | slice |
+| `slice-restored` | an archived slice is brought back | slice |
+| `epic-archived` | an epic is archived | epic |
+| `epic-restored` | an archived epic is brought back | epic |
 
 ## The tools
 
@@ -204,6 +210,10 @@ Writing:
 | `POST /projects/{project}/slices/{slice}/edit` | Changes its title or description. |
 | `POST /projects/{project}/slices/{slice}/close` | Closes it, with a closing note. |
 | `POST /projects/{project}/slices/{slice}/reopen` | Reopens a done slice. |
+| `POST /projects/{project}/slices/{slice}/archive` | Archives it. Added on 2026-12-08, with AP-99. |
+| `POST /projects/{project}/slices/{slice}/restore` | Brings it back. Added with AP-99. |
+| `POST /projects/{project}/epics/{epic}/archive` | Archives it. Added with AP-99. |
+| `POST /projects/{project}/epics/{epic}/restore` | Brings it back. Added with AP-99. |
 | `POST /projects/{project}/slice-order` | Sets the order of the slices. |
 | `POST /projects/{project}/items/{item}/place` | Places a work item in a slice or in an epic, moves it, or takes it out. |
 
@@ -360,7 +370,8 @@ in the order. A slice's work items and its state come with AP-51.
 
 - **It takes** `slices`, the numbers of the project's slices in the order wanted, and
   `session` if there is one.
-- **The list names every slice of the project exactly once.** A list that leaves a slice
+- **The list names every slice of the project exactly once,** and since AP-99 every
+  slice that is not archived. A list that leaves a slice
   out, names one twice, or names a number the project has no slice of is refused with
   400. An order given in part would leave the place of the other slices to a rule nobody
   reads.
@@ -373,7 +384,8 @@ in the order. A slice's work items and its state come with AP-51.
 - **An order that is the one the slices have now adds no event,** and is answered as any
   other. With a session named it is still that session's sign of life.
 - **Until an order is set, the slices are in the order of their numbers.** A slice
-  created after an order was set goes last.
+  created after an order was set goes last, and since AP-99 so does a slice brought
+  back.
 - **A project with no slices takes the empty list,** which changes nothing.
 - **It is answered** with `slices`, the project's slices in their order.
 
@@ -991,6 +1003,123 @@ every place that writes the title beside the number already, such as the Item pa
 head and the headings of Open on the Project page, and every row and place of a work
 item that has the title under the pointer already, such as the Slice column of the Epic
 page and the place after a sentence of the feed.
+
+### Archiving an epic or a slice (AP-99)
+
+Settled on 2026-12-08, on three choices of the human: archiving is refused while an
+epic or a slice holds work that is not done, its done work items stay in it, and an
+archived one is in no list but its own page still opens and says it is archived. It
+follows "Archiving a work item" of [the API](api-and-mcp.md) wherever this block says
+nothing.
+
+**What an archived epic or slice is**
+
+- **It is left out of every list of epics or of slices:** the Slices and the Epics of
+  the Project page, `GET /projects/{project}/slices`, `GET /projects/{project}/epics`,
+  the order of the slices, and the pick list and the earlier and next links of the
+  Slice page and of the Epic page.
+- **It still holds what it held:** its done work items, and its archived ones. Nothing
+  else can be in it, as the rules below keep it so.
+- **Every place that names it by its number still names it,** with its title as any
+  slice or epic has it there: a work item's slice and epic on the Item page and in its
+  answer, the Slice column of the Project page's Recently done, the Epic column of the
+  Slice page and the Slice column of the Epic page, the place after a line of the feed,
+  the rows of finished today on the Activity page, and every history. No work item that
+  is open or started is in it, so the Project page's Open and Started and the Activity
+  page's work under way never name it.
+- **`GET /projects/{project}` leaves it out of `slices` and `epics`.** It gains
+  `archivedSlices`: the archived slices that a row of `recentlyDone` is in, each with
+  its number and its title, in the order of their numbers, so that the Slice column
+  writes the title as for any. It is absent when there is none.
+- **The epics of a slice's answer and the slices of an epic's answer** name an archived
+  one too, with its title. An epic's `slices` are in the slices' order, and the archived
+  ones after them, in the order of their numbers.
+- **The Activity page's `work`** names the slice and the epic of each row of
+  `doneToday` with its title, an archived one too.
+- **Its own page opens,** and its state's mark is "archived", grey, the colour of the
+  mark of an archived work item. It has no earlier and no next link. Its pick list
+  lists the others, and none is picked. Its work items, its counts and its history are as for any.
+- **The Item page writes "archived" after its title,** in grey, where it names the
+  slice or the epic of a work item in it, a done one and an archived one alike. Every other place names it as before,
+  and its link leads to its page, which says it.
+- **Its number is never used again.** A slice or an epic created after it gets the
+  next number that no slice or epic of the project ever had.
+
+**Archiving: `POST /projects/{project}/slices/{slice}/archive`, and `.../epics/{epic}/archive`**
+
+- **It takes `session`,** taken or left, as the archive of a work item does: with it the
+  session is who did it and the call is its sign of life, without it an API caller is.
+  Any session of the project may archive, and any API caller.
+- **One that holds a work item that is open or started is refused with 409:** "Slice 3
+  holds AP-5, AP-8 and AP-9, which are not done: take them out or archive them first."
+  With one: "Slice 3 holds AP-5, which is not done: take it out or archive it first."
+  It names every such work item, in the order created, the last two joined by "and".
+  A started work item that no session holds is not done, and is named too.
+- **It adds `slice-archived` or `epic-archived`,** with the slice or the epic.
+- **One that is archived already adds nothing,** and is answered as any other.
+- **It is answered** with 200 and the slice or the epic alone, as its edit is: with
+  its `state` and its `counts`, and no history.
+
+**Bringing back: `.../slices/{slice}/restore`, and `.../epics/{epic}/restore`**
+
+- **It takes `session`,** as the archive does.
+- **It adds `slice-restored` or `epic-restored`.** The slice or the epic is then in
+  every list again, and its state is read from its work items as before.
+- **A slice brought back goes last** in the order of the slices, as a slice created at
+  that moment does.
+- **One that is not archived adds nothing,** and is answered as any other.
+- **It is answered** as the archive is.
+
+**Both addresses**
+
+- **The first of these that applies is the answer:** the body does not fit, 400; the
+  project does not exist, 404; the session is not one of the project, 404; the session
+  has ended, 409; the slice or the epic does not exist, 404; and for archiving alone,
+  work in it that is not done, 409. The first four record nothing, and the last two
+  only the sign of life.
+
+**What an archived epic or slice takes, and what it refuses**
+
+- **A work item put into it is refused with 409,** a new one and a placing alike, a
+  done one too, and one placed in the archived slice it is in already: "Slice 3 is
+  archived: restore it first."
+- **A work item taken out of it, or moved from it to another,** is taken, as before.
+- **A work item in it that is archived cannot be brought back** while it is, with 409:
+  "AP-5 is in slice 3, which is archived: take it out or restore slice 3 first." It is
+  the last refusal of the restore, after the work item does not exist. When its slice
+  and its epic are both archived, the line names the slice. So an archived slice or epic
+  never holds work that is not done.
+- **An order of the slices names the slices that are not archived,** each once. One
+  that names an archived slice is refused with 400, as one that names a slice that does
+  not exist: the slice is named under "Not a slice". The refusal's line starts "The
+  order must name every slice of the project that is not archived, once.", whether a
+  slice is archived or not.
+- **An edit of its title or its description is taken,** as on any.
+
+**In the answers**
+
+- **`state` takes the value `archived`** wherever an answer gives the state of an
+  archived slice or epic: `GET` of one, and the answers of its edit, its archive and its
+  restore when it is still archived.
+- **A work item's own answer names its slice and its epic with `archived` true** when
+  that one is archived, and with no such field otherwise. The Item page reads it. Every
+  other answer names one by its number and its title alone, as before.
+- **The feed gains four kinds of entry,** `slice-archived`, `slice-restored`,
+  `epic-archived` and `epic-restored`, each with the slice or the epic, its title, and
+  `session` if one did it.
+- **Their sentences** are "archived slice 3" and "brought slice 3 back", with the title
+  under the pointer as a sentence of the feed has it. On the Slice page and the Epic
+  page they read "archived it" and "brought it back". Their mark is "change", grey. No
+  message goes to Telegram, as for every line of the kind "change".
+
+**Left out**
+
+- **A done slice:** closing a slice is not built. The work item that builds it says
+  whether a done slice can be archived.
+- **The MCP tools:** an agent archives through REST, as it creates and orders slices.
+  They come with the tools for slices, in "The tools" above.
+- **A list of the archived,** on a page or at an address, as the human chose: one is
+  reached by its number, from a work item in it or from the feed.
 
 ## Tried on this build's own work
 

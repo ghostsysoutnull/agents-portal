@@ -11,11 +11,14 @@ export type SliceOrderMisfits = {
 export class SliceOrderDoesNotFitError extends Error {
 	constructor(misfits: SliceOrderMisfits) {
 		super(
-			misfitsLine("The order must name every slice of the project once.", [
-				["Left out", misfits.leftOut],
-				["Named twice", misfits.namedTwice],
-				["Not a slice", misfits.notASlice],
-			]),
+			misfitsLine(
+				"The order must name every slice of the project that is not archived, once.",
+				[
+					["Left out", misfits.leftOut],
+					["Named twice", misfits.namedTwice],
+					["Not a slice", misfits.notASlice],
+				],
+			),
 		);
 	}
 }

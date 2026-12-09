@@ -371,7 +371,7 @@ test("an order that does not name every slice once is refused with its line, aft
 	assert.equal(answer.status, 400);
 	assert.equal(
 		answer.body.refusal,
-		"The order must name every slice of the project once. Left out: 1, 2. Named twice: 3. Not a slice: 4.",
+		"The order must name every slice of the project that is not archived, once. Left out: 1, 2. Named twice: 3. Not a slice: 4.",
 	);
 	assert.deepEqual(await eventsSince(portal, before), [
 		{ kind: "session-seen", actor: bySessionOne },

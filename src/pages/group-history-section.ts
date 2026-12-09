@@ -62,6 +62,12 @@ export class GroupHistorySection {
 			case "slice-created":
 			case "epic-created":
 				return `created the ${this.#own.kind.word}`;
+			case "slice-archived":
+			case "epic-archived":
+				return "archived it";
+			case "slice-restored":
+			case "epic-restored":
+				return "brought it back";
 			case "slice-edited":
 			case "epic-edited": {
 				return this.#edited(event.details);

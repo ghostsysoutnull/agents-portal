@@ -161,7 +161,7 @@ type ItemPlacedInEpicEntry = {
 	NamedWorkItem;
 
 type SliceCreatedEntry = {
-	readonly what: "slice-created";
+	readonly what: "slice-created" | "slice-archived" | "slice-restored";
 	readonly slice: number;
 	// The slice's title now.
 	readonly sliceTitle?: string;
@@ -186,7 +186,7 @@ type OrderSetEntry = {
 };
 
 type EpicCreatedEntry = {
-	readonly what: "epic-created";
+	readonly what: "epic-created" | "epic-archived" | "epic-restored";
 	readonly epic: number;
 	// The epic's title now.
 	readonly epicTitle?: string;

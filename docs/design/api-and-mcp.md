@@ -424,9 +424,11 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/items/{item}/restore` | Brings an archived item back. Added on 2026-12-06, with AP-27. |
 | `POST /projects/{project}/slices` | Creates a slice. Added on 2026-12-05, with AP-50, as the next two. |
 | `POST /projects/{project}/slices/{slice}/edit` | Changes a slice's title or description. |
+| `POST /projects/{project}/slices/{slice}/archive` and `.../restore` | Archives a slice, or brings it back. Added on 2026-12-08, with AP-99: [epics and slices](epics-and-slices.md), "Archiving an epic or a slice (AP-99)". |
 | `POST /projects/{project}/slice-order` | Sets the order of the project's slices. |
 | `POST /projects/{project}/epics` | Creates an epic. Added on 2026-12-05, with AP-78, as the next one. |
 | `POST /projects/{project}/epics/{epic}/edit` | Changes an epic's title or description. |
+| `POST /projects/{project}/epics/{epic}/archive` and `.../restore` | Archives an epic, or brings it back. Added with AP-99. |
 | `POST /projects/{project}/items/{item}/place` | Places a work item in a slice or in an epic, moves it, or takes it out. Added on 2026-12-05, with AP-51, and the epic with AP-79. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 | `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
@@ -1813,6 +1815,8 @@ slice is a work item of its own. Archiving a project is a work item of its own t
 *Left out*
 
 - **Archiving a project,** and an epic or a slice: each is a work item of its own.
+  Since AP-99, [epics and slices](epics-and-slices.md) has the rules for an epic and a
+  slice.
 - **A list of the archived on a page.** The Project page counts them, and they are
   reached by their id, or through `status` `archived`.
 - **A tool for agents to archive and to bring back with,** which came with `manage`,
@@ -1972,9 +1976,9 @@ and the tool.
   portal's slice "You see an agent check a slice, close it and say what it saw".
 - **Telling the session whose claim was released,** and a line on the pages that says a
   claim ended by a release and not by a handoff.
-- **Archiving a project, an epic or a slice,** which are AP-98, a project can be
-  archived and brought back, and AP-99, an epic or a slice can be archived and brought
-  back.
+- **Archiving a project,** which is AP-98, a project can be archived and brought back.
+  Archiving an epic or a slice has its rules since AP-99:
+  [epics and slices](epics-and-slices.md), "Archiving an epic or a slice (AP-99)".
 
 **What comes with later slices**
 

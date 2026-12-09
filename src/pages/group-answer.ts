@@ -9,7 +9,12 @@ import type { ActorAnswer, WholeWorkItem } from "./item-answer.ts";
 
 // A slice's state when its work items are all done is "to-be-checked"; an
 // epic's is "all-done".
-export type GroupState = "open" | "under-way" | "to-be-checked" | "all-done";
+export type GroupState =
+	| "open"
+	| "under-way"
+	| "to-be-checked"
+	| "all-done"
+	| "archived";
 
 export type GroupCounts = {
 	readonly open: number;
@@ -30,7 +35,15 @@ export type GroupSummary = NumberAndTitle & {
 };
 
 type GroupEventBody =
-	| { readonly kind: "slice-created" | "epic-created" }
+	| {
+			readonly kind:
+				| "slice-created"
+				| "epic-created"
+				| "slice-archived"
+				| "epic-archived"
+				| "slice-restored"
+				| "epic-restored";
+	  }
 	| {
 			readonly kind: "slice-edited" | "epic-edited";
 			readonly details: {

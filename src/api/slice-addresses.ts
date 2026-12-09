@@ -29,6 +29,10 @@ export class SliceAddresses {
 			plural: "slices",
 			groups: record.slices,
 			standings: record.sliceStandings,
+			archiving: {
+				archive: (named, actor) => record.archive.archiveSlice(named, actor),
+				restore: (named, actor) => record.archive.restoreSlice(named, actor),
+			},
 			unknown: SLICE_RECORDING.unknown,
 			alongside: { field: "epic", plural: "epics", groups: record.epics },
 		});

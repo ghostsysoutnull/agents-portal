@@ -19,7 +19,9 @@ export type EpicEdit = EpicNamed & Partial<TitleAndDescription>;
 // The events of one epic alone.
 export type EpicEvent = Extract<
 	RecordedEvent,
-	{ kind: "epic-created" | "epic-edited" }
+	{
+		kind: "epic-created" | "epic-edited" | "epic-archived" | "epic-restored";
+	}
 >;
 
 export const EPIC_RECORDING = groupRecording(
@@ -45,16 +47,43 @@ export class Epics {
 		this.#epics.edit({ ...edit, number: epic }, actor);
 	}
 
+	// Records nothing when the epic is archived already. Whether it may be
+	// archived is the archive's to judge.
+	archive({ project, epic }: EpicNamed, actor: Actor): void {
+		this.#epics.archive({ project, number: epic }, actor);
+	}
+
+	// Records nothing when the epic is not archived.
+	restore({ project, epic }: EpicNamed, actor: Actor): void {
+		this.#epics.restore({ project, number: epic }, actor);
+	}
+
+	// Without the archived.
 	getAll(project: string): readonly Epic[] {
 		return this.#epics.getAll(project);
 	}
 
+	// The archived among the others, in the order of their numbers.
+	getAllWithArchived(project: string): readonly Epic[] {
+		return this.#epics.getAllWithArchived(project);
+	}
+
+	getArchived(project: string): readonly Epic[] {
+		return this.#epics.getArchived(project);
+	}
+
+	// The archived included.
 	get({ project, epic }: EpicNamed): Epic {
 		return this.#epics.get({ project, number: epic });
 	}
 
-	// Its creation, its edits and the placings that name it as the epic placed
-	// in or the epic left, oldest first.
+	isArchived({ project, epic }: EpicNamed): boolean {
+		return this.#epics.isArchived({ project, number: epic });
+	}
+
+	// Its creation, its edits, its archivings and bringings back, and the
+	// placings that name it as the epic placed in or the epic left, oldest
+	// first.
 	getHistory({ project, epic }: EpicNamed): readonly RecordedEvent[] {
 		return this.#epics.getHistory({ project, number: epic });
 	}

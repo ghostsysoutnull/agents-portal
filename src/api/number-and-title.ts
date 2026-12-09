@@ -20,7 +20,8 @@ export function namedAmong(
 }
 
 // The number and the title of the slice a work item is in and of the epic it
-// is in, each only if it is in one.
+// is in, each only if it is in one, and each with `archived` when it is. Only
+// a done or an archived work item is in an archived one.
 export function sliceAndEpicOf(
 	{ slices, epics }: Pick<PortalRecord, "slices" | "epics">,
 	{ id, slice, epic }: WorkItem,
@@ -29,9 +30,23 @@ export function sliceAndEpicOf(
 	return {
 		...(slice === undefined
 			? {}
-			: { slice: numberAndTitle(slices.get({ project, slice })) }),
+			: {
+					slice: {
+						...numberAndTitle(slices.get({ project, slice })),
+						...archivedMark(slices.isArchived({ project, slice })),
+					},
+				}),
 		...(epic === undefined
 			? {}
-			: { epic: numberAndTitle(epics.get({ project, epic })) }),
+			: {
+					epic: {
+						...numberAndTitle(epics.get({ project, epic })),
+						...archivedMark(epics.isArchived({ project, epic })),
+					},
+				}),
 	};
+}
+
+function archivedMark(isArchived: boolean): object {
+	return isArchived ? { archived: true } : {};
 }

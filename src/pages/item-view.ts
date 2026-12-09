@@ -3,17 +3,17 @@ import { CommitsSection } from "./commits-section.ts";
 import { costSection } from "./cost-section.ts";
 import { DefectSections } from "./defect-sections.ts";
 import { FindingsSection } from "./findings-section.ts";
-import type { NumberAndTitle } from "./group-answer.ts";
 import { EPIC, type GroupKind, SLICE } from "./group-kind.ts";
 import { GroupLinks } from "./group-links.ts";
 import { HistorySection } from "./history-section.ts";
 import { type Html, html } from "./html.ts";
-import type { ItemAnswer } from "./item-answer.ts";
+import type { ItemAnswer, ItemGroup } from "./item-answer.ts";
 import { itemFigures } from "./item-figures.ts";
 import { itemNotesOf } from "./item-notes.ts";
 import { ItemTexts } from "./item-texts.ts";
 import { ItemTimeSection } from "./item-time-section.ts";
 import { controlledHead } from "./location-head.ts";
+import { statusMark } from "./marks.ts";
 import { NotesSection } from "./notes-section.ts";
 import { framedPage } from "./page-frame.ts";
 import { pathLinksTo } from "./path-links.ts";
@@ -101,12 +101,14 @@ ${history.render(answer.history)}`;
 <p><a href="${address}">Retrospective ${retrospective} of this project.</a></p>`;
 	}
 
-	// Such as "slice 3: You see the thing", or "in no slice".
-	#groupText(kind: GroupKind, group: NumberAndTitle | undefined): Html {
+	// Such as "slice 3: You see the thing", "slice 3: You see the thing" and
+	// the grey mark "archived", or "in no slice".
+	#groupText(kind: GroupKind, group: ItemGroup | undefined): Html {
 		if (group === undefined) {
 			return html`in no ${kind.word}`;
 		}
 		const link = new GroupLinks(kind, this.#identity.key).link(group.number);
-		return html`${link}: ${group.title}`;
+		const archived = group.archived ? html` ${statusMark("archived")}` : html``;
+		return html`${link}: ${group.title}${archived}`;
 	}
 }

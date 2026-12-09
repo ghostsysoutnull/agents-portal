@@ -156,12 +156,28 @@ export type EventBody =
 			readonly details: { readonly slices: readonly number[] };
 	  }
 	| {
+			readonly kind: "slice-archived";
+			readonly details: { readonly slice: number };
+	  }
+	| {
+			readonly kind: "slice-restored";
+			readonly details: { readonly slice: number };
+	  }
+	| {
 			readonly kind: "epic-created";
 			readonly details: { readonly epic: number } & TitleAndDescription;
 	  }
 	| {
 			readonly kind: "epic-edited";
 			readonly details: EpicEditedDetails;
+	  }
+	| {
+			readonly kind: "epic-archived";
+			readonly details: { readonly epic: number };
+	  }
+	| {
+			readonly kind: "epic-restored";
+			readonly details: { readonly epic: number };
 	  }
 	| {
 			readonly kind: "handoff-recorded";

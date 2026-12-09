@@ -1,4 +1,5 @@
 import { lengthBetween } from "../length-text.ts";
+import { listText } from "../list-text.ts";
 import type {
 	EditedField,
 	FeedEntry,
@@ -13,7 +14,6 @@ import { shortCommitId } from "./commit-text.ts";
 import { EPIC, SLICE } from "./group-kind.ts";
 import { GroupLinks } from "./group-links.ts";
 import { type Html, html } from "./html.ts";
-import { listText } from "./list-text.ts";
 import { nounText } from "./quality-text.ts";
 import { workItemLink } from "./work-item-link.ts";
 
@@ -94,6 +94,10 @@ export class FeedSentences {
 				return this.#placedInEpic(entry);
 			case "slice-created":
 				return html`created ${this.#slices.link(entry.slice, entry.sliceTitle)}`;
+			case "slice-archived":
+				return html`archived ${this.#slices.link(entry.slice, entry.sliceTitle)}`;
+			case "slice-restored":
+				return html`brought ${this.#slices.link(entry.slice, entry.sliceTitle)} back`;
 			case "slice-edited":
 				return html`${changedText(entry.changed)} of ${this.#slices.link(entry.slice, entry.sliceTitle)}`;
 			case "slices-ordered":
@@ -102,6 +106,10 @@ export class FeedSentences {
 				return html`put ${workItemsText(entry.items.length)} first in the open work`;
 			case "epic-created":
 				return html`created ${this.#epics.link(entry.epic, entry.epicTitle)}`;
+			case "epic-archived":
+				return html`archived ${this.#epics.link(entry.epic, entry.epicTitle)}`;
+			case "epic-restored":
+				return html`brought ${this.#epics.link(entry.epic, entry.epicTitle)} back`;
 			case "epic-edited":
 				return html`${changedText(entry.changed)} of ${this.#epics.link(entry.epic, entry.epicTitle)}`;
 			case "sub-agent-started":

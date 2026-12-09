@@ -10,7 +10,7 @@ import {
 import type { EventLog } from "./event-log.ts";
 import { causeEvent } from "./finish-rules.ts";
 import { BY_EPIC, BY_SLICE, type GroupPlacing } from "./groupings.ts";
-import { getGroupIn } from "./groups.ts";
+import { requireNotArchivedIn } from "./groups.ts";
 import { isBefore } from "./is-before.ts";
 import { requireLaterCauseFit } from "./later-cause-rules.ts";
 import {
@@ -189,11 +189,12 @@ export class WorkItems {
 		return placedEvent(placing, actor);
 	}
 
-	// Refuses a slice or an epic the work item's project does not have.
+	// Refuses a slice or an epic the work item's project does not have, and
+	// one that is archived, the one the work item is in already included.
 	#requirePlacedIn({ grouping, item, into }: GroupPlacing): void {
 		if (into !== undefined) {
 			const project = projectKeyOf(item);
-			getGroupIn(this.#log.getEvents(project), {
+			requireNotArchivedIn(this.#log.getEvents(project), {
 				named: { project, number: into },
 				recording: grouping.recording,
 			});

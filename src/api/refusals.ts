@@ -11,6 +11,8 @@ import { FindingDoesNotFitError } from "../record/finding-does-not-fit-error.ts"
 import { FindingForLaterNotSortedError } from "../record/finding-for-later-not-sorted-error.ts";
 import { FindingListedTwiceError } from "../record/finding-listed-twice-error.ts";
 import { FindingWithdrawnError } from "../record/finding-withdrawn-error.ts";
+import { GroupArchivedError } from "../record/group-archived-error.ts";
+import { GroupHoldsWorkNotDoneError } from "../record/group-holds-work-not-done-error.ts";
 import { HeldWorkItemNotArchivedError } from "../record/held-work-item-not-archived-error.ts";
 import { InvalidCauseError } from "../record/invalid-cause-error.ts";
 import { KindDoesNotFitError } from "../record/kind-does-not-fit-error.ts";
@@ -45,6 +47,7 @@ import { UnknownWorkItemError } from "../record/unknown-work-item-error.ts";
 import { WorkItemArchivedError } from "../record/work-item-archived-error.ts";
 import { WorkItemDoneError } from "../record/work-item-done-error.ts";
 import { WorkItemHeldError } from "../record/work-item-held-error.ts";
+import { WorkItemInArchivedGroupError } from "../record/work-item-in-archived-group-error.ts";
 import { WorkItemNeverClaimedError } from "../record/work-item-never-claimed-error.ts";
 import { WorkItemNotHeldError } from "../record/work-item-not-held-error.ts";
 import { TelegramNotConnectedError } from "../telegram/telegram-not-connected-error.ts";
@@ -101,6 +104,9 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[WorkItemArchivedError, RULE_REFUSES],
 	[HeldWorkItemNotArchivedError, RULE_REFUSES],
 	[DoneWorkItemNotArchivedError, RULE_REFUSES],
+	[GroupHoldsWorkNotDoneError, RULE_REFUSES],
+	[GroupArchivedError, RULE_REFUSES],
+	[WorkItemInArchivedGroupError, RULE_REFUSES],
 	[SessionEndedError, RULE_REFUSES],
 	[FindingAlreadyRejectedError, RULE_REFUSES],
 	[FindingWithdrawnError, RULE_REFUSES],

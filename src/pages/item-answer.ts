@@ -11,6 +11,9 @@ import type { NumberAndTitle } from "./group-answer.ts";
 // What GET /projects/{project}/items/{item} answers, as the Item page reads
 // it: times are text, and only the fields the page shows are named.
 
+// The slice or the epic a work item is in, with `archived` when it is.
+export type ItemGroup = NumberAndTitle & { readonly archived?: true };
+
 // A session's name is absent when it has none.
 export type ActorAnswer =
 	| {
@@ -147,9 +150,9 @@ export type ItemAnswer = {
 	readonly commits: readonly CommitAnswer[];
 	readonly cause?: WholeWorkItem;
 	// Absent for a work item in no slice.
-	readonly slice?: NumberAndTitle;
+	readonly slice?: ItemGroup;
 	// Absent for a work item in no epic.
-	readonly epic?: NumberAndTitle;
+	readonly epic?: ItemGroup;
 	// The number of the retrospective whose work item it is, absent for any
 	// other work item.
 	readonly retrospective?: number;

@@ -32,8 +32,12 @@ const PLACES: ReadonlyMap<string, Place> = new Map([
 	["slice-created", IN_SLICE],
 	["slice-edited", IN_SLICE],
 	["item-placed", IN_SLICE],
+	["slice-archived", IN_SLICE],
+	["slice-restored", IN_SLICE],
 	["epic-created", IN_EPIC],
 	["epic-edited", IN_EPIC],
+	["epic-archived", IN_EPIC],
+	["epic-restored", IN_EPIC],
 	["item-placed-in-epic", IN_EPIC],
 ]);
 

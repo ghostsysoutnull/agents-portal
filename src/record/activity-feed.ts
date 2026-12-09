@@ -53,8 +53,12 @@ export type FeedWhat =
 	| "slice-created"
 	| "slice-edited"
 	| "slices-ordered"
+	| "slice-archived"
+	| "slice-restored"
 	| "epic-created"
 	| "epic-edited"
+	| "epic-archived"
+	| "epic-restored"
 	| "sub-agent-started"
 	| "sub-agent-finished"
 	| "commit-recorded"
@@ -419,6 +423,8 @@ function entriesOf(
 		case "order-set":
 			return [{ ...sessionEntry(event, event.kind), ...event.details }];
 		case "slice-created":
+		case "slice-archived":
+		case "slice-restored":
 			return [sliceEntry(event)];
 		case "slice-edited":
 			return [
@@ -430,6 +436,8 @@ function entriesOf(
 		case "slices-ordered":
 			return [sessionEntry(event, event.kind)];
 		case "epic-created":
+		case "epic-archived":
+		case "epic-restored":
 			return [epicEntry(event)];
 		case "epic-edited":
 			return [

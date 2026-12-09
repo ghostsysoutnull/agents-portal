@@ -27,12 +27,13 @@ const STATUS_COLOURS: Readonly<Record<WorkItemStatus, MarkColour>> = {
 };
 
 // A slice's state is one of the first three, an epic's one of open, under way
-// and all done.
+// and all done, and either may be archived, grey as an archived work item.
 const GROUP_STATE_MARKS: Readonly<Record<GroupState, Mark>> = {
 	open: { word: "open", colour: "grey" },
 	"under-way": { word: "under way", colour: "blue" },
 	"to-be-checked": { word: "to be checked", colour: "amber" },
 	"all-done": { word: "all done", colour: "green" },
+	archived: { word: "archived", colour: STATUS_COLOURS.archived },
 };
 
 const SESSION_END_MARKS: Readonly<Record<SessionAnswer["state"], Mark>> = {
@@ -74,9 +75,13 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"slice-created": CHANGE,
 	"slice-edited": CHANGE,
 	"slices-ordered": CHANGE,
+	"slice-archived": CHANGE,
+	"slice-restored": CHANGE,
 	"order-set": CHANGE,
 	"epic-created": CHANGE,
 	"epic-edited": CHANGE,
+	"epic-archived": CHANGE,
+	"epic-restored": CHANGE,
 	"commit-recorded": COMMIT,
 	"commits-arrived-pushed": COMMIT,
 	"push-recorded": { word: "push", colour: "violet" },

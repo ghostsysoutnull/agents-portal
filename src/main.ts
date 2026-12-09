@@ -120,7 +120,7 @@ export function assembleRecord(
 		epicStandings: new EpicStandings(epics, workItems),
 		sessions,
 		claims,
-		archive: new Archive(log, workItems, claims),
+		archive: new Archive({ log, workItems, claims, slices, epics }),
 		handoffs,
 		notes: new Notes(log, workItems),
 		findings: new Findings(log, workItems),
