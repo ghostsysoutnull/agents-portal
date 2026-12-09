@@ -39,8 +39,10 @@ else
   bash "$work/install.sh" || fail "the nvm installer reported an error"
 fi
 
+# --no-use: loaded in a folder whose .nvmrc names a Node not installed yet,
+# such as the clone, nvm.sh would return 3.
 # shellcheck disable=SC1091
-. "$NVM_DIR/nvm.sh" || fail "could not load nvm"
+. "$NVM_DIR/nvm.sh" --no-use || fail "could not load nvm"
 
 step "Node $node_version (from .nvmrc)"
 nvm install "$node_version" || fail "nvm could not install Node $node_version"

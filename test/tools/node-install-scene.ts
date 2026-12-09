@@ -17,10 +17,13 @@ const SCRIPT = resolve(import.meta.dirname, "../../tools/install-node.sh");
 
 // A stand-in for nvm, as nvm.sh defines it: it notes each call in the file
 // calls, and an install puts a stand-in node and npm under $NVM_DIR on PATH.
+// Like nvm.sh with no Node installed, loading it in a folder with an .nvmrc
+// returns 3, unless it is loaded with --no-use: tried with nvm 0.41.0.
 const NVM = `nvm() {
 	echo "nvm $*" >>"$STAND_IN/calls"
 	if [ "$1" = install ]; then PATH="$NVM_DIR/stand-in/bin:$PATH"; fi
 }
+if [ "$1" != --no-use ] && [ -f .nvmrc ]; then return 3; fi
 `;
 
 // The node and npm nvm installs, which answer the script's checks.
