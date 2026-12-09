@@ -180,7 +180,14 @@ INF scanned ~7344251 bytes (7.34 MB) in 1.12s
 INF no leaks found
 ```
 
-It is run again on the day of the opening, with AP-218.
+Run again on the day of the opening, 2026-12-08, with AP-218, on 287 commits of every
+branch:
+
+```
+INF 285 commits scanned.
+INF scanned ~7483892 bytes (7.48 MB) in 1.68s
+INF no leaks found
+```
 
 Where the repository names or quotes the human, in the files at `731622d`, in the
 messages of all 268 commits, and in every line any commit ever added:
