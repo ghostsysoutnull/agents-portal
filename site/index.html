@@ -162,7 +162,7 @@ dialog.full .bar button { background:none; border:1px solid var(--line); border-
 cd agents-portal</pre></li>
   <li>Install the Node the portal needs, in your home folder and with no sudo.
     <pre>bash tools/install-node.sh</pre></li>
-  <li>Install the portal as a service of your user, and start it. With no systemd the command says so, and names the one to run in a terminal instead.
+  <li>Install the portal as a service of your user, and start it. With no systemd the command says so, and names the one to run in a terminal instead. It makes a second folder beside the clone, <code>agents-portal-service</code>, which holds the code the portal runs.
     <pre>bash tools/portal-service.sh install</pre></li>
   <li>In a repository of your own, say this one line to your agent in Claude Code.
     <pre>Run `curl -s http://127.0.0.1:4270/setup` and follow it.</pre></li>

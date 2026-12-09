@@ -30,7 +30,9 @@ connect Telegram.
    ```
 
 3. Install the portal as a service of your user, and start it. With no systemd the
-   command says so, and names the one to run in a terminal instead.
+   command says so, and names the one to run in a terminal instead. It makes a second
+   folder beside the clone, `agents-portal-service`, which holds the code the portal
+   runs.
 
    ```bash
    bash tools/portal-service.sh install
