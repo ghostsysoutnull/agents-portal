@@ -1,6 +1,6 @@
 # Design part 18: worktrees
 
-Agreed on 2026-12-08, with AP-222, with the sample of the page. Nothing of it is built.
+Agreed on 2026-12-08, with AP-222, with the sample of the page. AP-224 built "The folder a session works in"; nothing else of it is built.
 
 It says how to make what the [scope](../scope/scope.md) lists under "Worktrees": the
 Worktrees page, the three buttons, the script for every repository, and what is
@@ -282,13 +282,35 @@ names the session that ran it.
 ## The folder a session works in
 
 - **`lead` gains `folder`,** in the MCP tool and in `POST /projects/{project}/lead`:
-  text that starts with `/` and has no line break, not needed. Anything else is
-  refused. The `/lead` skill's first step passes what `git rev-parse --show-toplevel`
-  prints.
-- **`session-started` holds it** as `folder`, beside `agent`. A session from before has
-  none.
+  text that starts with `/` and has no line break, `\n` or `\r`, not needed. Any other
+  character may stand in it, a space included. Anything else is refused, as a title
+  with a line break is: `""`, `src`, `C:/Users/me` and `/a` with a line break and `b`
+  do not pass. The folder is kept as it is given, a `/` at its end included: the portal
+  does not look at the disk for it.
+- **A refused `lead` opens no session** and adds no event, as any refused call.
+- **The `/lead` skill's first step runs `git rev-parse --show-toplevel` first,** and
+  passes what it prints as `folder` when that is one line that starts with `/`.
+  Otherwise it leaves `folder` out, and the session opens with none. Tried on this
+  machine: in a worktree it prints the worktree's folder, not the main folder's; in a
+  subfolder it prints the top; outside a clone it prints `fatal: not a git
+  repository` and ends with 128. The skill's file under `templates/skills/lead/` and
+  this build's copy in `.claude/skills/lead/` change alike.
+- **`session-started` holds it** as `folder`, beside `agent`, only when it was given. A
+  session from before has none.
 - **`GET /projects/{project}/sessions` and `.../sessions/{session}` answer it** as
-  `folder`, when the session has one.
+  `folder`, when the session has one. A session in an answer is written whole, so
+  `folder` also goes with it, as `claudeCodeSessionId` does: in the answers of the
+  Activity page and of the timeline for their live sessions, and in the Project page's
+  answer for its live and its recent sessions, all through `liveSessionsOf` in
+  `src/api/live-sessions.ts` and `RecentSessions`. No page shows it, and the briefing,
+  which holds no session whole, does not name it. The feed and the
+  reading of runs read only the event's kind and session, and do not change.
+- **The folder is taken once, at the lead.** A session that moves to another folder
+  later keeps the one it gave.
+- **What it may cost:** the answers read the record as they do now. The session loses a
+  little of its cost: a report made before the lead is not the session's, and the git
+  command comes before it. So one more model request, the one that reads git's answer,
+  and the run of git are not counted, against the one request not counted today.
 - **A session works in a worktree** when its `folder` is the worktree's `folder`, each
   with every symbolic link followed where the folder is there. Several sessions can
   work in one.

@@ -4,6 +4,7 @@ import { compareTimes } from "../record/is-before.ts";
 import { API_CALLER, actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
 import {
+	folder,
 	instant,
 	projectKey,
 	sessionNumber,
@@ -21,6 +22,7 @@ const NewProject = z.object({ key: projectKey, name: text });
 const NewLead = z.object({
 	agent: text,
 	claudeCodeSessionId: text.optional(),
+	folder: folder.optional(),
 });
 
 // That it names open work items of the project, each once, is the record's to

@@ -58,6 +58,14 @@ export const title = text.regex(
 	"a title is one line: write it without a line break",
 );
 
+// Kept as it is given: the portal does not look at the disk for it.
+export const folder = z
+	.string()
+	.regex(
+		/^\/[^\r\n]*$/,
+		"a folder is a whole path that starts with /, on one line",
+	);
+
 export const commitId = z
 	.string()
 	.regex(

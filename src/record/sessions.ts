@@ -13,6 +13,8 @@ export type Session = {
 	readonly name?: string;
 	readonly agent: string;
 	readonly claudeCodeSessionId?: string;
+	// The top folder of the repository it works in, as it gave it at its lead.
+	readonly folder?: string;
 	readonly startedAt: Temporal.Instant;
 	readonly lastSignOfLife: Temporal.Instant;
 	readonly state: "live" | "dead" | "ended";
@@ -34,6 +36,7 @@ export type NewSession = {
 	readonly project: string;
 	readonly agent: string;
 	readonly claudeCodeSessionId?: string;
+	readonly folder?: string;
 };
 
 export class Sessions {

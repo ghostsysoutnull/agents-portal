@@ -15,9 +15,10 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
 
 ## Steps
 
-1. **Call `lead`** with `agent` set to `Claude Code` and `claudeCodeSessionId` set to
-   `${CLAUDE_SESSION_ID}`. The answer is the briefing, and its first line is your
-   session's number.
+1. **Call `lead`** with `agent` set to `Claude Code`, `claudeCodeSessionId` set to
+   `${CLAUDE_SESSION_ID}`, and `folder` set to what `git rev-parse --show-toplevel`
+   prints: run it first. Leave `folder` out when it prints no line that starts with `/`.
+   The answer is the briefing, and its first line is your session's number.
 2. **Keep the session's number.** Every other tool takes it as `session`. If your context
    is summarized, the number must be in the summary.
 3. **Set your tab's title:** run `python3 .claude/skills/lead/tab-title.py N` with your

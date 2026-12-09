@@ -70,6 +70,49 @@ test("a session is read back with its number, its agent and its Claude Code sess
 	});
 });
 
+test("a session is read back with the folder it works in, as it was given", () => {
+	const { sessions } = recordWithTwoProjects();
+
+	const number = sessions.open({
+		...lead,
+		folder: "/home/me/agents portal-ui/",
+	});
+
+	const session = withoutTimes(sessions.get("AP", number));
+	assert.deepEqual(session, {
+		number: 1,
+		agent: "Claude Code",
+		claudeCodeSessionId: "61cf5e7e-7fa6",
+		folder: "/home/me/agents portal-ui/",
+		state: "live",
+	});
+});
+
+test("the folder is kept on the session's start, beside its agent", () => {
+	const { log, sessions } = recordWithTwoProjects();
+
+	sessions.open({ ...lead, folder: "/home/me/agents-portal" });
+
+	const started = log
+		.getEvents("AP")
+		.find((event) => event.kind === "session-started");
+	assert.deepEqual(started?.details, {
+		agent: "Claude Code",
+		claudeCodeSessionId: "61cf5e7e-7fa6",
+		folder: "/home/me/agents-portal",
+	});
+});
+
+test("a session opened with no folder has none, among sessions that have one", () => {
+	const { sessions } = recordWithTwoProjects();
+	sessions.open({ ...lead, folder: "/home/me/agents-portal" });
+
+	const number = sessions.open(lead);
+
+	assert.equal("folder" in sessions.get("AP", number), false);
+	assert.equal(sessions.get("AP", 1).folder, "/home/me/agents-portal");
+});
+
 test("a session of an agent other than Claude Code has no Claude Code session id", () => {
 	const { sessions } = recordWithTwoProjects();
 

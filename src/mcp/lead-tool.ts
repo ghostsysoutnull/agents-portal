@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
 import { text } from "../api/fields.ts";
 import { writeBriefing } from "./briefing-text.ts";
 import type { Tool } from "./tool.ts";
@@ -11,6 +12,14 @@ export class LeadTool implements Tool {
 		const inputSchema = {
 			agent: text.describe("Which agent you are"),
 			claudeCodeSessionId: text.optional().describe("Claude Code session id"),
+			// Any text, even none: what fits a folder is REST's to judge, so that
+			// each refusal reaches the agent as the portal's one line.
+			folder: z
+				.string()
+				.optional()
+				.describe(
+					"The top folder of the repository you work in, as `git rev-parse --show-toplevel` prints it",
+				),
 		};
 		server.registerTool(
 			NAME,

@@ -37,7 +37,7 @@ AP-123, and `ask` and `answered` on the same day, with AP-115.
 
 | Tool | What it does | What it answers |
 | --- | --- | --- |
-| `lead` | Opens a session. Passes which agent it is and the Claude Code session id. | The briefing, with the session's number. |
+| `lead` | Opens a session. Passes which agent it is and the Claude Code session id. Since AP-224, the folder it works in: [worktrees](worktrees.md). | The briefing, with the session's number. |
 | `claim` | Claims an item by id, or creates a new item and claims it. | The item's detail with its notes, or a refusal naming the session that holds it. |
 | `finish` | Marks the held item done. Can carry a closing note. For a defect, carries the cause item. | A one-line confirmation. Since AP-124, a second line when a retrospective is due. |
 | `defect` | Files a defect without claiming it. | The new item's id. |
@@ -226,7 +226,7 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 
 | Tool | Takes | REST calls |
 | --- | --- | --- |
-| `lead` | `agent`, and `claudeCodeSessionId` if there is one | `POST .../lead` |
+| `lead` | `agent`, and `claudeCodeSessionId` if there is one. Since AP-224, `folder` if there is one. | `POST .../lead` |
 | `claim` | `session`, and `item`, or else `kind`, `title` and `description` for a new one. Since AP-179, `sessionName` if the claim names the session: [session names](session-names.md). | `POST .../items/{item}/claim`, or `POST .../items` with `claim` |
 | `finish` | `session`, and `closingNote` and `cause` if any | `GET .../sessions/{session}` for the held item, then `POST .../items/{item}/finish` |
 | `defect` | `session`, `title`, `description` | `POST .../items` |
@@ -336,7 +336,8 @@ detail's first line is the second line of the answer.
   stops Claude Code's own title: [session names](session-names.md), "The terminal's tab
   reads the session's number and name (AP-180)".
 - **`/lead` passes the Claude Code session id** that Claude Code writes into the skill's
-  text when it loads it.
+  text when it loads it. Since AP-224 it also passes the folder it works in, as
+  `git rev-parse --show-toplevel` prints it: [worktrees](worktrees.md).
 
 ## The skills
 
@@ -509,7 +510,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | Address | Body | Answer |
 | --- | --- | --- |
 | `POST /projects` | `key`, `name` | `project` |
-| `POST .../lead` | `agent`, and `claudeCodeSessionId` if there is one | `session`, the number, and `briefing` |
+| `POST .../lead` | `agent`, and `claudeCodeSessionId` if there is one. Since AP-224, `folder` if there is one: text that starts with `/`, with no line break. | `session`, the number, and `briefing` |
 | `POST .../items` | `kind`, `title`, `description`, and `session` and `claim` if wanted. Since AP-179, `sessionName` with `claim`. | `item`, with its notes. Since AP-179, `sessionName` when the session has a name. |
 | `POST .../items/{item}/claim` | `session`. Since AP-179, `sessionName` if wanted. | `item`, with its notes. Since AP-179, `sessionName` when the session has a name. |
 | `POST .../items/{item}/finish` | `session`, and `closingNote` and `cause` if any | `item`, and since AP-124 `retrospectiveDue` when a retrospective is due |

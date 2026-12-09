@@ -68,6 +68,7 @@ export type EventBody =
 			readonly details: {
 				readonly agent: string;
 				readonly claudeCodeSessionId?: string;
+				readonly folder?: string;
 			};
 	  }
 	| {
