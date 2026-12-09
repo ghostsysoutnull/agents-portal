@@ -51,10 +51,15 @@ import { WorkItemInArchivedGroupError } from "../record/work-item-in-archived-gr
 import { WorkItemNeverClaimedError } from "../record/work-item-never-claimed-error.ts";
 import { WorkItemNotHeldError } from "../record/work-item-not-held-error.ts";
 import { TelegramNotConnectedError } from "../telegram/telegram-not-connected-error.ts";
+import { WorktreeScriptFailedError } from "../worktrees/worktree-script-failed-error.ts";
+import { WorktreeScriptRefusedError } from "../worktrees/worktree-script-refused-error.ts";
+import { WorktreesNotReadInTimeError } from "../worktrees/worktrees-not-read-in-time-error.ts";
 import { withCameBack } from "./came-back.ts";
+import { FolderNotThereError } from "./folder-not-there-error.ts";
 import { HostNotAllowedError } from "./host-not-allowed-error.ts";
 import { InvalidInputError } from "./invalid-input-error.ts";
 import { NotJsonError } from "./not-json-error.ts";
+import { NotMainFolderError } from "./not-main-folder-error.ts";
 import type { PortalEnv } from "./portal-env.ts";
 
 const INPUT_DOES_NOT_FIT = 400;
@@ -121,6 +126,11 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[SuggestionsUsedUpError, RULE_REFUSES],
 	[SuggestionJudgedTooSoonError, RULE_REFUSES],
 	[SuggestionMoveNotAllowedError, RULE_REFUSES],
+	[FolderNotThereError, RULE_REFUSES],
+	[NotMainFolderError, RULE_REFUSES],
+	[WorktreeScriptRefusedError, RULE_REFUSES],
+	[WorktreeScriptFailedError, RULE_REFUSES],
+	[WorktreesNotReadInTimeError, RULE_REFUSES],
 	[NotJsonError, NOT_JSON],
 ];
 

@@ -2,6 +2,7 @@ import type { ActivityFeed } from "../record/activity-feed.ts";
 import type { Archive } from "../record/archive.ts";
 import type { Briefings } from "../record/briefings.ts";
 import type { Claims } from "../record/claims.ts";
+import type { Clones } from "../record/clones.ts";
 import type { Commits } from "../record/commits.ts";
 import type { EpicStandings } from "../record/epic-standings.ts";
 import type { Epics } from "../record/epics.ts";
@@ -59,6 +60,7 @@ export type PortalRecord = {
 	readonly activityFeed: ActivityFeed;
 	readonly timeline: Timeline;
 	readonly commits: Commits;
+	readonly clones: Clones;
 	readonly search: Search;
 	readonly telegramSwitch: TelegramSwitch;
 	readonly retrospectives: Retrospectives;

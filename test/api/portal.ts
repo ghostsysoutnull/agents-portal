@@ -42,9 +42,10 @@ export type PortalTiming = {
 	readonly questionWait?: QuestionWait;
 };
 
-// What a test may hand the portal: a connection to Telegram, and lengths of
-// time of its own.
-export type PortalOptions = Pick<AppAssembly, "telegram"> & PortalTiming;
+// What a test may hand the portal: a connection to Telegram, a worktree
+// script of its own, and lengths of time of its own.
+export type PortalOptions = Pick<AppAssembly, "telegram" | "worktreeScript"> &
+	PortalTiming;
 
 // The portal with its own database in memory, called directly without a port,
 // and a clock that stands still until a test moves it, or that moves on by a

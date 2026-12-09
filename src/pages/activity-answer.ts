@@ -244,6 +244,12 @@ export type SuggestionStateSetEntry = {
 	| { readonly state: "helped" | "withdrawn"; readonly why: string }
 );
 
+// A clone made known, with its main folder. It names no work item.
+export type CloneLocatedEntry = {
+	readonly what: "clone-located";
+	readonly folder: string;
+};
+
 // A kind of fault made, with its name. Only a retrospective's history has it,
 // never the feed.
 export type KindCreatedEntry = {
@@ -283,6 +289,7 @@ export type FeedEntry = {
 	| SuggestionMadeEntry
 	| SuggestionStateSetEntry
 	| KindCreatedEntry
+	| CloneLocatedEntry
 );
 
 // A commit's session is the one that held a work item it names, not who told

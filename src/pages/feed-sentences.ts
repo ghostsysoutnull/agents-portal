@@ -126,6 +126,8 @@ export class FeedSentences {
 				return html`${stateSetText(entry)}`;
 			case "kind-created":
 				return html`made the kind of fault "${entry.name}"`;
+			case "clone-located":
+				return html`made the clone known at ${entry.folder}`;
 		}
 	}
 

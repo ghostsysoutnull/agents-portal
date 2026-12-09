@@ -64,7 +64,8 @@ export const folder = z
 	.regex(
 		/^\/[^\r\n]*$/,
 		"a folder is a whole path that starts with /, on one line",
-	);
+	)
+	.regex(/^[^\0]*$/, "a folder has no NUL character");
 
 export const commitId = z
 	.string()

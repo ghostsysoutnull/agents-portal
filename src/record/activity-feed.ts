@@ -70,6 +70,7 @@ export type FeedWhat =
 	| "suggestion-state-set"
 	| "question-asked"
 	| "question-answered"
+	| "clone-located"
 	// Only a retrospective's history has it, never the feed.
 	| "kind-created";
 
@@ -134,6 +135,8 @@ export type FeedEntry = GroupTitleKeys & {
 	readonly question?: number;
 	readonly answer?: string;
 	readonly where?: QuestionAnsweredDetails["where"];
+	// The main folder of a clone made known.
+	readonly folder?: string;
 };
 
 // How many entries the feed holds at most.
@@ -463,6 +466,10 @@ function entriesOf(
 			return [askedEntry(event)];
 		case "question-answered":
 			return [answeredEntry(event, askedBy)];
+		case "clone-located":
+			return [
+				{ ...sessionEntry(event, event.kind), folder: event.details.folder },
+			];
 		default:
 			return [];
 	}

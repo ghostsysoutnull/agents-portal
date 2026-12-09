@@ -1,6 +1,8 @@
 # Design part 18: worktrees
 
-Agreed on 2026-12-08, with AP-222, with the sample of the page. AP-224 built "The folder a session works in"; nothing else of it is built.
+Agreed on 2026-12-08, with AP-222, with the sample of the page. AP-224 built "The folder a session works in", and AP-225 the script's `list` and
+`install`, where a clone is, the main branch and `clone-located`. Nothing else of it is
+built.
 
 It says how to make what the [scope](../scope/scope.md) lists under "Worktrees": the
 Worktrees page, the three buttons, the script for every repository, and what is
@@ -46,8 +48,15 @@ always the copy of the code it runs. It never runs the copy in a clone.
   fetch run there.
 - **`git status` locks and writes a worktree's index** unless it is run with
   `--no-optional-locks`: `git help status`, "Background refresh".
-- **`git status --porcelain --untracked-files=all --ignored`** writes one line for each
-  new file, and one for each top entry that git ignores.
+- **`git status --porcelain --untracked-files=all --ignored=matching`** writes one
+  line for each new file, and one for each top entry that git ignores, such as
+  `!! node_modules/`, or each file that a pattern matches alone, such as
+  `!! src/deep/b.log`. The lines of ignored entries start with `!!`. With `--ignored` alone it writes one line for each ignored file:
+  4,334 lines in this build's folder, against 2. Tried in a scratch repository and in
+  this build's folder.
+- **Git gives a folder with every symbolic link followed:** `git worktree list` and
+  `git rev-parse --show-toplevel`, run through a link to a clone, print the clone's
+  real folder.
 - **A rebase that meets a conflict** exits 1. `git rebase --abort` then leaves the
   worktree on its branch, at the commit it had, with nothing uncommitted.
 - **`git worktree add` that is cut short** after git wrote the worktree and before the
@@ -64,16 +73,34 @@ always the copy of the code it runs. It never runs the copy in a clone.
   sends the main folder: the first folder that `git worktree list --porcelain` names.
   It sends its whole path, with every symbolic link followed.
 - **`POST /projects/{project}/clone`** takes `folder`, and `session` if there is one.
-  `folder` is text that starts with `/` and has no line break. Anything else is
-  refused with 400.
-- **The portal runs the script's `list` there.** When `list` succeeds and names that
-  folder as the main folder, the portal adds `clone-located` with `folder`. Otherwise
-  it refuses with 409 and the script's line, and adds nothing.
+  `folder` is text that starts with `/` and has no line break and no NUL character,
+  as `lead` takes it: AP-224's `folder` field gains the NUL. Anything else is refused
+  with 400.
+- **A `session`** is checked as when a work item is created: an unknown one is
+  refused with 404, an ended one with 409, and a call names a live or a dead one, which
+  records its sign of life, refused calls included, as every call that names a
+  session. An unknown project is refused with 404. Both are checked before the script
+  runs.
+- **The portal runs the script's `list` there,** its own copy, in that folder, with
+  the environment below, and stops it after 20 seconds with every program it started.
+  When `list` succeeds and names that folder as the main folder, each with every
+  symbolic link followed, the portal adds `clone-located` with `folder` as `list`
+  names it. So `/x/clone/`, `/x/clone` and a link to it are one clone. Otherwise it refuses with 409 and adds nothing:
+  - a folder that is not there, or is not a folder: "{folder} is not there.";
+  - a `list` that names another main folder: "{folder} is not the main folder of its
+    clone: {main} is.";
+  - a `list` stopped at its limit: "The worktrees there could not be read within 20
+    seconds.";
+  - any other failure: the script's line, such as `list`'s own refusals: "{folder}
+    is in no git clone." and "A bare clone has no main folder."
+
+  It answers 200 with `clone`: `folder` and `mainBranch`, as `list` has them.
 - **The portal takes the folder at the caller's word.** It does not check that the
   clone is this project's repository. It answers on this machine alone, to its one
   human.
 - **Sent again with the folder the portal has,** it adds no event and is answered as
-  any other.
+  any other. The portal judges it when `list` has ended, so two calls with one folder
+  at once add one event.
 - **A project has one clone,** as for [commits and pushes](commits-and-pushes.md). A
   second `install`, from another clone, moves the project to that clone.
 - **A bare clone has no main folder.** `install` refuses it.
@@ -88,7 +115,8 @@ always the copy of the code it runs. It never runs the copy in a clone.
   2. what the config has already;
   3. the branch that the main folder's branch follows;
   4. the branch with the name of the main folder's branch on the clone's remote, when
-     the clone has one remote alone and that remote has it;
+     the clone has one remote alone and that remote has it, as the clone knows it, in
+     `refs/remotes/`: `install` fetches nothing;
   5. the main folder's own branch, in a clone with no remote.
 - **With none of them, `install` is refused,** and says to name the branch with
   `--main-branch`.
@@ -128,7 +156,9 @@ known.
 
 **The environment.** The portal runs the script with `HOME`, `USER` and `LANG` as it
 has them, `PATH` as `/usr/local/bin:/usr/bin:/bin`, and nothing else. The steps get the
-same. From the terminal, the script and the steps get what the terminal has.
+same. From the terminal, the script and the steps get what the terminal has. The script
+runs git itself with `LC_ALL=C`, so that git's messages, which it reads, are in English
+whatever `LANG` is.
 
 ## The script
 
@@ -147,28 +177,51 @@ file `lock`, and a file `NAME.making` while a worktree is being made.
 
 **One change at a time for a clone.** `make`, `bring-up-to-date` and `remove` hold
 `lock` for their whole run, from the page and from the terminal alike. A run that
-finds it held is refused at once, with "Another worktree of this clone is being
-changed." A run that was cut short holds nothing: the lock goes with its process.
+finds it held waits 2 seconds at most, then is refused with "Another worktree of this
+clone is being changed." The wait lets a `list` that holds it for a moment go by.
+A run that was cut short holds nothing: the lock goes with its process.
 
-**`list`** changes nothing. It runs git with `--no-optional-locks`. It answers with:
+**What the portal reads of a run.** With `--json`, a run writes one JSON text on its
+standard output: when it succeeds, it ends with 0 and writes its answer; when it is
+refused, it ends with 1 and writes `refusal`, its line. Any other end, or a text that
+is not JSON, is a failure: the portal's line is "The worktree script failed:" and the
+last line it wrote on its error output. In the script's JSON, none is `null`.
+A run of git that fails is a failure, never a refusal: "{folder} is in no git clone."
+stands only when git says so, and "The main branch {branch} is not there" only when
+git answers that the branch is not there. Without
+`--json`, a refusal goes to the error output, as the repository script's does.
+
+**`list`** changes nothing. It runs git with `--no-optional-locks`, its list of
+worktrees as `git worktree list --porcelain -z`, and git's status as
+`git status --porcelain -z --untracked-files=all --ignored=matching`: with `-z` a path
+comes as it is, where without it a path with a space, a quote or a letter outside
+ASCII comes quoted. It needs no main
+branch named: with none it lists the worktrees all the same. It answers with:
 
 - **`clone`:** `folder`, `mainBranch` or none, `lastFetch` or none, and `changing`,
-  true while `lock` is held.
+  true while `lock` is held. `list` learns it by trying to take `lock` without
+  waiting, and lets it go at once; with no `lock` file it is false. `lastFetch` is a
+  time in UTC, to the whole second, such as `2026-12-08T20:31:07Z`.
 - **`worktrees`,** the main folder first, then the others by folder. Each has:
   - `folder`, and `name` when the folder fits one;
   - `main`, true for the main folder;
   - `branch`, or none, and `head`, the first seven characters of its commit;
-  - `behind` and `notPushed`, or none for both when the main branch is not there;
-  - `notCommitted`: how many files are changed or new there, one for each line of
-    git's status with every new file on a line of its own;
+  - `behind`, or none when no main branch is named or it is not there;
+  - `notPushed`, which needs no main branch;
+  - `notCommitted`: how many files are changed or new there, one for each entry of
+    git's status that does not start with `!!`, with every new file an entry of its
+    own;
   - `ignored`: the first 10 entries that git ignores there, and `ignoredCount`;
   - `upToDateRefusal` and `removeRefusal`: the line the script would refuse each
     with, or none. "The rules of a refusal" below has them.
-- **A worktree whose folder is gone** is listed with `gone`, and nothing that is read
-  from its folder.
+- **A worktree whose folder is gone,** or that git's list marks `prunable` while its
+  folder is there, such as one whose `.git` file was removed, is listed with `gone`,
+  and nothing that is read from its folder: its `folder`, `name`, `branch`, `head` and `notPushed` come from
+  git's list of worktrees and from the clone.
 - **`.claude/settings.local.json`, when the script copied it and git does not ignore
   it,** is not counted in `notCommitted`. It is named in `ignored`, and goes with the
-  folder.
+  folder. How the script knows that it copied it is settled with the work item that
+  copies it, `bring-up-to-date`; until then `list` counts it as any file.
 
 **`make NAME`:**
 
@@ -221,12 +274,28 @@ With the folder gone, step 3 forgets that worktree. With no worktree and a branc
 that name that no worktree is on, steps 2 and 3 are left out, and step 1 checks only
 the commits not pushed.
 
-**`install`** reads the registration from `.mcp.json`, as the repository script does.
-It copies itself to `worktree.py` in the script's own folder, names the main branch,
-and sends the clone's main folder to the portal. Run again, it writes the copy anew.
+**`install`** does these steps in this order, and stops at the first that fails:
+
+1. **It reads the registration from `.mcp.json`** at the top of the folder it runs in,
+   as the repository script does, and refuses as it does without one.
+2. **It finds the main folder,** and refuses a bare clone.
+3. **It names the main branch** and writes it in the clone's config. A branch that
+   `--main-branch` names and the clone does not have is refused: "The branch {branch}
+   is not there." The main branch is on a remote when its first part, before `/`, is
+   a remote of the clone.
+4. **It copies itself to `worktree.py`** in the script's own folder: under another
+   name first, then renamed. Run again, it writes the copy anew.
+5. **It sends the clone's main folder to the portal,** and waits 30 seconds at most,
+   more than the portal's 20 for `list`.
+
 It prints "OK: the portal knows this clone at {folder}, and its main branch is
-{branch}.", or a line that starts with "Refused" and says why. It does not need the
-repository script, and works in a clone that keeps its hooks elsewhere.
+{branch}.", or a line that starts with "Refused" and says why: the portal's refusal, or
+the step that failed. A step that fails leaves what the steps before it wrote, and
+`install` run again writes each anew. When the portal does not answer, it prints
+"Installed. The portal did not answer: run install again when it runs.", and the
+portal does not know the clone. It does not need the repository script, and works in a
+clone that keeps its hooks elsewhere. It takes `--main-branch` alone, and ends with 0
+when it printed "OK" or "Installed", and with 1 when it was refused.
 
 **From the terminal** a worktree is made with:
 
@@ -239,20 +308,24 @@ that holds gives the line. The page and the terminal both show it.
 
 | Refused when | For | The line |
 | --- | --- | --- |
+| No main branch is named in the config | all three | "No main branch is named: run install." |
 | The main branch that the config names is not there | all three | "The main branch {branch} is not there: run install again with --main-branch." |
-| The text is no name, or is the name of the main branch | all three | "A name is lower-case letters, digits and dashes, and not the main branch's." |
+| The text is no name, or is the name of the main branch, its last part, such as `main` for `origin/main` | all three | "A name is lower-case letters, digits and dashes, and not the main branch's." |
 | The main folder itself is named | all three | "The main folder is not changed." |
 | A folder of that name is there | making | "{folder} is there already." |
 | A branch of that name is in use by another worktree | making | "The branch {name} is in use by the worktree at {folder}." |
 | No worktree and no branch of that name is there | the other two | "There is no worktree {name}." |
 | The worktree is locked | the other two | "It is locked: unlock it with git worktree unlock." |
+| Its folder is gone | bringing up to date | "Its folder is gone: remove it." |
 | A rebase is under way in it | the other two | "A rebase is under way there: finish it with git rebase --continue, or undo it with git rebase --abort." |
 | It has no branch | the other two | "A worktree with no branch is not changed." |
 | It is on another branch than its name | the other two | "It is not on its branch {name}." |
 | `notCommitted` is not 0 | the other two | "1 file there is not committed.", or "{n} files there are not committed." |
 | `notPushed` is not 0 | removing | "1 commit of {branch} is not pushed.", or "{n} commits of {branch} are not pushed." |
 
-A worktree with no name has, for both, "This worktree was not made under a name."
+A worktree with no name has, for both, "This worktree was not made under a name.", in
+place of the rows after the first two. A worktree whose folder is gone passes the rows
+that read its folder, the rebase and `notCommitted`, for removing: removing forgets it.
 
 **What a run that stops part way leaves.** The portal restarted, the portal stopped
 the script at its limit, or the machine went down:
@@ -354,7 +427,8 @@ All under `/api`, as the others.
   answered with `clone`, its `folder` and `failure`, the script's line, and no
   `worktrees`.
 - **What it may cost:** it reads the record once and runs the script once, and the
-  script runs git three times for each worktree. On this build's clone, with five
+  script runs git four times for each worktree, and five in a clone with no remote. On
+this build's clone, with eight worktrees, `list` took 0.15 seconds. On this build's clone, with five
   worktrees, it answers within 2 seconds. The lead measures it before the commit.
 
 **A session at work.** The line names each live session that works there as the pages
@@ -424,6 +498,9 @@ would weigh on each one. An agent uses the addresses.
 Before it stands who did it, as on every line: a session with its name, or "an API
 caller". With `where`, the line ends with "from the Worktrees page" or "at the
 terminal".
+
+Each has the mark "change", grey, as the feed's "anything else" in
+[the pages](pages.md) has it, and names no work item.
 
 **Telegram sends none of them.** Its list of what it sends stays as it is.
 
@@ -504,7 +581,9 @@ The scope's "Added to that choice" holds here too. This design adds:
 
 - **[Records](records.md):** the four kinds, and `folder` on `session-started`.
 - **[API and MCP](api-and-mcp.md):** the addresses, and `folder` on `lead`.
-- **[The pages](pages.md):** one more page, and its buttons among the exceptions to
+- **[The pages](pages.md):** `clone-located` and the three worktree events in the
+  feed's list and in its row "Anything else" of the marks. One more page, and its
+  buttons among the exceptions to
   "Pages only show".
 - **[The setup guide](../setup/setup-guide.md) and [its design](setup-guide.md):** one
   more step, which runs the script's `install`.

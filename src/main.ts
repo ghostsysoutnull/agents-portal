@@ -1,5 +1,5 @@
 import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { serve } from "@hono/node-server";
 import type { Hono } from "hono";
@@ -18,6 +18,7 @@ import { Archive } from "./record/archive.ts";
 import { Briefings } from "./record/briefings.ts";
 import { Claims } from "./record/claims.ts";
 import type { Clock } from "./record/clock.ts";
+import { Clones } from "./record/clones.ts";
 import { Commits } from "./record/commits.ts";
 import { EpicStandings } from "./record/epic-standings.ts";
 import { Epics } from "./record/epics.ts";
@@ -72,6 +73,12 @@ import {
 	NOTHING_CONNECTED,
 	type TelegramSetup,
 } from "./telegram/telegram-setup.ts";
+import { scriptEnvironmentOf } from "./worktrees/script-environment.ts";
+import { ScriptRunner } from "./worktrees/script-runner.ts";
+import {
+	WORKTREE_LIST_LIMIT,
+	WorktreeScript,
+} from "./worktrees/worktree-script.ts";
 
 // Only this machine can reach the portal.
 const HOSTNAME = "127.0.0.1";
@@ -137,6 +144,7 @@ export function assembleRecord(
 		activityFeed,
 		timeline: new Timeline({ log, readings, sessions, activityFeed }),
 		commits: new Commits(log, projects, readings),
+		clones: new Clones(log, projects),
 		search: new Search(log, readings),
 		telegramSwitch,
 		retrospectives,
@@ -172,6 +180,9 @@ export type AppAssembly = {
 	// folder of this code.
 	readonly port?: number;
 	readonly folder?: string;
+	// Left out, it is the portal's own copy of the script, in the templates
+	// of that folder.
+	readonly worktreeScript?: WorktreeScript;
 };
 
 // What the portal is handed to reach Telegram, to send what happens and the
@@ -216,6 +227,7 @@ export function assemblePortal({
 	questionWait = questionWaitFor(DEFAULT_SILENCE_LIMIT),
 	port = DEFAULT_PORT,
 	folder = portalFolder(),
+	worktreeScript = worktreeScriptIn(folder),
 }: AppAssembly): AssembledPortal {
 	const logger = new Logger({ output, clock, timeZone });
 	const notReached = new NotReachedTimes(clock);
@@ -231,6 +243,7 @@ export function assemblePortal({
 			portalAddress: portalAddressOf(port),
 			portalFolder: folder,
 		}),
+		worktreeScript,
 		buildMcpEndpoint: (api) => new McpEndpoint({ api, logger }),
 		buildPages: (api) => new Pages(api, timeZone),
 		buildTelegramTimer: (api) =>
@@ -246,6 +259,17 @@ export function assemblePortal({
 					}),
 	});
 	return { ...built, notReached };
+}
+
+// The copy of the worktree script in the templates of the portal's own code,
+// which is always the copy of the code it runs.
+function worktreeScriptIn(folder: string): WorktreeScript {
+	const runner = new ScriptRunner({
+		script: join(folder, "templates", "worktree-script.py"),
+		limit: WORKTREE_LIST_LIMIT,
+		environment: scriptEnvironmentOf(process.env),
+	});
+	return new WorktreeScript(runner);
 }
 
 type TelegramTimerAssembly = {

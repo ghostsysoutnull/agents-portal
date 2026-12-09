@@ -251,6 +251,10 @@ export type EventBody =
 	| {
 			readonly kind: "question-answered";
 			readonly details: QuestionAnsweredDetails;
+	  }
+	| {
+			readonly kind: "clone-located";
+			readonly details: { readonly folder: string };
 	  };
 
 // A retrospective is named by its number within its project, and has a work

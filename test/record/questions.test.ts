@@ -1096,6 +1096,7 @@ const DETAILS_OF_EVERY_KIND_THAT_LEAVES_OPEN: {
 		state: "withdrawn",
 		why: "It did not help.",
 	},
+	"clone-located": { folder: "/home/me/agents-portal" },
 };
 
 test("every other kind of event of its session leaves it open", () => {

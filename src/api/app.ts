@@ -2,8 +2,10 @@ import { Hono } from "hono";
 import type { Logger } from "../logging/logger.ts";
 import type { NotReachedTimes } from "../telegram/not-reached-times.ts";
 import type { TelegramSetup } from "../telegram/telegram-setup.ts";
+import type { WorktreeScript } from "../worktrees/worktree-script.ts";
 import { ActivityAddress } from "./activity-address.ts";
 import { ArchiveAddresses } from "./archive-addresses.ts";
+import { CloneAddress } from "./clone-address.ts";
 import { CorrectionAddresses } from "./correction-addresses.ts";
 import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
 import { logAtTheDoor } from "./door-log.ts";
@@ -85,6 +87,7 @@ export type AppSetup = {
 	readonly notReached: NotReachedTimes;
 	readonly questionWait: QuestionWait;
 	readonly setupGuide: SetupGuide;
+	readonly worktreeScript: WorktreeScript;
 	// The MCP tools call the REST API inside the process, so they are built
 	// over it.
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
@@ -107,11 +110,19 @@ export function buildApp({
 	notReached,
 	questionWait,
 	setupGuide,
+	worktreeScript,
 	buildMcpEndpoint,
 	buildPages,
 	buildTelegramTimer,
 }: AppSetup): BuiltPortal {
-	const api = buildApi({ record, telegram, notReached, questionWait, logger });
+	const api = buildApi({
+		record,
+		telegram,
+		notReached,
+		questionWait,
+		logger,
+		worktreeScript,
+	});
 	const mcp = buildMcpEndpoint(api);
 	const pages = buildPages(api);
 
@@ -171,7 +182,12 @@ export function buildApp({
 
 type ApiSetup = Pick<
 	AppSetup,
-	"record" | "telegram" | "notReached" | "questionWait" | "logger"
+	| "record"
+	| "telegram"
+	| "notReached"
+	| "questionWait"
+	| "logger"
+	| "worktreeScript"
 >;
 
 // The REST API on its own, without the door: it answers its refusals itself,
@@ -182,6 +198,7 @@ function buildApi({
 	notReached,
 	questionWait,
 	logger,
+	worktreeScript,
 }: ApiSetup): Hono<PortalEnv> {
 	const api = new Hono<PortalEnv>();
 	api.use("/projects/:project/*", recordSignOfLifeOnReads(record.signsOfLife));
@@ -203,6 +220,7 @@ function buildApi({
 	new TimelineAddress(record).addTo(api);
 	new TotalsAddress(record).addTo(api);
 	new RepositoryAddresses(record).addTo(api);
+	new CloneAddress({ record, worktreeScript }).addTo(api);
 	new RetrospectiveAddresses(record).addTo(api);
 	new SearchAddress(record).addTo(api);
 	new TelegramAddress({ record, telegram, notReached, logger }).addTo(api);

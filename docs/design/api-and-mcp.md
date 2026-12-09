@@ -434,6 +434,7 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 | `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
 | `POST /projects/{project}/repository` | Takes a state of the repository from the script, and records what is new in it. Added on 2026-12-05, with AP-63. |
+| `POST /projects/{project}/clone` | Makes the clone's main folder known, after the worktree script's `list` has read it there. Added with AP-225: [worktrees](worktrees.md), "Where a clone is". |
 | `POST /projects/{project}/retrospectives` | Starts a retrospective, or takes over the one under way, for a session. Added on 2026-12-06, with AP-123. |
 | `POST /projects/{project}/retrospectives/kinds` | Makes a kind of fault, for the session that holds the retrospective. Added on 2026-12-06, with AP-125. |
 | `POST /projects/{project}/retrospectives/sort` | Sorts up to 200 findings into kinds of fault, all or none, for the session that holds the retrospective. Added on 2026-12-06, with AP-125. |

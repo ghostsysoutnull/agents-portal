@@ -491,6 +491,7 @@ into them (AP-125)". AP-126 adds the last two: "Suggestions, their states and th
 | `findings-sorted` | findings change kind; added with AP-125 | findings: a list, each with item, number and kind, only those whose kind changes |
 | `suggestion-made` | a suggestion is made; added with AP-126 | suggestion, its number within the project; retrospective; kind; text |
 | `suggestion-state-set` | a suggestion's state is set; added with AP-126 | suggestion; state, in-effect, helped or withdrawn; commit for in-effect, or why for the two others |
+| `clone-located` | the project's clone becomes known, or moves; added with AP-225 | folder, the clone's main folder: [worktrees](worktrees.md), "Where a clone is" |
 
 ## What the events describe
 

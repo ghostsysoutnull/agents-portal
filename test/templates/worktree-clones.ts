@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import { realpathSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import type { TestContext } from "node:test";
+import { type Extra, Repositories, type Run } from "./repositories.ts";
+
+export const WORKTREE_SCRIPT = resolve(
+	import.meta.dirname,
+	"../../templates/worktree-script.py",
+);
+
+// A worktree as list answers it, read loosely as a test reads it.
+// biome-ignore lint/suspicious/noExplicitAny: each test knows the shape it asked for.
+export type ListedWorktree = any;
+
+// What list answers with --json.
+export type Listing = {
+	// biome-ignore lint/suspicious/noExplicitAny: as ListedWorktree.
+	readonly clone: any;
+	readonly worktrees: readonly ListedWorktree[];
+};
+
+// The scratch repositories of a test, removed after it, with the worktree
+// script to run in them. Folders are named by their real path, as git names
+// them.
+export class WorktreeClones {
+	readonly repositories: Repositories;
+
+	constructor(t: TestContext) {
+		this.repositories = new Repositories();
+		t.after(() => this.repositories.remove());
+	}
+
+	path(...names: string[]): string {
+		return join(realpathSync(this.repositories.folder), ...names);
+	}
+
+	git(cwd: string, ...args: string[]): Promise<string> {
+		return this.repositories.git(cwd, ...args);
+	}
+
+	// A clone with no remote and one commit, on main.
+	async cloneWithNoRemote(name = "work"): Promise<string> {
+		const clone = this.path(name);
+		await this.git(this.path(), "init", "-q", "-b", "main", clone);
+		await this.repositories.commit(clone, "AP-1: the first");
+		return clone;
+	}
+
+	// A clone of a bare remote, with one commit pushed to origin's main.
+	async cloneOfOrigin(name = "work"): Promise<string> {
+		await this.repositories.remote();
+		const clone = this.path(name);
+		await this.git(this.path(), "clone", "-q", this.path("remote.git"), clone);
+		await this.repositories.commit(clone, "AP-1: the first");
+		await this.git(clone, "push", "-q", "origin", "main");
+		return clone;
+	}
+
+	// A worktree beside the main folder, on a new branch of the name.
+	async worktree(clone: string, name: string): Promise<string> {
+		const folder = `${clone}-${name}`;
+		await this.git(clone, "worktree", "add", "-q", "-b", name, folder);
+		return folder;
+	}
+
+	// A clone with no remote and its worktree ui, whose rebase on main stopped
+	// at a conflict.
+	async worktreeInRebase(): Promise<{ clone: string; ui: string }> {
+		const clone = await this.cloneWithNoRemote();
+		const ui = await this.worktree(clone, "ui");
+		await this.commitFile(ui, "same.txt", "from ui");
+		await this.commitFile(clone, "same.txt", "from main");
+		const rebase = await this.repositories.run(ui, ["git", "rebase", "main"]);
+		assert.equal(rebase.code, 1, "the rebase stops at the conflict");
+		return { clone, ui };
+	}
+
+	async nameMainBranch(clone: string, branch: string): Promise<void> {
+		await this.git(clone, "config", "agents-portal.mainBranch", branch);
+	}
+
+	// A commit with a file of its own, so that commits can conflict.
+	async commitFile(cwd: string, file: string, text: string): Promise<void> {
+		writeFileSync(join(cwd, file), text);
+		await this.git(cwd, "add", file);
+		await this.git(cwd, "commit", "-q", "-m", `AP-1: ${file}`);
+	}
+
+	script(
+		cwd: string,
+		args: readonly string[],
+		extra: Extra = {},
+	): Promise<Run> {
+		return this.repositories.run(
+			cwd,
+			["python3", WORKTREE_SCRIPT, ...args],
+			extra,
+		);
+	}
+
+	// What list answers with --json, which must succeed.
+	async list(cwd: string): Promise<Listing> {
+		const run = await this.script(cwd, ["list", "--json"]);
+		assert.equal(run.code, 0, run.stderr);
+		return JSON.parse(run.stdout);
+	}
+
+	// The worktree of that folder, as list answers it.
+	async listed(clone: string, folder: string): Promise<ListedWorktree> {
+		const { worktrees } = await this.list(clone);
+		const found = worktrees.find((worktree) => worktree.folder === folder);
+		assert.ok(found, `list names ${folder}`);
+		return found;
+	}
+}
