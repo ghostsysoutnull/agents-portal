@@ -20,6 +20,8 @@ Links between the pages, and a page of every address, were added on 2026-12-09, 
 human's word.
 The speedometer of the timeline was added and agreed on 2026-12-09, on a sample the
 human agreed.
+When the human last spoke to a session, and how full its context is, were added and
+agreed on 2026-12-09, on a sample the human agreed.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -264,6 +266,60 @@ its total climb. "Speedometer" is the human's word for it. The page calls it "sp
 - **Not on it:** a limit on the spending, and a warning when it is passed; the spending
   of any stretch of time before the last 30 minutes. Both are under "Later". The pages
   of a session and of a work item have what each has spent in all.
+
+## When the human last spoke to a session, and how full its context is
+
+Added and agreed on 2026-12-09, at the human's word, on a sample the human agreed, with
+AP-254. With several sessions at work, the page of what is happening now showed each
+session's last sign of life, which every report of its agent moves. Nothing said how long
+a session had gone without the human, or how near its context was to full. The sample is
+[samples/human-and-context-look.html](../design/samples/human-and-context-look.html).
+
+- **Each live session says how long ago the human last spoke to it:** "you 13 min ago",
+  in grey letters on a soft patch, in the head of its lane on the timeline, and "You last
+  spoke 13 min ago" in its card.
+- **What counts as speaking:** a prompt the human types into the session, and an answer to
+  one of its questions, given at the terminal, on Telegram or on the page. A turn that the
+  session starts by itself, as when a background command ends, does not count.
+- **How the portal knows a prompt of the human's:** Claude Code reports each prompt, and
+  reports a turn the session starts by itself in the same way, with nothing that tells
+  the two apart. One more setting on the machine, the sixth, makes Claude Code send each
+  prompt's text. The portal reads how the text begins, keeps the time, and keeps nothing
+  of the text. Tried on 2026-12-09 on Claude Code 2.1.341, with `claude -p` and with a
+  session in a terminal, each sending its reports to a listener: with
+  `OTEL_LOG_USER_PROMPTS=1` the turn after a background command's end began with
+  `<task-notification>`. The end of a sub-agent, a scheduled wake-up and a message from
+  another session were not tried: the design tries them.
+- **Each live session says how full its context is:** a pill, "ctx 36%", beside the time
+  since the human spoke, in the lane's head and in the card. The card also has the tokens
+  in the context, "362,420 tokens".
+- **The tokens come from the record:** they are in the main agent's last model request,
+  which the portal records already. Read on 2026-12-09 from the record: session 74 stood
+  at 362,420.
+- **The share comes from the status line.** No report carries the size of the context
+  window, and a model's name is the same for every size: read on 2026-12-09 in the
+  reports the listener kept. Claude Code gives the share to the status line script of the
+  machine, and one line in that script sends it to the portal. So the page shows the
+  figure the terminal shows.
+- **The line in the status line script is the one thing that watches a session from
+  outside.** "No hooks" in [capture](../design/capture.md) is narrowed for it, at the
+  human's word.
+- **Neither costs a token.** Claude Code sends the reports and runs the status line
+  script itself, and the model sees neither.
+- **Both are set once for a machine, not for each project.** The setup guide gains the
+  setting and the line, beside the five settings it adds today.
+- **Without them the page shows what it has:** the tokens with no share, and no time
+  since the human spoke.
+- **The figures at the right of a lane's head stand in columns:** the time since the
+  human spoke, the context, and for how long the work item is held. A session that holds
+  nothing keeps its two in line with the others. The session's own figure of
+  "The speedometer" above stands in the same row: the design says where.
+- **The page of what is happening now is wider:** about 1,380 pixels in place of 1,150,
+  for every panel, so that a lane's head holds the work item's title and the figures.
+  A narrower window shows it as before.
+- **Not in it:** the sessions that ended, the context of a sub-agent, a warning when a
+  context is nearly full, and a message on Telegram for any of it. Waiting on a human as
+  a total stays in "Later", under "Waiting split by cause".
 
 ## The public site and the public repository
 
