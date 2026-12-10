@@ -16,6 +16,8 @@ human agreed.
 Session names were added and agreed on 2026-12-07.
 The public site and the public repository were added and agreed on 2026-12-08.
 Worktrees were added and agreed on 2026-12-08.
+Links between the pages, and a page of every address, were added on 2026-12-09, at the
+human's word.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -53,7 +55,7 @@ Agreed on 2026-12-04.
 | Cost | Model, effort and tokens for each session and each sub-agent, captured without agent effort. |
 | Time | Elapsed time, agent working time and waiting, for each work item and each session. How long a defect lived before it was found. The share of time that goes to fixing defects. |
 | Overhead | The portal's own share of each session's tokens. |
-| Human views | Pages that show: where a project stands, what is happening in it now, each defect with its cause, and cost, time and defects for each kind of work by model and effort. The page of what is happening now updates itself. Added on 2026-12-07: that page has a timeline of the live sessions, for when several work at once. "The timeline" below has it in full. |
+| Human views | Pages that show: where a project stands, what is happening in it now, each defect with its cause, and cost, time and defects for each kind of work by model and effort. The page of what is happening now updates itself. Added on 2026-12-07: that page has a timeline of the live sessions, for when several work at once. "The timeline" below has it in full. Added on 2026-12-09, at the human's word, after a review found no list of the pages and no way from one page to another but through the Project page: every page has a row of links to the Projects page and to the project's Activity, Quality and Worktrees pages; one page lists every page and every address the portal answers at, each with a line that says what it does; a page lists all of a project's sessions; and an address that is not found shows a page with links back. [The review of the addresses](../design/addresses-review.md) has what was found. |
 | Access | An MCP server for agents. A REST API that covers everything the pages show and everything agents do. |
 | Projects | Several projects in one flat list. |
 | Setup by agents | An agent creates a project and sets up its repository. The human's only steps belong to Claude Code: approving the repository's MCP server once, and switching telemetry on once per machine. Added on 2026-12-07: one step that belongs to the terminal, once per machine, so that a tab shows a session's title: in Windows Terminal, turning off "Suppress title changes" for the profile. Every other action in the portal is open to agents too. Rare actions such as setup add no weight to an ordinary session. |
