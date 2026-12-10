@@ -296,7 +296,12 @@ for handoff in newer:
 - **A small fault is settled by the lead and told in one line,** once, when it is fixed.
   It gets no question, and no place in three replies.
 - **What the human asked for and can see comes first.** A page's look asked for today is
-  built before a part of the record planned yesterday.
+  built before a part of the record planned yesterday. Work for something the human
+  asked to see is cut so that its first work item ends in that thing on a page, with only
+  as much of the record and the API under it as the page needs. The rest, such as other
+  answers, the setup guide and this machine's settings, follows in later work items. The
+  lead gives the human the address of a second portal with the page as soon as it
+  answers, before the checks are through.
 - **Work that leaves the order of the slices is said to do so,** before it starts, with
   what it pushes back.
 - **Where the work stands is said in the words of the Project page:** the slice, its
