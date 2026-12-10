@@ -271,6 +271,11 @@ The page reads it. It needs no project, and answers on a portal with none.
   the API and 3 more."; and on the right when the page was loaded, then "The links open
   the answers for", the project's name and its key. With `noLine` not empty, the small
   line ends ", and 2 with no line yet." With one, ", and 1 with no line yet."
+- **After the counts, on the same small line, stands the link "This page as JSON",**
+  since AP-260, at the human's word: it leads to `/api/addresses`, the address the page
+  is made from. A dot in the muted colour stands between the counts and the link, as
+  between two links elsewhere. The human asked for an address `/api.json`; it was left
+  out, as a second address for the same answer.
 - **The chosen project's name links to its Project page,** as a project named on any page
   does.
 - **With more than one project,** the other projects follow the chosen one on that line,

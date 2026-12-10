@@ -22,7 +22,7 @@ function chosenLineOf(page: string): string | undefined {
 // The small line of the head with the counts, as text.
 function countsLineOf(page: string): string {
 	const line =
-		/<h1>Pages and API<\/h1>\n<div class="muted small"><p>(.*?)<\/p>/.exec(
+		/<h1>Pages and API<\/h1>\n<div class="muted small"><p>(.*?)(?: <span class="muted">·<\/span> <a href="[^"]*">This page as JSON<\/a>)?<\/p>/.exec(
 			page,
 		);
 	assert.ok(line?.[1], "the head has the counts");
@@ -366,4 +366,45 @@ test("one route with no line is counted as one", async () => {
 		countsLineOf(page),
 		"11 pages, 67 addresses of the API and 2 more, and 1 with no line yet.",
 	);
+});
+
+// The link that ends the small line of the head, with the markup before it.
+function jsonLinkOf(
+	page: string,
+): { before: string; href: string } | undefined {
+	const found =
+		/<h1>Pages and API<\/h1>\n<div class="muted small"><p>(.*?)<span class="muted">·<\/span> <a href="([^"]*)">This page as JSON<\/a><\/p>/.exec(
+			page,
+		);
+	return found?.[1] === undefined || found[2] === undefined
+		? undefined
+		: { before: found[1], href: found[2] };
+}
+
+test("the small line ends with the link This page as JSON to /api/addresses, after the counts", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const link = jsonLinkOf(await pageOf(portal, "/api"));
+
+	assert.equal(link?.href, "/api/addresses");
+	assert.equal(link?.before, "11 pages, 67 addresses of the API and 3 more. ");
+});
+
+test("the link stands after the sentence with the routes that have no line yet", async () => {
+	const portal = await portalWithTwoSessions({
+		addressLines: linesWithout("GET /setup", "GET /api/projects"),
+	});
+
+	const link = jsonLinkOf(await pageOf(portal, "/api"));
+
+	assert.equal(link?.href, "/api/addresses");
+	assert.match(link?.before ?? "", /, and 2 with no line yet\. $/);
+});
+
+test("on a portal with no project the link is on the small line too", async () => {
+	const portal = new Portal();
+
+	const link = jsonLinkOf(await pageOf(portal, "/api"));
+
+	assert.equal(link?.href, "/api/addresses");
 });

@@ -5,7 +5,11 @@ import { asOfClock } from "./as-of-clock.ts";
 import { type Html, html } from "./html.ts";
 import { joinedHtml } from "./joined-html.ts";
 import { pagesRow } from "./pages-row.ts";
-import { pagesAndApiPath, projectPath } from "./project-paths.ts";
+import {
+	ADDRESSES_ADDRESS,
+	pagesAndApiPath,
+	projectPath,
+} from "./project-paths.ts";
 import type { TimeText } from "./time-text.ts";
 import { countText } from "./tokens-figure.ts";
 
@@ -19,8 +23,9 @@ export type ProjectChoice = {
 };
 
 // The head of the page of pages and API, which stays at the top of the
-// window: the row of links, the heading and the counts; on the right when the
-// page was loaded and the project the links open the answers for.
+// window: the row of links, the heading, the counts and the link to the page
+// as JSON; on the right when the page was loaded and the project the links
+// open the answers for.
 export function pagesAndApiHead(
 	times: TimeText,
 	answer: AddressesAnswer,
@@ -30,7 +35,7 @@ export function pagesAndApiHead(
 ${pagesRow({ marked: "pages-and-api" })}
 <div class="title">
 <h1>${PAGES_AND_API}</h1>
-<div class="muted small"><p>${countsSentence(answer)}</p></div>
+<div class="muted small"><p>${countsSentence(answer)}${asJsonLink()}</p></div>
 </div>
 <div class="status">
 ${asOfClock(times, answer.asOf)}
@@ -47,6 +52,10 @@ function countsSentence(answer: AddressesAnswer): string {
 	return noLine.length === 0
 		? `${counts}.`
 		: `${counts}, and ${countText(noLine.length)} with no line yet.`;
+}
+
+function asJsonLink(): Html {
+	return html` <span class="muted">·</span> <a href="${ADDRESSES_ADDRESS}">This page as JSON</a>`;
 }
 
 export function apiCountOf({ api }: AddressesAnswer): number {

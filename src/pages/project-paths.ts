@@ -103,6 +103,9 @@ export function pagesAndApiPath(project?: string): string {
 		: `${PAGES_AND_API_ADDRESS}?project=${encodeURIComponent(project)}`;
 }
 
+// The answer the page of pages and API is made from.
+export const ADDRESSES_ADDRESS = "/api/addresses";
+
 // The Session page, and the address it is made from.
 export function sessionPath(project: string, session: number | string): string {
 	return `${projectPath(project)}/sessions/${encodeURIComponent(session)}`;
