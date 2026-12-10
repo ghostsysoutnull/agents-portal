@@ -110,3 +110,17 @@ test("of two minutes in the address the first counts", async () => {
 
 	assert.match(windowSwitchOf(page), /<strong>5 min<\/strong>/);
 });
+
+test("the panel shows the spending the timeline answers: the largest figure, the row and the lane's figure", async () => {
+	const page = await pageAt(await portalWithLiveSession(), "");
+
+	assert.match(
+		page,
+		/<span class="muted">Spending now<\/span> <strong>\$0\.25<\/strong> a minute/,
+	);
+	assert.match(page, /<span class="sp-peak">at most \$0\.25 a minute<\/span>/);
+	assert.match(
+		page,
+		/<span class="sp-rate muted" title="[^"]*"><strong>\$0\.25<\/strong> a minute<\/span>/,
+	);
+});

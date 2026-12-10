@@ -14,6 +14,8 @@ import {
 	percentText,
 	TimelineScale,
 } from "./timeline-scale.ts";
+import { spendingNow } from "./timeline-spending-now.ts";
+import { SpendingRow } from "./timeline-spending-row.ts";
 import { timelineSwitches } from "./timeline-switch.ts";
 
 const STEP_DIGITS = 4;
@@ -56,8 +58,9 @@ export class TimelineSection {
 			tickLines: axis.tickLines(),
 		};
 		const lane = new TimelineLane(ground);
-		const body = html`${timelineSwitches(this.#project, chosen)}
+		const body = html`<div class="tl-top">${timelineSwitches(this.#project, chosen)}${spendingNow(answer)}</div>
 ${axis.render()}
+${new SpendingRow(ground).render(answer)}
 ${answer.sessions.map(
 	(session) => html`${lane.render(session)}
 `,

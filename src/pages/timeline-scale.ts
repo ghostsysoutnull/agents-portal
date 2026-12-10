@@ -48,11 +48,13 @@ export class TimelineScale {
 	barBetween(start: string, end?: string): BarPlace {
 		return {
 			left: Math.max(this.placeOf(start), 0),
-			right:
-				end === undefined
-					? FULL_WIDTH + this.shareOfMs(OVERHANG_MS)
-					: this.placeOf(end),
+			right: end === undefined ? this.pastRightEdge : this.placeOf(end),
 		};
+	}
+
+	// Where what goes on past the right edge ends.
+	get pastRightEdge(): number {
+		return FULL_WIDTH + this.shareOfMs(OVERHANG_MS);
 	}
 
 	// How long before `asOf` a time is, in milliseconds; less than 0 for a time

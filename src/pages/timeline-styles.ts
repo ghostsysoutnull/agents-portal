@@ -1,3 +1,32 @@
+// The speedometer of the panel: how fast the project spends. The human agreed
+// its look on a sample, docs/design/samples/activity-speedometer-look.html. It
+// adds no motion of its own: its trace flows left with the lanes.
+const SPEEDOMETER_STYLES = `
+.sp-now { margin-left:auto; white-space:nowrap; }
+.sp-now strong { font-size:1.3rem; font-weight:650; letter-spacing:.01em; }
+.sp-now .sp-out { font-size:1rem; font-weight:600; color:var(--fg); }
+.sp-now .sp-sep { margin:0 .7em; color:var(--line); }
+.tl-row.sp-row { margin:.15rem 0 .35rem; }
+.tl-row.sp-row .tl-plot { height:30px; }
+.sp-trace { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.sp-trace .sp-area { fill:var(--fg); opacity:.13; }
+.sp-trace .sp-line { fill:none; stroke:var(--fg); stroke-width:2; stroke-linejoin:round;
+  vector-effect:non-scaling-stroke; opacity:.9; }
+.sp-trace .sp-hit { fill:transparent; }
+.sp-trace .sp-hit:hover { fill:var(--fg); opacity:.12; }
+.sp-row .tl-label { line-height:1.2; }
+.sp-peak { display:block; font-size:.7rem; font-variant-numeric:tabular-nums; }
+.sp-base { position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--line); opacity:.5; }
+.sp-figure { font-size:.85rem; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.tl-who .sp-rate { margin-left:auto; padding-left:1.2em; font-size:.8rem; white-space:nowrap;
+  font-variant-numeric:tabular-nums; min-width:6.6rem; text-align:right; }
+.tl-who .tl-held + .sp-rate, .tl-who .tl-waits + .sp-rate { margin-left:0; }
+.tl-who .sp-rate strong { color:var(--fg); font-weight:600; }
+.tl-who .sp-rate.sp-none strong { color:var(--muted); font-weight:400; }
+.sp-swatch { display:inline-block; width:1.6em; height:.75em; margin-right:.35em; vertical-align:baseline;
+  border-bottom:2px solid var(--fg); background:linear-gradient(to top, #f2f5f822, #f2f5f822); }
+`;
+
 // The panel "Timeline" of the Activity page: its look and its motion, as the
 // human agreed them on a sample, docs/design/samples/activity-timeline-look.html.
 export const TIMELINE_STYLES = `
@@ -76,4 +105,4 @@ export const TIMELINE_STYLES = `
   .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new,
   .tl-model, .tl-wait.tl-open { animation:none; }
 }
-`;
+${SPEEDOMETER_STYLES}`;

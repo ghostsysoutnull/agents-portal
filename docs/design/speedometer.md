@@ -1,7 +1,7 @@
 # The speedometer
 
 Design part 19. Agreed on 2026-12-09, with AP-255. What `timeline` answers is built,
-with AP-256, and the panel is not built yet. The [scope](../scope/scope.md), "The
+with AP-256, and the panel with AP-257. The [scope](../scope/scope.md), "The
 speedometer", says what it is, and this doc says how it works. Its look was agreed on
 2026-12-09 on a sample, with AP-247.
 
@@ -22,9 +22,10 @@ built, as in the timeline's design.
 - **Saved:**
   [samples/activity-speedometer-look.html](samples/activity-speedometer-look.html), as
   it was when the human agreed it. Open it in a browser; nothing in it updates.
-- **Its spacing, sizes and colours are the rules** the panel is built from. They are in
-  the sample's styles, each under a name that starts with `sp-`, and are not written
-  here.
+- **Its spacing, sizes and colours were the rules** the panel was built from. They were
+  in the sample's styles, each under a name that starts with `sp-`, and are not written
+  here. Since the panel is built, its own styles, `SPEEDOMETER_STYLES` in
+  `src/pages/timeline-styles.ts`, are the look, under the same names.
 
 **Where the portal differs from the sample**
 
@@ -40,6 +41,10 @@ built, as in the timeline's design.
   money and the output tokens, and a lane's began with its session.
 - **A request made at the very start of a step counts from the next moment on,** so
   that its rise is drawn over its own cell. The sample counted it one moment sooner.
+- **The row "spending" has the thin lines of the clock times through it,** as every
+  other row of the panel has. The sample's row had none.
+- **The places under the pointer on the trace meet edge to edge.** The sample's
+  overlapped each other, and half of the one of now lay past the right edge.
 
 **Two rules for every page, kept in a lighter form**
 
@@ -177,7 +182,9 @@ speedometer.
   request was made in the last 60 seconds."
 - **When nothing is known,** which is when `now.requests` is 0, `trace` is empty and no
   lane has `spending`, it reads "Spending now: no data", muted, with nothing under the
-  pointer.
+  pointer. The largest figure and the row decide it in one place of the code.
+- **When something is known and nothing was spent in the last 60 seconds,** it reads
+  "Spending now $0.00 a minute (estimate) · 0 output tokens a minute", not muted.
 
 **The row "spending",** under the clock times and over the first lane:
 
@@ -188,7 +195,9 @@ speedometer.
 - **The trace** is a line through the money of each entry of `trace`, at its `at`, and
   of `now`, at the right edge, with the ground under the line filled faintly. A moment
   with no entry is at 0. It stands on the timeline's scale of time, flows left with the
-  lanes, and has the thin lines of the clock times through it.
+  lanes, and has the thin lines of the clock times through it. The line has a point at
+  the start of each step, from the step that holds `from`, which can stand left of the
+  edge, to the last one before `asOf`, and then the point of `now`.
 - **Its height runs from 0 to a top:** that highest `costUsd`, or $0.10 a minute when
   it is less, so that a quiet stretch does not draw as a busy one, and 8% more, for
   room above the line, as the sample's program draws it.
@@ -198,11 +207,18 @@ speedometer.
 - **Under the pointer, a moment says,** joined by " · ": its clock time; "$0.45 a
   minute (estimate)"; "5,800 output tokens a minute"; and "7 model requests". A moment
   with no entry says it with "$0.00", "0 output tokens" and "0 model requests", and
-  `now` says it with the clock time of `asOf`.
+  `now` says it with the clock time of `asOf`. A point's place under the pointer runs
+  from halfway to the point before it to halfway to the point after it. The first
+  one's begins half a step before it, and the one of `now` ends at the right edge.
 - **On the right,** where a run's row says when it last reported, is the money of `now`
-  again, as "$2.67 a min". Under the pointer it says what the largest figure says.
+  again, as "$2.67 a min". Money of less than a cent reads "under $0.01" alone there,
+  without "a min": with it the words ran past the panel's right edge, as the tester of
+  AP-257 saw. Under the pointer it says what the largest figure says.
 - **When nothing is known,** as above, the row has its label without the second line, no
-  trace, and "no data", muted, on the right.
+  trace and no line at 0, so that nothing suggests $0, and "no data", muted, on the
+  right.
+- **When something is known and nothing was spent in view,** the trace lies at 0 and
+  the label reads "at most $0.00 a minute". The figure on the right is never muted.
 
 **A lane's head** gains the session's figure as its last part, at the right end: after
 "held for 44 min", after "? waits for your answer, for 43 s" when the session holds
@@ -264,7 +280,7 @@ They were created on the portal with this design's agreement.
    nothing by itself: it is what the panel is made from, and what a caller of the API
    reads. [The API](api-and-mcp.md) says so in its row of `timeline`, and the
    timeline's design, "The answer", names the new key and points here.
-2. **AP-257, the timeline shows how fast the project spends now.** The panel gains the largest
+2. **AP-257, the timeline shows how fast the project spends now.** Built on 2026-12-09. The panel gains the largest
    figure, the row "spending" and each lane's figure, as the sample has them and as
    "What the panel shows" says. The human sees it on the Activity page.
    [The pages](pages.md) and the timeline's design say what the panel shows since then.

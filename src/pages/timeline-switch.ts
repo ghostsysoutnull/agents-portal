@@ -22,5 +22,5 @@ export function timelineSwitches(
 			? html`<strong>${word}</strong>`
 			: html`<a href="${activityPagePath(project, { ...chosen, modelsHidden })}">${word}</a>`,
 	);
-	return html`<div class="tl-top"><span>The last<span class="tl-windows">${windows}</span><span class="tl-switch">Models<span class="tl-windows">${models}</span></span></span></div>`;
+	return html`<span>The last<span class="tl-windows">${windows}</span><span class="tl-switch">Models<span class="tl-windows">${models}</span></span></span>`;
 }

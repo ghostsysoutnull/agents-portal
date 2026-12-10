@@ -44,6 +44,25 @@ export type TimelineQuestionAnswer = {
 	readonly closedBecause?: "asked-again" | "handed-off" | "found-dead";
 };
 
+// What the model requests of the 60 seconds before a moment came to: their
+// estimated money and output tokens, and how many they were.
+export type TimelineSpendingAnswer = {
+	readonly costUsd: number;
+	readonly outputTokens: number;
+	readonly requests: number;
+};
+
+export type TimelineSpendingMomentAnswer = TimelineSpendingAnswer & {
+	readonly at: string;
+};
+
+// The project's figure of `asOf`, and of the start of each step of the
+// window, oldest first, but for a moment whose figure counts no request.
+export type TimelineProjectSpendingAnswer = {
+	readonly now: TimelineSpendingAnswer;
+	readonly trace: readonly TimelineSpendingMomentAnswer[];
+};
+
 export type TimelineSessionAnswer = {
 	readonly session: { readonly number: number; readonly name?: string };
 	readonly item?: WorkItemAnswer;
@@ -51,6 +70,8 @@ export type TimelineSessionAnswer = {
 	readonly runs: readonly TimelineRunAnswer[];
 	readonly happened: readonly ActivityEntry[];
 	readonly questions: readonly TimelineQuestionAnswer[];
+	// None for a session that has made no model request at all.
+	readonly spending?: TimelineSpendingAnswer;
 };
 
 export type TimelineAnswer = {
@@ -58,5 +79,6 @@ export type TimelineAnswer = {
 	readonly minutes: number;
 	readonly from: string;
 	readonly stepSeconds: number;
+	readonly spending: TimelineProjectSpendingAnswer;
 	readonly sessions: readonly TimelineSessionAnswer[];
 };

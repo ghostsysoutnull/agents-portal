@@ -439,7 +439,7 @@ test("the head of a session that holds nothing says it after 'holds nothing'", (
 
 	assert.ok(
 		markup.includes(
-			`<span class="muted">holds nothing</span>${openerOf("? waits for your answer, for 30 s")}</div>`,
+			`<span class="muted">holds nothing</span>${openerOf("? waits for your answer, for 30 s")}<span class="sp-rate`,
 		),
 	);
 });

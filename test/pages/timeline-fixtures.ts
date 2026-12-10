@@ -3,8 +3,10 @@ import type { ProjectIdentity } from "../../src/pages/activity-head.ts";
 import { ActivityView } from "../../src/pages/activity-view.ts";
 import type {
 	TimelineAnswer,
+	TimelineProjectSpendingAnswer,
 	TimelineRunAnswer,
 	TimelineSessionAnswer,
+	TimelineSpendingAnswer,
 } from "../../src/pages/timeline-answer.ts";
 import type { TimelineChoice } from "../../src/pages/timeline-choice.ts";
 import { TimelineSection } from "../../src/pages/timeline-section.ts";
@@ -14,16 +16,20 @@ export const DEFAULT_CHOICE: TimelineChoice = {
 	modelsHidden: false,
 };
 
+// A figure of spending of one model request, with no output tokens.
+export function spendingOf(costUsd: number): TimelineSpendingAnswer {
+	return { costUsd, outputTokens: 0, requests: 1 };
+}
+
+// The project's spending when no model request was made in the window.
+export const NO_SPENDING: TimelineProjectSpendingAnswer = {
+	now: { costUsd: 0, outputTokens: 0, requests: 0 },
+	trace: [],
+};
+
 // The timeline of a project with no live session, as of the time given.
 export function emptyTimeline(asOf: string): TimelineAnswer {
-	const from = Temporal.Instant.from(asOf).subtract({ minutes: 2 });
-	return {
-		asOf,
-		minutes: 2,
-		from: from.toString(),
-		stepSeconds: 5,
-		sessions: [],
-	};
+	return timelineOf([], { asOf });
 }
 
 // The Activity page of a project with no live session on its timeline, for
@@ -47,13 +53,20 @@ export function activityViewWithoutTimeline(
 export const AS_OF = "2026-12-04T12:00:00Z";
 
 // A timeline answer of the minutes given, as of the time given, with the
-// sessions given.
+// sessions given and the project's spending given.
 export function timelineOf(
 	sessions: readonly TimelineSessionAnswer[],
-	{ minutes = 2, asOf = AS_OF } = {},
+	{ minutes = 2, asOf = AS_OF, spending = NO_SPENDING } = {},
 ): TimelineAnswer {
 	const from = Temporal.Instant.from(asOf).subtract({ minutes });
-	return { asOf, minutes, from: from.toString(), stepSeconds: 5, sessions };
+	return {
+		asOf,
+		minutes,
+		from: from.toString(),
+		stepSeconds: 5,
+		spending,
+		sessions,
+	};
 }
 
 // Session 37, which holds AP-118 since 44 minutes before AS_OF.

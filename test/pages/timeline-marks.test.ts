@@ -17,6 +17,11 @@ function marksOf(...happened: ActivityEntry[]) {
 	return elementsOf(markup, "tl-ev");
 }
 
+// The markup of the panel's lanes alone, without the rows above them.
+function lanesMarkupOf(markup: string): string {
+	return markup.slice(markup.indexOf('<div class="tl-lane'));
+}
+
 function claimedAt(at: string): ActivityEntry {
 	return { at, what: "item-claimed", item: "AP-118", itemTitle: "The title" };
 }
@@ -209,12 +214,12 @@ test("a time within 4% of an edge is left out of the clock times, and its thin l
 		elementsOf(right, "tl-time").map(({ text }) => text),
 		["11:58:30", "11:59:00", "11:59:30"],
 	);
-	assert.equal(elementsOf(right, "tl-tick").length, 4);
+	assert.equal(elementsOf(lanesMarkupOf(right), "tl-tick").length, 4);
 	assert.deepEqual(
 		elementsOf(left, "tl-time").map(({ text }) => text),
 		["11:58:30", "11:59:00", "11:59:30"],
 	);
-	assert.equal(elementsOf(left, "tl-tick").length, 4);
+	assert.equal(elementsOf(lanesMarkupOf(left), "tl-tick").length, 4);
 });
 
 test("clock times are the time of day alone across midnight, with no date", () => {

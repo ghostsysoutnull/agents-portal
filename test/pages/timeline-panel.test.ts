@@ -136,7 +136,7 @@ test("a lane's head has the session linked, the work item with its kind and titl
 
 	assert.match(
 		markup,
-		/<div class="tl-who"><span class="tl-pulse" title="[^"]*"><\/span><strong><a href="\/projects\/AP\/sessions\/37">Session 37<\/a><\/strong> <a href="\/projects\/AP\/items\/AP-118">AP-118<\/a> <span class="mark blue">feature<\/span> <span class="tl-title">A tap answers a question<\/span><span class="tl-held muted">held for 44 min<\/span><\/div>/,
+		/<div class="tl-who"><span class="tl-pulse" title="[^"]*"><\/span><strong><a href="\/projects\/AP\/sessions\/37">Session 37<\/a><\/strong> <a href="\/projects\/AP\/items\/AP-118">AP-118<\/a> <span class="mark blue">feature<\/span> <span class="tl-title">A tap answers a question<\/span><span class="tl-held muted">held for 44 min<\/span><span class="sp-rate[^"]*"[^>]*>[^<]*<\/span><\/div>/,
 	);
 });
 
@@ -148,7 +148,7 @@ test("a session that holds nothing is muted, and has no length", () => {
 	assert.match(markup, /<div class="tl-lane tl-quiet">/);
 	assert.match(
 		markup,
-		/<strong><a [^>]*>Session 37<\/a><\/strong> <span class="muted">holds nothing<\/span><\/div>/,
+		/<strong><a [^>]*>Session 37<\/a><\/strong> <span class="muted">holds nothing<\/span><span class="sp-rate[^"]*"[^>]*>[^<]*<\/span><\/div>/,
 	);
 	assert.doesNotMatch(markup, /held for/);
 });
@@ -162,7 +162,7 @@ test("the legend says its words, in its order, without the hatching", () => {
 
 	assert.equal(
 		legend,
-		"a run, from its start to its endit reported in those 5 seconds, brighter with more output▶ claimed ✓ done ◆ finding ▲ defect ● commit ✎ note it reported in the last 15 seconds? a question waits for your answer, to its answer ↵The right edge is now. A report comes after the work it tells of.",
+		"spending: the estimated money of the model requests of the 60 seconds before, as money a minutea run, from its start to its endit reported in those 5 seconds, brighter with more output▶ claimed ✓ done ◆ finding ▲ defect ● commit ✎ note it reported in the last 15 seconds? a question waits for your answer, to its answer ↵The right edge is now. A report comes after the work it tells of.",
 	);
 	assert.doesNotMatch(markup, /tl-unknown|A sample/);
 });

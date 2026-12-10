@@ -9,6 +9,7 @@ import type {
 } from "./timeline-answer.ts";
 import type { TimelineGround } from "./timeline-ground.ts";
 import { HappenedRow } from "./timeline-happened-row.ts";
+import { laneSpending } from "./timeline-lane-spending.ts";
 import { isReporting } from "./timeline-reporting.ts";
 import { TimelineRunRow } from "./timeline-run-row.ts";
 import { workItemLink } from "./work-item-link.ts";
@@ -41,7 +42,7 @@ ${lane.runs.map(
 	}
 
 	#head(lane: TimelineSessionAnswer): Html {
-		const { session, item, heldSince, runs } = lane;
+		const { session, item, heldSince, runs, spending } = lane;
 		const { project, scale, times } = this.#ground;
 		const reports = runs.some((run) => isReporting(run, scale));
 		const pulse = reports
@@ -49,9 +50,9 @@ ${lane.runs.map(
 			: html`<span class="tl-pulse" title="${SESSION_NOT_REPORTED}"></span>`;
 		const name = sessionLink(project, session, `Session ${session.number}`);
 		if (item === undefined || heldSince === undefined) {
-			return html`<div class="tl-who">${pulse}<strong>${name}</strong> <span class="muted">holds nothing</span>${this.#waits(lane.questions)}</div>`;
+			return html`<div class="tl-who">${pulse}<strong>${name}</strong> <span class="muted">holds nothing</span>${this.#waits(lane.questions)}${laneSpending(spending)}</div>`;
 		}
-		return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${this.#holds(item)}${this.#waits(lane.questions)}<span class="tl-held muted">held for ${times.elapsedSince(heldSince)}</span></div>`;
+		return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${this.#holds(item)}${this.#waits(lane.questions)}<span class="tl-held muted">held for ${times.elapsedSince(heldSince)}</span>${laneSpending(spending)}</div>`;
 	}
 
 	// A session has at most one question that waits. Its words open it.

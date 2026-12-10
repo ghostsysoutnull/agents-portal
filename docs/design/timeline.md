@@ -342,7 +342,7 @@ These follow from [capture](capture.md), as "What 'live' cannot show" in
 - **Tokens and money, as totals.** The cards of the sessions have them. Since
   2026-12-09 the [scope](../scope/scope.md), "The speedometer", puts on the timeline how
   fast the project spends now, in money and output tokens a minute.
-  [The speedometer](speedometer.md) is its design, and nothing of it is built.
+  [The speedometer](speedometer.md) is its design, built with AP-256 and AP-257.
 
 ## The work items
 
