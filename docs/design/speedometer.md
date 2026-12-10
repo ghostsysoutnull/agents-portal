@@ -1,7 +1,9 @@
 # The speedometer
 
-Design part 19. Agreed on 2026-12-09, with AP-255. Nothing of it is built. The [scope](../scope/scope.md), "The speedometer", says what it is, and this doc
-says how it works. Its look was agreed on 2026-12-09 on a sample, with AP-247.
+Design part 19. Agreed on 2026-12-09, with AP-255. What `timeline` answers is built,
+with AP-256, and the panel is not built yet. The [scope](../scope/scope.md), "The
+speedometer", says what it is, and this doc says how it works. Its look was agreed on
+2026-12-09 on a sample, with AP-247.
 
 It is a part of [the timeline](timeline.md): it adds to what the `timeline` address
 answers and to the panel "Timeline" of the Activity page. The words of that doc, such as
@@ -129,6 +131,23 @@ has them this way, and the design keeps it:
   record grown to 100,000 entries, for `timeline?minutes=30`, as the middle of five
   answers. The developer and the lead measure it again with `tools/time-answers.sh`
   before the commit, and the lead writes the figures here.
+- **Built on 2026-12-09, with AP-256.** `seconds`, 60, is added by the address, as
+  `stepSeconds` is; the record's answer has `now` and `trace`. The model requests are
+  kept from 60 seconds before the first step, by the time they were recorded, and the
+  steps of every run are read as before. Whether a session has made any model request
+  at all is read from every event of the log, so a request recorded before the window
+  counts for that alone.
+- **Its cost grows with the count of requests and of moments, not with their
+  product.** The requests kept are sorted once by the time they were made and walked
+  together with the moments, and a moment adds up the requests of its own 60 seconds
+  afresh, so that no sum drifts. The first build went through every request for each
+  moment: a reviewer timed that part alone at 222 milliseconds with 10,000 requests in
+  30 minutes, and the developer timed it at 14 to 17 after the change.
+- **Measured on 2026-12-09,** with `tools/time-answers.sh` on a copy of this build's
+  record grown to 100,000 entries, `timeline?minutes=30`, as the middle of five: 0.19
+  and 0.20 seconds by the developer before that change, in runs in which `activity` took
+  0.24 and 0.19, and 0.20 seconds by the lead after it, with the machine busy, in a run
+  in which `activity` took 0.34.
 
 ## What the panel shows
 
@@ -238,17 +257,17 @@ These follow from [capture](capture.md), as the timeline's own do.
 
 ## The work items
 
-They are created on the portal with this design's agreement, and not started.
+They were created on the portal with this design's agreement.
 
-1. **The portal answers how fast the project spends.** `timeline` gains `spending`, for
+1. **AP-256, the portal answers how fast the project spends.** Built on 2026-12-09. `timeline` gains `spending`, for
    the project and in each lane, with its rules and its measured cost. It shows the human
    nothing by itself: it is what the panel is made from, and what a caller of the API
    reads. [The API](api-and-mcp.md) says so in its row of `timeline`, and the
    timeline's design, "The answer", names the new key and points here.
-2. **The timeline shows how fast the project spends now.** The panel gains the largest
+2. **AP-257, the timeline shows how fast the project spends now.** The panel gains the largest
    figure, the row "spending" and each lane's figure, as the sample has them and as
    "What the panel shows" says. The human sees it on the Activity page.
    [The pages](pages.md) and the timeline's design say what the panel shows since then.
-3. **The sample's program is removed.** Once the portal is brought to the pushed code
+3. **AP-258, the speedometer's sample program is removed.** Once the portal is brought to the pushed code
    and the human has the speedometer on the portal's own page, the program beside the
    portal goes. The saved sample stays.

@@ -132,7 +132,7 @@ function readReport(details: {
 	};
 }
 
-function stepStartOf(time: Temporal.Instant): Temporal.Instant {
+export function stepStartOf(time: Temporal.Instant): Temporal.Instant {
 	const nanoseconds = time.epochNanoseconds;
 	return Temporal.Instant.fromEpochNanoseconds(
 		nanoseconds - (nanoseconds % STEP_NANOSECONDS),

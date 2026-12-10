@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Question } from "../record/questions.ts";
 import { STEP_SECONDS } from "../record/report-steps.ts";
 import type { Session } from "../record/sessions.ts";
+import { SPENDING_SECONDS } from "../record/spending-reading.ts";
 import type { TimelineSession } from "../record/timeline.ts";
 import { answer } from "./came-back.ts";
 import { readQuery } from "./input.ts";
@@ -28,6 +29,7 @@ type LaneAnswer = {
 	readonly runs: TimelineSession["runs"];
 	readonly happened: TimelineSession["happened"];
 	readonly questions: readonly QuestionOnTimeline[];
+	readonly spending?: TimelineSession["spending"];
 };
 
 // A question as the `questions` address gives it, with neither its session,
@@ -50,7 +52,7 @@ export class TimelineAddress {
 	#get(context: ProjectContext): Response {
 		const { minutes = DEFAULT_MINUTES } = readQuery(context, TimelineQuery);
 		const project = context.req.param("project");
-		const { asOf, from, sessions } = this.#record.timeline.getOf(
+		const { asOf, from, spending, sessions } = this.#record.timeline.getOf(
 			project,
 			minutes,
 		);
@@ -60,6 +62,7 @@ export class TimelineAddress {
 			minutes,
 			from,
 			stepSeconds: STEP_SECONDS,
+			spending: { seconds: SPENDING_SECONDS, ...spending },
 			sessions: liveSessionsOf(this.#record, project).flatMap((live) =>
 				laneAnswer(live, lanes.get(live.session.number)),
 			),
@@ -88,6 +91,7 @@ function laneAnswer(
 			runs: lane.runs,
 			happened: lane.happened,
 			questions: lane.questions.map(onTimeline),
+			...(lane.spending === undefined ? {} : { spending: lane.spending }),
 		},
 	];
 }

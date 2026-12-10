@@ -67,7 +67,11 @@ at `from` itself. That is accepted: the panel draws whole cells.
 **The answer**
 
 - **`asOf`:** the time of the answer, the clock's. **`minutes`:** as asked, a number.
-  **`from`:** `asOf` less the minutes. **`stepSeconds`:** 5.
+  **`from`:** `asOf` less the minutes. **`stepSeconds`:** 5. Since AP-256,
+  **`spending`**, after `stepSeconds`, and one in each lane after `questions`: the
+  money, the output tokens and the count of the model requests of 60 seconds, for the
+  project now and over the window, and for each session now, as
+  [the speedometer](speedometer.md) has it.
 - **`sessions`:** the live sessions, oldest first, as `activity` lists them. A session
   that handed off or was found dead is not in it. Each has:
   - **`session`**, as on `activity`, and when it holds a work item **`item`**, with
@@ -124,7 +128,10 @@ record could tell, would change that look, and is a later choice.
 **Where it is read.** The record has one class for it, `Timeline`, in
 `src/record/timeline.ts`, which `assembleRecord` puts into the record as `timeline`. Its
 `getOf(project, minutes)` answers `asOf`, `from` and, for each live session, its number,
-its `runs`, its `happened` and, since AP-176, its `questions`. The address reads the live sessions once more, as
+its `runs`, its `happened` and, since AP-176, its `questions`. Since AP-256 it also
+answers the project's `spending` and each session's, read in the same pass by a class
+of its own, `SpendingReading`, in `src/record/spending-reading.ts`, with the lead's
+failing tests in `test/record/timeline-spending.test.ts`. The address reads the live sessions once more, as
 `activity` does, and answers a lane for each session that both reads have, with its
 `session`, `item` and `heldSince` from that read. The lead's failing tests
 are in `test/record/timeline.test.ts`, and those of the questions in

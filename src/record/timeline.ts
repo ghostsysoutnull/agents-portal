@@ -7,6 +7,11 @@ import type { Question } from "./questions.ts";
 import { ReportSteps, type TimelineStep } from "./report-steps.ts";
 import type { RunAsRead } from "./run-reading.ts";
 import type { Sessions } from "./sessions.ts";
+import {
+	type ProjectSpending,
+	type Spending,
+	SpendingReading,
+} from "./spending-reading.ts";
 import { totalsByModelAndEffort } from "./usage-totals.ts";
 
 export type { TimelineStep } from "./report-steps.ts";
@@ -37,11 +42,14 @@ export type TimelineSession = {
 	readonly runs: readonly TimelineRun[];
 	readonly happened: readonly FeedEntry[];
 	readonly questions: readonly Question[];
+	// Not a key of a session that has made no model request at all.
+	readonly spending?: Spending;
 };
 
 export type TimelineAnswer = {
 	readonly asOf: Temporal.Instant;
 	readonly from: Temporal.Instant;
+	readonly spending: ProjectSpending;
 	readonly sessions: readonly TimelineSession[];
 };
 
@@ -64,8 +72,8 @@ const LEFT_OUT_OF_HAPPENED: ReadonlySet<FeedEntry["what"]> = new Set([
 // The last minutes of a project's live sessions: their runs, the steps in
 // which each run reported, what each session did and the questions it put to
 // the human. Nothing is kept: the runs come from what the readings keep, and
-// the reports, the questions and the feed's entries are read from the log on
-// each answer, the reports and the questions in one pass.
+// the reports, the spending, the questions and the feed's entries are read from
+// the log on each answer, all but the feed's in one pass.
 export class Timeline {
 	readonly #log: EventLog;
 	readonly #readings: ProjectReadings;
@@ -86,13 +94,17 @@ export class Timeline {
 			.getAll(project)
 			.filter(({ state }) => state === "live");
 		const { runs } = this.#readings.readWork(project);
-		const { steps, questions } = this.#readLog(project, { from, to: asOf });
+		const { steps, questions, spending } = this.#readLog(project, {
+			from,
+			to: asOf,
+		});
 		const happened = this.#activityFeed
 			.getSince(project, from)
 			.filter(({ what }) => !LEFT_OUT_OF_HAPPENED.has(what));
 		return {
 			asOf,
 			from,
+			spending: spending.getProject(),
 			sessions: live.map(({ number }) => ({
 				session: number,
 				runs: runs
@@ -100,6 +112,7 @@ export class Timeline {
 					.map((run) => timelineRunOf(run, steps)),
 				happened: happened.filter(({ session }) => session === number),
 				questions: questionsOf(questions, number, from),
+				...spendingOf(spending, number),
 			})),
 		};
 	}
@@ -109,14 +122,25 @@ export class Timeline {
 		window: { from: Temporal.Instant; to: Temporal.Instant },
 	) {
 		const steps = new ReportSteps(window);
+		const spending = new SpendingReading(window);
 		const questions = new QuestionReading(this.#readings);
 		for (const event of this.#log.getEvents(project)) {
 			steps.take(event);
+			spending.take(event);
 			questions.apply(event);
 		}
 		questions.findDeadAt(window.to);
-		return { steps, questions: questions.getAll() };
+		return { steps, spending, questions: questions.getAll() };
 	}
+}
+
+// The key `spending` only for a session that has made a model request.
+function spendingOf(
+	spending: SpendingReading,
+	session: number,
+): { spending?: Spending } {
+	const figure = spending.findSession(session);
+	return figure === undefined ? {} : { spending: figure };
 }
 
 // The session's questions that wait, and those that ended at or after the
