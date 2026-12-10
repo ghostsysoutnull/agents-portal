@@ -181,6 +181,11 @@ export class Portal {
 		});
 	}
 
+	// The portal's answer as it is, at an address without its origin.
+	async respondTo(path: string, init?: RequestInit): Promise<Response> {
+		return this.#app.request(`${ORIGIN}${path}`, init);
+	}
+
 	// A page, at its address without /api.
 	async getPage(path: string, origin = ORIGIN): Promise<Page> {
 		const response = await this.#app.request(`${origin}${path}`);

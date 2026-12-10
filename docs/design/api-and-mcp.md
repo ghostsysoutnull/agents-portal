@@ -1541,7 +1541,8 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
   refused before the tool runs, and is not logged.
 - **A write that is refused is logged as a refusal,** not as a write.
 - **A refusal with no line of its own** is logged with its method, address and status
-  only: a page for an unknown project, and what the MCP transport refuses.
+  only: a page for an unknown project, since AP-244 the page for an address that is not
+  there, and what the MCP transport refuses.
 - **`lead` names no session when it is called,** so its line says the session it opened.
 - **A session's reports line counts as dropped** the reports made before its lead.
 - **A batch that holds none of the three reports is not logged.** Claude Code sends many

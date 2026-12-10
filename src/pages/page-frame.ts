@@ -64,6 +64,7 @@ form.search input { width:24rem; max-width:100%; }
 table.matches th:first-child { width:40%; }
 .muted { color:var(--muted); }
 .text { white-space:pre-wrap; }
+.refusal { overflow-wrap:anywhere; }
 .said { font-size:.85rem; margin-top:.15em; }
 .number { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .time { font-variant-numeric:tabular-nums; white-space:nowrap; }

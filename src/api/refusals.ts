@@ -158,12 +158,42 @@ function projectsIfUnknown(error: Error, projects: Projects): object {
 }
 
 export const answerNoAddress: NotFoundHandler = (context: Context) =>
-	context.json(
-		{
-			refusal: `There is no address ${context.req.method} ${context.req.path}: check the method and the path.`,
-		},
-		DOES_NOT_EXIST,
+	context.json({ refusal: noAddressRefusal(context) }, DOES_NOT_EXIST);
+
+// The page that says an address is not there, with the line of refusal.
+export type NoAddressPage = {
+	serveNoAddress(refusal: string): Response;
+};
+
+// The first parts of a path under which every answer is JSON: the REST API,
+// the MCP tools and the telemetry intake.
+const FIRST_PARTS_OF_JSON = new Set(["api", "mcp", "v1"]);
+
+// A browser that asks for a page that is not there gets a page with a way
+// back; any other caller gets the refusal as JSON.
+export function answerNoAddressOrPage(page: NoAddressPage): NotFoundHandler {
+	return (context: Context) =>
+		isPageAskedFor(context)
+			? page.serveNoAddress(noAddressRefusal(context))
+			: answerNoAddress(context);
+}
+
+// HEAD is not GET here: Hono routes a HEAD as a GET, but the request keeps
+// its own method.
+function isPageAskedFor(context: Context): boolean {
+	const accept = context.req.header("accept") ?? "";
+	const firstPart = context.req.path.split("/")[1] ?? "";
+	return (
+		context.req.method === "GET" &&
+		accept.toLowerCase().includes("text/html") &&
+		!FIRST_PARTS_OF_JSON.has(firstPart)
 	);
+}
+
+// Hono gives the path decoded, so the line has it as the caller meant it.
+function noAddressRefusal(context: Context): string {
+	return `There is no address ${context.req.method} ${context.req.path}: check the method and the path.`;
+}
 
 // The MCP tools keep no session between calls, so there is no stream to open
 // with GET and no session to end with DELETE.

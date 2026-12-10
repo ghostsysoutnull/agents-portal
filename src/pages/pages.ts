@@ -9,6 +9,7 @@ import { projectLinkLine } from "./head-lines.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
 import { ItemView } from "./item-view.ts";
+import { noSuchAddressPage } from "./no-such-address-page.ts";
 import { noSuchPeriodPage } from "./no-such-period-page.ts";
 import { framedPage } from "./page-frame.ts";
 import type { ProjectChoice } from "./pages-and-api-head.ts";
@@ -119,6 +120,12 @@ export class Pages {
 			new ProjectsView(answer, this.#timeZone).render(),
 			FOUND,
 		);
+	}
+
+	// The refusal is the line the door makes. The page reads no address: the
+	// API answers at many paths that no page has.
+	serveNoAddress(refusal: string): Response {
+		return pageResponse(noSuchAddressPage(refusal), NOT_FOUND);
 	}
 
 	// The search is the address's `search`, as given. Without a word in it the

@@ -22,7 +22,9 @@ import { QuestionHold, type QuestionWait } from "./question-hold.ts";
 import {
 	answerMcpMethodNotAllowed,
 	answerNoAddress,
+	answerNoAddressOrPage,
 	answerRefusal,
+	type NoAddressPage,
 } from "./refusals.ts";
 import type { ReportLines } from "./report-lines.ts";
 import { RepositoryAddresses } from "./repository-addresses.ts";
@@ -49,7 +51,7 @@ export type McpEndpoint = {
 };
 
 // The portal's pages, each served as a whole HTML document.
-export type ProjectPages = {
+export type ProjectPages = NoAddressPage & {
 	serveProjects(): Promise<Response>;
 	serveProject(project: string, search?: string): Promise<Response>;
 	serveActivity(
@@ -199,7 +201,7 @@ export function buildApp({
 			context.req.param("session"),
 		),
 	);
-	app.notFound(answerNoAddress);
+	app.notFound(answerNoAddressOrPage(pages));
 	app.onError(answerRefusal(record.projects));
 	return { app, telegramTimer: buildTelegramTimer(api) };
 }

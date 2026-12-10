@@ -15,6 +15,9 @@ on [the records](records.md), [capture](capture.md) and
   second: a click on an option answers an agent's question on the Activity page.
   [Telegram](telegram.md), "The switch on the Activity page (AP-106)", has its rules.
 - **Pages read from the REST API.** A page shows nothing that the API does not return.
+  Since AP-244 there is one exception: the page for an address that is not there reads
+  no address, and shows the line the door makes for it. "The page for an address that
+  is not there (AP-244)" below has it.
 - **As of loading.** A page shows the state at the moment it was loaded, and says when
   that was. Reloading refreshes it. The Activity page is the one exception: it updates
   itself.
@@ -126,7 +129,8 @@ The sample has the look. What it cannot show is here.
   leads to `/api`.
 - **A page of no project has "All projects" and "Pages and API", and nothing between
   them:** the Projects page, the page of pages and API whatever project it has chosen,
-  and the page that says a project does not exist. Until AP-243 it had "All projects"
+  the page that says a project does not exist, and since AP-244 the page for an address
+  that is not there. Until AP-243 it had "All projects"
   alone.
 - **The link that is the page itself is marked, and is no link.** It carries
   `aria-current="page"`. Which one:
@@ -145,7 +149,8 @@ The sample has the look. What it cannot show is here.
 - **The row is the first thing in the head,** across its whole width, so it stays at the
   top of the window as the head does. It is a `nav` with the label "Pages".
 - **A page with no head gets one that holds the row alone,** above what the page has
-  now: the pages that say a project, a thing of a project or a period does not exist.
+  now: the pages that say a project, a thing of a project or a period does not exist,
+  and since AP-244 the page for an address that is not there.
   The page of a thing or a period that does not exist is of a project, and has the whole
   row.
 - **A period that is none is refused before the project is read,** as "The Quality page,
@@ -296,6 +301,56 @@ The page reads it. It needs no project, and answers on a portal with none.
   show.
 - **The page does not update itself.** It says when it was loaded, as the others do.
 
+## The page for an address that is not there (AP-244)
+
+Added on 2026-12-09, with AP-244. A human who mistypes an address, or cuts one back,
+such as to `/projects/AP/slices`, gets a page with a way back. Until then the browser
+showed the API's refusal as a line of JSON, with no link:
+[the review of the addresses](addresses-review.md) has what was found. The page has the
+look of the page that says a project does not exist, so it has no sample. The human chose
+the change on 2026-12-09, from the review, and sees the page on a second portal before it
+is pushed.
+
+- **Who gets the page:** a request that no address answers, when all three hold. Its
+  method is `GET`. Its `Accept` header holds `text/html`, in any case of letters, as a
+  browser's does. And the first part of its path is none of `api`, `mcp` and `v1`.
+- **Every other request that no address answers gets the refusal as JSON, as before:**
+  one with another method, one that does not ask for `text/html`, such as `curl` with
+  no header, which asks for `*/*`, and one under `/api/`, `/mcp` or `/v1`. So an agent
+  that calls with `curl` and leaves `/api` out of an address still reads the line of
+  refusal as JSON, and one whose tool asks for `text/html` reads the same line on the
+  page. An address of the API never answers with a page of HTML.
+- **The first part of the path is what stands between its first and its second `/`.**
+  `/apix` and `/api-old/x` get the page; `/api/`, `/api/x`, `/mcp`, `/v1` and `/v1/x` do
+  not. `/api` itself is the page of pages and API. The three names are told by their
+  small letters, as the addresses are: `/API/x` gets the page.
+- **The page:** the status 404; a head that holds the row of links alone, as a page of no
+  project has it, with "All projects" and "Pages and API" and none marked; the heading
+  "No such address", which is the tab's title too; and one line, the refusal as the API
+  words it: "There is no address GET /projects/AP/slices: check the method and the
+  path." The line is the door's own, word for word: it has the path decoded, so
+  `/projects/%3Cb%3E/x` is written `/projects/<b>/x`, with its characters escaped as in
+  every text of a page. A long path wraps inside the page.
+- **The row is the way back.** The page has no other link.
+- **The page reads no address of the API.** It cannot: the API has an address at many of
+  these paths, such as `/projects/AP/slices`, and would answer with its list. The line
+  is made where the refusal is made today, for a request that no address answers.
+- **It does not say when it was loaded,** as the pages that say a project or a thing does
+  not exist do not: what it says does not change.
+- **`HEAD` is not `GET`:** a `HEAD` request that no address answers is refused as
+  before.
+- **The log at the door** has it as it has the page for a project that does not exist:
+  the method, the path and 404, with no line. The path says which address it was.
+- **A path inside a project that exists gets the same page,** with the row of no project:
+  the page does not read the project.
+- **Tried on 2026-12-09 on the running portal,** with `Accept: text/html`: `/nope`,
+  `/projects`, `/projects/AP/`, `/projects/AP/slices`, `/setup/x` and `/apix` each
+  answer 404 and the refusal as JSON today, as `/mcp`, `/v1` and `/v1/x` do, and as a
+  `POST` to `/nope` does.
+- **What a browser asks for was tried too,** on this machine, with the Chromium of
+  `tools/page-picture.sh` and a listener that prints the header: its `Accept` starts
+  with `text/html,application/xhtml+xml`.
+
 ## The six pages
 
 A seventh, the Slice page, was added on 2026-12-05, with AP-52. What it shows, and what
@@ -314,6 +369,9 @@ The Worktrees page was added with AP-226: each folder of a project's clone, with
 branch, the live sessions at work in it, and its figures, linked from the Project page's
 head, and since AP-242 from the row of links on every page.
 [Worktrees](worktrees.md), "The Worktrees page", has it.
+
+The page for an address that is not there was added with AP-244: "The page for an
+address that is not there (AP-244)" above has it.
 
 The page of pages and API was added with AP-243: every page and every address the portal
 answers at, each with a line that says what it does. "The page of pages and API
