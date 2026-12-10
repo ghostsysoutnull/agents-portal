@@ -18,6 +18,8 @@ The public site and the public repository were added and agreed on 2026-12-08.
 Worktrees were added and agreed on 2026-12-08.
 Links between the pages, and a page of every address, were added on 2026-12-09, at the
 human's word.
+The speedometer of the timeline was added and agreed on 2026-12-09, on a sample the
+human agreed.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -55,7 +57,7 @@ Agreed on 2026-12-04.
 | Cost | Model, effort and tokens for each session and each sub-agent, captured without agent effort. |
 | Time | Elapsed time, agent working time and waiting, for each work item and each session. How long a defect lived before it was found. The share of time that goes to fixing defects. |
 | Overhead | The portal's own share of each session's tokens. |
-| Human views | Pages that show: where a project stands, what is happening in it now, each defect with its cause, and cost, time and defects for each kind of work by model and effort. The page of what is happening now updates itself. Added on 2026-12-07: that page has a timeline of the live sessions, for when several work at once. "The timeline" below has it in full. Added on 2026-12-09, at the human's word, after a review found no list of the pages and no way from one page to another but through the Project page: every page has a row of links to the Projects page and to the project's Activity, Quality and Worktrees pages; one page lists every page and every address the portal answers at, each with a line that says what it does; a page lists all of a project's sessions; and an address that is not found shows a page with links back. [The review of the addresses](../design/addresses-review.md) has what was found. |
+| Human views | Pages that show: where a project stands, what is happening in it now, each defect with its cause, and cost, time and defects for each kind of work by model and effort. The page of what is happening now updates itself. Added on 2026-12-07: that page has a timeline of the live sessions, for when several work at once. "The timeline" below has it in full. Added on 2026-12-09: the timeline says how fast the project spends now. "The speedometer" below has it in full. Added on 2026-12-09, at the human's word, after a review found no list of the pages and no way from one page to another but through the Project page: every page has a row of links to the Projects page and to the project's Activity, Quality and Worktrees pages; one page lists every page and every address the portal answers at, each with a line that says what it does; a page lists all of a project's sessions; and an address that is not found shows a page with links back. [The review of the addresses](../design/addresses-review.md) has what was found. |
 | Access | An MCP server for agents. A REST API that covers everything the pages show and everything agents do. |
 | Projects | Several projects in one flat list. |
 | Setup by agents | An agent creates a project and sets up its repository. The human's only steps belong to Claude Code: approving the repository's MCP server once, and switching telemetry on once per machine. Added on 2026-12-07: one step that belongs to the terminal, once per machine, so that a tab shows a session's title: in Windows Terminal, turning off "Suppress title changes" for the profile. Every other action in the portal is open to agents too. Rare actions such as setup add no weight to an ordinary session. |
@@ -219,6 +221,49 @@ which of them were busy a moment ago and which had gone quiet.
   the work it tells of, so the last seconds of a run fill in when its report comes.
 - **Not on it:** the sessions that ended, and any stretch of time before the last 30
   minutes. The pages of a session and of a work item have those.
+
+## The speedometer
+
+Added on 2026-12-09, at the human's word, on a sample the human agreed. The page of what
+is happening now said what each live session had spent so far, as a total. Nothing said
+how fast the sessions spend now: a session that spends fast was seen only by watching
+its total climb. "Speedometer" is the human's word for it. The page calls it "spending".
+
+- **The timeline says how fast the project spends now:** the estimated money a minute
+  of the project's sessions together, with their sub-agents, as the panel's largest
+  figure, and their output tokens a minute beside it, smaller. It counts every session
+  of the project, also one that ended in those minutes and has no lane, so that the
+  trace of a minute does not change when a session ends. The lanes' figures can
+  therefore add up to less.
+- **A row of the timeline traces it:** the money a minute over the panel's minutes,
+  under the times and over the lanes, on the same scale of time as the lanes, so that
+  a rise begins where the runs that caused it reported. The row says the highest value in view,
+  and under the pointer the money and the output tokens a minute of that moment.
+- **Each lane's head has its session's own figure:** the money a minute of that session
+  with its sub-agents, such as "$1.02 a minute". The figure of a session that spent
+  nothing is muted.
+- **A figure counts the 60 seconds before its moment.** A report reaches the portal only
+  once its request to the model has ended, so a figure of the instant would stand at
+  zero and then jump. On 2026-12-09, of the 178 requests that this build made in 18
+  minutes, half took less than 4 seconds and the longest took 64.
+- **Money is the main figure, not all the tokens.** In the same 18 minutes, 94.8% of all tokens were read from the cache and 0.8% were output. The sum of
+  all tokens would show how much the sessions hold in mind, not how much they do. Money
+  weighs each kind of token by its price. It is an estimate, as everywhere: on a
+  subscription it is not what the human pays.
+- **It is a figure and a trace, not a dial.** A dial needs a highest value and a red
+  part, and spending has no such value of its own. The trace lets the human hold the
+  spending now against the minutes before.
+- **It moves with the timeline:** it updates every 5 seconds with the rest of the page,
+  and the trace flows left with the lanes.
+- **It comes from the record.** The agents do nothing for it, and the portal answers it
+  through the API, as it does everything a page shows. No program runs beside the
+  portal for it.
+- **What it cannot show:** what a request costs while it is under way. A long request
+  shows when its report comes, which is when the request ends, and counts in the
+  figures for the 60 seconds after that end.
+- **Not on it:** a limit on the spending, and a warning when it is passed; the spending
+  of any stretch of time before the last 30 minutes. Both are under "Later". The pages
+  of a session and of a work item have what each has spent in all.
 
 ## The public site and the public repository
 
@@ -479,7 +524,8 @@ The human's choice did not name these. Each is here for the reason given.
 | The files a commit changed, and the lines it added and removed | The first line of its message says what it is for. |
 | Commits on a slice's page | Each of the slice's work items shows its own. |
 | Groups of projects, their nesting and roll-up | One human with a few projects can read them one by one. |
-| A timeline of a past stretch of time, or of sessions that ended | Added on 2026-12-07. The timeline shows the live sessions and the last 30 minutes at most. A session's own page tells what it did. |
+| A timeline of a past stretch of time, or of sessions that ended | Added on 2026-12-07. The timeline shows the live sessions and the last 30 minutes at most. A session's own page tells what it did. Since 2026-12-09 this holds for the timeline's spending too. |
+| A limit on the spending, and a warning when it is passed | Added on 2026-12-09. The timeline shows how fast the project spends, and the human judges it. What is too fast is not known yet: the first figures are of one evening. |
 | Waiting split by cause | The first version shows waiting as one total. Showing waiting on a human apart comes next. |
 | Several humans, accounts and permissions | The first version has one human. |
 | Pages where humans create and edit work | The first version's pages only show. |

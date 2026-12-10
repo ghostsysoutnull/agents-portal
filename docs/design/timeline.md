@@ -332,7 +332,10 @@ These follow from [capture](capture.md), as "What 'live' cannot show" in
   timeline at the next update. The panel Sessions has those found dead.
 - **What no session did:** a push, and what an API caller did. The feed has them.
 - **More than 30 minutes,** and a stretch of time that is not the last.
-- **Tokens and money.** The cards of the sessions have them.
+- **Tokens and money, as totals.** The cards of the sessions have them. Since
+  2026-12-09 the [scope](../scope/scope.md), "The speedometer", puts on the timeline how
+  fast the project spends now, in money and output tokens a minute. Its design is not
+  written yet, and nothing of it is built.
 
 ## The work items
 
