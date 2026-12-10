@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { serve } from "@hono/node-server";
 import type { Hono } from "hono";
+import { ADDRESS_LINES, type AddressLines } from "./api/address-lines.ts";
 import { type BuiltPortal, buildApp, type TelegramTimer } from "./api/app.ts";
 import type { PortalEnv } from "./api/portal-env.ts";
 import type { PortalRecord } from "./api/portal-record.ts";
@@ -187,6 +188,8 @@ export type AppAssembly = {
 	// Left out, it is the portal's own copy of the script, in the templates
 	// of that folder.
 	readonly worktreeScript?: WorktreeScript;
+	// Left out, it is the portal's own table of lines.
+	readonly addressLines?: AddressLines;
 };
 
 // What the portal is handed to reach Telegram, to send what happens and the
@@ -232,6 +235,7 @@ export function assemblePortal({
 	port = DEFAULT_PORT,
 	folder = portalFolder(),
 	worktreeScript = worktreeScriptOf(worktreeScriptFileIn(folder)),
+	addressLines = ADDRESS_LINES,
 }: AppAssembly): AssembledPortal {
 	const logger = new Logger({ output, clock, timeZone });
 	const notReached = new NotReachedTimes(clock);
@@ -249,6 +253,7 @@ export function assemblePortal({
 		}),
 		worktreeScript,
 		worktreeScriptFile: worktreeScriptFileIn(folder),
+		addressLines,
 		buildMcpEndpoint: (api) => new McpEndpoint({ api, logger }),
 		buildPages: (api) => new Pages(api, timeZone),
 		buildTelegramTimer: (api) =>

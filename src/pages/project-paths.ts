@@ -91,6 +91,18 @@ export function questionsAddress(project: string): string {
 	return `/api${projectPath(project)}/questions`;
 }
 
+// The page of pages and API, one of the two pages whose address is not its
+// REST address without /api.
+export const PAGES_AND_API_ADDRESS = "/api";
+
+// The page of pages and API, whose links open the answers of the given
+// project; with none, of the project it chooses itself.
+export function pagesAndApiPath(project?: string): string {
+	return project === undefined
+		? PAGES_AND_API_ADDRESS
+		: `${PAGES_AND_API_ADDRESS}?project=${encodeURIComponent(project)}`;
+}
+
 // The Session page, and the address it is made from.
 export function sessionPath(project: string, session: number | string): string {
 	return `${projectPath(project)}/sessions/${encodeURIComponent(session)}`;

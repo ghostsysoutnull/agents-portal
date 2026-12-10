@@ -8,6 +8,23 @@ import { TIMELINE_STYLES } from "./timeline-styles.ts";
 // The green of done, of a claim held, and of the closing note's line.
 const GREEN = "#7ee787";
 
+// The row's last link, Pages and API, stands at its right end, whether it is
+// a link or the marked page. Then the page of pages and API itself.
+const PAGES_AND_API_STYLES = `nav.pages > :last-child { margin-left:auto; }
+table.addresses td:first-child { white-space:nowrap; width:1%; }
+table.addresses td:nth-child(2) { white-space:nowrap; width:1%; }
+table.addresses tr.group th { text-align:left; padding-top:.5em; padding-bottom:.5em; }
+table.addresses tr.group th .count { font-weight:400; margin-left:.4em; }
+.address code, code.address { background:none; padding:0; font-size:.88rem; }
+a.address { text-decoration:none; } a.address:hover code { text-decoration:underline; }
+a.address code { color:var(--link); }
+.address .part { color:#ffc857; }
+.method { font:600 .72rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; min-width:3.1em; text-align:center; }
+td.method-cell { text-align:center; }
+.for-project { font-size:.9rem; margin:.2em 0 0; }
+.for-project strong a { color:var(--fg); text-decoration:none; }
+.for-project strong a:hover { text-decoration:underline; }`;
+
 const STYLES = new Html(`
 :root { color-scheme: dark; --bg:#0b0d10; --fg:#f2f5f8; --muted:#b4bfcc;
   --line:#5a6678; --tint:#161a20; --link:#6cb6ff; }
@@ -382,6 +399,7 @@ ${TIMELINE_STYLES}
 table.wt .folder { font-weight:600; }
 table.wt .acts { white-space:nowrap; text-align:right; }
 table.wt .why, table.wt .start { display:block; margin-top:.35em; white-space:normal; text-align:left; }
+${PAGES_AND_API_STYLES}
 `);
 
 export type PageParts = {

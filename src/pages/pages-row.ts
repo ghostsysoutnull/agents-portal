@@ -1,6 +1,7 @@
 import { type Html, html } from "./html.ts";
 import {
 	activityPath,
+	pagesAndApiPath,
 	projectPath,
 	totalsPath,
 	worktreesPath,
@@ -13,6 +14,7 @@ export type MarkedPage =
 	| "activity"
 	| "quality"
 	| "worktrees"
+	| "pages-and-api"
 	| "none";
 
 type PagesRowPlace = {
@@ -30,19 +32,24 @@ type PageLink = {
 const ALL_PROJECTS_ADDRESS = "/";
 
 // The row of links to the other pages, the first thing in a page's head: "All
-// projects" alone on a page of no project, and on a page of a project the
-// project's pages after a thin line.
+// projects" first and "Pages and API" last, at the row's right end; on a page
+// of a project, the project's pages between them, after a thin line.
 export function pagesRow({ project, marked }: PagesRowPlace): Html {
 	const allProjects = pageLink(marked, {
 		page: "all-projects",
 		text: "All projects",
 		address: ALL_PROJECTS_ADDRESS,
 	});
+	const pagesAndApi = pageLink(marked, {
+		page: "pages-and-api",
+		text: "Pages and API",
+		address: pagesAndApiPath(project),
+	});
 	if (project === undefined) {
-		return html`<nav class="pages" aria-label="Pages">${allProjects}</nav>`;
+		return html`<nav class="pages" aria-label="Pages">${allProjects}${pagesAndApi}</nav>`;
 	}
 	const links = projectLinks(project).map((link) => pageLink(marked, link));
-	return html`<nav class="pages" aria-label="Pages">${allProjects}<span class="bar"></span>${links}</nav>`;
+	return html`<nav class="pages" aria-label="Pages">${allProjects}<span class="bar"></span>${links}${pagesAndApi}</nav>`;
 }
 
 // A head that holds the row alone, for a page that has no head of its own.

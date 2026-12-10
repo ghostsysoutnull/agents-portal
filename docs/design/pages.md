@@ -118,10 +118,16 @@ The sample has the look. What it cannot show is here.
 
 - **The links, in this order:** "All projects", to `/`. Then, on a page of a project, a
   thin upright line and "Project", "Activity", "Quality" and "Worktrees", to the
-  project's page and to its `/activity`, `/totals` and `/worktrees`. Each address is
-  written with nothing after a `?`.
-- **A page of no project has "All projects" alone:** the Projects page, and the page that
-  says a project does not exist.
+  project's page and to its `/activity`, `/totals` and `/worktrees`. Each of these five
+  addresses is written with nothing after a `?`.
+- **"Pages and API" is the row's last link, at its right end, on every page,** since
+  AP-243. On a page of a project it leads to `/api?project=` and the project's key, so
+  that the links of that page open that project's answers. On a page of no project it
+  leads to `/api`.
+- **A page of no project has "All projects" and "Pages and API", and nothing between
+  them:** the Projects page, the page of pages and API whatever project it has chosen,
+  and the page that says a project does not exist. Until AP-243 it had "All projects"
+  alone.
 - **The link that is the page itself is marked, and is no link.** It carries
   `aria-current="page"`. Which one:
 
@@ -132,6 +138,7 @@ The sample has the look. What it cannot show is here.
   | Activity, whatever its `minutes` and `models` | Activity |
   | Quality, whatever its `days` | Quality |
   | Worktrees | Worktrees |
+  | Pages and API, with no `project` or with the key of a project | Pages and API |
   | Item, Slice, Epic, Session, Retrospective | None |
   | A page that says a project, a thing of a project or a period does not exist | None |
 
@@ -147,6 +154,142 @@ The sample has the look. What it cannot show is here.
   links to the three periods did so before.
 - **The Project page's head loses its three links,** Activity, Quality and Worktrees: the
   row has them. The rows of the Projects page keep theirs, under each project.
+
+## The page of pages and API (AP-243)
+
+Added on 2026-12-09, with AP-243, on a sample the human agreed:
+[the page of pages and API](samples/pages-and-api-look.html). One page lists every page
+and every address the portal answers at, each with a line that says what it does. Until
+then no list of the pages existed, and the addresses of the API were spread over twelve
+design docs, which also name addresses the code does not have yet:
+[the review of the addresses](addresses-review.md) has what was found. The sample has
+the look. What it cannot show is here.
+
+The sample takes the place of two things the review's change 2 said. The link to the
+page is in the row of links, not at the foot of every page. And a row does not say who
+calls its address: no test could hold that true, so it would fall behind.
+
+**The address `GET /addresses`**
+
+The page reads it. It needs no project, and answers on a portal with none.
+
+- **It is made, at the moment of the answer, from the app's own table of routes:** every
+  route whose method is `GET` or `POST`, as the running app has them, the pages and this
+  address among them. Read on 2026-12-09 from the app that `assembleApp` builds, before
+  this work item added its two: 78 such
+  routes, no two with the same method and path, and 5 of the method `ALL`, which are not
+  addresses: the four that stand before the addresses, which are the log at the door,
+  the door's two checks and the recorder of signs of life, and the refusal of every
+  other method at `/mcp/{project}`.
+- **A method and a path are in the answer once,** also when the table of routes has them
+  more than once, as it does for an address with a step of its own before it.
+- **An address that answers every method is not listed.** There is none today but that
+  refusal. Nor is a path with a pattern or a wildcard in it: there is none today, and
+  the session that adds one settles how it is written. Every other route of `GET` or
+  `POST` is listed, whatever characters its path holds.
+- **Each route is joined, by its method and its path as the code has it,** with
+  `:project`, **with its line in the code:** one table of lines, in one file. The
+  address is handed its table when it is built, so that a test can hand it one with a
+  line missing. A line has the part of the answer the address belongs
+  in, its text, for a page its name, for an address of the API its group, and, for an
+  address that refuses a call without a query, that query's name.
+- **A route with no line is still in the answer,** in `noLine`. So the list is whole even
+  when a line is missing. **A line with no route is not in the answer.**
+- **A test holds the two together:** it fails for a route with no line, and for a line
+  with no route, and says which. It is how a session that adds an address learns to
+  write its line.
+- **An address is written as the docs write it:** the whole path, `/api` included, with
+  `{project}` where the code has `:project`. A part keeps the name the code gives it.
+
+```json
+{
+  "asOf": "2026-12-09T23:14:07.000Z",
+  "pages": [
+    { "name": "Projects", "address": "/", "what": "Every project and how it stands." }
+  ],
+  "api": [
+    {
+      "group": "Projects",
+      "addresses": [
+        { "method": "GET", "address": "/api/projects", "what": "All projects." },
+        { "method": "GET", "address": "/api/projects/{project}/search", "what": "…", "needsQuery": "text" }
+      ]
+    }
+  ],
+  "others": [
+    { "method": "POST", "address": "/mcp/{project}", "what": "The MCP tools of a project, for an agent." }
+  ],
+  "noLine": [{ "method": "GET", "address": "/api/projects/{project}/new-thing" }]
+}
+```
+
+- **`asOf`** is the record's clock at the moment of the answer, as in `GET /standings`.
+- **The order** is the order of the table of lines: the pages, then the groups, then the
+  addresses in a group. The sample has it. `noLine` is in the order of the paths as the
+  answer writes them, with `{project}`, and for one path `GET` before `POST`.
+- **A group none of whose lines has a route** is not in the answer.
+- **`needsQuery`** is there only for an address that answers 400 without that query.
+  Tried on 2026-12-09 on the running portal, before this address was the 21st: of the
+  20 addresses of the API that read and need nothing but a project, or nothing, only `GET /projects/{project}/search`
+  does, without `text`. A test holds it: it asks every such address, for a project that
+  exists and with no query, and expects 400 from those with `needsQuery` and 200 from
+  the others.
+- **The lines are the sample's,** word for word, with three changes. From the build on the
+  code has them, and the sample is not kept in step.
+  - `GET /api/addresses` is new, the last of the group "Projects": "Every address the
+    portal answers at, with a line that says what each does."
+  - `GET /api/projects/{project}/retrospectives/periods` came with AP-251 while this was
+    built, and the test of the lines named it at the first run with it: "The work
+    finished before the first retrospective and after each one, with its cost, time and
+    faults." It stands after `since-last`.
+  - `GET /api/projects/{project}/events` reads: "The event log itself, from a given time.
+    Without one it is the whole log, which is large." For this build it is 19 MB.
+
+**The page**
+
+- **Its address is `/api`,** which answered "There is no address" until now. Like the
+  Projects page it does not follow "a page's address is its REST address without
+  `/api`".
+- **It reads `GET /addresses` and `GET /projects`.**
+- **The project the links open** is the one whose key the address has as `project`, such
+  as `/api?project=AP`. With no `project`, it is the first of `GET /projects`, the
+  project created first. With a key that no project has, the page is the one that says a
+  project does not exist, with 404, as for every other page.
+- **The key is looked up in the list of `GET /projects`.** For one that is not in it, the
+  page reads `GET /projects/{project}` with that key, and shows its line of refusal, as
+  the other pages do for a project that does not exist. Tried on 2026-12-09 on the
+  running portal with `ZZ`, `ap`, a space, `/`, `../..`, 300 letters, `<script>` and a
+  null character: each is refused with 404 and that line. An empty `project` is as none.
+  The keys `.` and `..` are the two that differ: the address folds them away before the
+  API sees them, so the page is the same one, with 404, and its line is that of an
+  address that is not there.
+- **On a portal with no project,** and no `project` in the address, the page is shown,
+  the line "The links open the answers for" is left out, and an address that needs a
+  project is text.
+- **The head:** the row of links, with "Pages and API" marked; the heading "Pages and
+  API"; a small line with the counts, taken from the answer, "11 pages, 67 addresses of
+  the API and 3 more."; and on the right when the page was loaded, then "The links open
+  the answers for", the project's name and its key. With `noLine` not empty, the small
+  line ends ", and 2 with no line yet." With one, ", and 1 with no line yet."
+- **The chosen project's name links to its Project page,** as a project named on any page
+  does.
+- **With more than one project,** the other projects follow the chosen one on that line,
+  after "· or for": each one's name, a link to `/api?project=` and its key, with " · "
+  between them. Here a project's name does not lead to its own page: it chooses. It is
+  the one place where "everything links" does not hold for a project.
+- **Three panels, as the sample has them:** "Pages", "API" and "For agents and Claude
+  Code", each with its count in its heading. The API's addresses stand under a row for
+  each group, with the group's count.
+- **A fourth panel, "With no line yet",** only when `noLine` is not empty: the method and
+  the address of each, and no text.
+- **An address is a link** when its method is `GET`, it has no `needsQuery`, and its only
+  part to fill is `{project}`, or it has none. The link leads to the address with the
+  chosen project's key in place of `{project}`; what is written stays `{project}`. With
+  no project chosen, an address with `{project}` is text.
+- **The page's own row, `/api`, is no link.** It is the page.
+- **An address that writes is text,** never a link and never a button: the pages only
+  show.
+- **The page does not update itself.** It says when it was loaded, as the others do.
 
 ## The six pages
 
@@ -166,6 +309,10 @@ The Worktrees page was added with AP-226: each folder of a project's clone, with
 branch, the live sessions at work in it, and its figures, linked from the Project page's
 head, and since AP-242 from the row of links on every page.
 [Worktrees](worktrees.md), "The Worktrees page", has it.
+
+The page of pages and API was added with AP-243: every page and every address the portal
+answers at, each with a line that says what it does. "The page of pages and API
+(AP-243)" above has it.
 
 ### 1. Projects
 

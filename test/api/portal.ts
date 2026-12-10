@@ -43,10 +43,11 @@ export type PortalTiming = {
 };
 
 // What a test may hand the portal: a connection to Telegram, a worktree
-// script of its own, a folder for its code, and lengths of time of its own.
+// script of its own, a folder for its code, a table of lines for its
+// addresses, and lengths of time of its own.
 export type PortalOptions = Pick<
 	AppAssembly,
-	"telegram" | "worktreeScript" | "folder"
+	"telegram" | "worktreeScript" | "folder" | "addressLines"
 > &
 	PortalTiming;
 

@@ -1,6 +1,7 @@
 import type { ActivityAnswer } from "./activity-answer.ts";
 import type { ProjectIdentity } from "./activity-head.ts";
 import { ActivityView } from "./activity-view.ts";
+import type { AddressesAnswer } from "./addresses-answer.ts";
 import type { EpicAnswer, EpicsAnswer } from "./epic-answer.ts";
 import { epicView } from "./epic-view.ts";
 import { EPIC, type GroupKind, SLICE } from "./group-kind.ts";
@@ -10,6 +11,8 @@ import type { ItemAnswer } from "./item-answer.ts";
 import { ItemView } from "./item-view.ts";
 import { noSuchPeriodPage } from "./no-such-period-page.ts";
 import { framedPage } from "./page-frame.ts";
+import type { ProjectChoice } from "./pages-and-api-head.ts";
+import { PagesAndApiView } from "./pages-and-api-view.ts";
 import { rowOnlyHead } from "./pages-row.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
 import {
@@ -80,6 +83,8 @@ type NumberedPage = {
 };
 
 const STANDINGS_PATH = "/standings";
+const PROJECTS_PATH = "/projects";
+const ADDRESSES_PATH = "/addresses";
 
 const FOUND = 200;
 const NOT_FOUND = 404;
@@ -176,15 +181,20 @@ export class Pages {
 	// The Activity page's head names the project, which only the list of
 	// projects answers. The project is known by now, so it is in the list.
 	async #getIdentity(project: string): Promise<ProjectIdentity> {
-		const read = await this.#read("/projects");
-		const { projects } = read.body as {
-			readonly projects: readonly ProjectIdentity[];
-		};
+		const projects = await this.#readProjects();
 		const identity = projects.find(({ key }) => key === project);
 		if (identity === undefined) {
 			throw new Error(`The list of projects has no project ${project}.`);
 		}
 		return identity;
+	}
+
+	// In the order they were created.
+	async #readProjects(): Promise<readonly ProjectIdentity[]> {
+		const { projects } = (await this.#readFound(PROJECTS_PATH)) as {
+			readonly projects: readonly ProjectIdentity[];
+		};
+		return projects;
 	}
 
 	// The period is the address's `days`, as text. A `days` that is no period is
@@ -219,6 +229,40 @@ export class Pages {
 		const identity = await this.#getIdentity(project);
 		const view = new WorktreesView(identity, answer, this.#timeZone);
 		return pageResponse(view.render(), FOUND);
+	}
+
+	// The project is the address's `project`, as given: its links open that
+	// project's answers. With none, or an empty one, they open those of the
+	// project created first.
+	async servePagesAndApi(project = ""): Promise<Response> {
+		const choice = await this.#readChoice(project);
+		if (choice.chosen === undefined && project !== "") {
+			return this.#refuseUnknownProject(project);
+		}
+		const answer = (await this.#readFound(ADDRESSES_PATH)) as AddressesAnswer;
+		const view = new PagesAndApiView(answer, choice, this.#timeZone);
+		return pageResponse(view.render(), FOUND);
+	}
+
+	async #readChoice(project: string): Promise<ProjectChoice> {
+		const projects = await this.#readProjects();
+		const chosen =
+			project === ""
+				? projects[0]
+				: projects.find(({ key }) => key === project);
+		return { chosen, projects };
+	}
+
+	// A key that no project has is refused as on every other page, with the
+	// line the project's own address answers.
+	async #refuseUnknownProject(project: string): Promise<Response> {
+		const read = await this.#read(projectPath(project));
+		if (read.found) {
+			throw new Error(
+				`The list of projects has no project ${project}, which ${projectPath(project)} answers.`,
+			);
+		}
+		return pageResponse(unknownProjectPage(read.body.refusal), NOT_FOUND);
 	}
 
 	// The project is known by now, so its retrospectives are found.

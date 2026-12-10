@@ -24,6 +24,10 @@ function rowOf(page: string): RowLink[] {
 
 const ALL_PROJECTS: RowLink = { text: "All projects", address: "/" };
 const BAR: RowLink = { text: "|" };
+const PAGES_AND_API: RowLink = { text: "Pages and API", address: "/api" };
+
+// The row of a page of no project.
+const ROW_OF_NO_PROJECT = [ALL_PROJECTS, PAGES_AND_API];
 
 // The row of a page of project AP with the marked link, which has no address.
 function rowOfAp(marked: string | undefined): RowLink[] {
@@ -33,19 +37,24 @@ function rowOfAp(marked: string | undefined): RowLink[] {
 		{ text: "Quality", address: "/projects/AP/totals" },
 		{ text: "Worktrees", address: "/projects/AP/worktrees" },
 	].map((link) => (link.text === marked ? { text: link.text } : link));
-	return [ALL_PROJECTS, BAR, ...links];
+	return [
+		ALL_PROJECTS,
+		BAR,
+		...links,
+		{ text: "Pages and API", address: "/api?project=AP" },
+	];
 }
 
 async function pageOf(portal: Portal, path: string): Promise<string> {
 	return (await portal.getPage(path)).text;
 }
 
-test("the Projects page has the row with All projects alone, marked", async () => {
+test("the Projects page has the row with All projects, marked, and Pages and API", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const page = await pageOf(portal, "/");
 
-	assert.deepEqual(rowOf(page), [{ text: "All projects" }]);
+	assert.deepEqual(rowOf(page), [{ text: "All projects" }, PAGES_AND_API]);
 });
 
 test("the Projects page of a portal with no project has the row too", async () => {
@@ -53,7 +62,7 @@ test("the Projects page of a portal with no project has the row too", async () =
 
 	const page = await pageOf(portal, "/");
 
-	assert.deepEqual(rowOf(page), [{ text: "All projects" }]);
+	assert.deepEqual(rowOf(page), [{ text: "All projects" }, PAGES_AND_API]);
 });
 
 test("the Project page marks Project, with a search and without", async () => {
@@ -141,7 +150,7 @@ test("the pages that say a session, a slice, an epic and a retrospective do not 
 	}
 });
 
-test("the page that says a project does not exist has All projects alone, marking none", async () => {
+test("the page that says a project does not exist has All projects and Pages and API, marking none", async () => {
 	const portal = new Portal();
 
 	for (const path of [
@@ -153,7 +162,48 @@ test("the page that says a project does not exist has All projects alone, markin
 	]) {
 		const page = await pageOf(portal, path);
 
-		assert.deepEqual(rowOf(page), [ALL_PROJECTS], path);
+		assert.deepEqual(rowOf(page), ROW_OF_NO_PROJECT, path);
+	}
+});
+
+test("the page of pages and API marks Pages and API, with no project and with the key of a project", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const plain = await pageOf(portal, "/api");
+	const chosen = await pageOf(portal, "/api?project=AP");
+
+	assert.deepEqual(rowOf(plain), [ALL_PROJECTS, { text: "Pages and API" }]);
+	assert.deepEqual(rowOf(chosen), [ALL_PROJECTS, { text: "Pages and API" }]);
+});
+
+test("the page of pages and API of a portal with no project marks Pages and API", async () => {
+	const portal = new Portal();
+
+	const page = await pageOf(portal, "/api");
+
+	assert.deepEqual(rowOf(page), [ALL_PROJECTS, { text: "Pages and API" }]);
+});
+
+test("the page of pages and API for a key no project has has All projects and Pages and API, marking none", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const page = await pageOf(portal, "/api?project=ZZ");
+
+	assert.deepEqual(rowOf(page), ROW_OF_NO_PROJECT);
+});
+
+test("Pages and API is the last thing in the row, which the styles put at its right end, as a link and as the marked page", async () => {
+	const portal = await portalWithTwoSessions();
+
+	for (const path of ["/projects/AP", "/", "/api"]) {
+		const page = await pageOf(portal, path);
+
+		assert.match(page, />Pages and API<\/(a|span)><\/nav>/, path);
+		assert.match(
+			page,
+			/nav\.pages > :last-child \{ margin-left:auto; \}/,
+			path,
+		);
 	}
 });
 
@@ -165,7 +215,7 @@ test("the page that says a period does not exist has the whole row, marking none
 	assert.deepEqual(rowOf(page), rowOfAp(undefined));
 });
 
-test("the row is the first thing in the head of the Projects page and of a page of a project", async () => {
+test("the row is the first thing in the head of the Projects page, of the page of pages and API and of a page of a project", async () => {
 	const portal = await portalWithTwoSessions();
 
 	for (const path of [
@@ -175,6 +225,7 @@ test("the row is the first thing in the head of the Projects page and of a page 
 		"/projects/AP/items/AP-1",
 		"/projects/AP/sessions/1",
 		"/projects/AP/retrospectives/1",
+		"/api",
 	]) {
 		const page = await pageOf(portal, path);
 
@@ -194,10 +245,14 @@ test("the Project page's head no longer has the links to Activity, Quality and W
 	assert.doesNotMatch(page, /<div class="links">/);
 });
 
-test("the page of a period that is none and the page of a project that does not exist have a head that holds the row alone", async () => {
+test("the page of a period that is none and the pages that say a project does not exist have a head that holds the row alone", async () => {
 	const portal = await portalWithTwoSessions();
 
-	for (const path of ["/projects/AP/totals?days=14", "/projects/NOPE"]) {
+	for (const path of [
+		"/projects/AP/totals?days=14",
+		"/projects/NOPE",
+		"/api?project=ZZ",
+	]) {
 		const page = await pageOf(portal, path);
 
 		assert.match(

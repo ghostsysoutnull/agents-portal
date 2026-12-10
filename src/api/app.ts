@@ -4,6 +4,8 @@ import type { NotReachedTimes } from "../telegram/not-reached-times.ts";
 import type { TelegramSetup } from "../telegram/telegram-setup.ts";
 import type { WorktreeScript } from "../worktrees/worktree-script.ts";
 import { ActivityAddress } from "./activity-address.ts";
+import type { AddressLines } from "./address-lines.ts";
+import { AddressesAddress, type RoutesOfApp } from "./addresses-address.ts";
 import { ArchiveAddresses } from "./archive-addresses.ts";
 import { CloneAddress } from "./clone-address.ts";
 import { CorrectionAddresses } from "./correction-addresses.ts";
@@ -62,6 +64,8 @@ export type ProjectPages = {
 	serveRetrospective(project: string, number: string): Promise<Response>;
 	serveSession(project: string, number: string): Promise<Response>;
 	serveWorktrees(project: string): Promise<Response>;
+	// The project is the address's `project`, as given.
+	servePagesAndApi(project?: string): Promise<Response>;
 };
 
 // The sending to Telegram and the reading from it, which run on their own
@@ -93,6 +97,9 @@ export type AppSetup = {
 	readonly worktreeScript: WorktreeScript;
 	// The whole path of the portal's own copy of the worktree script.
 	readonly worktreeScriptFile: string;
+	// The line of text for each address, which GET /addresses joins with the
+	// app's routes.
+	readonly addressLines: AddressLines;
 	// The MCP tools call the REST API inside the process, so they are built
 	// over it.
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
@@ -106,6 +113,7 @@ export type AppSetup = {
 
 // The REST API under /api, the MCP tools under /mcp, the telemetry intake at
 // /v1/logs, and the pages and the setup guide at the root, behind one door.
+// The page of pages and API is at /api itself, which the API does not answer.
 export function buildApp({
 	record,
 	allowedHosts,
@@ -117,10 +125,12 @@ export function buildApp({
 	setupGuide,
 	worktreeScript,
 	worktreeScriptFile,
+	addressLines,
 	buildMcpEndpoint,
 	buildPages,
 	buildTelegramTimer,
 }: AppSetup): BuiltPortal {
+	const app = new Hono<PortalEnv>();
 	const api = buildApi({
 		record,
 		telegram,
@@ -129,11 +139,12 @@ export function buildApp({
 		logger,
 		worktreeScript,
 		worktreeScriptFile,
+		addressLines,
+		routesOfApp: () => app.routes,
 	});
 	const mcp = buildMcpEndpoint(api);
 	const pages = buildPages(api);
 
-	const app = new Hono<PortalEnv>();
 	app.use(logAtTheDoor(logger));
 	app.use(requireOwnHost(allowedHosts));
 	app.use(requireJsonOnWrites);
@@ -145,6 +156,9 @@ export function buildApp({
 	new TelemetryAddress(record, reportLines).addTo(app);
 	new SetupAddress(setupGuide).addTo(app);
 	app.get("/", () => pages.serveProjects());
+	app.get("/api", (context) =>
+		pages.servePagesAndApi(context.req.query("project")),
+	);
 	app.get("/projects/:project", (context) =>
 		pages.serveProject(
 			context.req.param("project"),
@@ -199,7 +213,8 @@ type ApiSetup = Pick<
 	| "logger"
 	| "worktreeScript"
 	| "worktreeScriptFile"
->;
+	| "addressLines"
+> & { readonly routesOfApp: RoutesOfApp };
 
 // The REST API on its own, without the door: it answers its refusals itself,
 // so that it can be called inside the process.
@@ -211,6 +226,8 @@ function buildApi({
 	logger,
 	worktreeScript,
 	worktreeScriptFile,
+	addressLines,
+	routesOfApp,
 }: ApiSetup): Hono<PortalEnv> {
 	const api = new Hono<PortalEnv>();
 	api.use("/projects/:project/*", recordSignOfLifeOnReads(record.signsOfLife));
@@ -245,6 +262,11 @@ function buildApi({
 	new QuestionAddresses({
 		record,
 		hold: new QuestionHold(questionWait),
+	}).addTo(api);
+	new AddressesAddress({
+		clock: record.log,
+		lines: addressLines,
+		routesOfApp,
 	}).addTo(api);
 	api.notFound(answerNoAddress);
 	api.onError(answerRefusal(record.projects));
