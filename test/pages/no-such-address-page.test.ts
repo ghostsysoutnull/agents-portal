@@ -9,7 +9,7 @@ const BROWSER_ACCEPT =
 const AS_A_BROWSER = { headers: { accept: BROWSER_ACCEPT } };
 
 const ROW_OF_NO_PROJECT =
-	'<nav class="pages" aria-label="Pages"><a href="/">All projects</a><a href="/api">Pages and API</a></nav>';
+	'<nav class="pages" aria-label="Pages"><a href="/">All projects</a><a href="/api">Pages and API</a><a class="about" href="https://ghostsysoutnull.github.io/agents-portal/" target="_blank" rel="noopener">About ↗</a></nav>';
 
 function refusalOf(method: string, path: string): string {
 	return `There is no address ${method} ${path}: check the method and the path.`;
@@ -76,12 +76,12 @@ test("the page's head holds the row of a page of no project alone, with none mar
 	);
 });
 
-test("the row is the page's one way back: it has no other link", async () => {
+test("the row is the page's one way back: it has no other link but About, to the public site", async () => {
 	const page = await pageAt("/nope");
 
 	assert.deepEqual(
 		[...page.matchAll(/href="([^"]*)"/g)].map((link) => link[1]),
-		["/", "/api"],
+		["/", "/api", "https://ghostsysoutnull.github.io/agents-portal/"],
 	);
 });
 

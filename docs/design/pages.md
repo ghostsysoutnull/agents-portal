@@ -127,6 +127,12 @@ The sample has the look. What it cannot show is here.
   AP-243. On a page of a project it leads to `/api?project=` and the project's key, so
   that the links of that page open that project's answers. On a page of no project it
   leads to `/api`.
+- **"About ↗" comes after it, the row's very last link, on every page,** since AP-271, on
+  a sample the human agreed: [the link to the public site](samples/public-site-link-look.html).
+  It leads to the public site, `https://ghostsysoutnull.github.io/agents-portal/`, in a
+  new tab, and is never marked. It is the one place a page leaves the portal for other
+  than a repository on GitHub. "Pages and API" stays at the row's right end, with "About ↗"
+  after it.
 - **A page of no project has "All projects" and "Pages and API", and nothing between
   them:** the Projects page, the page of pages and API whatever project it has chosen,
   the page that says a project does not exist, and since AP-244 the page for an address

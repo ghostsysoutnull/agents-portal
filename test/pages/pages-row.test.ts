@@ -7,11 +7,18 @@ type RowLink = { readonly text: string; readonly address?: string };
 const ROW_PARTS =
 	/<a href="(?<address>[^"]*)">(?<link>[^<]*)<\/a>|<span class="here" aria-current="page">(?<marked>[^<]*)<\/span>|(?<bar><span class="bar"><\/span>)/g;
 
-// The row of a page: each link with its address, the marked one with none.
+// The link every row ends with: the public site, in a new tab.
+const ABOUT =
+	'<a class="about" href="https://ghostsysoutnull.github.io/agents-portal/" target="_blank" rel="noopener">About ↗</a>';
+
+// The row of a page before About, which it checks is the row's last link: each
+// link with its address, the marked one with none.
 function rowOf(page: string): RowLink[] {
 	const row = /<nav class="pages" aria-label="Pages">(.*?)<\/nav>/.exec(page);
 	assert.ok(row?.[1], "the page has the row of links");
-	return [...row[1].matchAll(ROW_PARTS)].map(({ groups }) => {
+	assert.ok(row[1].endsWith(ABOUT), "the row ends with About");
+	const before = row[1].slice(0, -ABOUT.length);
+	return [...before.matchAll(ROW_PARTS)].map(({ groups }) => {
 		if (groups?.bar !== undefined) {
 			return { text: "|" };
 		}
@@ -200,16 +207,20 @@ test("the page of pages and API for a key no project has has All projects and Pa
 	assert.deepEqual(rowOf(page), ROW_OF_NO_PROJECT);
 });
 
-test("Pages and API is the last thing in the row, which the styles put at its right end, as a link and as the marked page", async () => {
+test("Pages and API and then About are the last things in the row, which the styles put at its right end, with Pages and API as a link and as the marked page", async () => {
 	const portal = await portalWithTwoSessions();
 
 	for (const path of ["/projects/AP", "/", "/api"]) {
 		const page = await pageOf(portal, path);
 
-		assert.match(page, />Pages and API<\/(a|span)><\/nav>/, path);
 		assert.match(
 			page,
-			/nav\.pages > :last-child \{ margin-left:auto; \}/,
+			/>Pages and API<\/(a|span)><a class="about"[^>]*>About ↗<\/a><\/nav>/,
+			path,
+		);
+		assert.match(
+			page,
+			/nav\.pages > :nth-last-child\(2\) \{ margin-left:auto; \}/,
 			path,
 		);
 	}

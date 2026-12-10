@@ -8,9 +8,10 @@ import { TIMELINE_STYLES } from "./timeline-styles.ts";
 // The green of done, of a claim held, and of the closing note's line.
 const GREEN = "#7ee787";
 
-// The row's last link, Pages and API, stands at its right end, whether it is
-// a link or the marked page. Then the page of pages and API itself.
-const PAGES_AND_API_STYLES = `nav.pages > :last-child { margin-left:auto; }
+// Pages and API, the row's last link but About, stands at its right end with
+// About after it, whether it is a link or the marked page. Then the page of
+// pages and API itself.
+const PAGES_AND_API_STYLES = `nav.pages > :nth-last-child(2) { margin-left:auto; }
 table.addresses td:first-child { white-space:nowrap; width:1%; }
 table.addresses td:nth-child(2) { white-space:nowrap; width:1%; }
 table.addresses tr.group th { text-align:left; padding-top:.5em; padding-bottom:.5em; }

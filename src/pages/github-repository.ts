@@ -1,4 +1,5 @@
-// The one place a page may leave the portal for: a repository on GitHub, as
+// The one place a page may leave the portal for, but the public site that the
+// row of links leads to under "About": a repository on GitHub, as
 // the repository's address checks it. Its owner and its repository are each a
 // name GitHub can have, and nothing follows them.
 const GITHUB_REPOSITORY =
