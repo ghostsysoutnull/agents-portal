@@ -456,9 +456,12 @@ or could not be built. A session adds no line here; a retrospective changes the 
 - **What another service, git, systemd or Node does is tried on this machine,** before it
   is written in a rule or in a section of a scope or a design, git in a scratch
   repository, and the command it was tried with is named beside the sentence: its docs
-  alone are not enough. Changed on 2026-12-08 by retrospective 13, AP-236: the scope and
-  the design of worktrees said git removes nothing, writes nothing and runs nothing
-  that it does, untried.
+  alone are not enough. A fact about a clone or a worktree is tried in each state the
+  next line names, not in a fresh clone alone. Changed on 2026-12-08 by retrospective
+  13, AP-236: the scope and the design of worktrees said git removes nothing, writes
+  nothing and runs nothing that it does, untried. Widened on 2026-12-09 by retrospective
+  14, AP-249: mends to the design of worktrees held in a fresh clone, and not for a
+  worktree left locked, a submodule cloned by hand or a remote never fetched.
 - **What comes from outside the portal has its cases named.** A pattern for a text says
   which characters each part may hold, and is tried on what must not pass. A folder, a
   clone, a branch or a worktree that a rule reads or changes has each state it can be
