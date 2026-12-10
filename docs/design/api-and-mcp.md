@@ -440,6 +440,7 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/sessions/{session}/handing-off` | Records that the session's handoff has started. Added with AP-261. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 | `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
+| `POST /context` | Takes the share of a session's context used from the status line script of the machine, for the live session opened last with the Claude Code session id it names, and records it when it changes. Under no project. It is the one write that the log leaves out when it recorded nothing. Added on 2026-12-09, with AP-263: [how full a context is](human-and-context.md), "The context". |
 | `POST /projects/{project}/repository` | Takes a state of the repository from the script, and records what is new in it. Added on 2026-12-05, with AP-63. |
 | `POST /projects/{project}/clone` | Makes the clone's main folder known, after the worktree script's `list` has read it there. Added with AP-225: [worktrees](worktrees.md), "Where a clone is". |
 | `POST /projects/{project}/worktrees/reports` | Records what the worktree script made, brought up to date or removed from the terminal. Added with AP-227: [worktrees](worktrees.md), "The addresses". |
@@ -665,8 +666,8 @@ answers:
 - **`asOf`,** the time of the answer.
 - **`sessions`,** the live sessions, oldest first: each is `session`, with `item` and
   `heldSince` when it holds a work item. It is what `activity` answers, without the runs,
-  since AP-102 without the session's `slice` and `epic`, and since AP-262 without its
-  `humanSpokeAt`.
+  since AP-102 without the session's `slice` and `epic`, since AP-262 without its
+  `humanSpokeAt`, and since AP-263 without its `context`.
 - **`deadSessions`** and **`lastHandoff`,** as in the briefing. `lastHandoff` is left out
   while there is none. A dead session's `item` is the briefing's short form, `id`, `kind`
   and `title`, while a live session's is the whole work item, as on `activity`.
@@ -1183,6 +1184,8 @@ shows:
   `heldSince`. Since AP-102, also `slice` and `epic`: "Where an entry's work item is"
   below. Since AP-262, also `humanSpokeAt`, when it is known: the moment the human last
   spoke to the session, as [when the human last spoke](human-and-context.md) has it.
+  Since AP-263, also `context`, with the `tokens` in the session's context and the
+  `share` of it used, each when it is known: the same doc, "The context".
 - **`deadSessions`:** the sessions found dead since the last handoff, as the briefing
   has them.
 - **`telegram`:** since AP-108, whether the portal is connected to Telegram and whether
@@ -1535,7 +1538,7 @@ standard output. Each line starts with the clock time of the machine, as `HH:MM:
 
 | What | The line says | Example |
 | --- | --- | --- |
-| A write through REST | the method and address, the status, the session if the call names one, and how long it took | `14:02:11 POST /api/projects/AP/items/AP-6/claim 200 session 4, 3 ms` |
+| A write through REST, but since AP-263 not a `POST /context` that recorded nothing | the method and address, the status, the session if the call names one, and how long it took | `14:02:11 POST /api/projects/AP/items/AP-6/claim 200 session 4, 3 ms` |
 | A call of an MCP tool | the project, the tool, the session, how it ended, and how long it took | `14:02:11 tool AP claim, session 4: done, 5 ms` |
 | A batch of reports | the project and session it was recorded for, and how many reports were recorded and dropped | `14:02:15 reports AP session 4: 6 recorded, 1 dropped` |
 | Reports with no session | the whole Claude Code session id, once for each id | `14:02:15 reports dropped: Claude Code session 55335988-fb03-4b43-b600-93f93a9db0da has no session here that is not ended` |

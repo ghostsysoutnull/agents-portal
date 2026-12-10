@@ -78,7 +78,8 @@ at `from` itself. That is accepted: the panel draws whole cells.
   that handed off or was found dead is not in it. Each has:
   - **`session`**, as on `activity`, and when it holds a work item **`item`**, with
     `id`, `kind` and `title` alone, and **`heldSince`**. Since AP-262,
-    **`humanSpokeAt`**, when it is known, as on `activity`.
+    **`humanSpokeAt`**, when it is known, as on `activity`. Since AP-263,
+    **`context`**, when it has tokens or a share, as on `activity`.
   - **`runs`:** the session's runs that have not finished, and those whose `finishedAt`
     is at or after `from`, in the order of its runs on `activity`: the main run, then
     the sub-agents' in the order they began. Each has `subAgentId` and `subAgentType`

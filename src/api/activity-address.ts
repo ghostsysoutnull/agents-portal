@@ -3,12 +3,12 @@ import type { NotReachedTimes } from "../telegram/not-reached-times.ts";
 import type { ConnectionReader } from "../telegram/telegram-setup.ts";
 import { feedAndWorkOf } from "./activity-work.ts";
 import { answer } from "./came-back.ts";
-import { humanSpokeAtOf } from "./human-spoke-at.ts";
 import { liveSessionsOf } from "./live-sessions.ts";
 import { sliceAndEpicOf } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { runOfSessionAnswer } from "./run-answers.ts";
+import { sessionFiguresOf } from "./session-figures.ts";
 import { sessionNamesOf } from "./session-names.ts";
 import {
 	type TelegramAnswer,
@@ -69,12 +69,12 @@ export class ActivityAddress {
 	}
 
 	// Oldest first, each with its runs, the work item it holds and where that
-	// work item is, and when the human last spoke to it.
+	// work item is, when the human last spoke to it and how full its context is.
 	#liveSessions(project: string) {
-		const spokeTimes = this.#record.humanSpokeTimes.getOf(project);
+		const figuresOf = sessionFiguresOf(this.#record, project);
 		return liveSessionsOf(this.#record, project).map((live) => ({
 			...live,
-			...humanSpokeAtOf(spokeTimes, live.session.number),
+			...figuresOf(live.session.number),
 			...(live.item === undefined
 				? {}
 				: sliceAndEpicOf(this.#record, live.item)),

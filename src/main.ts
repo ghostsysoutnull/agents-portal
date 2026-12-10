@@ -42,6 +42,7 @@ import { Retrospectives } from "./record/retrospectives.ts";
 import { Rework } from "./record/rework.ts";
 import { Runs } from "./record/runs.ts";
 import { Search } from "./record/search.ts";
+import { SessionContexts } from "./record/session-contexts.ts";
 import { Sessions } from "./record/sessions.ts";
 import { SignsOfLife } from "./record/signs-of-life.ts";
 import { DEFAULT_SILENCE_LIMIT, Silence } from "./record/silence.ts";
@@ -138,6 +139,7 @@ export function assembleRecord(
 		epicStandings: new EpicStandings(epics, workItems),
 		sessions,
 		humanSpokeTimes: new HumanSpokeTimes(readings),
+		sessionContexts: new SessionContexts(sessions, readings),
 		claims,
 		archive: new Archive({ log, workItems, claims, slices, epics }),
 		handoffs,

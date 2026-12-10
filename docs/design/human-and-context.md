@@ -1,7 +1,8 @@
 # Design part 20: when the human last spoke to a session, and how full its context is
 
 Status: agreed on 2026-12-09, with AP-259. Built so far, on 2026-12-09: the prompts and
-`humanSpokeAt`, with AP-262.
+`humanSpokeAt`, with AP-262; the context's tokens, the address and `context`, with
+AP-263.
 
 It follows the [scope](../scope/scope.md), "When the human last spoke to a session, and
 how full its context is". The look is in the sample the human agreed,

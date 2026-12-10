@@ -7,14 +7,15 @@ const FAULT = 500;
 
 // Logs at the door what a caller did: a write, a refusal or a fault. A read
 // that is answered is not logged, and nor is a call of the MCP tools or of the
-// telemetry intake that is answered: they log lines of their own.
+// telemetry intake that is answered: they log lines of their own. Nor is a
+// write that says it recorded nothing.
 export function logAtTheDoor(logger: Logger): MiddlewareHandler<PortalEnv> {
 	return async (context, next) => {
 		const stopwatch = logger.startStopwatch();
 		await logFaultOf(context, next, logger);
 		if (!context.res.ok) {
 			logger.log(await refusalLine(context));
-		} else if (isWrite(context)) {
+		} else if (isWrite(context) && !context.get("isNothingRecorded")) {
 			logger.log(writeLine(context, stopwatch));
 		}
 	};

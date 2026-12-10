@@ -61,7 +61,7 @@ test("the page of pages and API is at /api, with its heading and the counts of t
 	assert.match(text, /<title>Pages and API<\/title>/);
 	assert.equal(
 		countsLineOf(text),
-		"12 pages, 71 addresses of the API and 3 more.",
+		"12 pages, 72 addresses of the API and 3 more.",
 	);
 });
 
@@ -316,7 +316,7 @@ test("the panel API has a row for each group with its count, then the group's ad
 	const page = await pageOf(portal, "/api");
 
 	const api = panelOf(page, "API");
-	assert.match(api, /^<h2>API <span class="count">71<\/span><\/h2>/);
+	assert.match(api, /^<h2>API <span class="count">72<\/span><\/h2>/);
 	assert.match(
 		api,
 		/<tr class="group"><th colspan="3">Projects <span class="muted count">6<\/span><\/th><\/tr>/,
@@ -367,7 +367,7 @@ test("routes with no line have their panel, with the method and the address alon
 
 	assert.equal(
 		countsLineOf(page),
-		"12 pages, 69 addresses of the API and 3 more, and 2 with no line yet.",
+		"12 pages, 70 addresses of the API and 3 more, and 2 with no line yet.",
 	);
 	const noLine = panelOf(page, "With no line yet");
 	assert.match(
@@ -393,7 +393,7 @@ test("one route with no line is counted as one", async () => {
 
 	assert.equal(
 		countsLineOf(page),
-		"12 pages, 71 addresses of the API and 2 more, and 1 with no line yet.",
+		"12 pages, 72 addresses of the API and 2 more, and 1 with no line yet.",
 	);
 });
 
@@ -416,7 +416,7 @@ test("the small line ends with the link This page as JSON to /api/addresses, aft
 	const link = jsonLinkOf(await pageOf(portal, "/api"));
 
 	assert.equal(link?.href, "/api/addresses");
-	assert.equal(link?.before, "12 pages, 71 addresses of the API and 3 more. ");
+	assert.equal(link?.before, "12 pages, 72 addresses of the API and 3 more. ");
 });
 
 test("the link stands after the sentence with the routes that have no line yet", async () => {

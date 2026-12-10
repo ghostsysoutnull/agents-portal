@@ -1071,6 +1071,7 @@ const DETAILS_OF_EVERY_KIND_THAT_LEAVES_OPEN: {
 		model: "claude-sonnet-5-5",
 	},
 	"prompt-reported": { madeAt: MADE_AT, from: "human" },
+	"context-reported": { share: 91 },
 	"tool-call-measured": { tool: "ask", inputBytes: 10, resultBytes: 20 },
 	"commit-recorded": {
 		commit: COMMIT,

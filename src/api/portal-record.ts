@@ -22,6 +22,7 @@ import type { Retrospectives } from "../record/retrospectives.ts";
 import type { Rework } from "../record/rework.ts";
 import type { Runs } from "../record/runs.ts";
 import type { Search } from "../record/search.ts";
+import type { SessionContexts } from "../record/session-contexts.ts";
 import type { Sessions } from "../record/sessions.ts";
 import type { SignsOfLife } from "../record/signs-of-life.ts";
 import type { SliceStandings } from "../record/slice-standings.ts";
@@ -46,6 +47,7 @@ export type PortalRecord = {
 	readonly epicStandings: EpicStandings;
 	readonly sessions: Sessions;
 	readonly humanSpokeTimes: HumanSpokeTimes;
+	readonly sessionContexts: SessionContexts;
 	readonly claims: Claims;
 	readonly archive: Archive;
 	readonly notes: Notes;

@@ -428,9 +428,11 @@ The portal's own overhead adds one more kind. It was named on 2026-12-05, with A
 | Kind | Added when | Details |
 | --- | --- | --- |
 | `tool-call-measured` | the portal has answered a call of one of its MCP tools | tool, size of input and of result in bytes |
+| `context-reported` | the status line script of the machine sends a share of the context used that differs from the session's last one | the share, a whole number of percent. Added on 2026-12-09, with AP-263: [how full a context is](human-and-context.md), "The context". |
 
-It is recorded as done by the session that made the call. It is the one event of a
-session that is not a sign of life, until the session hands off: after its handoff no
+`tool-call-measured` is recorded as done by the session that made the call, and
+`context-reported` as done by the session the share is of. They are the two events of a
+session that are not a sign of life, until the session hands off: after its handoff no
 event is. [Capture](capture.md) says why.
 
 Review findings add three kinds. They were named on 2026-12-05, with AP-36.

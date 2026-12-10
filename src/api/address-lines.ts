@@ -159,6 +159,11 @@ export const ADDRESS_LINES: AddressLines = {
 					what: "Records the size of one call of an MCP tool.",
 				},
 				{
+					method: "POST",
+					path: "/api/context",
+					what: "Takes the share of a session's context used from the status line script, and records it when it changes.",
+				},
+				{
 					method: "GET",
 					path: `${PROJECT}/handoffs`,
 					what: "Every handoff, newest first.",

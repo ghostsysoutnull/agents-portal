@@ -6,11 +6,11 @@ import type { Session } from "../record/sessions.ts";
 import { SPENDING_SECONDS } from "../record/spending-reading.ts";
 import type { TimelineSession } from "../record/timeline.ts";
 import { answer } from "./came-back.ts";
-import { type HumanSpokeAt, humanSpokeAtOf } from "./human-spoke-at.ts";
 import { readQuery } from "./input.ts";
 import { type LiveSessionAnswer, liveSessionsOf } from "./live-sessions.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
+import { type SessionFigures, sessionFiguresOf } from "./session-figures.ts";
 
 const DEFAULT_MINUTES = 2;
 
@@ -19,7 +19,7 @@ const TimelineQuery = z.object({
 	minutes: z.enum(["2", "5", "10", "30"]).transform(Number).optional(),
 });
 
-type LaneAnswer = HumanSpokeAt & {
+type LaneAnswer = SessionFigures & {
 	readonly session: Session;
 	readonly item?: {
 		readonly id: string;
@@ -59,7 +59,7 @@ export class TimelineAddress {
 			minutes,
 		);
 		const lanes = new Map(sessions.map((lane) => [lane.session, lane]));
-		const spokeTimes = this.#record.humanSpokeTimes.getOf(project);
+		const figuresOf = sessionFiguresOf(this.#record, project);
 		return answer(context, {
 			asOf,
 			minutes,
@@ -68,7 +68,7 @@ export class TimelineAddress {
 			spending: { seconds: SPENDING_SECONDS, ...spending },
 			sessions: liveSessionsOf(this.#record, project).flatMap((live) =>
 				laneAnswer(
-					{ ...live, ...humanSpokeAtOf(spokeTimes, live.session.number) },
+					{ ...live, ...figuresOf(live.session.number) },
 					lanes.get(live.session.number),
 				),
 			),
@@ -78,17 +78,17 @@ export class TimelineAddress {
 
 // Nothing for a session that the record's own read does not have live.
 function laneAnswer(
-	live: LiveSessionAnswer & HumanSpokeAt,
+	live: LiveSessionAnswer & SessionFigures,
 	lane?: TimelineSession,
 ): LaneAnswer[] {
 	if (lane === undefined) {
 		return [];
 	}
-	const { item, heldSince, ...sessionAndHumanSpokeAt } = live;
+	const { item, heldSince, ...sessionAndFigures } = live;
 	const { spending, handoffStartedAt } = lane;
 	return [
 		{
-			...sessionAndHumanSpokeAt,
+			...sessionAndFigures,
 			...(item === undefined
 				? {}
 				: {

@@ -287,7 +287,7 @@ The page reads it. It needs no project, and answers on a portal with none.
   the line "The links open the answers for" is left out, and an address that needs a
   project is text.
 - **The head:** the row of links, with "Pages and API" marked; the heading "Pages and
-  API"; a small line with the counts, taken from the answer, "11 pages, 67 addresses of
+  API"; a small line with the counts, taken from the answer, "11 pages, 68 addresses of
   the API and 3 more."; and on the right when the page was loaded, then "The links open
   the answers for", the project's name and its key. With `noLine` not empty, the small
   line ends ", and 2 with no line yet." With one, ", and 1 with no line yet."

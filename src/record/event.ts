@@ -209,6 +209,10 @@ export type EventBody =
 			readonly details: PromptDetails;
 	  }
 	| {
+			readonly kind: "context-reported";
+			readonly details: ContextReportedDetails;
+	  }
+	| {
 			readonly kind: "tool-call-measured";
 			readonly details: ToolCallDetails;
 	  }
@@ -472,6 +476,10 @@ export type PromptFrom = "human" | "unknown";
 
 // Nothing of the prompt's text is kept, not even its length.
 export type PromptDetails = Reported & { readonly from: PromptFrom };
+
+// The share of its context a session has used, a whole number of percent, as
+// the status line script of the machine sent it.
+export type ContextReportedDetails = { readonly share: number };
 
 // The sizes of one call of the portal's own MCP tools, as the portal measured
 // it while answering it.

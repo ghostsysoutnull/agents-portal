@@ -1,4 +1,5 @@
 import { ClaimReading, type SilenceRule } from "./claim-reading.ts";
+import { ContextReading, type SessionContext } from "./context-reading.ts";
 import type { RecordedEvent } from "./event.ts";
 import {
 	FiguresAsJudged,
@@ -20,6 +21,7 @@ export class KeptProject {
 	readonly #claims: ClaimReading;
 	readonly #workItems = new WorkItemReading();
 	readonly #humanSpoke = new HumanSpokeReading();
+	readonly #contexts = new ContextReading();
 	#events: readonly RecordedEvent[] = [];
 	#project: Project | undefined;
 	#runs: RunReading | undefined;
@@ -50,6 +52,7 @@ export class KeptProject {
 			this.#claims.apply(event);
 			this.#workItems.apply(event);
 			this.#humanSpoke.apply(event);
+			this.#contexts.apply(event);
 			this.#figuresAsJudged.takeIn(event, at);
 			this.#project ??= projectCreatedBy(event);
 		}
@@ -70,6 +73,14 @@ export class KeptProject {
 
 	getHumanSpokeTimes(): ReadonlyMap<number, Temporal.Instant> {
 		return this.#humanSpoke.getAll();
+	}
+
+	getContexts(): ReadonlyMap<number, SessionContext> {
+		return this.#contexts.getAll();
+	}
+
+	findShare(session: number): number | undefined {
+		return this.#contexts.findShare(session);
 	}
 
 	withFiguresAsJudged<Judged extends Judgement>(

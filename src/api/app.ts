@@ -9,6 +9,7 @@ import { AddressesAddress, type RoutesOfApp } from "./addresses-address.ts";
 import { ArchiveAddresses } from "./archive-addresses.ts";
 import { CloneAddress } from "./clone-address.ts";
 import { CloneReader } from "./clone-reader.ts";
+import { ContextAddress } from "./context-address.ts";
 import { CorrectionAddresses } from "./correction-addresses.ts";
 import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
 import { logAtTheDoor } from "./door-log.ts";
@@ -248,6 +249,7 @@ function buildApi({
 	new SliceAddresses(record).addTo(api);
 	new EpicAddresses(record).addTo(api);
 	new SessionAddresses(record).addTo(api);
+	new ContextAddress(record).addTo(api);
 	new StandingsAddress(record).addTo(api);
 	new ActivityAddress({
 		record,

@@ -6,6 +6,8 @@ export type PortalEnv = {
 		cameBack: CameBack | undefined;
 		// The session the call names, for the line the portal logs.
 		session: number | undefined;
+		// Set by a write that recorded nothing and is not to be logged.
+		isNothingRecorded: boolean | undefined;
 	};
 };
 

@@ -27,7 +27,9 @@ session from outside; the portal knows a session by its calls and its telemetry.
 | The repository script and its git hook | In the clone's git folder, put there by the script's `install` | Tells the portal of each commit and each push, and where the branches stand. Since AP-94, a commit's id leads to the commit on GitHub, also the web address of each remote on GitHub. |
 
 - **"No hooks" is narrowed to hooks that watch a Claude Code session.** It still holds for
-  those.
+  those. Since AP-263 one thing watches a session from outside, at the human's word: the
+  status line script of the machine, which sends the share of the context used.
+  [How full a context is](human-and-context.md), "The context", has it.
 - **The git hook `reference-transaction` is the one exception.** It watches the
   repository, not a session, and the agent does nothing for it.
 - [Commits and pushes](commits-and-pushes.md) has the script's rules, under "The
@@ -115,7 +117,7 @@ cost of the model re-reading its context after each call.
 ## Dead sessions
 
 - **Sign of life:** any call from the session, and any report with its session id that
-  the portal takes. A report it drops, such as a prompt that is a turn of the session's
+  the portal takes. A share of the context that the status line script sends is not one. A report it drops, such as a prompt that is a turn of the session's
   own, is not one.
 - **Dead:** 30 minutes with no sign of life and no handoff. The claim ends at the last
   sign of life. The limit is fixed; there is no setting for it.
@@ -276,8 +278,8 @@ Settled on 2026-12-05, with AP-7.
   text as JSON, inside its wrapping. The portal counts the text the agent reads.
 - **The measure is recorded once the call is answered,** as an event of its own,
   `tool-call-measured`, done by the session.
-- **It is not a sign of life,** alone among the events of a session that has not handed
-  off. The call's own sign
+- **It is not a sign of life.** Of the events of a session that has not handed off, only
+  it and, since AP-263, `context-reported` are not: [records](records.md) has both. The call's own sign
   of life comes before it. A call refused before its sign of life leaves a dead session
   dead, so that its next call brings it back and tells it so.
 - **The handoff's own call is measured after the handoff.** It counts, and the session
