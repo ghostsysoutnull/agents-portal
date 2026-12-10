@@ -528,8 +528,10 @@ Built on 2026-12-08, with AP-18, from a sample the human agreed that day:
   of its handoffs, and nothing of its claims, slices, epics, commits or recent work.
   Measured on a copy of the real record on 2026-12-08, of 45,017 entries: about 0.013
   seconds, against 0.051 for the Project page's answer.
-- **Left out:** a link back to this page from the other pages. They link to their
-  project, and the list is reached at `/`. A session's name beside "session 52" comes
+- **Left out,** until AP-242: a link back to this page from the other pages. They linked
+  to their project, and the list was reached at `/`. Since AP-242 the row of links of
+  every page starts with "All projects", to this page: "The row of links (AP-242)"
+  above. A session's name beside "session 52" comes
   with AP-181, the pages write a session with its name. The link to the Telegram page
   comes with AP-168, the Telegram page.
 
@@ -545,11 +547,13 @@ Where one project stands. It is the briefing an agent gets, written out for a hu
 | Started | Items that were started and are not done, with kind and title. |
 | Open | Open items in their order, with kind and title. |
 | Recently done | The last items marked done. |
-| Recent sessions | The last twenty sessions: how each ended, its cost and its working time. |
+| Recent sessions | The last twenty sessions: how each ended, its cost and its working time. Since AP-245 it ends with the link "All sessions", to the Sessions page. |
 | Search | A text search over the project's items, notes and handoffs. Built on 2026-12-06, with AP-96, as the page's first section: "The Project page's search box (AP-96)" below. |
 
-Older sessions and handoffs have no list page of their own. They are reached through item
-pages and through the API.
+Older handoffs have no list page of their own. They are reached through item pages, through
+the API, and since AP-245 each through its session, from the Sessions page, which lists
+every session of the project: "The Sessions page (AP-245)" above. Until AP-245 older
+sessions had no list page either.
 
 ### 3. Quality
 
@@ -1522,7 +1526,10 @@ Quality", or differs from it, this part holds.
   `from` on the day of the answer.
 - **The Project page links here.** In its head, after the paragraph of the link "AP
   Activity", stands a paragraph of its own with the link "AP Quality", with the
-  project's key, to the page of everything. No other page links to this page.
+  project's key, to the page of everything. No other page links to this page. Since
+  AP-242 this no longer holds: the Project page's head has no such link, and every page
+  of a project links here from its row of links, as "Quality": "The row of links
+  (AP-242)" above.
 
 *The figures*
 
