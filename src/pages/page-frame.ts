@@ -406,6 +406,19 @@ ${TIMELINE_STYLES}
 table.wt .folder { font-weight:600; }
 table.wt .acts { white-space:nowrap; text-align:right; }
 table.wt .why, table.wt .start { display:block; margin-top:.35em; white-space:normal; text-align:left; }
+table.wt .acts > button { margin-left:.4em; }
+table.wt button[disabled], .new-wt [disabled] { opacity:.45; }
+table.wt button.remove, dialog.ask button.remove { background:transparent; border-color:#ff7b72; color:#ff7b72; }
+.new-wt { display:flex; gap:.6em; align-items:center; flex-wrap:wrap; margin:.4em 0 .6em; }
+.new-wt input { background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:.3em .6em; font:inherit; width:14rem; }
+[data-wt-place="make"] .why { display:block; margin-top:.35em; }
+dialog.ask { background:#0f1216; color:var(--fg); border:1px solid #ffc857; border-radius:10px; padding:0;
+  max-width:44rem; white-space:normal; text-align:left; }
+dialog.ask::backdrop { background:rgba(0,0,0,.6); }
+.ask > header { padding:.7em 1em; border-bottom:1px solid var(--line); font-weight:600; }
+.ask > div { padding:.8em 1em; }
+.ask ul { margin:.4em 0 1em 1.2em; padding:0; }
+#wt-said pre.steps { white-space:pre-wrap; background:var(--tint); padding:.5em .8em; border-radius:4px; max-width:72rem; }
 ${PAGES_AND_API_STYLES}
 `);
 

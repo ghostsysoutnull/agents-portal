@@ -15,6 +15,10 @@ export type WorkItemContext = Context<
 	PortalEnv,
 	"/projects/:project/items/:item"
 >;
+export type WorktreeContext = Context<
+	PortalEnv,
+	"/projects/:project/worktrees/:name"
+>;
 export type SessionContext = Context<
 	PortalEnv,
 	"/projects/:project/sessions/:session"

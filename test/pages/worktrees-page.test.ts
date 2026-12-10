@@ -1,194 +1,34 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { type TestContext, test } from "node:test";
-import { Html, plainTextOf } from "../../src/pages/html.ts";
-import type {
-	ScriptEnd,
-	ScriptRunning,
-} from "../../src/worktrees/script-runner.ts";
-import {
-	type ListedClone,
-	type ListedWorktree,
-	type Listing,
-	WorktreeScript,
-} from "../../src/worktrees/worktree-script.ts";
+import { test } from "node:test";
 import { Portal, task } from "../api/portal.ts";
-import { WORKTREE_SCRIPT } from "../templates/worktree-clones.ts";
 import { captured } from "./quality-portals.ts";
-
-const COMMAND = `python3 ${WORKTREE_SCRIPT} install`;
-
-// Stands in for the script: each run ends as the test last said.
-class RunnerThatAnswers implements ScriptRunning {
-	#end: ScriptEnd;
-
-	constructor(listing: Listing) {
-		this.#end = listingEnd(listing);
-	}
-
-	answerWith(listing: Listing): void {
-		this.#end = listingEnd(listing);
-	}
-
-	refuseWith(refusal: string): void {
-		const output = JSON.stringify({ refusal });
-		this.#end = { kind: "ended", code: 1, output, errorOutput: "" };
-	}
-
-	async run(): Promise<ScriptEnd> {
-		return this.#end;
-	}
-}
-
-function listingEnd(listing: Listing): ScriptEnd {
-	const output = JSON.stringify(listing);
-	return { kind: "ended", code: 0, output, errorOutput: "" };
-}
-
-// The folders of a test: a scratch folder, removed after it, with the main
-// folder of the clone in it.
-function foldersFor(t: TestContext) {
-	const parent = realpathSync(mkdtempSync(join(tmpdir(), "worktrees-page-")));
-	t.after(() => rmSync(parent, { recursive: true, force: true }));
-	const main = join(parent, "agents-portal");
-	mkdirSync(main);
-	return { parent, main, beside: (name: string) => `${main}-${name}` };
-}
-
-type Folders = ReturnType<typeof foldersFor>;
-
-function cloneAt(main: string, fields: Partial<ListedClone> = {}): ListedClone {
-	return {
-		folder: main,
-		mainBranch: "origin/main",
-		lastFetch: "2026-12-04T11:58:00Z",
-		changing: false,
-		...fields,
-	};
-}
-
-// A worktree as list writes it, with a name and a branch, nothing behind and
-// nothing to do, unless the test says otherwise.
-function worktree(
-	fields: Partial<ListedWorktree> & { folder: string },
-): ListedWorktree {
-	return {
-		name: "ui",
-		main: false,
-		gone: false,
-		branch: "ui",
-		head: "dee4f47",
-		behind: 0,
-		notPushed: 0,
-		notCommitted: 0,
-		ignored: [],
-		ignoredCount: 0,
-		upToDateRefusal: null,
-		removeRefusal: null,
-		...fields,
-	};
-}
-
-function mainWorktree(main: string): ListedWorktree {
-	return worktree({
-		folder: main,
-		name: null,
-		main: true,
-		branch: "main",
-		upToDateRefusal: "The main folder is not changed.",
-		removeRefusal: "The main folder is not changed.",
-	});
-}
-
-type ListingParts = {
-	readonly clone?: Partial<ListedClone>;
-	readonly others?: (folders: Folders) => ListedWorktree[];
-};
-
-// The project AP, whose clone the stand-in lists: the main folder, then the
-// other worktrees the test gives.
-async function sceneListing(t: TestContext, parts: ListingParts = {}) {
-	const folders = foldersFor(t);
-	const runner = new RunnerThatAnswers(listingOf(folders, parts));
-	return { portal: await portalWith(folders, runner), runner, folders };
-}
-
-// A portal with the project AP, whose clone at the main folder the runner
-// lists.
-async function portalWith(
-	folders: Folders,
-	runner: RunnerThatAnswers,
-): Promise<Portal> {
-	const portal = new Portal(undefined, {
-		worktreeScript: new WorktreeScript(runner),
-	});
-	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
-	await portal.post("/projects/AP/clone", { folder: folders.main });
-	return portal;
-}
-
-function listingOf(folders: Folders, { clone, others }: ListingParts): Listing {
-	return {
-		clone: cloneAt(folders.main, clone),
-		worktrees: [mainWorktree(folders.main), ...(others?.(folders) ?? [])],
-	};
-}
-
-async function worktreesPage(portal: Portal): Promise<string> {
-	const { text } = await portal.getPage("/projects/AP/worktrees");
-	return text;
-}
-
-function textOf(markup: string): string {
-	return plainTextOf(new Html(markup)).trim();
-}
-
-// The text of the panel's body before the table, or all of it with none.
-function linesOf(page: string): string {
-	const body = captured(
-		/<div class="panel-body">([\s\S]*?)(<table|<\/div><\/section>)/,
-		page,
-	);
-	return textOf(body);
-}
-
-// The rows of the table, each as its cells' markup.
-function rowsOf(page: string): string[][] {
-	const body = captured(/<tbody>([\s\S]*?)<\/tbody>/, page);
-	return body
-		.split("</tr>")
-		.filter((row) => row.trim() !== "")
-		.map((row) =>
-			[...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(
-				([, cell]) => cell ?? "",
-			),
-		);
-}
-
-// The row whose folder cell starts so, as its cells' markup.
-function rowCells(page: string, folderText: string): string[] {
-	const row = rowsOf(page).find(([folder]) =>
-		textOf(folder ?? "").startsWith(folderText),
-	);
-	assert.ok(row, `the table has a row for ${folderText}`);
-	return row;
-}
-
-// The same, as its cells' text.
-function rowTexts(page: string, folderText: string): string[] {
-	return rowCells(page, folderText).map(textOf);
-}
-
-const FOLDER = 0;
-const BRANCH = 1;
-const SESSION = 2;
-const BEHIND = 3;
-const NOT_PUSHED = 4;
-const NOT_COMMITTED = 5;
-const LAST_WORKED = 6;
-const REFUSALS = 7;
+import {
+	BEHIND,
+	BRANCH,
+	COMMAND,
+	FOLDER,
+	foldersFor,
+	LAST_WORKED,
+	linesOf,
+	listingOf,
+	NO_NAME_LINE,
+	NOT_COMMITTED,
+	NOT_PUSHED,
+	NOT_PUSHED_LINE,
+	portalWith,
+	REFUSALS,
+	RunnerThatAnswers,
+	rowCells,
+	rowsOf,
+	rowTexts,
+	SESSION,
+	sceneListing,
+	textOf,
+	worktree,
+	worktreesPage,
+} from "./worktrees-scene.ts";
 
 test("the page is served with its title, its head, and when it was loaded", async (t) => {
 	const { portal } = await sceneListing(t);
@@ -215,7 +55,7 @@ test("the page does not update itself", async (t) => {
 
 	const page = await worktreesPage(portal);
 
-	assert.doesNotMatch(page, /<script/);
+	assert.doesNotMatch(page, /showPageAsItIsNow|http-equiv="refresh"/);
 });
 
 test("the page of an unknown project says so, with 404", async () => {
@@ -463,18 +303,22 @@ test("a worktree whose folder is gone reads so in place of the three figures", a
 			'<td colspan="3"><span class="muted">its folder is gone</span></td>',
 		),
 	);
-	assert.deepEqual(rowTexts(page, "agents-portal-old").slice(BEHIND), [
-		"its folder is gone",
-		"none known",
-		"",
-	]);
+	const [figures, lastWorked] = rowTexts(page, "agents-portal-old").slice(
+		BEHIND,
+	);
+	assert.deepEqual([figures, lastWorked], ["its folder is gone", "none known"]);
 });
 
 test("the Folder column has the last part of a folder beside the main folder, and the whole path of one elsewhere", async (t) => {
 	const { portal, folders } = await sceneListing(t, {
 		others: ({ beside, parent }) => [
-			worktree({ folder: beside("ui") }),
-			worktree({ folder: join(parent, "deeper", "ui"), name: null }),
+			worktree({ folder: beside("ui"), removeRefusal: NOT_PUSHED_LINE }),
+			worktree({
+				folder: join(parent, "deeper", "ui"),
+				name: null,
+				upToDateRefusal: NO_NAME_LINE,
+				removeRefusal: NO_NAME_LINE,
+			}),
 		],
 	});
 
@@ -530,8 +374,8 @@ test("a worktree with no branch reads none and its head, with the mark no branch
 	);
 });
 
-test("a row with no name shows its refusal once, and no start command", async (t) => {
-	const line = "This worktree was not made under a name.";
+test("a row with no name has no buttons, and shows its refusal once, and no start command", async (t) => {
+	const line = NO_NAME_LINE;
 	const { portal } = await sceneListing(t, {
 		others: ({ parent }) => [
 			worktree({
@@ -551,15 +395,14 @@ test("a row with no name shows its refusal once, and no start command", async (t
 	assert.equal(textOf(cells[SESSION] ?? ""), "no live session");
 });
 
-test("a row whose two refusals differ shows each, bringing up to date first", async (t) => {
+test("a row with no name whose two refusals differ shows each, bringing up to date first", async (t) => {
 	const { portal } = await sceneListing(t, {
-		others: ({ beside }) => [
+		others: ({ parent }) => [
 			worktree({
-				folder: beside("old"),
-				name: "old",
-				gone: true,
+				folder: join(parent, "elsewhere"),
+				name: null,
 				upToDateRefusal: "Its folder is gone: remove it.",
-				removeRefusal: "1 commit of old is not pushed.",
+				removeRefusal: NO_NAME_LINE,
 			}),
 		],
 	});
@@ -567,20 +410,9 @@ test("a row whose two refusals differ shows each, bringing up to date first", as
 	const page = await worktreesPage(portal);
 
 	assert.equal(
-		rowCells(page, "agents-portal-old").at(-1),
-		'<span class="why small muted">Its folder is gone: remove it.</span><span class="why small muted">1 commit of old is not pushed.</span>',
+		rowCells(page, "elsewhere")[REFUSALS],
+		`<span class="why small muted">Its folder is gone: remove it.</span><span class="why small muted">${NO_NAME_LINE}</span>`,
 	);
-});
-
-test("a row with no refusal shows nothing in place of the buttons, and no mark can be removed", async (t) => {
-	const { portal } = await sceneListing(t, {
-		others: ({ beside }) => [worktree({ folder: beside("ui") })],
-	});
-
-	const page = await worktreesPage(portal);
-
-	assert.equal(rowCells(page, "agents-portal-ui")[REFUSALS], "");
-	assert.doesNotMatch(page, /can be removed|<button|A new worktree/);
 });
 
 test("a row with no live session reads so, with its start command", async (t) => {

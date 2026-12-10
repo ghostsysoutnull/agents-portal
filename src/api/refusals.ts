@@ -51,16 +51,23 @@ import { WorkItemInArchivedGroupError } from "../record/work-item-in-archived-gr
 import { WorkItemNeverClaimedError } from "../record/work-item-never-claimed-error.ts";
 import { WorkItemNotHeldError } from "../record/work-item-not-held-error.ts";
 import { TelegramNotConnectedError } from "../telegram/telegram-not-connected-error.ts";
+import { NoSuchWorktreeError } from "../worktrees/no-such-worktree-error.ts";
+import { PortalStoppingError } from "../worktrees/portal-stopping-error.ts";
+import { WorktreeChangeStoppedError } from "../worktrees/worktree-change-stopped-error.ts";
 import { WorktreeScriptFailedError } from "../worktrees/worktree-script-failed-error.ts";
 import { WorktreeScriptRefusedError } from "../worktrees/worktree-script-refused-error.ts";
 import { WorktreesNotReadInTimeError } from "../worktrees/worktrees-not-read-in-time-error.ts";
 import { withCameBack } from "./came-back.ts";
+import { CloneGoneError } from "./clone-gone-error.ts";
+import { CloneNotReadError } from "./clone-not-read-error.ts";
 import { FolderNotThereError } from "./folder-not-there-error.ts";
 import { HostNotAllowedError } from "./host-not-allowed-error.ts";
 import { InvalidInputError } from "./invalid-input-error.ts";
+import { NoCloneKnownError } from "./no-clone-known-error.ts";
 import { NotJsonError } from "./not-json-error.ts";
 import { NotMainFolderError } from "./not-main-folder-error.ts";
 import type { PortalEnv } from "./portal-env.ts";
+import { SessionAtWorkError } from "./session-at-work-error.ts";
 
 const INPUT_DOES_NOT_FIT = 400;
 const HOST_NOT_ALLOWED = 403;
@@ -100,6 +107,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[UnknownKindError, DOES_NOT_EXIST],
 	[UnknownSuggestionError, DOES_NOT_EXIST],
 	[UnknownRetrospectiveError, DOES_NOT_EXIST],
+	[NoSuchWorktreeError, DOES_NOT_EXIST],
 	[WorkItemHeldError, RULE_REFUSES],
 	[WorkItemDoneError, RULE_REFUSES],
 	[WorkItemNotHeldError, RULE_REFUSES],
@@ -131,6 +139,12 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[WorktreeScriptRefusedError, RULE_REFUSES],
 	[WorktreeScriptFailedError, RULE_REFUSES],
 	[WorktreesNotReadInTimeError, RULE_REFUSES],
+	[WorktreeChangeStoppedError, RULE_REFUSES],
+	[PortalStoppingError, RULE_REFUSES],
+	[NoCloneKnownError, RULE_REFUSES],
+	[CloneGoneError, RULE_REFUSES],
+	[CloneNotReadError, RULE_REFUSES],
+	[SessionAtWorkError, RULE_REFUSES],
 	[NotJsonError, NOT_JSON],
 ];
 

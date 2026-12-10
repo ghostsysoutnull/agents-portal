@@ -426,6 +426,21 @@ export const ADDRESS_LINES: AddressLines = {
 				},
 				{
 					method: "POST",
+					path: `${PROJECT}/worktrees`,
+					what: "Makes a worktree under a name, and runs the project's own steps in it.",
+				},
+				{
+					method: "POST",
+					path: `${PROJECT}/worktrees/:name/bring-up-to-date`,
+					what: "Brings a worktree up to date with the main branch, and runs its steps.",
+				},
+				{
+					method: "POST",
+					path: `${PROJECT}/worktrees/:name/remove`,
+					what: "Removes a worktree and its branch, when nothing there would be lost.",
+				},
+				{
+					method: "POST",
 					path: `${PROJECT}/worktrees/reports`,
 					what: "Records what the worktree script did from the terminal.",
 				},

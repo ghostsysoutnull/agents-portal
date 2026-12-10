@@ -254,6 +254,19 @@ export async function eventKinds(
 	return body.events.map((event: { kind: string }) => event.kind);
 }
 
+// The worktree events of a project, oldest first, each with its kind, its
+// details and who did it.
+export async function worktreeEventsOf(portal: Portal, project = "AP") {
+	const { body } = await portal.get(`/projects/${project}/events`);
+	return body.events
+		.filter(({ kind }: { kind: string }) => kind.startsWith("worktree-"))
+		.map(({ kind, details, actor }: Record<string, unknown>) => ({
+			kind,
+			details,
+			actor,
+		}));
+}
+
 // Has the session create, claim and finish a task of AP, and answers the
 // finish.
 export async function finishNewTask(

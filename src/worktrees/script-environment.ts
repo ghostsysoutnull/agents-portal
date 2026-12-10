@@ -2,11 +2,16 @@
 // portal's starts with npm's and nvm's folders.
 const SCRIPT_PATH = "/usr/local/bin:/usr/bin:/bin";
 
-// What the portal hands the worktree script of its own environment.
-const KEPT_NAMES = ["HOME", "USER", "LANG"] as const;
+// What the portal hands the worktree script of its own environment, each when
+// it has it. SSH_AUTH_SOCK lets a key held by an SSH agent reach a remote.
+const KEPT_NAMES = ["HOME", "USER", "LANG", "SSH_AUTH_SOCK"] as const;
 
-// The environment the portal runs the worktree script with: HOME, USER and
-// LANG as the portal has them, PATH as above, and nothing else.
+// Git fails at once where it would ask for a user name or a password.
+const NO_TERMINAL_PROMPT = "0";
+
+// The environment the portal runs the worktree script with: the names above
+// as the portal has them, PATH as above, GIT_TERMINAL_PROMPT=0, and nothing
+// else.
 export function scriptEnvironmentOf(
 	portalEnvironment: NodeJS.ProcessEnv,
 ): Readonly<Record<string, string>> {
@@ -14,5 +19,9 @@ export function scriptEnvironmentOf(
 		const value = portalEnvironment[name];
 		return value === undefined ? [] : [[name, value] as const];
 	});
-	return { ...Object.fromEntries(kept), PATH: SCRIPT_PATH };
+	return {
+		...Object.fromEntries(kept),
+		PATH: SCRIPT_PATH,
+		GIT_TERMINAL_PROMPT: NO_TERMINAL_PROMPT,
+	};
 }

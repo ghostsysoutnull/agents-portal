@@ -3,7 +3,8 @@ import type { Session } from "../record/sessions.ts";
 import { writeSession } from "../session-text.ts";
 import { findRealFolder } from "../worktrees/real-folder.ts";
 import type { ListedWorktree } from "../worktrees/worktree-script.ts";
-import type { LiveSessionAnswer } from "./live-sessions.ts";
+import { type LiveSessionAnswer, liveSessionsOf } from "./live-sessions.ts";
+import type { PortalRecord } from "./portal-record.ts";
 import { shellQuoted } from "./shell-quoted.ts";
 
 // A live session that works in a worktree, and the work item it holds.
@@ -29,7 +30,7 @@ export type WorktreeAnswer = ListedWorktree & {
 // The sessions of a project by the folder each works in, every folder with its
 // symbolic links followed where it is there, and as given otherwise. Each
 // folder the sessions gave is read on the disk once.
-export async function sessionsByFolderOf(
+async function sessionsByFolderOf(
 	sessions: readonly Session[],
 ): Promise<ReadonlyMap<string, readonly Session[]>> {
 	const inFolders = sessions.filter(hasFolder);
@@ -54,6 +55,17 @@ async function realOrGiven(folder: string): Promise<string> {
 	return (await findRealFolder(folder)) ?? folder;
 }
 
+// The answers of a project's worktrees, with its sessions as they are now.
+export async function worktreeAnswersFor(
+	record: PortalRecord,
+	project: string,
+): Promise<WorktreeAnswers> {
+	return new WorktreeAnswers(
+		await sessionsByFolderOf(record.sessions.getAll(project)),
+		liveSessionsOf(record, project),
+	);
+}
+
 // Answers each worktree with the sessions that work in it: by the folder they
 // gave, git naming a worktree's folder with its links followed.
 export class WorktreeAnswers {
@@ -71,11 +83,8 @@ export class WorktreeAnswers {
 	}
 
 	answer(listed: ListedWorktree): WorktreeAnswer {
-		const working = this.#sessionsByFolder.get(listed.folder) ?? [];
-		const atWork = working.flatMap(({ number }) => {
-			const live = this.#liveSessions.get(number);
-			return live === undefined ? [] : [sessionAtWorkOf(live)];
-		});
+		const working = this.#workingIn(listed);
+		const atWork = this.#atWorkOf(working);
 		return {
 			...listed,
 			sessions: atWork,
@@ -83,6 +92,24 @@ export class WorktreeAnswers {
 			...refusalsOf(listed, atWork),
 			...startCommandOf(listed, atWork),
 		};
+	}
+
+	// The line of the live sessions that work in the worktree, when any does.
+	findAtWorkLine(listed: ListedWorktree): string | undefined {
+		const atWork = this.#atWorkOf(this.#workingIn(listed));
+		return atWork.length === 0 ? undefined : sessionsAtWorkLine(atWork);
+	}
+
+	// Every session with the worktree's folder, whatever its state.
+	#workingIn({ folder }: ListedWorktree): readonly Session[] {
+		return this.#sessionsByFolder.get(folder) ?? [];
+	}
+
+	#atWorkOf(working: readonly Session[]): readonly SessionAtWork[] {
+		return working.flatMap(({ number }) => {
+			const live = this.#liveSessions.get(number);
+			return live === undefined ? [] : [sessionAtWorkOf(live)];
+		});
 	}
 }
 

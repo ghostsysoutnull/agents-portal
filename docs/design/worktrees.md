@@ -9,7 +9,7 @@ built the setup guide's step that installs the script, this build's own steps,
 `.agents-portal/worktree-steps.sh`, `install` that writes the main branch only when it
 differs, `tools/portal-service.sh update` that runs the service's folder's `install`,
 its refusal of a service's folder on a branch, and the removal of `tools/worktree.sh`.
-The page's three buttons and their addresses, AP-229, are not built yet. A reviewer read the whole of it with AP-237, on 2026-12-08, and its faults were
+AP-229 built the page's three buttons and their three addresses, the portal's stop of the scripts it runs, and the script's environment with `SSH_AUTH_SOCK` and `GIT_TERMINAL_PROMPT=0`. A reviewer read the whole of it with AP-237, on 2026-12-08, and its faults were
 mended in making, removing, the refusals and the environment.
 
 It says how to make what the [scope](../scope/scope.md) lists under "Worktrees": the
@@ -199,7 +199,17 @@ credential helper with a window of its own is not stopped so, and the fetch's li
 2 minutes bounds it. The portal's service usually has no SSH agent, and there a remote
 over SSH needs a key that ssh reads without one. When the portal stops, Ctrl+C in its
 terminal included, it stops each script it runs with every program it started, as at
-its limit: a script in a session of its own would otherwise go on.
+its limit: a script in a session of its own would otherwise go on. On SIGINT, SIGTERM
+or SIGHUP, as when its terminal is closed, it refuses every new call that would run
+the script, with 409 "The portal is stopping.", sends SIGTERM to the group of each
+script it runs, `list` included, waits until each group has ended, 5 seconds at most,
+sends SIGKILL to the groups left, and then ends as the signal ends it with no
+handler, so that systemd reads a stop as it does today. A second signal meanwhile
+changes nothing. With no script running it ends at once. A fetch run so, as the
+service runs it, with this environment and no terminal, reached `origin` on GitHub:
+tried on 2026-12-09 with `systemd-run --user --wait --pipe`, `env -i` and `setsid git
+fetch --dry-run origin`, which ended with 0. `origin` is public, so this tried the
+way out, not credentials: a private remote through a credential helper is not tried.
 The steps get the same. From the terminal, the script and the steps get what the
 terminal has. The script runs git itself with `LC_ALL=C`, so that git's messages,
 which it reads, are in English whatever `LANG` is.
@@ -714,25 +724,60 @@ here.`, or `Session 62 "rebased commits design" and session 64 "public site page
 work here.`
 
 **The three calls that change something** take `session` if there is one, and `where`,
-which is `page` when the page calls. They refuse in this order:
+which is `page` when the page calls, and is left out otherwise: any other value is
+refused with 400. Making takes `name`, one line of 1 to 100 characters, which the
+script then judges; the other two take the name in the address. A call that names a
+live or a dead session records its sign of life, refused calls included, but for a
+body that does not fit, which is refused before the session is read. They refuse in
+this order:
 
 1. **A body that does not fit:** 400, as an epic's creation refuses it.
-2. **An unknown session:** 404. **An ended one:** 409.
-3. **No clone known, or its folder gone:** 409, with the line the page shows for it.
-4. **A live session works in the worktree:** 409, with the line above. A session
-   cannot bring up to date or remove the worktree it works in itself.
-5. **What the script refuses:** 409 with its line, but 404 for "There is no worktree
-   {name}.". A fetch that failed is a 409, and so is a held lock.
+2. **An unknown project:** 404. **An unknown session:** 404. **An ended one:** 409.
+3. **No clone known, or its folder gone:** 409, with "The portal does not know where
+   this project's clone is." or "The clone was at {folder}, and is not there now.":
+   the page's lines without the command.
+4. **The portal runs `list` first,** as `GET` does, and refuses as `GET` fails: 409
+   with "{folder} is no longer the main folder of its clone: run install in its main
+   folder." or with `list`'s failure. So a change never acts on another clone that
+   now stands in the known folder.
+5. **A live session works in the worktree,** as `list` gives its folder: 409, with the
+   line above. A session cannot bring up to date or remove the worktree it works in
+   itself. Making is not refused so: there is no worktree yet.
+6. **What the script refuses:** 409 with its line, but 404 for "There is no worktree
+   {name}.". A fetch that failed is a 409, and so is a held lock. Any other failure
+   of the script, git's or one that writes no JSON, is a 409 with "The worktree
+   script failed:" and its last line, as for `list`.
 
 - **Each runs the script:** `make` or `bring-up-to-date`, each with `--undo-conflict`,
   or `remove`, each with `--asked`.
 - **Making or bringing up to date answers 200** with `worktree`, as `GET` has it,
   `steps`, which is `none`, `ran` or `failed`, `stepsOutput` when they failed, and
-  `warning` when the script gave one.
-- **Removing answers 200** with `removed`: `name`, `branch` and `head`.
-- **The portal stops the script after 15 minutes,** with every program it started, and
-  answers 409: "It was not done after 15 minutes, and was stopped." What is left is as
-  "What a run that stops part way leaves" says.
+  `warning` when the script gave one. Bringing up to date adds `from` and `to`, as the
+  script gives them.
+- **Removing answers 200** with `removed`: `name`, `branch` and `head`, and `warning`
+  when the script gave one.
+- **After a 200 the portal adds the event,** from the script's answer, with `where`
+  when the call gave it and the session when it named one: `worktree-made` with the
+  worktree's `name`, `branch`, `folder` and `head` and `steps`;
+  `worktree-brought-up-to-date` with its `name`, `branch`, `from`, `to` and `steps`;
+  `worktree-removed` with `removed`. A refusal, a failure and a run stopped at its
+  limit add none.
+- **The portal stops the script after 15 minutes,** with every program it started: it
+  sends SIGTERM to the script's group, and SIGKILL to the group when it has not ended
+  5 seconds later. A group has ended when signal 0 to it fails, which the portal tries
+  every 100 milliseconds; the end of the script alone is not enough, as git may still
+  be deleting what it wrote. The portal answers only once the group has ended. SIGTERM
+  lets git delete a worktree it was making and its lock files, where SIGKILL leaves it
+  locked "initializing": tried by the reviewer of AP-229 on 2026-12-09 in a scratch
+  repository. A run stopped while the worktree was there already, as during its
+  steps, adds no event: the page shows the worktree, and the record lacks its making.
+  A run under way when the portal stops ends its call with no answer, as the portal
+  ends, as "A portal that restarts during a run from the page" above says; the page
+  then says "The portal has not answered. Reload to see how it stands.". It answers
+  409: "It was not done after 15 minutes, and was stopped." What is left is as
+  "What a run that stops part way leaves" says. `list`'s limit of 20 seconds stops it
+  the same way, so a `list` takes 25 seconds at most, within the 30 that `install`
+  waits.
 - **The portal goes on answering every other call meanwhile,** the repository script's
   among them, which git's hook sends while the script runs.
 
@@ -837,13 +882,14 @@ It shows what `GET /projects/{project}/worktrees` answers, as the sample has it:
 - **A kind of work item** has the mark the pages give it, not the colour the sample
   drew.
 - **One row for each worktree,** with the columns of the sample.
-- **Three marks:** "main folder", "can be removed" when `canBeRemoved` is true, and "no
-  branch". "can be removed" comes with the buttons, in AP-229: until then it stands
-  nowhere, as it stands only where the button works.
+- **Three marks:** "main folder", "can be removed" when `canBeRemoved` is true and
+  `changing` is false, and "no branch". "can be removed" stands only where the button
+  works.
 - **The two buttons** stand in the row of a worktree with a name and a branch. A
-  button whose refusal is not none is greyed, with the line under it. They come with
-  AP-229. Until then every row is a row with no buttons, and the panel "A new
-  worktree" is not there.
+  button whose refusal is not none is greyed, with the line under it. Built with
+  AP-229. Every button and box is marked `autocomplete="off"`, so that a browser that
+  keeps a control's state across a reload, as Firefox does, shows the page as it was
+  loaded.
 - **A row with no buttons** shows its refusal's line in their place, but for the main
   folder, which shows nothing there. When its two refusals differ, it shows each that
   is not none, bringing up to date first; when they are the same, the line once.
@@ -859,15 +905,30 @@ It shows what `GET /projects/{project}/worktrees` answers, as the sample has it:
   panel, says "Working, this can take a minute" until the answer comes, and every
   button of the page is greyed meanwhile. The page waits 16 minutes at most, then
   says "The portal has not answered. Reload to see how it stands."
-- **"Remove" asks first,** in a box that opens over the page: the name, the branch,
+- **"Remove" asks first,** in a box that opens over the page: the folder, as the
+  sample names it, the branch,
   and the `ignored` entries of the worktree, which go with the folder. With more than
   10 it says how many more. "Remove it" calls the address, and "Keep it" closes the
-  box.
-- **After a 200** the page loads again, and says once what was done, with the start
-  command after a making, the `warning` when there is one, and the steps' last lines
-  when they failed.
-- **After a refusal** the page shows the refusal's line beside the button, and loads
-  the table again.
+  box. After "Remove it", the row says "Working, this can take a minute" and every
+  button is greyed, as for the other two.
+- **A call that ends with no answer,** at the page's 16 minutes or sooner, when the
+  browser gives up on it, as Firefox does after 300 seconds, gets "The portal has not
+  answered. Reload to see how it stands.". The run goes on in the portal, and is
+  recorded when it ends.
+- **After a 200** the page loads again, and says once what was done, above the table,
+  with the start command after a making, the `warning` when there is one, and the
+  steps' last lines when they failed: "Made the worktree {name}. Start a session there
+  with:" and `startCommand`, "Brought the worktree {name} up to date, from {from} to
+  {to}.", or "The worktree {name} was up to date already, at {to}." when the two are
+  the same, or "Removed the worktree {name} and its branch {branch}."; then "Its steps
+  failed:" and `stepsOutput` as it is written, line by line. A branch with no worktree,
+  removed through a race, reads as a worktree removed.
+- **After a refusal** the page loads again, and shows the refusal's line once under
+  the button that was clicked, or under the panel "A new worktree" for "Make it", or
+  above the table when that row is no longer there. When the button is greyed after
+  the reload with the same line under it, the line is not shown twice.
+- **Once** means the page keeps the line in the tab's own storage, `sessionStorage`,
+  across the one reload, shows it, and forgets it: a reload after that shows no line.
 
 **Words that must be exact:**
 

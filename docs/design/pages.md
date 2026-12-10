@@ -14,6 +14,9 @@ on [the records](records.md), [capture](capture.md) and
   one exception: the switch for Telegram on the Activity page. Since AP-119 there is a
   second: a click on an option answers an agent's question on the Activity page.
   [Telegram](telegram.md), "The switch on the Activity page (AP-106)", has its rules.
+  Since AP-229 there is a third: the Worktrees page's buttons make a worktree, bring
+  one up to date and remove one. [Worktrees](worktrees.md), "The Worktrees page", has
+  their rules.
 - **Pages read from the REST API.** A page shows nothing that the API does not return.
   Since AP-244 there is one exception: the page for an address that is not there reads
   no address, and shows the line the door makes for it. "The page for an address that
@@ -453,7 +456,8 @@ and the links to it from the Quality and Item pages, is in
 
 The Worktrees page was added with AP-226: each folder of a project's clone, with its
 branch, the live sessions at work in it, and its figures, linked from the Project page's
-head, and since AP-242 from the row of links on every page.
+head, and since AP-242 from the row of links on every page. Since AP-229 its buttons
+make a worktree, bring one up to date and remove one.
 [Worktrees](worktrees.md), "The Worktrees page", has it.
 
 The page for an address that is not there was added with AP-244: "The page for an

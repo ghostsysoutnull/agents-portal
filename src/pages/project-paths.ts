@@ -30,6 +30,18 @@ export function worktreesPath(project: string): string {
 	return `${projectPath(project)}/worktrees`;
 }
 
+// The API's address of a project's worktrees, at which the Worktrees page
+// makes one.
+export function worktreesAddress(project: string): string {
+	return `/api${worktreesPath(project)}`;
+}
+
+// The API's address of one worktree, under which the Worktrees page brings it
+// up to date and removes it.
+export function worktreeAddress(project: string, name: string): string {
+	return `${worktreesAddress(project)}/${encodeURIComponent(name)}`;
+}
+
 export function itemPath(project: string, item: string): string {
 	return `${projectPath(project)}/items/${encodeURIComponent(item)}`;
 }

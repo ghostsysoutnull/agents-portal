@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eventKinds, handoffSections, Portal } from "./portal.ts";
+import {
+	eventKinds,
+	handoffSections,
+	Portal,
+	worktreeEventsOf,
+} from "./portal.ts";
 
 const MADE = {
 	what: "made",
@@ -34,19 +39,6 @@ async function scene() {
 	await portal.post("/projects/AP/lead", { agent: "Claude Code" });
 	await portal.post("/projects/AP/sessions/2/handoff", handoffSections());
 	return portal;
-}
-
-// The worktree events of a project, oldest first, each with its kind, its
-// details and who did it.
-async function worktreeEventsOf(portal: Portal, project = "AP") {
-	const { body } = await portal.get(`/projects/${project}/events`);
-	return body.events
-		.filter(({ kind }: { kind: string }) => kind.startsWith("worktree-"))
-		.map(({ kind, details, actor }: Record<string, unknown>) => ({
-			kind,
-			details,
-			actor,
-		}));
 }
 
 for (const [kind, report] of [

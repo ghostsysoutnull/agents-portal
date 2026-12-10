@@ -1,22 +1,34 @@
 import type { CloneFolders } from "./clone-folders.ts";
 import { type Html, html } from "./html.ts";
-import { mainFolderMark, noBranchMark } from "./marks.ts";
+import { canBeRemovedMark, mainFolderMark, noBranchMark } from "./marks.ts";
 import { SessionsAtWorkCell } from "./sessions-at-work-cell.ts";
 import type { TimeText } from "./time-text.ts";
+import { WorktreeActsCell } from "./worktree-acts-cell.ts";
 import { figureCells } from "./worktree-figures.ts";
 import type { WorktreeAnswer } from "./worktrees-answer.ts";
 
-// The table of a clone's worktrees, one row for each, the main folder first.
-// Until the buttons come, a row shows its refusals in their place.
+export type WorktreesTableSetup = {
+	readonly project: string;
+	readonly times: TimeText;
+	readonly folders: CloneFolders;
+	readonly isChanging: boolean;
+};
+
+// The table of a clone's worktrees, one row for each, the main folder first,
+// each with its buttons last.
 export class WorktreesTable {
 	readonly #times: TimeText;
 	readonly #folders: CloneFolders;
+	readonly #isChanging: boolean;
 	readonly #sessionsCell: SessionsAtWorkCell;
+	readonly #actsCell: WorktreeActsCell;
 
-	constructor(project: string, times: TimeText, folders: CloneFolders) {
+	constructor({ project, times, folders, isChanging }: WorktreesTableSetup) {
 		this.#times = times;
 		this.#folders = folders;
+		this.#isChanging = isChanging;
 		this.#sessionsCell = new SessionsAtWorkCell(project);
+		this.#actsCell = new WorktreeActsCell({ project, folders, isChanging });
 	}
 
 	render(worktrees: readonly WorktreeAnswer[]): Html {
@@ -29,13 +41,14 @@ ${worktrees.map((worktree) => this.#row(worktree))}
 	}
 
 	#row(worktree: WorktreeAnswer): Html {
-		return html`<tr>${this.#folderCell(worktree)}${branchCell(worktree)}${this.#sessionsCell.render(worktree)}${figureCells(worktree)}${this.#lastWorkedCell(worktree)}${refusalsCell(worktree)}</tr>
+		return html`<tr>${this.#folderCell(worktree)}${branchCell(worktree)}${this.#sessionsCell.render(worktree)}${figureCells(worktree)}${this.#lastWorkedCell(worktree)}${this.#actsCell.render(worktree)}</tr>
 `;
 	}
 
-	#folderCell({ folder, main, branch }: WorktreeAnswer): Html {
+	#folderCell({ folder, main, branch, canBeRemoved }: WorktreeAnswer): Html {
 		const marks = [
 			...(main ? [mainFolderMark()] : []),
+			...(canBeRemoved && !this.#isChanging ? [canBeRemovedMark()] : []),
 			...(branch === null ? [noBranchMark()] : []),
 		];
 		return html`<td><span class="folder">${this.#folders.folderText(folder)}</span>${marks.map((mark) => html` ${mark}`)}</td>`;
@@ -55,19 +68,4 @@ function branchCell({ branch, head }: WorktreeAnswer): Html {
 		return html`<td>${branch}</td>`;
 	}
 	return html`<td><span class="muted">none, at ${head ?? "no data"}</span></td>`;
-}
-
-// The main folder shows nothing here. Another row shows each refusal that is
-// not none, bringing up to date first, and two that are the same once.
-function refusalsCell({
-	main,
-	upToDateRefusal,
-	removeRefusal,
-}: WorktreeAnswer): Html {
-	const lines = main
-		? []
-		: [...new Set([upToDateRefusal, removeRefusal])].filter(
-				(line) => line !== null,
-			);
-	return html`<td class="acts">${lines.map((line) => html`<span class="why small muted">${line}</span>`)}</td>`;
 }

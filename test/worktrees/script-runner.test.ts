@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
+import { RunningScripts } from "../../src/worktrees/running-scripts.ts";
 import {
+	isGroupThere,
 	isSleeperGoneSoon,
 	STAND_IN_ENVIRONMENT,
+	sleeperStarted,
 	standInRunner,
+	TEST_STOP_GRACE,
 } from "./stand-ins.ts";
 
 const LONG_LIMIT_MS = 10_000;
@@ -70,4 +74,52 @@ test("a script that cannot start in a folder that is not there ends with the rea
 		end.kind === "ended" ? end.errorOutput : "",
 		/spawn python3 ENOENT\n$/,
 	);
+});
+
+test("a script stopped at its limit is answered only once its whole group has ended", async (t) => {
+	const folder = scratchFolder(t);
+	const runner = standInRunner("sleeper", SHORT_LIMIT_MS);
+
+	await runner.run(folder, []);
+
+	assert.equal(isGroupThere(folder), false);
+});
+
+test("a group that SIGTERM does not end gets SIGKILL after the grace, and is answered once it has ended", async (t) => {
+	const folder = scratchFolder(t);
+	const runner = standInRunner("stubborn", SHORT_LIMIT_MS);
+	const startedAt = performance.now();
+
+	const end = await runner.run(folder, []);
+
+	const graceMs = TEST_STOP_GRACE.total("milliseconds");
+	assert.equal(end.kind, "stopped");
+	assert.ok(performance.now() - startedAt >= SHORT_LIMIT_MS + graceMs);
+	assert.equal(isGroupThere(folder), false);
+});
+
+test("a script the portal stops while it runs is refused as the portal stopping, once its group has ended", async (t) => {
+	const folder = scratchFolder(t);
+	const runningScripts = new RunningScripts(TEST_STOP_GRACE);
+	const runner = standInRunner("sleeper", LONG_LIMIT_MS, runningScripts);
+	const run = runner.run(folder, []);
+	await sleeperStarted(folder);
+
+	const stopped = runningScripts.stopAll();
+
+	await assert.rejects(run, { message: "The portal is stopping." });
+	assert.equal(isGroupThere(folder), false);
+	await stopped;
+});
+
+test("once the portal is stopping, no script starts", async (t) => {
+	const folder = scratchFolder(t);
+	const runningScripts = new RunningScripts(TEST_STOP_GRACE);
+	const runner = standInRunner("sleeper", LONG_LIMIT_MS, runningScripts);
+	await runningScripts.stopAll();
+
+	await assert.rejects(runner.run(folder, []), {
+		message: "The portal is stopping.",
+	});
+	assert.equal(existsSync(join(folder, "group-id")), false);
 });

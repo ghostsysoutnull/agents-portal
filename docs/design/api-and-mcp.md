@@ -443,6 +443,9 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/repository` | Takes a state of the repository from the script, and records what is new in it. Added on 2026-12-05, with AP-63. |
 | `POST /projects/{project}/clone` | Makes the clone's main folder known, after the worktree script's `list` has read it there. Added with AP-225: [worktrees](worktrees.md), "Where a clone is". |
 | `POST /projects/{project}/worktrees/reports` | Records what the worktree script made, brought up to date or removed from the terminal. Added with AP-227: [worktrees](worktrees.md), "The addresses". |
+| `POST /projects/{project}/worktrees` | Makes a worktree with the portal's own copy of the worktree script, and records it. Added with AP-229, as the next two: [worktrees](worktrees.md), "The addresses". |
+| `POST /projects/{project}/worktrees/{name}/bring-up-to-date` | Brings a worktree up to date, and records it. |
+| `POST /projects/{project}/worktrees/{name}/remove` | Removes a worktree and its branch, and records it. |
 | `POST /projects/{project}/retrospectives` | Starts a retrospective, or takes over the one under way, for a session. Added on 2026-12-06, with AP-123. |
 | `POST /projects/{project}/retrospectives/kinds` | Makes a kind of fault, for the session that holds the retrospective. Added on 2026-12-06, with AP-125. |
 | `POST /projects/{project}/retrospectives/sort` | Sorts up to 200 findings into kinds of fault, all or none, for the session that holds the retrospective. Added on 2026-12-06, with AP-125. |
@@ -537,6 +540,9 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../sessions/{session}/tool-call` | `tool`, `inputBytes`, `resultBytes` | `overhead` |
 | `POST .../repository` | `commits`, `branches`; added on 2026-12-05, with AP-63 | `branches` and `notPushed`, as `GET .../repository` |
 | `POST .../worktrees/reports` | `what`, `made`, `brought-up-to-date` or `removed`, and the fields of that kind alone: `name` and `branch`, then `folder`, `head` and `steps` for `made`, `from`, `to` and `steps` for `brought-up-to-date`, `head` for `removed`; and `session` if there is one. Added with AP-227 | `report`: `what` and the fields as recorded, `where` as `terminal` among them |
+| `POST .../worktrees` | `name`, one line of 1 to 100 characters with no NUL, which the script judges; `session` if there is one, and `where` as `page` when the page calls. Added with AP-229, as the next two | `worktree`, as `GET .../worktrees` has it, `steps`, `stepsOutput` when they failed, and `warning` when the script gave one |
+| `POST .../worktrees/{name}/bring-up-to-date` | `session` if there is one, and `where` as `page` when the page calls | as making, and `from` and `to` |
+| `POST .../worktrees/{name}/remove` | `session` if there is one, and `where` as `page` when the page calls | `removed`: `name`, `branch` and `head`, and `warning` when the script gave one |
 
 `itemsDone` is a list of `item`, with `cause` for a defect. `itemsLeft` is a list of
 `item` and `text`.

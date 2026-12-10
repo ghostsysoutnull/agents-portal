@@ -8,6 +8,7 @@ import type { AddressLines } from "./address-lines.ts";
 import { AddressesAddress, type RoutesOfApp } from "./addresses-address.ts";
 import { ArchiveAddresses } from "./archive-addresses.ts";
 import { CloneAddress } from "./clone-address.ts";
+import { CloneReader } from "./clone-reader.ts";
 import { CorrectionAddresses } from "./correction-addresses.ts";
 import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
 import { logAtTheDoor } from "./door-log.ts";
@@ -42,6 +43,7 @@ import { TimelineAddress } from "./timeline-address.ts";
 import { TotalsAddress } from "./totals-address.ts";
 import { WorkItemAddresses } from "./work-item-addresses.ts";
 import { WorkItemChanges } from "./work-item-changes.ts";
+import { WorktreeChangeAddresses } from "./worktree-change-addresses.ts";
 import { WorktreeReportsAddress } from "./worktree-reports-address.ts";
 import { WorktreesAddress } from "./worktrees-address.ts";
 
@@ -257,11 +259,15 @@ function buildApi({
 	new RepositoryAddresses(record).addTo(api);
 	new CloneAddress({ record, worktreeScript }).addTo(api);
 	new WorktreeReportsAddress(record).addTo(api);
+	const cloneReader = new CloneReader(record, worktreeScript);
 	new WorktreesAddress({
 		record,
-		worktreeScript,
+		cloneReader,
 		scriptFile: worktreeScriptFile,
 	}).addTo(api);
+	new WorktreeChangeAddresses({ record, cloneReader, worktreeScript }).addTo(
+		api,
+	);
 	new RetrospectiveAddresses(record).addTo(api);
 	new SearchAddress(record).addTo(api);
 	new TelegramAddress({ record, telegram, notReached, logger }).addTo(api);

@@ -6,12 +6,12 @@ import type {
 	ScriptEnd,
 	ScriptRunning,
 } from "../../src/worktrees/script-runner.ts";
-import { WorktreeScript } from "../../src/worktrees/worktree-script.ts";
 import { WorktreeClones } from "../templates/worktree-clones.ts";
 import {
 	isSleeperGoneSoon,
 	type StandIn,
 	standInRunner,
+	worktreeScriptRunBy,
 } from "../worktrees/stand-ins.ts";
 import {
 	eventKinds,
@@ -37,7 +37,7 @@ async function scene(t: TestContext, options: PortalOptions = {}) {
 // milliseconds.
 function sceneWithStandIn(t: TestContext, standIn: StandIn, limitMs: number) {
 	const runner = standInRunner(standIn, limitMs);
-	return scene(t, { worktreeScript: new WorktreeScript(runner) });
+	return scene(t, { worktreeScript: worktreeScriptRunBy(runner) });
 }
 
 // A runner that keeps what it was asked, and ends each run as a refusal.
@@ -298,7 +298,7 @@ for (const [why, folder] of [
 	test(`a folder ${why} is refused with 400, and the script does not run`, async (t) => {
 		const runner = new RunnerThatRefuses();
 		const { portal } = await scene(t, {
-			worktreeScript: new WorktreeScript(runner),
+			worktreeScript: worktreeScriptRunBy(runner),
 		});
 
 		const answer = await portal.post("/projects/AP/clone", { folder });
@@ -320,7 +320,7 @@ test("a call with no folder is refused with 400", async (t) => {
 test("an unknown project, an unknown session and an ended one are refused before the script runs", async (t) => {
 	const runner = new RunnerThatRefuses();
 	const { portal } = await scene(t, {
-		worktreeScript: new WorktreeScript(runner),
+		worktreeScript: worktreeScriptRunBy(runner),
 	});
 	await portal.post("/projects/AP/lead", { agent: "Claude Code" });
 	await portal.post("/projects/AP/sessions/2/handoff", handoffSections());

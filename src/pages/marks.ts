@@ -124,6 +124,7 @@ const RUNNING: Mark = { word: "running", colour: "green" };
 
 const MAIN_FOLDER: Mark = { word: "main folder", colour: "blue" };
 const NO_BRANCH: Mark = { word: "no branch", colour: "grey" };
+const CAN_BE_REMOVED: Mark = { word: "can be removed", colour: "green" };
 
 // Any other name, "human" and "sub-agent" included, is grey.
 const WHO_COLOURS: ReadonlyMap<string, MarkColour> = new Map([
@@ -185,6 +186,11 @@ export function mainFolderMark(): Html {
 // A worktree that is on no branch.
 export function noBranchMark(): Html {
 	return markOf(NO_BRANCH);
+}
+
+// A worktree whose Remove button works.
+export function canBeRemovedMark(): Html {
+	return markOf(CAN_BE_REMOVED);
 }
 
 // Who found a fault, whose work it counts against, or a run, with what the

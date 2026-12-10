@@ -16,6 +16,7 @@ export type SessionAtWorkAnswer = {
 
 export type WorktreeAnswer = {
 	readonly folder: string;
+	readonly name: string | null;
 	readonly main: boolean;
 	readonly gone: boolean;
 	readonly branch: string | null;
@@ -23,8 +24,11 @@ export type WorktreeAnswer = {
 	readonly behind: number | null;
 	readonly notPushed: number | null;
 	readonly notCommitted: number | null;
+	readonly ignored: readonly string[] | null;
+	readonly ignoredCount: number | null;
 	readonly upToDateRefusal: string | null;
 	readonly removeRefusal: string | null;
+	readonly canBeRemoved: boolean;
 	readonly sessions: readonly SessionAtWorkAnswer[];
 	readonly lastWorked: string | null;
 	readonly startCommand?: string;

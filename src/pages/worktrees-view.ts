@@ -3,14 +3,19 @@ import { CloneFolders } from "./clone-folders.ts";
 import { cloneLine } from "./clone-line.ts";
 import { type Html, html } from "./html.ts";
 import { placeHead } from "./location-head.ts";
+import { newWorktreePanel } from "./new-worktree-panel.ts";
 import { framedPage } from "./page-frame.ts";
 import { panel } from "./panel.ts";
 import { TimeText } from "./time-text.ts";
 import { countText } from "./tokens-figure.ts";
+import { SAID_ID, worktreeChangesScript } from "./worktree-changes-script.ts";
 import type { WorktreesAnswer } from "./worktrees-answer.ts";
 import { WorktreesTable } from "./worktrees-table.ts";
 
 const HEADING = "Worktrees";
+
+// Where the page says once what a change did, above the table.
+const SAID_AREA = html`<div id="${SAID_ID}"></div>`;
 
 type Listed = Extract<WorktreesAnswer, { readonly worktrees: unknown }>;
 type NotListed = Exclude<WorktreesAnswer, Listed>;
@@ -42,23 +47,36 @@ export class WorktreesView {
 		return framedPage({
 			title: `${this.#project.key} ${HEADING}`,
 			main: html`${head}
-${this.#panel(this.#answer)}`,
+${this.#panels(this.#answer)}
+${worktreeChangesScript(this.#project.key)}`,
 			mainClass: "wide",
 		});
 	}
 
-	#panel(answer: WorktreesAnswer): Html {
+	// A clone listed has the panel that makes a worktree, under its own.
+	#panels(answer: WorktreesAnswer): Html {
 		if ("worktrees" in answer) {
-			return panel(countedHeading(answer), this.#listed(answer));
+			return html`${panel(countedHeading(answer), this.#listed(answer))}
+${newWorktreePanel(this.#project.key, answer.clone)}`;
 		}
-		return panel(html`${HEADING}`, notListedLines(answer));
+		return panel(
+			html`${HEADING}`,
+			html`${SAID_AREA}
+${notListedLines(answer)}`,
+		);
 	}
 
 	#listed(listed: Listed): Html {
 		const folders = new CloneFolders(listed.clone.folder);
-		const table = new WorktreesTable(this.#project.key, this.#times, folders);
+		const table = new WorktreesTable({
+			project: this.#project.key,
+			times: this.#times,
+			folders,
+			isChanging: listed.clone.changing,
+		});
 		return html`${cloneLine(this.#times, folders, listed)}
 ${changingLine(listed)}
+${SAID_AREA}
 ${table.render(listed.worktrees)}`;
 	}
 }

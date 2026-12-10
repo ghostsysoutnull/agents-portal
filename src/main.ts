@@ -62,6 +62,7 @@ import {
 	readSettings,
 	type Settings,
 } from "./settings.ts";
+import { stopOnSignals } from "./stop-on-signals.ts";
 import { ConnectionFile } from "./telegram/connection-file.ts";
 import { KeptQuestions } from "./telegram/kept-questions.ts";
 import { KeptReadPoint } from "./telegram/kept-read-point.ts";
@@ -78,9 +79,14 @@ import {
 	NOTHING_CONNECTED,
 	type TelegramSetup,
 } from "./telegram/telegram-setup.ts";
+import {
+	RunningScripts,
+	SCRIPT_STOP_GRACE,
+} from "./worktrees/running-scripts.ts";
 import { scriptEnvironmentOf } from "./worktrees/script-environment.ts";
 import { ScriptRunner } from "./worktrees/script-runner.ts";
 import {
+	WORKTREE_CHANGE_LIMIT,
 	WORKTREE_LIST_LIMIT,
 	WorktreeScript,
 } from "./worktrees/worktree-script.ts";
@@ -189,7 +195,7 @@ export type AppAssembly = {
 	readonly port?: number;
 	readonly folder?: string;
 	// Left out, it is the portal's own copy of the script, in the templates
-	// of that folder.
+	// of that folder, whose runs nothing stops but their limits.
 	readonly worktreeScript?: WorktreeScript;
 	// Left out, it is the portal's own table of lines.
 	readonly addressLines?: AddressLines;
@@ -237,7 +243,10 @@ export function assemblePortal({
 	questionWait = questionWaitFor(DEFAULT_SILENCE_LIMIT),
 	port = DEFAULT_PORT,
 	folder = portalFolder(),
-	worktreeScript = worktreeScriptOf(worktreeScriptFileIn(folder)),
+	worktreeScript = worktreeScriptOf(
+		worktreeScriptFileIn(folder),
+		new RunningScripts(SCRIPT_STOP_GRACE),
+	),
 	addressLines = ADDRESS_LINES,
 }: AppAssembly): AssembledPortal {
 	const logger = new Logger({ output, clock, timeZone });
@@ -280,13 +289,23 @@ function worktreeScriptFileIn(folder: string): string {
 	return join(folder, "templates", "worktree-script.py");
 }
 
-function worktreeScriptOf(script: string): WorktreeScript {
-	const runner = new ScriptRunner({
-		script,
-		limit: WORKTREE_LIST_LIMIT,
-		environment: scriptEnvironmentOf(process.env),
+// The script's list and its changes run with a limit each, and the portal
+// stops what runs of them through the running scripts.
+function worktreeScriptOf(
+	script: string,
+	runningScripts: RunningScripts,
+): WorktreeScript {
+	const runnerWithin = (limit: Temporal.Duration) =>
+		new ScriptRunner({
+			script,
+			limit,
+			environment: scriptEnvironmentOf(process.env),
+			runningScripts,
+		});
+	return new WorktreeScript({
+		list: runnerWithin(WORKTREE_LIST_LIMIT),
+		change: runnerWithin(WORKTREE_CHANGE_LIMIT),
 	});
-	return new WorktreeScript(runner);
 }
 
 type TelegramTimerAssembly = {
@@ -386,11 +405,20 @@ function start(): void {
 		},
 		questionWait: questionWaitFor(settings.silenceLimit),
 		port,
+		worktreeScript: worktreeScriptStoppedWithThePortal(),
 	});
 	serve({ fetch: app.fetch, hostname: HOSTNAME, port }, () => {
 		console.log(startedLine(settings));
 		telegramTimer.start();
 	});
+}
+
+// The portal's own copy of the script, every run of which the portal stops
+// when it is stopped itself.
+function worktreeScriptStoppedWithThePortal(): WorktreeScript {
+	const runningScripts = new RunningScripts(SCRIPT_STOP_GRACE);
+	stopOnSignals(runningScripts);
+	return worktreeScriptOf(worktreeScriptFileIn(portalFolder()), runningScripts);
 }
 
 // A setting that does not fit stops the start with its one line.

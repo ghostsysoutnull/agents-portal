@@ -7,12 +7,15 @@ import type {
 	ScriptEnd,
 	ScriptRunning,
 } from "../../src/worktrees/script-runner.ts";
-import { WorktreeScript } from "../../src/worktrees/worktree-script.ts";
 import {
 	WORKTREE_SCRIPT,
 	WorktreeClones,
 } from "../templates/worktree-clones.ts";
-import { type StandIn, standInRunner } from "../worktrees/stand-ins.ts";
+import {
+	type StandIn,
+	standInRunner,
+	worktreeScriptRunBy,
+} from "../worktrees/stand-ins.ts";
 import {
 	type Answer,
 	eventKinds,
@@ -112,7 +115,7 @@ async function sceneReadByStandIn(
 	await first.post("/projects/AP/clone", { folder: clone });
 	const runner = standInRunner(standIn, limitMs);
 	const portal = new Portal(database, {
-		worktreeScript: new WorktreeScript(runner),
+		worktreeScript: worktreeScriptRunBy(runner),
 	});
 	return { portal, clone };
 }
@@ -517,7 +520,7 @@ test("a list that names another main folder is a failure that says to make the c
 test("an unknown project is refused with 404 before the script runs", async (t) => {
 	const runner = new RunnerThatRefuses();
 	const { portal } = await scene(t, {
-		worktreeScript: new WorktreeScript(runner),
+		worktreeScript: worktreeScriptRunBy(runner),
 	});
 
 	const answer = await worktreesOf(portal, "ZZ");
