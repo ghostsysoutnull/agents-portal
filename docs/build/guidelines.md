@@ -459,8 +459,15 @@ or could not be built. A session adds no line here; a retrospective changes the 
   alone are not enough. Changed on 2026-12-08 by retrospective 13, AP-236: the scope and
   the design of worktrees said git removes nothing, writes nothing and runs nothing
   that it does, untried.
-- **A pattern for a text from outside says which characters each part may hold,** and is
-  tried on what must not pass.
+- **What comes from outside the portal has its cases named.** A pattern for a text says
+  which characters each part may hold, and is tried on what must not pass. A folder, a
+  clone, a branch or a worktree that a rule reads or changes has each state it can be
+  in, with what the rule does there: gone, the one the command runs in, a name with a
+  space, a clone with no remote, a remote never fetched or no main branch named, and a
+  worktree that git calls prunable or locked, or that holds a submodule. Widened on
+  2026-12-09 by retrospective 14, AP-249: the rules of the worktree script left open a
+  folder that is gone, a clone with no main branch and a worktree removed from inside
+  its own folder.
 - **A rule that waits or tries again says what ends it,** and how long it can hold a lock
   or a human at most.
 - **A time that a rule names says which clock gives it,** at which moment, and how it is
