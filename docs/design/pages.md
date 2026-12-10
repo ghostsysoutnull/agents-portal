@@ -148,6 +148,10 @@ The sample has the look. What it cannot show is here.
 
 - **The row is the first thing in the head,** across its whole width, so it stays at the
   top of the window as the head does. It is a `nav` with the label "Pages".
+- **The row stands in the same place on every page,** since AP-267. Every page's content
+  starts at the same left edge: the pages of about 72rem, such as Activity, stand at the
+  left of the 86rem of the wide pages, not centred on their own. The window keeps room
+  for its scrollbar whether the page scrolls or not.
 - **A page with no head gets one that holds the row alone,** above what the page has
   now: the pages that say a project, a thing of a project or a period does not exist,
   and since AP-244 the page for an address that is not there.

@@ -113,3 +113,15 @@ test("a claim's stretch of the bar is filled in green", () => {
 
 	assert.match(text, /\.timeline \.held \{[^}]*background:#7ee787;/);
 });
+
+test("every page's content starts at the same place, whether it is wide or not, and with a scrollbar or without", () => {
+	const text = page();
+
+	assert.match(text, /html \{ scrollbar-gutter:stable; \}/);
+	assert.match(text, /main \{ max-width:86rem; box-sizing:border-box; \}/);
+	assert.match(
+		text,
+		/main:not\(\.wide\) \{ padding-right:clamp\(0px, calc\(100% - 72rem\), 14rem\); \}/,
+	);
+	assert.doesNotMatch(text, /main\.wide \{/);
+});
