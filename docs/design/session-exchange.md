@@ -116,6 +116,11 @@ that the next briefing stays short.
 
 Work after a handoff starts with a new lead.
 
+Agreed on 2026-12-09, with AP-261, and not built: before it writes the three sections,
+the `/handoff` skill calls `handing_off`, so that the Activity page's timeline can say
+"Handing off started" while the handoff is under way. [The timeline](timeline.md), "A
+session whose handoff has started", has the rules.
+
 Agreed on 2026-12-05:
 
 - **A section is at most 1,000 characters.** A longer one is refused, not cut.

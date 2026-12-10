@@ -219,6 +219,10 @@ which of them were busy a moment ago and which had gone quiet.
   from there for as long as the question waits, a mark where the answer came, and in
   the lane's head since when it waits. The human sees at a glance which sessions have
   stopped for them. Agreed on 2026-12-07, on the sample.
+- **A session whose handoff has started says so:** "Handing off started" in its lane's
+  head, and a mark where it started. The human sees a session ending while it ends.
+  For it the `/handoff` skill tells the portal when the handoff starts. Agreed on
+  2026-12-09, at the human's word, on a sample.
 - **What it cannot show:** whether a run is working at this moment. A report comes after
   the work it tells of, so the last seconds of a run fill in when its report comes.
 - **Not on it:** the sessions that ended, and any stretch of time before the last 30

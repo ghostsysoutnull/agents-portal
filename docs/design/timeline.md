@@ -3,7 +3,8 @@
 Design part 13. Agreed on 2026-12-07, with AP-170. The `timeline` address is built, with
 AP-174, and the panel with AP-175, with each run's model and effort and the switch that
 hides them, which the human added on the sample that day. A session that waits for
-the human's answer is shown since AP-176, built on 2026-12-08. The
+the human's answer is shown since AP-176, built on 2026-12-08. A session whose handoff
+has started says so, agreed on 2026-12-09 with AP-261 on a sample, and not built. The
 [scope](../scope/scope.md), "The timeline", says what it is, and this doc says how it
 works. Its look and its motion were agreed on 2026-12-07 on a sample, with AP-163.
 
@@ -319,6 +320,35 @@ asked before the window that still waits would be in no line of the window.
   your answer, to its answer" and "↵".
 - **With the system's setting for less motion** the band of a question that waits does
   not move.
+
+## A session whose handoff has started
+
+The rules of AP-261, the timeline says when a session's handoff has started, agreed on
+2026-12-09 on [samples/handoff-on-timeline-look.html](samples/handoff-on-timeline-look.html),
+and not built. Its lane for session 74 is the look, and its markup and styles for it
+are taken over as they are: `tl-ho-text` and `tl-hoev`. The human chose plain words
+over a pill, and to keep the lane's end as it is.
+
+- **The portal learns it from the agent.** The `/handoff` skill's first step calls the
+  tool `handing_off` with the session, before it writes the handoff. The portal records
+  one event, "handoff started", with the session and its time. A session that is
+  ended is refused, as on every call. A second call while the first stands changes
+  nothing: the first time counts.
+- **The words stop showing** when the session claims again, which takes it back to
+  work, and when it is found dead. Coming back from dead does not bring them back.
+- **`timeline` answers it:** a session whose handoff has started has
+  `handoffStartedAt`, its time. Any other session has none.
+- **The lane's head** says "Handing off started", in teal, right after the session's
+  name, before the work item it holds, if any. Under the pointer: "Its handoff
+  started at 20:12:20, 59 s ago."
+- **A "⇥"** stands in the row "what happened" where the handoff started, when that is
+  in the window. It is teal and bold, flashes when new as the other marks do, and
+  under the pointer says its clock time and "handoff started".
+- **The legend** gains, after the note: "⇥", "its handoff started".
+- **When the handoff is recorded** the session leaves the timeline at the next update,
+  as before: "Left out" below.
+- **Nothing else changes:** no line in the feed, no message on Telegram, and the answer
+  of `activity` stays as it is.
 
 ## What it cannot show
 

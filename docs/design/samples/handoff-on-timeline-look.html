@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample: a handoff on the timeline</title>
+<style>
+:root { color-scheme: dark; --bg:#0b0d10; --fg:#f2f5f8; --muted:#b4bfcc;
+  --line:#5a6678; --tint:#161a20; --link:#6cb6ff; }
+.grey { color:#b4bfcc; } .blue { color:#6cb6ff; } .red { color:#ff8a80; }
+.violet { color:#c9a5ff; } .amber { color:#ffc857; } .green { color:#7ee787; }
+body { background:var(--bg); color:var(--fg); margin:0; padding:1.5rem 1rem;
+  font:.95rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+main, .notice { max-width:72rem; margin:0 auto; }
+main.wide { max-width:86rem; }
+p { max-width:46rem; margin:.4em 0; }
+h1,h2,h3 { line-height:1.25; margin:1.6em 0 .5em; }
+h1 { margin-top:0; border-bottom:1px solid var(--line); padding-bottom:.3em; font-size:1.5rem; }
+h2 { font-size:1.2rem; }
+h3 { font-size:1rem; margin-top:1.2em; }
+a { color:var(--link); }
+table { border-collapse:collapse; margin:.5em 0 1em; width:100%; font-size:.9rem; }
+th,td { border:1px solid var(--line); padding:.25em .6em; text-align:left; vertical-align:top; }
+th { background:var(--tint); font-weight:600; }
+tbody tr:hover { background:var(--tint); }
+.mark { display:inline-block; border:1px solid currentColor; border-radius:.6em;
+  padding:0 .45em; font-size:.8rem; line-height:1.4; white-space:nowrap; }
+.figures { display:flex; gap:2.5rem; margin:.8em 0; }
+.figure { text-align:center; }
+.figure-number { display:block; font-size:2rem; font-weight:600; line-height:1.1;
+  font-variant-numeric:tabular-nums; }
+.bar { display:inline-block; vertical-align:middle; width:5rem; height:.5rem;
+  margin-left:.5em; border:1px solid var(--line); border-radius:.25rem; }
+.bar-filled { display:block; height:100%; background:#7ee787; }
+summary { cursor:pointer; font-weight:600; margin:1.2em 0 .5em; }
+.off-branch summary { font-weight:400; margin:.8em 0 .4em; }
+code { background:var(--tint); padding:.1em .3em; border-radius:4px;
+  font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+form.search { display:flex; gap:.5rem; margin:.5em 0; }
+form.search input, form.search button { background:var(--tint); color:var(--fg);
+  border:1px solid var(--line); border-radius:4px; padding:.3em .6em; font:inherit; }
+form.search input { width:24rem; max-width:100%; }
+table.matches th:first-child { width:40%; }
+.muted { color:var(--muted); }
+.text { white-space:pre-wrap; }
+.said { font-size:.85rem; margin-top:.15em; }
+.number { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.time { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.who { white-space:nowrap; }
+.s-name { display:inline-block; font-weight:400; font-size:.82em; color:var(--fg);
+  background:#14241a; border-radius:.6em; padding:.05em .6em; text-decoration:none;
+  white-space:nowrap; border:1px solid #1f7a37;
+  box-shadow:0 0 .6em rgba(0,255,65,.32);
+  background-image:linear-gradient(100deg, transparent 34%, rgba(0,143,17,.5) 42%, rgba(0,255,65,.55) 50%,
+    rgba(182,255,200,.5) 58%, transparent 66%);
+  background-size:250% 100%; background-position:0% 0; background-repeat:no-repeat;
+  animation:name-gleam 1.6s ease-out 1; transition:box-shadow .2s, border-color .2s; }
+@keyframes name-gleam { from { background-position:100% 0; } to { background-position:0% 0; } }
+a.s-link:hover .s-name { border-color:#00ff41; box-shadow:0 0 .9em rgba(0,255,65,.75); }
+@media (prefers-reduced-motion: reduce) { .s-name { animation:none; transition:none; } }
+table.live .s-name { display:block; width:fit-content; margin-top:.25em; white-space:normal; }
+a.s-link { text-decoration:none; }
+a.s-link .s-num { text-decoration:underline; }
+.notice { background:var(--tint); border:1px solid var(--line); border-radius:6px;
+  padding:.5em 1em; margin-bottom:1rem; }
+.crumbs { color:var(--muted); font-size:.85rem; max-width:none; margin:0 0 .6em; }
+.crumbs .sep { margin:0 .3em; }
+.count { color:var(--muted); font-weight:400; font-size:.9rem; margin-left:.3em; }
+.card { background:var(--tint); border:1px solid var(--line); border-radius:8px; padding:.9em 1.1em; }
+.panel.closing { border-left:4px solid #7ee787; }
+.card.note { max-width:46rem; margin:.6em 0; }
+.card p { max-width:none; }
+.card code { background:var(--bg); }
+.first-block { font-size:1.05rem; font-weight:600; margin-bottom:.8em; }
+.byline { font-size:.85rem; margin-top:-.2em; }
+.part { margin:.8em 0 0; }
+.part-label { font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em;
+  color:var(--link); }
+.part p { margin:.15em 0 0; }
+.part ul { margin:.2em 0 0; padding-left:1.2em; }
+.part li { margin:.2em 0; }
+.part.quiet { border-top:1px solid var(--line); padding-top:.6em; font-size:.85rem; color:var(--muted); }
+.part.quiet .part-label { color:var(--muted); }
+.tally { max-width:none; }
+table.narrow { width:auto; }
+.timeline { position:relative; height:.7rem; max-width:46rem; background:var(--tint);
+  border:1px solid var(--line); border-radius:.35rem; margin:.6em 0 .1em; }
+.timeline .held { position:absolute; top:0; bottom:0; background:#7ee787; border-radius:.3rem; }
+.scale { display:flex; justify-content:space-between; font-size:.8rem; }
+.quality a { white-space:nowrap; }
+.model { white-space:nowrap; }
+td.wide { min-width:9rem; }
+.table-scroll { overflow-x:auto; margin:.5em 0 1em; }
+.table-scroll table { margin:0; }
+.lines { max-width:none; padding-left:1.2em; }
+.lines li { margin:.2em 0; }
+.chart { margin:1em 0 1.5em; }
+.chart p { margin:.2em 0; }
+.legend-entry { margin-right:1rem; }
+.swatch { display:inline-block; width:.7rem; height:.7rem; border-radius:2px; }
+.chart-first { background:#338ced; } .chart-second { background:#e76624; }
+.chart-scroll { overflow-x:auto; margin-top:.5em; }
+.chart-weeks { display:flex; width:max-content; min-width:100%; }
+.chart-week { flex:none; min-width:5.5rem; }
+.chart-bars { display:flex; align-items:flex-end; justify-content:center; gap:3px;
+  height:9rem; border-bottom:1px solid var(--line); }
+.chart-bar { width:.8rem; border-radius:3px 3px 0 0; }
+.chart-date { text-align:center; font-size:.75rem; }
+.quality .tiles { margin-top:.9rem; }
+.segs { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.segs .seg { padding:.3rem .8rem; color:var(--muted); text-decoration:none; border-right:1px solid var(--line);
+  font-size:.9rem; }
+.segs .seg:last-child { border-right:0; }
+.segs .seg.on { background:#1d2a3a; color:var(--fg); font-weight:600; }
+.segs a.seg:hover { background:var(--tint); color:var(--link); }
+.quality-sub { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin:.9rem 0 .4rem; }
+.quality-sub h2 { margin:0; font-size:1.35rem; }
+.period-side { display:flex; align-items:center; gap:1rem; }
+.summary { background:var(--tint); border:1px solid var(--line); border-radius:8px; padding:.5rem 1rem; margin:1rem 0; }
+.summary ul { margin:0; }
+.sub-head { font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:.78rem; color:var(--muted);
+  margin:1rem 0 .3rem; }
+.chart-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; }
+.chart-card { display:flex; flex-direction:column; margin:0; border:1px solid var(--line); border-radius:8px;
+  padding:.2rem .8rem .6rem; background:#0e1116; min-width:0; }
+.chart-card .chart-scroll { margin-top:auto; padding-top:.6rem; }
+.chart-card .sub-head { margin-top:.5rem; }
+.quality .panel { margin:1rem 0; }
+table.fit { width:auto; }
+td.found-by { white-space:nowrap; }
+.fb-bar { display:inline-flex; width:180px; height:10px; border-radius:5px; overflow:hidden; gap:2px;
+  vertical-align:middle; background:#0e1116; margin-right:.8rem; }
+.fb-seg { display:block; height:100%; background:currentColor; }
+.fb-chips { display:inline-flex; gap:.9rem; vertical-align:middle; }
+.share { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.share .bar { width:7rem; margin:0 .4em 0 0; }
+.share .bar-filled { background:currentColor; }
+
+.panel { border:1px solid var(--line); border-radius:8px; margin:1.4rem 0; background:#0f1216; }
+.panel > h2 { margin:0; padding:.55em 1em; background:var(--tint); border-bottom:1px solid var(--line);
+  border-radius:8px 8px 0 0; font-size:.85rem; text-transform:uppercase; letter-spacing:.06em;
+  text-align:right; }
+.panel > h2 .count { text-transform:none; letter-spacing:0; }
+.panel-body { padding:.6em 1em 1em; }
+.panel-body > table:first-child, .panel-body > .session:first-child { margin-top:.4em; }
+.session { background:var(--tint); border:1px solid var(--line); border-left:4px solid #7ee787;
+  border-radius:6px; margin:.9em 0; overflow-x:auto; }
+.session-head { display:flex; align-items:baseline; gap:.7em; flex-wrap:wrap; padding:.55em .9em;
+  border-bottom:1px solid var(--line); background:#14281b; border-radius:6px 6px 0 0; }
+.session-head .name { font-weight:700; font-size:1.05rem; }
+.session-holds { padding:.5em .9em 0; }
+.session-figures { display:flex; gap:2rem; flex-wrap:wrap; padding:.35em .9em .6em; font-size:.85rem; }
+.session-figures b { font-size:1rem; font-variant-numeric:tabular-nums; }
+.session table { margin:0; border-top:1px solid var(--line); }
+.session th, .session td { border-left:0; border-right:0; padding:.25em .45em; }
+.session td { white-space:nowrap; }
+.session th { background:#1d222a; white-space:normal; }
+.session tr:last-child td { border-bottom:0; }
+.session details { padding:0 .9em; }
+table.feed { border-collapse:separate; border-spacing:0 3px; }
+table.feed td, table.feed th { border:0; border-bottom:1px solid #2a313b; }
+table.feed tbody td:first-child { border-left:4px solid var(--strip); padding-left:.6em; }
+table.feed tbody tr { --strip:#b4bfcc; }
+table.feed tbody tr:nth-child(odd) { background:#11151a; }
+table.feed tbody tr.strip-green { --strip:#7ee787; } table.feed tbody tr.strip-red { --strip:#ff8a80; }
+table.feed tbody tr.strip-violet { --strip:#c9a5ff; } table.feed tbody tr.strip-amber { --strip:#ffc857; }
+table.feed tbody tr.strip-blue { --strip:#6cb6ff; }
+.where { font-size:.78rem; }
+.where a { color:#8fb8e0; }
+.page-head { position:sticky; top:0; z-index:10; background:var(--bg); display:flex;
+  justify-content:space-between; align-items:center; gap:1rem 2rem; flex-wrap:wrap;
+  padding:.6em 0 .7em; margin-top:-.6em; border-bottom:1px solid var(--line); }
+.page-head nav.pages { flex:0 0 100%; display:flex; align-items:center; gap:1.3rem; font-size:.8rem;
+  font-weight:600; letter-spacing:.02em; }
+nav.pages a { color:var(--link); text-decoration:none; }
+nav.pages a:hover { text-decoration:underline; }
+nav.pages .here { color:var(--fg); border-bottom:2px solid #ffc857; padding-bottom:.1em; }
+nav.pages .bar { width:1px; height:1em; background:var(--line); }
+.page-head h1 { margin:0; border:0; padding:0; font-size:1.5rem; }
+.page-head h1 a { color:var(--fg); text-decoration:none; }
+.page-head h1 a:hover { text-decoration:underline; }
+.page-head .key { font-size:.8rem; font-weight:600; color:var(--muted); border:1px solid var(--line);
+  border-radius:.4em; padding:0 .4em; vertical-align:middle; }
+.page-head .sep { color:var(--muted); font-weight:400; margin:0 .2em; }
+.page-head .status { text-align:right; font-size:.85rem; line-height:1.7; }
+.page-head + .panel { margin-top:1rem; }
+.freshness { white-space:nowrap; }
+.freshness .dot { display:inline-block; width:.6rem; height:.6rem; border-radius:50%; background:currentColor; }
+.freshness.live { color:#7ee787; }
+.freshness.live .word { font-weight:600; }
+.freshness.down { color:#ff8a80; font-weight:600; }
+.freshness .clock { display:inline-block; font:700 1rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.08em; font-variant-numeric:tabular-nums; padding:.25em .5em; margin-left:.3em;
+  background:#050607; border:1px solid var(--line); border-radius:4px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.8); vertical-align:middle; }
+.freshness.live .clock { color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.freshness.down .clock, .clock.unreached { color:#ff8a80; text-shadow:0 0 6px rgba(255,138,128,.55); }
+.clock .colon { opacity:.6; }
+@keyframes pulse { from { box-shadow:0 0 0 0 rgba(126,231,135,.8); } to { box-shadow:0 0 0 .55rem rgba(126,231,135,0); } }
+.freshness.live .dot.pulse { animation:pulse 1s ease-out; }
+@keyframes fill-word { from { background-position:100% 0; } to { background-position:0 0; } }
+.freshness.live .word { color:transparent; -webkit-background-clip:text; background-clip:text;
+  background-image:linear-gradient(90deg, #7ee787 50%, #3f7a45 50%); background-size:200% 100%;
+  background-position:100% 0; }
+.freshness.live .word.filling { animation:fill-word 5s linear forwards; }
+@media (prefers-reduced-motion: reduce) { .freshness.live .word { color:#7ee787; background:none; } }
+.project-head { align-items:flex-start; }
+.project-head .title { display:flex; align-items:center; gap:1.4rem; flex-wrap:wrap; }
+.project-head p { margin:0; max-width:none; }
+.figures.mini { margin:0; gap:1.2rem; }
+.figures.mini .figure { display:flex; align-items:baseline; gap:.3em; font-size:.85rem; }
+.figures.mini .figure-number { font-size:1.4rem; display:inline; }
+.small { font-size:.8rem; }
+.page-head .status form.search { margin:.4em 0 0; justify-content:flex-end; }
+.page-head .status form.search input { width:20rem; }
+.freshness.asof .clock { color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.page-head + .two .panel { margin-top:1rem; }
+.two { display:grid; grid-template-columns:repeat(auto-fit,minmax(36rem,1fr)); gap:0 1.2rem; align-items:start; }
+.two .panel { min-width:0; overflow-x:auto; }
+.two td:first-child { white-space:nowrap; }
+.slice-columns td:last-child, .slice-columns th,
+.epic-columns td:last-child, .epic-columns th { white-space:nowrap; }
+.page-head .title.controlled { display:flex; align-items:center; gap:.7rem; }
+.pager { display:inline-flex; align-items:center; height:2.1rem; border:1px solid var(--line);
+  border-radius:8px; background:var(--tint); }
+.pager > * { height:100%; }
+.step { display:inline-flex; align-items:center; justify-content:center; width:2.1rem; height:100%;
+  color:var(--muted); text-decoration:none; font-size:1.1rem; line-height:1; }
+.step.prev { border-right:1px solid var(--line); border-radius:8px 0 0 8px; }
+.step.next { border-left:1px solid var(--line); border-radius:0 8px 8px 0; }
+a.step:hover { background:#1d222a; color:var(--fg); }
+.step.off { opacity:.35; cursor:default; }
+.picker { position:relative; }
+.picker summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:.5em;
+  margin:0; height:100%; box-sizing:border-box; font-size:1.05rem; font-weight:700; padding:0 .8em; }
+.picker summary::-webkit-details-marker { display:none; }
+.picker summary:hover, .picker[open] summary { background:#1d222a; }
+.picker .caret { font-size:.7rem; color:var(--muted); }
+.picker[open] .caret { transform:rotate(180deg); }
+.pick-list { position:absolute; top:calc(100% + .4rem); left:50%; transform:translateX(-50%); z-index:20;
+  width:46rem; max-width:90vw; max-height:70vh; overflow:auto; background:#11151a;
+  border:1px solid var(--line); border-radius:8px; box-shadow:0 12px 32px rgba(0,0,0,.6); padding:.3rem; }
+.pick { display:grid; grid-template-columns:4.5rem 1fr auto 6.5rem; align-items:center; gap:.8rem;
+  padding:.4em .7em; border-radius:6px; color:var(--fg); text-decoration:none; font-size:.9rem; }
+.pick:hover { background:#1d222a; }
+.pick.current { background:#173554; box-shadow:inset 3px 0 0 #6cb6ff; }
+.pick-num { font-weight:700; color:var(--link); white-space:nowrap; }
+.pick .mark { justify-self:start; }
+.meter.mini { width:6.5rem; height:1rem; margin-right:0; }
+.meter.mini .pct { font-size:.7rem; }
+td.kind-cell, td.status-cell { text-align:center; vertical-align:middle; }
+.kind-pill, .status-pill { display:inline-flex; align-items:center; justify-content:center; gap:.35em;
+  width:5.6rem; padding:.12em 0; border-radius:999px; font-size:.8rem; font-weight:600; border:1px solid; }
+.table-scroll .kind-pill, .table-scroll .status-pill { width:auto; padding:.1em .45em; gap:.25em; }
+.table-scroll td.kind-cell, .table-scroll td.status-cell { padding-left:.3em; padding-right:.3em; }
+.kind-pill .sym { font-size:.7rem; }
+.status-pill .sym { font-size:.85rem; }
+.k-feature { color:#6cb6ff; background:rgba(108,182,255,.12); border-color:rgba(108,182,255,.45); }
+.k-defect { color:#ff8a80; background:rgba(255,138,128,.12); border-color:rgba(255,138,128,.45); }
+.k-task { color:#c9a5ff; background:rgba(201,165,255,.12); border-color:rgba(201,165,255,.45); }
+.s-done { color:#7ee787; background:rgba(126,231,135,.12); border-color:rgba(126,231,135,.45); }
+.s-started { color:#ffc857; background:rgba(255,200,87,.12); border-color:rgba(255,200,87,.5); }
+.s-open { color:#b4bfcc; background:rgba(180,191,204,.08); border-color:rgba(180,191,204,.35); }
+tr[class^="row-"] td:first-child { border-left:4px solid var(--rowc); }
+.table-scroll tr[class^="row-"] td:first-child { border-left:1px solid #5a6678; box-shadow:inset 4px 0 0 var(--rowc); }
+tr.row-done { --rowc:#7ee787; } tr.row-started { --rowc:#ffc857; }
+tr.row-open { --rowc:#5a6678; }
+.subject { display:flex; align-items:center; justify-content:space-between; gap:1rem 2rem; flex-wrap:wrap;
+  margin:.9rem 0 .2rem; }
+.subject-title { margin:0; font-size:1.35rem; }
+.subject-title .id { color:var(--muted); font-weight:400; }
+.page-head .where { color:var(--muted); font-size:.95rem; }
+.page-head .where a { color:var(--link); }
+.tiles { display:flex; gap:.8rem; flex-wrap:wrap; margin:.6rem 0 0; }
+.tile { background:var(--tint); border:1px solid var(--line); border-radius:8px;
+  padding:.45rem .9rem; min-width:8.5rem; }
+.tile .figure-number { font-size:1.5rem; font-weight:700; }
+.tile .muted { display:block; font-size:.8rem; }
+.subject-state { display:flex; align-items:center; gap:.7rem; }
+.subject-state .meter { width:10rem; height:1.35rem; margin-right:0; }
+.subject-state .pct { font-size:.85rem; }
+.subject-state .count-of { font-size:.85rem; margin-left:0; }
+.two table.live td:nth-child(2) { white-space:nowrap; }
+.session.handoff { border-left-color:#b4bfcc; margin:.4em 0; }
+.session.handoff .session-head { background:#1f2530; }
+.session-head .clock { display:inline-block; font:700 .95rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:.08em; padding:.2em .45em; background:#050607; border:1px solid var(--line); border-radius:4px;
+  color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }
+.session-head .clock .colon { opacity:.6; }
+.handoff-body { padding:.2em .9em .6em; }
+.handoff-body h3, .handoff-body summary { margin:.6em 0 .2em; font-size:.75rem; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--link); }
+.handoff-body ul { margin:.2em 0; padding-left:1.2em; }
+table.open tr.group td { background:#1d222a; font-weight:600; border-top:2px solid var(--line); padding-top:.45em; }
+td.progress { white-space:nowrap; text-align:left; }
+.meter { position:relative; display:inline-block; vertical-align:middle; overflow:hidden; width:7rem; height:1.15rem;
+  border-radius:999px; margin-right:.5em; background:rgba(255,255,255,.06); border:1px solid rgba(126,231,135,.35);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.6); }
+.meter-fill { position:absolute; inset:0 auto 0 0; border-radius:999px; box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+.meter .pct { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:.75rem; font-weight:700; color:#f2f5f8; text-shadow:0 1px 2px rgba(0,0,0,.9); letter-spacing:.02em;
+  font-variant-numeric:tabular-nums; }
+.meter.l1 { border-color:rgba(126,231,135,.18); } .meter.l1 .meter-fill { background:linear-gradient(180deg,#26352b,#1d2a21); }
+.meter.l2 { border-color:rgba(126,231,135,.3); } .meter.l2 .meter-fill { background:linear-gradient(180deg,#244a2e,#1b3a24); }
+.meter.l3 { border-color:rgba(126,231,135,.5); } .meter.l3 .meter-fill { background:linear-gradient(180deg,#1f6031,#174d26); }
+.meter.l4 { border-color:#7ee787; } .meter.l4 .meter-fill { background:linear-gradient(180deg,#176230,#124f25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 0 10px rgba(126,231,135,.55); }
+.count-of { font-size:.78rem; color:var(--muted); margin-left:.35em; vertical-align:middle; font-variant-numeric:tabular-nums; }
+.tg { display:flex; align-items:center; justify-content:flex-end; gap:.5em; margin-top:.35em; white-space:nowrap; }
+.tg code { font-size:.85em; }
+.tg-mark { display:inline-flex; align-items:center; gap:.3em; position:relative; overflow:hidden; }
+.plane { width:1.05em; height:1.05em; fill:currentColor; }
+.switch { position:relative; width:2.3rem; height:1.25rem; border-radius:1rem; padding:0; cursor:pointer;
+  background:#1d222a; border:1px solid var(--line); transition:background .2s, border-color .2s; }
+.switch .knob { position:absolute; top:.12rem; left:.15rem; width:.9rem; height:.9rem; border-radius:50%;
+  background:var(--muted); transition:left .2s, background .2s; }
+.switch.on { background:#173554; border-color:var(--link); }
+.switch.on .knob { left:1.2rem; background:var(--link); }
+.switch:hover { filter:brightness(1.25); }
+@keyframes drift { from { background-position:0% 0; } to { background-position:-200% 0; } }
+th.sortable { cursor:pointer; user-select:none; }
+th.sortable:hover { color:var(--link); }
+th.sortable .arrow { margin-left:.25em; color:#5a6678; font-size:.8em; }
+th.sortable:hover .arrow { color:var(--link); }
+th.sorted { color:var(--link); background:#1d2a3a; }
+th.sorted .arrow { color:var(--link); }
+.tg-mark.blue { background:linear-gradient(90deg, #0f2236 0%, #1b3f63 25%, #0f2236 50%, #1b3f63 75%, #0f2236 100%);
+  background-size:200% 100%; animation:drift 8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .tg-mark.blue { animation:none; background:#13293f; } }
+.q-open { font:inherit; color:#ffc857; font-weight:600; background:none; border:1px solid transparent;
+  border-radius:6px; padding:.05em .45em; cursor:pointer; }
+.q-open:hover, .q-open:focus-visible { background:#3a2f12; border-color:#ffc857; outline:none; }
+dialog.q-dialog { background:#0f1216; color:var(--fg); border:1px solid #ffc857; border-radius:10px; padding:0;
+  width:min(44rem, 92vw); transition:border-color .4s, background-color .4s; }
+dialog.q-dialog::backdrop { background:rgba(0,0,0,.6); }
+.q-dialog header { display:flex; justify-content:space-between; align-items:baseline; gap:1em; padding:.7em 1em;
+  border-bottom:1px solid var(--line); }
+.q-dialog .q-body { padding:.8em 1em; }
+.q-dialog .q-text { margin:0 0 1em; max-width:52rem; }
+.q-dialog .q-text > div { white-space:pre-wrap; min-height:1.5em; }
+.q-dialog .q-foot { font-size:.85rem; margin-top:.6em; }
+.q-dialog .q-close { background:none; border:0; color:var(--muted); font-size:1.3rem; cursor:pointer; }
+.q-dialog .q-outcome { color:#7ee787; font-weight:600; }
+.q-choice { display:block; width:100%; text-align:left; font:inherit; color:var(--fg); background:#11151a;
+  border:1px solid var(--line); border-radius:8px; padding:.45em .7em; margin:.55em 0; cursor:pointer; white-space:pre-wrap;
+  transition:opacity .4s, color .4s, border-color .4s; }
+.q-choice:hover:not(:disabled) { background:#1b2129; border-color:#8a96a8; }
+.q-choice:disabled { cursor:default; }
+.q-choice.chosen { background:#3a2f12; border-color:#ffc857; color:#ffc857; box-shadow:0 0 0 1px #ffc857 inset; }
+.q-choice.q-all { margin-top:1em; border:1px dashed #ffc857; background:#211b0c; color:#ffe2a0; font-weight:600; }
+.q-choice.q-all::before { content:"★ "; color:#ffc857; }
+.q-choice.q-all:hover { background:#2e2611; }
+.q-countdown { height:3px; border-radius:0 0 9px 9px; background:#7ee787; transform-origin:left; transform:scaleX(1); opacity:.7; }
+.q-countdown.run { transition:transform 3000ms linear; transform:scaleX(0); }
+dialog.q-dialog.closing { animation:q-close 350ms ease-in forwards; }
+dialog.q-dialog.closing::backdrop { animation:q-fade 350ms ease-in forwards; }
+@keyframes q-close { to { opacity:0; transform:scale(.97) translateY(6px); } }
+@keyframes q-fade { to { opacity:0; } }
+dialog.q-dialog.stale { border-color:#5a6678; background:#0d0f12; }
+.q-dialog.stale header strong { color:var(--muted); }
+.q-dialog.stale .q-choice { opacity:.4; border-style:solid; }
+.q-dialog.stale .q-choice.q-all { border-color:#5a6678; color:var(--muted); background:#11151a; }
+.q-dialog.stale .q-choice.q-all::before { color:var(--muted); }
+.q-dialog.stale .q-choice.clicked { opacity:.7; text-decoration:line-through; text-decoration-color:#8a96a8; }
+.q-stale { display:none; gap:.7em; align-items:flex-start; background:#1a1e24; border:1px solid #5a6678;
+  border-radius:8px; padding:.6em .8em; margin:0 0 1em; }
+.q-dialog.stale .q-stale { display:flex; }
+.q-stale-icon { font-size:1.1rem; line-height:1.3; color:var(--muted); }
+.q-stale strong { display:block; }
+@media (prefers-reduced-motion: reduce) {
+  dialog.q-dialog, .q-choice { transition:none; }
+  .q-countdown { display:none; }
+  dialog.q-dialog.closing, dialog.q-dialog.closing::backdrop { animation:none; }
+}
+
+.tl-top { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap;
+  font-size:.85rem; margin:.2em 0 .5em; }
+.tl-windows a, .tl-windows strong { display:inline-block; padding:.05em .6em; border:1px solid var(--line);
+  margin-left:-1px; }
+.tl-windows strong { background:#1b3f63; color:var(--fg); }
+.tl-switch { margin-left:1.6em; }
+.tl-windows :first-child { border-radius:.6em 0 0 .6em; margin-left:.4em; }
+.tl-windows :last-child { border-radius:0 .6em .6em 0; }
+.tl-row { display:grid; grid-template-columns:8.5rem minmax(0,1fr) 6.5rem; column-gap:.7rem; align-items:center; }
+.tl-label { text-align:right; white-space:nowrap; font-size:.8rem; }
+.tl-last { font-size:.8rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.tl-plot { position:relative; height:18px; overflow:hidden; }
+.tl-plot::after { content:""; position:absolute; top:0; bottom:0; right:0; width:2px; background:var(--fg);
+  animation:tl-now 5s ease-out forwards; }
+@keyframes tl-now { from { box-shadow:0 0 10px 2px #fff; opacity:1; } to { box-shadow:0 0 0 0 #fff; opacity:.55; } }
+.tl-row.tl-axis .tl-plot::after { display:none; }
+.tl-row.tl-events .tl-plot { height:20px; }
+.tl-row.tl-axis .tl-plot { height:18px; }
+.tl-drift { position:absolute; inset:0; animation:tl-drift 5s linear forwards; }
+@keyframes tl-drift { to { transform:translateX(calc(-1 * var(--tl-step))); } }
+.tl-flow { position:absolute; top:4px; bottom:4px; opacity:.55;
+  background-image:linear-gradient(90deg, transparent 0 35%, currentColor 100%); background-size:25px 100%;
+  -webkit-mask-image:linear-gradient(90deg, transparent, #000 85%); mask-image:linear-gradient(90deg, transparent, #000 85%);
+  animation:tl-flow 1s linear infinite; }
+@keyframes tl-flow { to { background-position-x:25px; } }
+.tl-head { position:absolute; right:5px; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%;
+  border:1px solid currentColor; opacity:.45; }
+.tl-head.tl-reporting { background:currentColor; opacity:1; animation:tl-beat 1.25s ease-out infinite; }
+@keyframes tl-beat { from { box-shadow:0 0 0 0 currentColor; } to { box-shadow:0 0 0 9px transparent; } }
+.tl-pulse { display:inline-block; width:.6em; height:.6em; border-radius:50%; border:1px solid var(--muted);
+  align-self:center; flex:none; margin:0 .3em 0 .3em; }
+.tl-pulse.tl-reporting { border-color:#7ee787; background:#7ee787; color:#7ee787; animation:tl-beat 1.25s ease-out infinite; }
+.tl-cell.tl-new { animation:tl-flash 2.5s ease-out; transform-origin:center; }
+@keyframes tl-flash { from { transform:scaleY(1.5); filter:brightness(2.2); box-shadow:0 0 12px 3px currentColor; }
+  to { transform:scaleY(1); filter:none; box-shadow:none; } }
+.tl-ev.tl-new { animation:tl-pop 2.5s ease-out; }
+@keyframes tl-pop { from { transform:translateX(-50%) scale(3); filter:brightness(2); } 35% { transform:translateX(-50%) scale(1); }
+  to { transform:translateX(-50%) scale(1); filter:none; } }
+.tl-tick { position:absolute; top:0; bottom:0; width:1px; background:var(--line); opacity:.35; }
+.tl-time { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; font:.72rem/18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--muted); }
+.tl-bar { position:absolute; top:4px; bottom:4px; border-radius:3px; background:currentColor; opacity:.2; }
+.tl-cell { position:absolute; top:1px; bottom:1px; background:currentColor; border-radius:1px; }
+.tl-model { position:absolute; top:0; left:0; z-index:1; white-space:nowrap; cursor:default; color:var(--fg);
+  font:.72rem/18px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.02em;
+  text-shadow:0 0 2px #0f1216, 0 0 3px #0f1216, 0 0 5px #0f1216, 0 0 7px #0f1216;
+  animation:tl-sway var(--tl-sway) ease-in-out infinite alternate; }
+.tl-model .tl-also { opacity:.7; }
+.tl-model.tl-over { animation:none; opacity:.7; left:4px; }
+@keyframes tl-sway { from { left:4px; transform:translateX(0); } to { left:calc(100% - 20px); transform:translateX(-100%); } }
+.tl-ev { position:absolute; top:1px; transform:translateX(-50%); font-size:.85rem; line-height:18px; cursor:default;
+  text-shadow:0 0 3px #0f1216, 0 0 3px #0f1216; }
+.tl-wait { position:absolute; top:2px; bottom:2px; border-radius:3px; background:#ffc857; opacity:.22; }
+.tl-wait.tl-open { opacity:.4; background:repeating-linear-gradient(90deg, #ffc857 0 6px, #ffc85799 6px 12px);
+  background-size:24px 100%; animation:tl-flow 1.2s linear infinite reverse; }
+.tl-ev.tl-q { font-weight:700; color:#ffc857; }
+.tl-waits { color:#ffc857; font-weight:600; }
+.tl-ev.tl-up { top:-4px; }
+.tl-ev.tl-down { top:6px; }
+.tl-lane { border-top:1px solid #2a323d; padding:.45rem 0 .5rem; }
+.tl-lane.tl-quiet .tl-who strong { color:var(--muted); }
+.tl-who { display:flex; gap:.5em; align-items:baseline; margin-bottom:.15rem; white-space:nowrap; overflow:hidden; }
+.tl-who .tl-title { overflow:hidden; text-overflow:ellipsis; }
+.tl-who .tl-held { margin-left:auto; padding-left:1em; font-size:.8rem; }
+.tl-who .tl-waits { margin-left:auto; padding-left:1em; font-size:.8rem; }
+.tl-who .tl-waits + .tl-held { margin-left:0; padding-left:1.2em; }
+.tl-legend { border-top:1px solid #2a323d; padding-top:.55rem; font-size:.8rem; display:flex; gap:.3em 1.3em; flex-wrap:wrap; }
+.tl-legend .tl-swatch { display:inline-block; width:1.6em; height:.75em; vertical-align:baseline; position:relative;
+  margin-right:.35em; }
+.tl-legend .tl-swatch i { position:absolute; inset:0; }
+.tl-lane.tl-quiet .tl-who strong a { color:inherit; }
+@media (prefers-reduced-motion: reduce) {
+  .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new,
+  .tl-model, .tl-wait.tl-open { animation:none; }
+}
+
+.projects td { vertical-align:middle; }
+.projects .figures.mini { margin:0; }
+table.wt .folder { font-weight:600; }
+table.wt .acts { white-space:nowrap; text-align:right; }
+table.wt .why, table.wt .start { display:block; margin-top:.35em; white-space:normal; text-align:left; }
+
+.you { color:var(--muted); background:rgba(242,245,248,.09); border-radius:.35em; padding:.05em .5em; }
+.you b { font-weight:600; font-variant-numeric:tabular-nums; }
+.ctx { font-variant-numeric:tabular-nums; }
+.tl-who .tl-you { margin-left:auto; padding-left:1em; min-width:9.5em; text-align:right; font-size:.8rem; flex:none; }
+.tl-who .tl-ctx { min-width:4.8em; text-align:center; font-size:.75rem; flex:none; }
+.tl-who .tl-you ~ .tl-held { margin-left:0; padding-left:0; min-width:9em; text-align:right; flex:none; }
+.session-figures .you b { font-size:1rem; }
+.teal, .tl-ev.teal { color:#5fd4c4; }
+.mark.teal { background:rgba(95,212,196,.14); color:#5fd4c4; cursor:default; }
+.tl-ho-live { animation:tl-ho-blink 1.6s ease-in-out infinite; }
+@keyframes tl-ho-blink { 50% { background:rgba(95,212,196,.32); } }
+.tl-ho-text { color:#5fd4c4; }
+.tl-ev.tl-hoev { font-weight:700; font-size:1rem; }
+@media (prefers-reduced-motion: reduce) { .tl-ho-live { animation:none; } }
+</style>
+</head>
+<body>
+
+
+<dialog class="q-dialog" id="q-dialog" data-questions-address="/api/projects/AP/questions">
+<header><div><strong class="q-title"></strong> <span class="muted q-meta"></span></div><button type="button" class="q-close" aria-label="Close" title="Close">×</button></header>
+<div class="q-body">
+<div class="q-stale"><span class="q-stale-icon">⏱</span><div><strong class="q-stale-head"></strong><span class="muted q-stale-more"></span></div></div>
+<div class="q-text"></div>
+<p class="q-foot muted q-how" hidden>Click an option to answer. It goes to the session that asked, as if typed at its terminal.</p>
+<p class="q-foot muted q-terminal" hidden>Answer at the terminal of <span class="q-session"></span>.</p>
+<p class="q-gone" hidden>Question <span class="q-number"></span> is no longer open.</p>
+<p class="q-outcome" hidden></p>
+</div>
+<div class="q-countdown" hidden></div>
+</dialog>
+
+<main class="wide">
+<header class="page-head">
+<nav class="pages" aria-label="Pages"><a href="/">All projects</a><span class="bar"></span><a href="/projects/AP">Project</a><span class="here" aria-current="page">Activity</span><a href="/projects/AP/totals">Quality</a><a href="/projects/AP/worktrees">Worktrees</a></nav>
+<h1><a href="/projects/AP">Agents Portal</a> <span class="key">AP</span> <span class="sep">/</span> Activity</h1>
+<div class="status">
+<div class="freshness live" title="The page updates itself every 5 seconds."><span class="dot"></span> <span class="word">Live</span> <span class="clock time">20<span class="colon">:</span>13<span class="colon">:</span>19</span></div>
+<div class="freshness down" title="The page keeps asking every 5 seconds." hidden><span class="dot"></span> The portal has not answered since <span class="clock"></span>, showing what it last got</div>
+<div class="tg"><span class="mark grey tg-mark"><svg class="plane" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 10.6 22.5 2l-4.2 19.3c-.2.9-1.2 1.3-2 .8l-5.7-4.1-2.9 2.8c-.4.4-1 .1-1-.4v-4.3L18 5.6 5.5 14.1 1.7 12.6c-.9-.3-.9-1.6-.2-2Z"/></svg>Telegram off</span> <button class="switch" role="switch" aria-checked="false" title="Turn on" aria-label="Turn on" data-telegram-address="/api/projects/AP/telegram" data-telegram-on="true"><span class="knob"></span></button> <span class="muted">via @AgSmithNeonNoxBot</span></div>
+</div>
+</header>
+<section class="panel tl" style="--tl-step:4.1667%"><h2>Timeline <span class="count">5 sessions live, 4 sub-agents running</span></h2><div class="panel-body">
+<div class="tl-top"><span>The last<span class="tl-windows"><strong>2 min</strong><a href="/projects/AP/activity?minutes=5">5 min</a><a href="/projects/AP/activity?minutes=10">10 min</a><a href="/projects/AP/activity?minutes=30">30 min</a></span><span class="tl-switch">Models<span class="tl-windows"><strong>shown</strong><a href="/projects/AP/activity?minutes=2&amp;models=hidden">hidden</a></span></span></span></div>
+<div class="tl-row tl-axis"><div class="tl-label"></div><div class="tl-plot"><div class="tl-drift"><span class="tl-time" style="left:8.605%">20:11:30</span><span class="tl-time" style="left:33.605%">20:12:00</span><span class="tl-time" style="left:58.605%">20:12:30</span><span class="tl-time" style="left:83.605%">20:13:00</span></div></div><div class="tl-last muted">Last report</div></div>
+<div class="tl-lane tl-handing">
+<div class="tl-who"><span class="tl-pulse tl-reporting" title="A run of it reported in the last 15 seconds."></span><strong><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">Session 74</span> <span class="s-name">work after retrospectives</span></a></strong> <span class="tl-title tl-ho-text" title="Its handoff started at 20:12:20, 59 s ago.">Handing off started</span><span class="tl-you" title="You last typed to this session, or answered a question of it, 13 min ago."><span class="you">you <b>13 min ago</b></span></span><span class="mark grey ctx tl-ctx" title="362,420 tokens in its context.">ctx 36%</span><span class="tl-held muted">held nothing since 20:12:15</span></div>
+<div class="tl-row tl-events"><div class="tl-label muted">what happened</div><div class="tl-plot"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><span class="tl-ev green" style="left:46.105%" title="20:12:15 · done · AP-251 · The Quality page shows the work finished after each retrospective">✓</span><span class="tl-ev teal tl-hoev" style="left:50.272%" title="20:12:20 · started its handoff">⇥</span></div></div><div class="tl-last"></div></div>
+<div class="tl-row tl-run"><div class="tl-label"><span class="mark violet">main</span></div><div class="tl-plot violet"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><i class="tl-bar" style="left:0.000%;width:116.667%"></i><i class="tl-cell" style="left:41.938%;width:4.167%;opacity:0.85" title="20:12:10 · 1 model request, 1,402 output tokens · mcp_tool"></i><i class="tl-cell" style="left:50.272%;width:4.167%;opacity:1" title="20:12:20 · 1 model request, 2,611 output tokens · Agent"></i></div><i class="tl-head" title="Running, with no report in the last 15 seconds."></i><span class="tl-model" style="--tl-sway:14s;animation-delay:-19.67s" title="fable-5-2 · high: 147 model requests">fable-5-2 · high</span></div><div class="tl-last">59 s ago</div></div>
+<div class="tl-row tl-run"><div class="tl-label"><span class="mark grey">operator</span></div><div class="tl-plot grey"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><i class="tl-bar" style="left:50.272%;width:66.395%"></i><i class="tl-flow" style="left:50.272%;width:66.395%"></i><i class="tl-cell" style="left:54.438%;width:4.167%;opacity:0.65" title="20:12:25 · 1 model request, 312 output tokens · Bash"></i><i class="tl-cell" style="left:62.772%;width:4.167%;opacity:0.85" title="20:12:35 · 1 model request, 1,020 output tokens · Bash"></i><i class="tl-cell" style="left:75.272%;width:4.167%;opacity:0.65" title="20:12:50 · 1 model request, 240 output tokens · Bash"></i><i class="tl-cell tl-new" style="left:91.938%;width:4.167%;opacity:0.85" title="20:13:10 · 1 model request, 904 output tokens · Bash"></i></div><i class="tl-head tl-reporting" title="It reported in the last 15 seconds."></i><span class="tl-model" style="--tl-sway:14s;animation-delay:-19.67s" title="opus-5-5 · medium: 5 model requests">opus-5-5 · medium</span></div><div class="tl-last">9 s ago</div></div>
+</div>
+<div class="tl-lane">
+<div class="tl-who"><span class="tl-pulse" title="No run of it reported in the last 15 seconds."></span><strong><a class="s-link" href="/projects/AP/sessions/76"><span class="s-num">Session 76</span> <span class="s-name">worktree setup guide</span></a></strong> <a href="/projects/AP/items/AP-228">AP-228</a> <span class="mark blue">feature</span> <span class="tl-title">The setup guide hands the worktree script out, and this build uses it</span><span class="tl-you" title="You last typed to this session, or answered a question of it, 7 min ago."><span class="you">you <b>7 min ago</b></span></span><span class="mark grey ctx tl-ctx" title="208,522 tokens in its context.">ctx 21%</span><span class="tl-held muted">held for 7 min</span></div>
+<div class="tl-row tl-events"><div class="tl-label muted">what happened</div><div class="tl-plot"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i></div></div><div class="tl-last"></div></div>
+<div class="tl-row tl-run"><div class="tl-label"><span class="mark violet">main</span></div><div class="tl-plot violet"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><i class="tl-bar" style="left:0.000%;width:116.667%"></i></div><i class="tl-head" title="Running, with no report in the last 15 seconds."></i><span class="tl-model" style="--tl-sway:14s;animation-delay:-19.67s" title="opus-5-5 · high: 96 model requests">opus-5-5 · high</span></div><div class="tl-last">5 min ago</div></div>
+<div class="tl-row tl-run"><div class="tl-label"><span class="mark amber">reviewer</span></div><div class="tl-plot amber"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><i class="tl-bar" style="left:0.000%;width:116.667%"></i><i class="tl-cell" style="left:-3.895%;width:4.167%;opacity:0.65" title="20:11:15 · 1 model request, 201 output tokens"></i><i class="tl-cell" style="left:16.938%;width:4.167%;opacity:1" title="20:11:40 · 2 model requests, 3,730 output tokens · Bash"></i><i class="tl-cell" style="left:25.272%;width:4.167%;opacity:0.85" title="20:11:50 · 3 model requests, 1,335 output tokens · Bash"></i><i class="tl-cell" style="left:33.605%;width:4.167%;opacity:0.85" title="20:12:00 · 1 model request, 1,083 output tokens · Bash"></i><i class="tl-cell" style="left:37.772%;width:4.167%;opacity:0.65" title="20:12:05 · 1 model request, 135 output tokens · Bash"></i><i class="tl-cell" style="left:50.272%;width:4.167%;opacity:0.65" title="20:12:20 · 1 model request, 155 output tokens"></i><i class="tl-cell" style="left:62.772%;width:4.167%;opacity:1" title="20:12:35 · 1 model request, 3,097 output tokens · Bash"></i><i class="tl-cell" style="left:75.272%;width:4.167%;opacity:0.65" title="20:12:50 · 1 model request, 204 output tokens"></i></div><i class="tl-head" title="Running, with no report in the last 15 seconds."></i><span class="tl-model" style="--tl-sway:14s;animation-delay:-19.67s" title="opus-5-5 · high: 30 model requests, haiku-5-5 · low: 10 model requests">opus-5-5 · high<span class="tl-also"> + haiku-5-5 · low</span></span></div><div class="tl-last">25 s ago</div></div>
+</div>
+<div class="tl-lane">
+<div class="tl-who"><span class="tl-pulse tl-reporting" title="A run of it reported in the last 15 seconds."></span><strong><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">Session 77</span> <span class="s-name">addresses page sample</span></a></strong> <a href="/projects/AP/items/AP-243">AP-243</a> <span class="mark blue">feature</span> <span class="tl-title">A page at /api lists every page and every address</span><span class="tl-you" title="You last typed to this session, or answered a question of it, 9 min ago."><span class="you">you <b>9 min ago</b></span></span><span class="mark grey ctx tl-ctx" title="284,899 tokens in its context.">ctx 28%</span><span class="tl-held muted">held for 12 min</span></div>
+<div class="tl-row tl-events"><div class="tl-label muted">what happened</div><div class="tl-plot"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><span class="tl-ev red" style="left:25.299%" title="20:11:50 · finding · AP-243 · The row&#39;s rule still said a page of no project has &quot;All projects&quot; alone, beside the new line that gives it a second link, &quot;Pages and API&quot;.">◆</span><span class="tl-ev red tl-up" style="left:25.359%" title="20:11:50 · finding · AP-243 · The rules of the page of pages and API named projects in its head that do not link to their own pages, against the rule &quot;everything links&quot;, ">◆</span><span class="tl-ev red tl-down" style="left:25.440%" title="20:11:50 · finding · AP-243 · The table of which link is marked gave two answers for /api with a key no project has: &quot;Pages and API&quot; by one row, none by the row of a proj">◆</span><span class="tl-ev grey" style="left:54.956%" title="20:12:25 · change · AP-243 · A page at /api lists every page and every address">·</span></div></div><div class="tl-last"></div></div>
+<div class="tl-row tl-run"><div class="tl-label"><span class="mark violet">main</span></div><div class="tl-plot violet"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><i class="tl-bar" style="left:0.000%;width:116.667%"></i><i class="tl-cell" style="left:16.938%;width:4.167%;opacity:1" title="20:11:40 · 1 model request, 2,243 output tokens · Bash"></i><i class="tl-cell" style="left:21.105%;width:4.167%;opacity:0.85" title="20:11:45 · 1 model request, 732 output tokens"></i><i class="tl-cell" style="left:25.272%;width:4.167%;opacity:0.45" title="20:11:50 · mcp_tool"></i><i class="tl-cell" style="left:37.772%;width:4.167%;opacity:0.85" title="20:12:05 · 1 model request, 1,928 output tokens · Bash"></i><i class="tl-cell" style="left:54.438%;width:4.167%;opacity:1" title="20:12:25 · 2 model requests, 2,205 output tokens · mcp_tool, Agent"></i></div><i class="tl-head" title="Running, with no report in the last 15 seconds."></i><span class="tl-model" style="--tl-sway:14s;animation-delay:-19.67s" title="fable-5-2 · high: 108 model requests">fable-5-2 · high</span></div><div class="tl-last">51 s ago</div></div>
+<div class="tl-row tl-run"><div class="tl-label"><span class="mark blue">developer</span></div><div class="tl-plot blue"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><i class="tl-bar" style="left:55.014%;width:61.652%"></i><i class="tl-flow" style="left:60.000%;width:56.667%"></i><i class="tl-cell" style="left:54.438%;width:4.167%;opacity:0.65" title="20:12:25 · 2 model requests, 399 output tokens · Bash, Read"></i><i class="tl-cell" style="left:62.772%;width:4.167%;opacity:0.65" title="20:12:35 · 1 model request, 187 output tokens · Bash"></i><i class="tl-cell" style="left:66.938%;width:4.167%;opacity:0.65" title="20:12:40 · 2 model requests, 475 output tokens · Bash"></i><i class="tl-cell" style="left:79.438%;width:4.167%;opacity:0.65" title="20:12:55 · 1 model request, 15 output tokens"></i><i class="tl-cell" style="left:83.605%;width:4.167%;opacity:1" title="20:13:00 · 1 model request, 2,297 output tokens · Bash"></i><i class="tl-cell tl-new" style="left:91.938%;width:4.167%;opacity:0.85" title="20:13:10 · 1 model request, 665 output tokens · Bash"></i></div><i class="tl-head tl-reporting" title="It reported in the last 15 seconds."></i><span class="tl-model" style="--tl-sway:14s;animation-delay:-19.67s" title="opus-5-5 · high: 7 model requests, haiku-5-5 · low: 1 model request">opus-5-5 · high<span class="tl-also"> + haiku-5-5 · low</span></span></div><div class="tl-last">9 s ago</div></div>
+</div>
+<div class="tl-lane">
+<div class="tl-who"><span class="tl-pulse" title="No run of it reported in the last 15 seconds."></span><strong><a class="s-link" href="/projects/AP/sessions/78"><span class="s-num">Session 78</span> <span class="s-name">speedometer scope</span></a></strong> <a href="/projects/AP/items/AP-247">AP-247</a> <span class="mark violet">task</span> <span class="tl-title">The scope says what the speedometer shows, agreed on a sample</span><span class="tl-you" title="You last typed to this session, or answered a question of it, 16 min ago."><span class="you">you <b>16 min ago</b></span></span><span class="mark grey ctx tl-ctx" title="150,372 tokens in its context.">ctx 15%</span><span class="tl-held muted">held for 16 min</span></div>
+<div class="tl-row tl-events"><div class="tl-label muted">what happened</div><div class="tl-plot"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i></div></div><div class="tl-last"></div></div>
+<div class="tl-row tl-run"><div class="tl-label"><span class="mark violet">main</span></div><div class="tl-plot violet"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><i class="tl-bar" style="left:0.000%;width:116.667%"></i></div><i class="tl-head" title="Running, with no report in the last 15 seconds."></i><span class="tl-model" style="--tl-sway:14s;animation-delay:-19.67s" title="fable-5-2 · high: 50 model requests">fable-5-2 · high</span></div><div class="tl-last">5 min ago</div></div>
+<div class="tl-row tl-run"><div class="tl-label"><span class="mark amber">reviewer</span></div><div class="tl-plot amber"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><i class="tl-bar" style="left:0.000%;width:73.800%"></i><i class="tl-cell" style="left:0.272%;width:4.167%;opacity:0.65" title="20:11:20 · 1 model request, 232 output tokens"></i><i class="tl-cell" style="left:4.438%;width:4.167%;opacity:0.85" title="20:11:25 · 1 model request, 1,493 output tokens · Bash"></i><i class="tl-cell" style="left:25.272%;width:4.167%;opacity:0.65" title="20:11:50 · 1 model request, 160 output tokens"></i><i class="tl-cell" style="left:33.605%;width:4.167%;opacity:1" title="20:12:00 · 1 model request, 3,588 output tokens · Bash"></i><i class="tl-cell" style="left:41.938%;width:4.167%;opacity:0.85" title="20:12:10 · 2 model requests, 1,229 output tokens · Bash, Read"></i><i class="tl-cell" style="left:54.438%;width:4.167%;opacity:0.65" title="20:12:25 · 1 model request, 108 output tokens"></i><i class="tl-cell" style="left:71.105%;width:4.167%;opacity:1" title="20:12:45 · 1 model request, 3,979 output tokens · SubagentHandback"></i></div><span class="tl-model tl-over" title="opus-5-5 · high: 33 model requests, haiku-5-5 · low: 8 model requests">opus-5-5 · high<span class="tl-also"> + haiku-5-5 · low</span></span></div><div class="tl-last"><span class="muted">finished 20:12:48</span></div></div>
+</div>
+<div class="tl-lane tl-quiet">
+<div class="tl-who"><span class="tl-pulse tl-reporting" title="A run of it reported in the last 15 seconds."></span><strong><a href="/projects/AP/sessions/80">Session 80</a></strong> <span class="muted">holds nothing</span><span class="tl-you" title="You last typed to this session, or answered a question of it, 1 min ago."><span class="you">you <b>1 min ago</b></span></span><span class="mark grey ctx tl-ctx" title="94,424 tokens in its context.">ctx 9%</span><span class="tl-held muted"></span></div>
+<div class="tl-row tl-events"><div class="tl-label muted">what happened</div><div class="tl-plot"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><span class="tl-ev grey" style="left:31.379%" title="20:11:57 · took the lead">○</span></div></div><div class="tl-last"></div></div>
+<div class="tl-row tl-run"><div class="tl-label"><span class="mark violet">main</span></div><div class="tl-plot violet"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><i class="tl-bar" style="left:31.379%;width:85.287%"></i><i class="tl-flow" style="left:60.000%;width:56.667%"></i><i class="tl-cell" style="left:29.438%;width:4.167%;opacity:0.65" title="20:11:55 · 1 model request, 209 output tokens · mcp_tool, Bash"></i><i class="tl-cell" style="left:33.605%;width:4.167%;opacity:0.65" title="20:12:00 · 1 model request, 459 output tokens · Bash"></i><i class="tl-cell" style="left:41.938%;width:4.167%;opacity:0.85" title="20:12:10 · 1 model request, 723 output tokens · Read, Bash"></i><i class="tl-cell" style="left:58.605%;width:4.167%;opacity:1" title="20:12:30 · 2 model requests, 2,062 output tokens · Bash"></i><i class="tl-cell" style="left:71.105%;width:4.167%;opacity:0.85" title="20:12:45 · 1 model request, 1,156 output tokens · Agent, Bash"></i><i class="tl-cell" style="left:75.272%;width:4.167%;opacity:0.65" title="20:12:50 · 1 model request, 316 output tokens · Bash"></i><i class="tl-cell" style="left:79.438%;width:4.167%;opacity:0.85" title="20:12:55 · 1 model request, 820 output tokens"></i><i class="tl-cell" style="left:83.605%;width:4.167%;opacity:0.65" title="20:13:00 · 1 model request, 152 output tokens · Bash, Read"></i><i class="tl-cell tl-new" style="left:91.938%;width:4.167%;opacity:0.85" title="20:13:10 · 1 model request, 1,108 output tokens · Bash"></i></div><i class="tl-head tl-reporting" title="It reported in the last 15 seconds."></i><span class="tl-model" style="--tl-sway:14s;animation-delay:-19.67s" title="fable-5-2 · high: 10 model requests">fable-5-2 · high</span></div><div class="tl-last">5 s ago</div></div>
+<div class="tl-row tl-run"><div class="tl-label"><span class="mark grey">claude-code-guide</span></div><div class="tl-plot grey"><div class="tl-drift"><i class="tl-tick" style="left:8.605%"></i><i class="tl-tick" style="left:33.605%"></i><i class="tl-tick" style="left:58.605%"></i><i class="tl-tick" style="left:83.605%"></i><i class="tl-bar" style="left:72.962%;width:43.704%"></i><i class="tl-flow" style="left:72.962%;width:43.704%"></i><i class="tl-cell" style="left:75.272%;width:4.167%;opacity:0.85" title="20:12:50 · 2 model requests, 1,057 output tokens · WebFetch"></i><i class="tl-cell" style="left:83.605%;width:4.167%;opacity:1" title="20:13:00 · 2 model requests, 3,457 output tokens · WebFetch"></i><i class="tl-cell tl-new" style="left:87.772%;width:4.167%;opacity:0.85" title="20:13:05 · 1 model request, 1,106 output tokens · WebFetch"></i><i class="tl-cell tl-new" style="left:91.938%;width:4.167%;opacity:0.85" title="20:13:10 · 1 model request, 582 output tokens · Bash"></i></div><i class="tl-head tl-reporting" title="It reported in the last 15 seconds."></i><span class="tl-model" style="--tl-sway:14s;animation-delay:-19.67s" title="haiku-5-5 · medium: 6 model requests">haiku-5-5 · medium</span></div><div class="tl-last">6 s ago</div></div>
+</div>
+<div class="tl-legend muted"><span><span class="tl-swatch blue"><i class="tl-bar" style="top:0;bottom:0"></i></span>a run, from its start to its end</span><span><span class="tl-swatch blue"><i class="tl-cell" style="left:0;width:30%;opacity:.45"></i><i class="tl-cell" style="left:35%;width:30%;opacity:.75"></i><i class="tl-cell" style="left:70%;width:30%"></i></span>it reported in those 5 seconds, brighter with more output</span><span><span class="amber">▶</span> claimed</span> <span><span class="green">✓</span> done</span> <span><span class="red">◆</span> finding</span> <span><span class="red">▲</span> defect</span> <span><span class="violet">●</span> commit</span> <span><span class="grey">✎</span> note</span> <span><span class="teal">⇥</span> its handoff started</span> <span><span class="tl-swatch green" style="width:.75em;margin-right:.8em"><i class="tl-head tl-reporting" style="right:0"></i></span>it reported in the last 15 seconds</span><span><span class="tl-swatch"><i class="tl-wait tl-open" style="top:0;bottom:0"></i></span><span class="tl-waits">?</span> a question waits for your answer, to its answer <span class="tl-waits">↵</span></span><span>The right edge is now. A report comes after the work it tells of.</span></div>
+</div></section>
+<section class="panel"><h2>Work <span class="count">9 under way, 4 of them held</span></h2><div class="panel-body">
+<table>
+<thead><tr><th>Work item</th><th>Held by</th><th>At work on it now</th><th>Last thing that happened</th></tr></thead>
+<tbody><tr><td><strong><a href="/projects/AP/items/AP-251">AP-251</a></strong> <span class="mark blue">feature</span> The Quality page shows the work finished after each retrospective</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a><div class="said muted">for 15 min</div></td><td class="who"><div><span class="mark violet">main</span> last report 6 min ago</div><div><span class="mark blue">developer</span> running for 6 min, last report 34 s ago</div></td><td><span class="time">10 min ago</span> <span class="muted">·</span> <a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a> <span class="mark red">finding</span> recorded a finding<div class="said"><span class="muted">found by human, counts against main:</span> The lead reported an hour lost for a reason it only guessed at, and in the same message asked the human to let it go on building, before it…</div></td></tr>
+<tr><td><strong><a href="/projects/AP/items/AP-228">AP-228</a></strong> <span class="mark blue">feature</span> The setup guide hands the worktree script out, and this build uses it<div class="said muted"><a href="/projects/AP/epics/14">epic 14</a>, Worktrees: a folder for each session</div></td><td class="who"><a class="s-link" href="/projects/AP/sessions/76"><span class="s-num">session 76</span> <span class="s-name">worktree setup guide</span></a><div class="said muted">for 7 min</div></td><td class="who"><div><span class="mark violet">main</span> last report 5 min ago</div><div><span class="mark amber">reviewer</span> running for 5 min, last report 25 s ago</div></td><td><span class="time">7 min ago</span> <span class="muted">·</span> <a class="s-link" href="/projects/AP/sessions/76"><span class="s-num">session 76</span> <span class="s-name">worktree setup guide</span></a> <span class="mark amber">claimed</span> claimed</td></tr>
+<tr><td><strong><a href="/projects/AP/items/AP-243">AP-243</a></strong> <span class="mark blue">feature</span> A page at /api lists every page and every address<div class="said muted"><a href="/projects/AP/slices/21">slice 21</a>, You reach every page and every address from any page · <a href="/projects/AP/epics/4">epic 4</a>, What the human sees</div></td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a><div class="said muted">for 12 min</div></td><td class="who"><div><span class="mark violet">main</span> last report 51 s ago</div><div><span class="mark blue">developer</span> running for 53 s, last report 9 s ago</div></td><td><span class="time">54 s ago</span> <span class="muted">·</span> <a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a> <span class="mark grey">change</span> changed the description</td></tr>
+<tr><td><strong><a href="/projects/AP/items/AP-247">AP-247</a></strong> <span class="mark violet">task</span> The scope says what the speedometer shows, agreed on a sample</td><td class="who"><a class="s-link" href="/projects/AP/sessions/78"><span class="s-num">session 78</span> <span class="s-name">speedometer scope</span></a><div class="said muted">for 16 min</div></td><td class="who"><div><span class="mark violet">main</span> last report 5 min ago</div></td><td><span class="time">16 min ago</span> <span class="muted">·</span> <a class="s-link" href="/projects/AP/sessions/78"><span class="s-num">session 78</span> <span class="s-name">speedometer scope</span></a> <span class="mark amber">claimed</span> claimed</td></tr>
+<tr><td><strong><a href="/projects/AP/items/AP-29">AP-29</a></strong> <span class="mark violet">task</span> Check: an agent sets up another repository from the setup guide alone<div class="said muted"><a href="/projects/AP/slices/13">slice 13</a>, You see an agent set up another repository by itself · <a href="/projects/AP/epics/7">epic 7</a>, Setup by agents</div></td><td class="who"><span class="muted">not held</span></td><td class="who"><span class="muted">none</span></td><td><span class="time">1 d 4 h ago</span> <span class="muted">·</span> <a class="s-link" href="/projects/AP/sessions/57"><span class="s-num">session 57</span> <span class="s-name">setup by agents</span></a> <span class="mark grey">change</span> added a note<div class="said">Waits for the human&#39;s own test at a terminal; the note of session 57 before this one says what was seen and what is still to see.</div></td></tr>
+<tr><td><strong><a href="/projects/AP/items/AP-153">AP-153</a></strong> <span class="mark violet">task</span> Each design doc says once what the portal does now</td><td class="who"><span class="muted">not held</span></td><td class="who"><span class="muted">none</span></td><td><span class="time">1 d 21 h ago</span> <span class="muted">·</span> <a href="/projects/AP/sessions/40">session 40</a> <span class="mark grey">change</span> added a note<div class="said">One of the four long design docs is rewritten, and three are left.</div></td></tr>
+<tr><td><strong><a href="/projects/AP/items/AP-166">AP-166</a></strong> <span class="mark blue">feature</span> A work item&#39;s page shows its questions with their answers<div class="said muted"><a href="/projects/AP/slices/16">slice 16</a>, You answer an agent&#39;s question from Telegram · <a href="/projects/AP/epics/11">epic 11</a>, Telegram: the work goes on while you are away</div></td><td class="who"><span class="muted">not held</span></td><td class="who"><span class="muted">none</span></td><td><span class="time">1 d 20 h ago</span> <span class="muted">·</span> <a href="/projects/AP/sessions/41">session 41</a> <span class="mark grey">change</span> added a note<div class="said">The rules are written and nothing is built: no code, no test.</div></td></tr>
+<tr><td><strong><a href="/projects/AP/items/AP-186">AP-186</a></strong> <span class="mark violet">task</span> The slice You watch several sessions work side by side, on a timeline is checked as a whole</td><td class="who"><span class="muted">not held</span></td><td class="who"><span class="muted">none</span></td><td><span class="time">1 d 19 h ago</span> <span class="muted">·</span> <a href="/projects/AP/sessions/43">session 43</a> <span class="mark grey">change</span> added a note<div class="said">Claimed, then given up at the human&#39;s word before anything was checked.</div></td></tr>
+<tr><td><strong><a href="/projects/AP/items/AP-188">AP-188</a></strong> <span class="mark violet">task</span> The tab&#39;s title checked with a real session<div class="said muted"><a href="/projects/AP/slices/20">slice 20</a>, You tell the sessions apart by name, on a page and on a tab · <a href="/projects/AP/epics/4">epic 4</a>, What the human sees</div></td><td class="who"><span class="muted">not held</span></td><td class="who"><span class="muted">none</span></td><td><span class="time">1 d 10 h ago</span> <span class="muted">·</span> <a class="s-link" href="/projects/AP/sessions/49"><span class="s-num">session 49</span> <span class="s-name">tab title check</span></a> <span class="mark grey">change</span> added a note<div class="said">On hold at the human&#39;s word, and no session started after AP-180 has been checked yet.</div></td></tr>
+</tbody>
+</table>
+<details id="finished-today">
+<summary>9 finished today</summary>
+<table>
+<thead><tr><th>Finished at</th><th>Work item</th></tr></thead>
+<tbody><tr><td class="time">20:00:08</td><td><strong><a href="/projects/AP/items/AP-242">AP-242</a></strong> <span class="mark blue">feature</span> A row of links to the other pages on every page<div class="said muted"><a href="/projects/AP/slices/21">slice 21</a>, You reach every page and every address from any page · <a href="/projects/AP/epics/4">epic 4</a>, What the human sees</div></td></tr>
+<tr><td class="time">19:58:04</td><td><strong><a href="/projects/AP/items/AP-250">AP-250</a></strong> <span class="mark blue">feature</span> The Quality page and the Retrospective page show a suggestion&#39;s figure as it was judged</td></tr>
+<tr><td class="time">18:48:43</td><td><strong><a href="/projects/AP/items/AP-227">AP-227</a></strong> <span class="mark blue">feature</span> The script makes a worktree, brings one up to date and removes one<div class="said muted"><a href="/projects/AP/epics/14">epic 14</a>, Worktrees: a folder for each session</div></td></tr>
+<tr><td class="time">18:37:36</td><td><strong><a href="/projects/AP/items/AP-248">AP-248</a></strong> <span class="mark blue">feature</span> The portal gives each judged suggestion its figure as it stood when it was judged</td></tr>
+<tr><td class="time">18:10:58</td><td><strong><a href="/projects/AP/items/AP-249">AP-249</a></strong> <span class="mark violet">task</span> Retrospective 14</td></tr>
+<tr><td class="time">18:00:27</td><td><strong><a href="/projects/AP/items/AP-239">AP-239</a></strong> <span class="mark violet">task</span> The scope and the design say how you judge whether retrospectives work</td></tr>
+<tr><td class="time">18:00:04</td><td><strong><a href="/projects/AP/items/AP-240">AP-240</a></strong> <span class="mark violet">task</span> A review of the API&#39;s addresses against the pages&#39; addresses, and of how a page is found</td></tr>
+<tr><td class="time">17:59:24</td><td><strong><a href="/projects/AP/items/AP-241">AP-241</a></strong> <span class="mark violet">task</span> A fresh reviewer reads the last three mends to the worktree design</td></tr>
+<tr><td class="time">17:51:10</td><td><strong><a href="/projects/AP/items/AP-238">AP-238</a></strong> <span class="mark red">defect</span> Two reads of a clone&#39;s worktrees at once can say a worktree is being changed when none is</td></tr>
+</tbody>
+</table>
+</details>
+<p><a href="/projects/AP">31 open work items</a> <span class="muted">wait on the Project page.</span></p>
+</div></section>
+<section class="panel"><h2>Sessions</h2><div class="panel-body">
+<div class="session">
+<div class="session-head"><span class="name"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">Session 74</span> <span class="s-name">work after retrospectives</span></a></span><span class="muted">Claude Code</span><span class="mark green">live</span></div>
+<div class="session-holds">Holds <strong><a href="/projects/AP/items/AP-251">AP-251</a></strong> <span class="muted">feature</span> The Quality page shows the work finished after each retrospective <span class="muted">for 15 min</span></div>
+<div class="session-figures"><span><span class="muted">Last sign of life</span> <b>31 s ago</b></span><span><span class="muted">You last spoke</span> <span class="you"><b>13 min ago</b></span></span><span><span class="muted">Context</span> <span class="mark grey ctx">ctx 36%</span> <b>362,420</b> <span class="muted">tokens</span></span><span><span class="muted">Tokens</span> <b><span title="input 136,134, output 380,427, cache read 61,108,888, cache creation 1,537,986">63,163,435</span></b></span><span><span class="muted">Money (estimate)</span> <b>$35.85</b></span></div>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark violet">main</span></td><td class="time">17:40:22</td><td><span class="mark green">running</span> for 2 h 32 min</td><td><div>claude-fable-5-2, high</div></td><td class="time">6 min ago</td><td>Edit, 6 min ago</td><td class="number"><span title="input 3,707, output 142,980, cache read 34,326,092, cache creation 582,875">35,055,654</span></td><td class="number">$21.93</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">20:06:34</td><td><span class="mark green">running</span> for 6 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">34 s ago</td><td>Bash, 35 s ago</td><td class="number"><span title="input 22,493, output 45,003, cache read 6,060,283, cache creation 160,031">6,287,810</span></td><td class="number">$2.91</td></tr>
+</tbody>
+</table>
+<details id="finished-runs-of-session-74">
+<summary>9 finished runs</summary>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark amber">reviewer</span></td><td class="time">18:05:24</td><td>finished 18:08:59, ran 3 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">2 h 4 min ago</td><td>SubagentHandback, 2 h 4 min ago</td><td class="number"><span title="input 10,896, output 20,930, cache read 2,183,554, cache creation 100,732">2,316,112</span></td><td class="number">$1.35</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">18:09:29</td><td>finished 18:34:35, ran 25 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 38 min ago</td><td>SubagentHandback, 1 h 38 min ago</td><td class="number"><span title="input 49,953, output 84,308, cache read 10,938,148, cache creation 217,973">11,290,382</span></td><td class="number">$4.94</td></tr>
+<tr><td><span class="mark green">tester</span></td><td class="time">18:24:50</td><td>finished 18:25:57, ran 1 min</td><td><div>claude-sonnet-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 47 min ago</td><td>SubagentHandback, 1 h 47 min ago</td><td class="number"><span title="input 3,680, output 6,549, cache read 518,721, cache creation 33,559">562,509</span></td><td class="number">$0.20</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">18:24:50</td><td>finished 18:27:59, ran 3 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 45 min ago</td><td>SubagentHandback, 1 h 45 min ago</td><td class="number"><span title="input 9,369, output 18,680, cache read 1,800,094, cache creation 82,811">1,910,954</span></td><td class="number">$1.14</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">18:38:21</td><td>finished 18:39:58, ran 1 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 33 min ago</td><td>SubagentHandback, 1 h 33 min ago</td><td class="number"><span title="input 3,984, output 10,813, cache read 514,294, cache creation 64,801">593,892</span></td><td class="number">$0.64</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">18:40:14</td><td>finished 18:50:22, ran 10 min</td><td><div>claude-sonnet-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 22 min ago</td><td>SubagentHandback, 1 h 22 min ago</td><td class="number"><span title="input 13,466, output 17,168, cache read 1,179,988, cache creation 78,387">1,289,009</span></td><td class="number">$0.48</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">18:46:34</td><td>finished 18:48:47, ran 2 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 24 min ago</td><td>SubagentHandback, 1 h 24 min ago</td><td class="number"><span title="input 3,199, output 6,234, cache read 423,637, cache creation 65,882">498,952</span></td><td class="number">$0.53</td></tr>
+<tr><td><span class="mark green">tester</span></td><td class="time">18:46:34</td><td>finished 18:47:44, ran 1 min</td><td><div>claude-sonnet-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 25 min ago</td><td>SubagentHandback, 1 h 25 min ago</td><td class="number"><span title="input 2,545, output 5,101, cache read 359,436, cache creation 40,479">407,561</span></td><td class="number">$0.19</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">19:58:14</td><td>finished 20:02:17, ran 4 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">11 min ago</td><td>SubagentHandback, 11 min ago</td><td class="number"><span title="input 12,842, output 22,661, cache read 2,804,641, cache creation 110,456">2,950,600</span></td><td class="number">$1.55</td></tr>
+</tbody>
+</table>
+</details>
+</div>
+<div class="session">
+<div class="session-head"><span class="name"><a class="s-link" href="/projects/AP/sessions/76"><span class="s-num">Session 76</span> <span class="s-name">worktree setup guide</span></a></span><span class="muted">Claude Code</span><span class="mark green">live</span></div>
+<div class="session-holds">Holds <strong><a href="/projects/AP/items/AP-228">AP-228</a></strong> <span class="muted">feature</span> The setup guide hands the worktree script out, and this build uses it <span class="muted">·</span> <a href="/projects/AP/epics/14" title="Worktrees: a folder for each session">epic 14</a> <span class="muted">for 7 min</span></div>
+<div class="session-figures"><span><span class="muted">Last sign of life</span> <b>20 s ago</b></span><span><span class="muted">You last spoke</span> <span class="you"><b>7 min ago</b></span></span><span><span class="muted">Context</span> <span class="mark grey ctx">ctx 21%</span> <b>208,522</b> <span class="muted">tokens</span></span><span><span class="muted">Tokens</span> <b><span title="input 155,372, output 389,413, cache read 49,154,968, cache creation 1,402,230">51,101,983</span></b></span><span><span class="muted">Money (estimate)</span> <b>$25.17</b></span></div>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark violet">main</span></td><td class="time">17:46:34</td><td><span class="mark green">running</span> for 2 h 26 min</td><td><div>claude-opus-5-5, high</div></td><td class="time">5 min ago</td><td>Agent, 5 min ago</td><td class="number"><span title="input 304, output 70,849, cache read 12,660,501, cache creation 323,663">13,055,317</span></td><td class="number">$6.54</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">20:07:39</td><td><span class="mark green">running</span> for 5 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">25 s ago</td><td>Bash, 44 s ago</td><td class="number"><span title="input 17,939, output 33,190, cache read 2,382,213, cache creation 115,387">2,548,729</span></td><td class="number">$1.68</td></tr>
+</tbody>
+</table>
+<details id="finished-runs-of-session-76">
+<summary>4 finished runs</summary>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark amber">reviewer</span></td><td class="time">17:55:36</td><td>finished 18:01:03, ran 5 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">2 h 12 min ago</td><td>SubagentHandback, 2 h 12 min ago</td><td class="number"><span title="input 14,183, output 34,773, cache read 1,230,674, cache creation 61,288">1,340,918</span></td><td class="number">$1.31</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">18:02:18</td><td>finished 18:44:05, ran 41 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 29 min ago</td><td>SubagentHandback, 1 h 29 min ago</td><td class="number"><span title="input 99,009, output 201,713, cache read 29,240,965, cache creation 698,289">30,239,976</span></td><td class="number">$13.29</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">18:34:18</td><td>finished 18:40:16, ran 5 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 33 min ago</td><td>SubagentHandback, 1 h 33 min ago</td><td class="number"><span title="input 14,756, output 39,029, cache read 2,577,396, cache creation 149,947">2,781,128</span></td><td class="number">$2.02</td></tr>
+<tr><td><span class="mark green">tester</span></td><td class="time">18:44:25</td><td>finished 18:46:48, ran 2 min</td><td><div>claude-sonnet-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 26 min ago</td><td>SubagentHandback, 1 h 26 min ago</td><td class="number"><span title="input 9,181, output 9,859, cache read 1,063,219, cache creation 53,656">1,135,915</span></td><td class="number">$0.33</td></tr>
+</tbody>
+</table>
+</details>
+</div>
+<div class="session">
+<div class="session-head"><span class="name"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">Session 77</span> <span class="s-name">addresses page sample</span></a></span><span class="muted">Claude Code</span><span class="mark green">live</span></div>
+<div class="session-holds">Holds <strong><a href="/projects/AP/items/AP-243">AP-243</a></strong> <span class="muted">feature</span> A page at /api lists every page and every address <span class="muted">·</span> <a href="/projects/AP/slices/21" title="You reach every page and every address from any page">slice 21</a> <span class="muted">·</span> <a href="/projects/AP/epics/4" title="What the human sees">epic 4</a> <span class="muted">for 12 min</span></div>
+<div class="session-figures"><span><span class="muted">Last sign of life</span> <b>4 s ago</b></span><span><span class="muted">You last spoke</span> <span class="you"><b>9 min ago</b></span></span><span><span class="muted">Context</span> <span class="mark grey ctx">ctx 28%</span> <b>284,899</b> <span class="muted">tokens</span></span><span><span class="muted">Tokens</span> <b><span title="input 48,153, output 168,782, cache read 26,768,877, cache creation 754,586">27,740,398</span></b></span><span><span class="muted">Money (estimate)</span> <b>$18.61</b></span></div>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark violet">main</span></td><td class="time">17:49:06</td><td><span class="mark green">running</span> for 2 h 24 min</td><td><div>claude-fable-5-2, high</div></td><td class="time">51 s ago</td><td>Agent, 54 s ago</td><td class="number"><span title="input 338, output 100,753, cache read 19,412,175, cache creation 428,081">19,941,347</span></td><td class="number">$14.76</td></tr>
+<tr><td><span class="mark blue">developer</span></td><td class="time">20:12:25</td><td><span class="mark green">running</span> for 53 s</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">9 s ago</td><td>Bash, 9 s ago</td><td class="number"><span title="input 1,409, output 4,038, cache read 534,413, cache creation 51,596">591,456</span></td><td class="number">$0.45</td></tr>
+</tbody>
+</table>
+<details id="finished-runs-of-session-77">
+<summary>3 finished runs</summary>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark blue">developer</span></td><td class="time">18:06:13</td><td>finished 18:22:29, ran 16 min</td><td><div>claude-sonnet-5-5, medium</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 50 min ago</td><td>SubagentHandback, 1 h 50 min ago</td><td class="number"><span title="input 20,912, output 19,379, cache read 1,591,008, cache creation 83,150">1,714,449</span></td><td class="number">$0.54</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">18:14:56</td><td>finished 18:18:55, ran 3 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">1 h 54 min ago</td><td>SubagentHandback, 1 h 54 min ago</td><td class="number"><span title="input 9,723, output 16,369, cache read 2,555,609, cache creation 87,369">2,669,070</span></td><td class="number">$1.26</td></tr>
+<tr><td><span class="mark amber">reviewer</span></td><td class="time">20:05:52</td><td>finished 20:11:18, ran 5 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">2 min ago</td><td>SubagentHandback, 2 min ago</td><td class="number"><span title="input 15,771, output 28,243, cache read 2,675,672, cache creation 104,390">2,824,076</span></td><td class="number">$1.60</td></tr>
+</tbody>
+</table>
+</details>
+</div>
+<div class="session">
+<div class="session-head"><span class="name"><a class="s-link" href="/projects/AP/sessions/78"><span class="s-num">Session 78</span> <span class="s-name">speedometer scope</span></a></span><span class="muted">Claude Code</span><span class="mark green">live</span></div>
+<div class="session-holds">Holds <strong><a href="/projects/AP/items/AP-247">AP-247</a></strong> <span class="muted">task</span> The scope says what the speedometer shows, agreed on a sample <span class="muted">for 16 min</span></div>
+<div class="session-figures"><span><span class="muted">Last sign of life</span> <b>26 s ago</b></span><span><span class="muted">You last spoke</span> <span class="you"><b>16 min ago</b></span></span><span><span class="muted">Context</span> <span class="mark grey ctx">ctx 15%</span> <b>150,372</b> <span class="muted">tokens</span></span><span><span class="muted">Tokens</span> <b><span title="input 17,718, output 69,015, cache read 7,395,182, cache creation 287,775">7,769,690</span></b></span><span><span class="muted">Money (estimate)</span> <b>$7.09</b></span></div>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark violet">main</span></td><td class="time">17:53:53</td><td><span class="mark green">running</span> for 2 h 19 min</td><td><div>claude-fable-5-2, high</div></td><td class="time">5 min ago</td><td>Agent, 5 min ago</td><td class="number"><span title="input 394, output 38,062, cache read 4,938,462, cache creation 186,326">5,163,244</span></td><td class="number">$5.49</td></tr>
+</tbody>
+</table>
+<details id="finished-runs-of-session-78">
+<summary>1 finished run</summary>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark amber">reviewer</span></td><td class="time">20:08:13</td><td>finished 20:12:48, ran 4 min</td><td><div>claude-opus-5-5, high</div><div>claude-haiku-5-5, low</div></td><td class="time">31 s ago</td><td>SubagentHandback, 31 s ago</td><td class="number"><span title="input 17,324, output 30,953, cache read 2,456,720, cache creation 101,449">2,606,446</span></td><td class="number">$1.60</td></tr>
+</tbody>
+</table>
+</details>
+</div>
+<div class="session">
+<div class="session-head"><span class="name"><a href="/projects/AP/sessions/80">Session 80</a></span><span class="muted">Claude Code</span><span class="mark green">live</span></div>
+<div class="session-holds"><span class="muted">Holds no work item</span></div>
+<div class="session-figures"><span><span class="muted">Last sign of life</span> <b>4 s ago</b></span><span><span class="muted">You last spoke</span> <span class="you"><b>1 min ago</b></span></span><span><span class="muted">Context</span> <span class="mark grey ctx">ctx 9%</span> <b>94,424</b> <span class="muted">tokens</span></span><span><span class="muted">Tokens</span> <b><span title="input 114,514, output 13,207, cache read 719,567, cache creation 69,424">916,712</span></b></span><span><span class="muted">Money (estimate)</span> <b>$1.02</b></span></div>
+<table>
+<thead><tr><th>Run</th><th>Started</th><th>Running or finished</th><th>Model and effort</th><th>Last report</th><th>Last tool run</th><th class="number">Tokens</th><th class="number">Money (estimate)</th></tr></thead>
+<tbody><tr><td><span class="mark violet">main</span></td><td class="time">20:11:57</td><td><span class="mark green">running</span> for 1 min</td><td><div>claude-fable-5-2, high</div></td><td class="time">5 s ago</td><td>Bash, 5 s ago</td><td class="number"><span title="input 22, output 7,005, cache read 665,734, cache creation 36,944">709,705</span></td><td class="number">$1.00</td></tr>
+<tr><td><span class="mark grey">claude-code-guide</span></td><td class="time">20:12:47</td><td><span class="mark green">running</span> for 32 s</td><td><div>claude-haiku-5-5, medium</div></td><td class="time">6 s ago</td><td>Bash, 6 s ago</td><td class="number"><span title="input 114,492, output 6,202, cache read 53,833, cache creation 32,480">207,007</span></td><td class="number">$0.02</td></tr>
+</tbody>
+</table>
+
+</div>
+
+</div></section>
+<section class="panel"><h2>Feed</h2><div class="panel-body">
+<table class="feed">
+<thead><tr><th>Time</th><th>Who</th><th>What happened</th></tr></thead>
+<tbody><tr class="strip-blue"><td class="time">20:12:48</td><td class="who"><a class="s-link" href="/projects/AP/sessions/78"><span class="s-num">session 78</span> <span class="s-name">speedometer scope</span></a></td><td><span class="mark blue">sub-agent</span> the reviewer sub-agent ran for 4 min</td></tr>
+<tr class="strip-blue"><td class="time">20:12:47</td><td class="who"><a href="/projects/AP/sessions/80">session 80</a></td><td><span class="mark blue">sub-agent</span> a claude-code-guide sub-agent started</td></tr>
+<tr class="strip-blue"><td class="time">20:12:25</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark blue">sub-agent</span> a developer sub-agent started</td></tr>
+<tr class="strip-grey"><td class="time">20:12:25</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark grey">change</span> changed the description of <a href="/projects/AP/items/AP-243">AP-243</a> <span class="muted">(A page at /api lists every page and every address)</span><span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/21" title="You reach every page and every address from any page">slice 21</a> <span class="muted">·</span> <a href="/projects/AP/epics/4" title="What the human sees">epic 4</a></span></td></tr>
+<tr class="strip-grey"><td class="time">20:11:57</td><td class="who"><a href="/projects/AP/sessions/80">session 80</a></td><td><span class="mark grey">session</span> took the lead</td></tr>
+<tr class="strip-red"><td class="time">20:11:50</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-243">AP-243</a> <span class="muted">(A page at /api lists every page and every address)</span><span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/21" title="You reach every page and every address from any page">slice 21</a> <span class="muted">·</span> <a href="/projects/AP/epics/4" title="What the human sees">epic 4</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The table of which link is marked gave two answers for /api with a key no project has: &quot;Pages and API&quot; by one row, none by the row of a pro…</div></td></tr>
+<tr class="strip-red"><td class="time">20:11:50</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-243">AP-243</a> <span class="muted">(A page at /api lists every page and every address)</span><span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/21" title="You reach every page and every address from any page">slice 21</a> <span class="muted">·</span> <a href="/projects/AP/epics/4" title="What the human sees">epic 4</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The rules of the page of pages and API named projects in its head that do not link to their own pages, against the rule &quot;everything links&quot;,…</div></td></tr>
+<tr class="strip-red"><td class="time">20:11:50</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-243">AP-243</a> <span class="muted">(A page at /api lists every page and every address)</span><span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/21" title="You reach every page and every address from any page">slice 21</a> <span class="muted">·</span> <a href="/projects/AP/epics/4" title="What the human sees">epic 4</a></span><div class="said"><span class="muted">found by reviewer, counts against main:</span> The row&#39;s rule still said a page of no project has &quot;All projects&quot; alone, beside the new line that gives it a second link, &quot;Pages and API&quot;.</div></td></tr>
+<tr class="strip-blue"><td class="time">20:11:18</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark blue">sub-agent</span> the reviewer sub-agent ran for 5 min</td></tr>
+<tr class="strip-grey"><td class="time">20:10:54</td><td class="who"><a href="/projects/AP/sessions/79">session 79</a></td><td><span class="mark grey">session</span> handed off<div class="said">AP-249, retrospective 14: the 40 findings are sorted, suggestions 22 and 23 are judged as helped, and suggestions 24 and 25 are in effect.</div></td></tr>
+<tr class="strip-grey"><td class="time">20:09:28</td><td class="who"><a href="/projects/AP/sessions/79">session 79</a></td><td><span class="mark grey">session</span> came back</td></tr>
+<tr class="strip-blue"><td class="time">20:09:23</td><td class="who"><a href="/projects/AP/sessions/79">session 79</a></td><td><span class="mark blue">sub-agent</span> an operator sub-agent started</td></tr>
+<tr class="strip-blue"><td class="time">20:07:39</td><td class="who"><a class="s-link" href="/projects/AP/sessions/76"><span class="s-num">session 76</span> <span class="s-name">worktree setup guide</span></a></td><td><span class="mark blue">sub-agent</span> a reviewer sub-agent started</td></tr>
+<tr class="strip-amber"><td class="time">20:06:44</td><td class="who"><a class="s-link" href="/projects/AP/sessions/78"><span class="s-num">session 78</span> <span class="s-name">speedometer scope</span></a></td><td><span class="mark amber">question</span> was given the answer to question 242 at the terminal: z</td></tr>
+<tr class="strip-blue"><td class="time">20:06:34</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark blue">sub-agent</span> a developer sub-agent started</td></tr>
+<tr class="strip-amber"><td class="time">20:06:07</td><td class="who"><a class="s-link" href="/projects/AP/sessions/76"><span class="s-num">session 76</span> <span class="s-name">worktree setup guide</span></a></td><td><span class="mark amber">claimed</span> claimed <a href="/projects/AP/items/AP-228">AP-228</a> <span class="muted">(The setup guide hands the worktree script out, and this build uses it)</span><span class="where"> <span class="muted">·</span> <a href="/projects/AP/epics/14" title="Worktrees: a folder for each session">epic 14</a></span></td></tr>
+<tr class="strip-amber"><td class="time">20:06:04</td><td class="who"><a class="s-link" href="/projects/AP/sessions/76"><span class="s-num">session 76</span> <span class="s-name">worktree setup guide</span></a></td><td><span class="mark amber">question</span> was given the answer to question 241 at the terminal: z</td></tr>
+<tr class="strip-amber"><td class="time">20:04:22</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark amber">question</span> was given the answer to question 246 at the terminal: z</td></tr>
+<tr class="strip-red"><td class="time">20:03:07</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-251">AP-251</a> <span class="muted">(The Quality page shows the work finished after each retrospective)</span><div class="said"><span class="muted">found by human, counts against main:</span> The lead reported an hour lost for a reason it only guessed at, and in the same message asked the human to let it go on building, before it…</div></td></tr>
+<tr class="strip-amber"><td class="time">20:02:39</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark amber">question</span> was given the answer to question 245 at the terminal: WHAT THE FUCK? ARE YOU READING YOUR OWN WORDS? WHY SHOULD I JJUST LET YOU BUILD NOW?</td></tr>
+<tr class="strip-amber"><td class="time">20:02:18</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark amber">question</span> asked question 246: 1. The second sample shows the new page at /api (AP-243), c…</td></tr>
+<tr class="strip-blue"><td class="time">20:02:17</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark blue">sub-agent</span> the reviewer sub-agent ran for 4 min</td></tr>
+<tr class="strip-violet"><td class="time">20:02:14</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark violet">commit</span> committed 8f72fa1 on andrea: <a href="/projects/AP/items/AP-243">AP-243</a>: a sample shows the page of pages and API</td></tr>
+<tr class="strip-amber"><td class="time">20:01:30</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark amber">question</span> asked question 245: 1. This session stood still for 64 minutes, from 18:53 to 1…</td></tr>
+<tr class="strip-amber"><td class="time">20:01:06</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark amber">question</span> was given the answer to question 244 at the terminal: WHAT IS GOING SO WRONG?</td></tr>
+<tr class="strip-amber"><td class="time">20:00:53</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark amber">claimed</span> claimed <a href="/projects/AP/items/AP-243">AP-243</a> <span class="muted">(A page at /api lists every page and every address)</span><span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/21" title="You reach every page and every address from any page">slice 21</a> <span class="muted">·</span> <a href="/projects/AP/epics/4" title="What the human sees">epic 4</a></span></td></tr>
+<tr class="strip-green"><td class="time">20:00:08</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark green">done</span> finished <a href="/projects/AP/items/AP-242">AP-242</a> <span class="muted">(A row of links to the other pages on every page)</span><span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/21" title="You reach every page and every address from any page">slice 21</a> <span class="muted">·</span> <a href="/projects/AP/epics/4" title="What the human sees">epic 4</a></span></td></tr>
+<tr class="strip-grey"><td class="time">20:00:08</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark grey">change</span> added a note to <a href="/projects/AP/items/AP-242">AP-242</a> <span class="muted">(A row of links to the other pages on every page)</span><span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/21" title="You reach every page and every address from any page">slice 21</a> <span class="muted">·</span> <a href="/projects/AP/epics/4" title="What the human sees">epic 4</a></span><div class="said">Every page has a row of links to the other pages, at the top of its head.</div></td></tr>
+<tr class="strip-amber"><td class="time">20:00:02</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark amber">question</span> asked question 244: 1. The build has run for two hours, far longer than I told…</td></tr>
+<tr class="strip-red"><td class="time">20:00:02</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-251">AP-251</a> <span class="muted">(The Quality page shows the work finished after each retrospective)</span><div class="said"><span class="muted">found by human, counts against main:</span> The lead told the human each work item would take about 20 minutes, and the first two took 33 and 82 minutes by the clock, so the human wai…</div></td></tr>
+<tr class="strip-violet"><td class="time">19:59:49</td><td class="who"></td><td><span class="mark violet">push</span> 4 commits were pushed to origin/main</td></tr>
+<tr class="strip-red"><td class="time">19:58:50</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark red">finding</span> recorded a finding on <a href="/projects/AP/items/AP-251">AP-251</a> <span class="muted">(The Quality page shows the work finished after each retrospective)</span><div class="said"><span class="muted">found by human, counts against main:</span> The lead&#39;s short lines while agents worked never said where the whole build stood, so the human had to ask what was going on.</div></td></tr>
+<tr class="strip-violet"><td class="time">19:58:41</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark violet">commit</span> committed <a href="https://github.com/ghostsysoutnull/agents-portal/commit/daab8eeeebe4513a6cd67b041eaf2ce9de95250b" rel="noreferrer">daab8ee</a> on andrea: <a href="/projects/AP/items/AP-242">AP-242</a>: every page has a row of links to the other pages</td></tr>
+<tr class="strip-violet"><td class="time">19:58:41</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark violet">commit</span> committed <a href="https://github.com/ghostsysoutnull/agents-portal/commit/bdf45fb2e6a0691e7d971c1df927bc79b61be5ba" rel="noreferrer">bdf45fb</a> on andrea: <a href="/projects/AP/items/AP-242">AP-242</a>: the scope gains the links between the pages, and a sample shows the row of links</td></tr>
+<tr class="strip-violet"><td class="time">19:58:41</td><td class="who">Bruno Patini Furtado</td><td><span class="mark violet">commit</span> committed <a href="https://github.com/ghostsysoutnull/agents-portal/commit/a55e1a31fd5d0a98a04d38a5902b015fe22b24c1" rel="noreferrer">a55e1a3</a> on andrea: <a href="/projects/AP/items/AP-240">AP-240</a>: the review of the addresses names the slice and the work items the human chose</td></tr>
+<tr class="strip-violet"><td class="time">19:58:41</td><td class="who">Bruno Patini Furtado</td><td><span class="mark violet">commit</span> committed <a href="https://github.com/ghostsysoutnull/agents-portal/commit/b9d0b9944e7eddbdb81768db9b62f7071016d26e" rel="noreferrer">b9d0b99</a> on andrea: <a href="/projects/AP/items/AP-240">AP-240</a>: a review of the API&#39;s addresses against the pages&#39; addresses, with five changes to choose from</td></tr>
+<tr class="strip-violet"><td class="time">19:58:36</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark violet">commit</span> committed 72da8fb on andrea: <a href="/projects/AP/items/AP-242">AP-242</a>: every page has a row of links to the other pages</td></tr>
+<tr class="strip-amber"><td class="time">19:58:32</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark amber">question</span> was given the answer to question 243 at the terminal: z</td></tr>
+<tr class="strip-amber"><td class="time">19:58:13</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark amber">claimed</span> claimed <a href="/projects/AP/items/AP-251">AP-251</a> <span class="muted">(The Quality page shows the work finished after each retrospective)</span></td></tr>
+<tr class="strip-green"><td class="time">19:58:04</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark green">done</span> finished <a href="/projects/AP/items/AP-250">AP-250</a> <span class="muted">(The Quality page and the Retrospective page show a suggestion&#39;s figure as it was judged)</span></td></tr>
+<tr class="strip-grey"><td class="time">19:58:04</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark grey">change</span> added a note to <a href="/projects/AP/items/AP-250">AP-250</a> <span class="muted">(The Quality page and the Retrospective page show a suggestion&#39;s figure as it was judged)</span><div class="said">The Quality page and the Retrospective page now show a judged suggestion&#39;s figure as it stood when it was judged.</div></td></tr>
+<tr class="strip-violet"><td class="time">19:57:48</td><td class="who"></td><td><span class="mark violet">push</span> 1 commit was pushed to origin/main</td></tr>
+<tr class="strip-amber"><td class="time">19:57:38</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark amber">claimed</span> claimed <a href="/projects/AP/items/AP-250">AP-250</a> <span class="muted">(The Quality page and the Retrospective page show a suggestion&#39;s figure as it was judged)</span></td></tr>
+<tr class="strip-grey"><td class="time">19:57:38</td><td class="who"><a class="s-link" href="/projects/AP/sessions/74"><span class="s-num">session 74</span> <span class="s-name">work after retrospectives</span></a></td><td><span class="mark grey">session</span> came back</td></tr>
+<tr class="strip-amber"><td class="time">19:57:12</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark amber">question</span> asked question 243: 1. The row of links (AP-242) is built and runs on a second…</td></tr>
+<tr class="strip-amber"><td class="time">19:57:11</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark amber">claimed</span> claimed <a href="/projects/AP/items/AP-242">AP-242</a> <span class="muted">(A row of links to the other pages on every page)</span><span class="where"> <span class="muted">·</span> <a href="/projects/AP/slices/21" title="You reach every page and every address from any page">slice 21</a> <span class="muted">·</span> <a href="/projects/AP/epics/4" title="What the human sees">epic 4</a></span></td></tr>
+<tr class="strip-grey"><td class="time">19:57:11</td><td class="who"><a class="s-link" href="/projects/AP/sessions/77"><span class="s-num">session 77</span> <span class="s-name">addresses page sample</span></a></td><td><span class="mark grey">session</span> came back</td></tr>
+<tr class="strip-amber"><td class="time">19:57:10</td><td class="who"><a class="s-link" href="/projects/AP/sessions/78"><span class="s-num">session 78</span> <span class="s-name">speedometer scope</span></a></td><td><span class="mark amber">question</span> asked question 242: 1. Is the first sample of the speedometer, at http://127.0.…</td></tr>
+<tr class="strip-amber"><td class="time">19:57:10</td><td class="who"><a class="s-link" href="/projects/AP/sessions/78"><span class="s-num">session 78</span> <span class="s-name">speedometer scope</span></a></td><td><span class="mark amber">claimed</span> claimed <a href="/projects/AP/items/AP-247">AP-247</a> <span class="muted">(The scope says what the speedometer shows, agreed on a sample)</span></td></tr>
+<tr class="strip-grey"><td class="time">19:57:10</td><td class="who"><a class="s-link" href="/projects/AP/sessions/78"><span class="s-num">session 78</span> <span class="s-name">speedometer scope</span></a></td><td><span class="mark grey">session</span> came back</td></tr>
+</tbody>
+</table>
+</div></section>
+
+</main>
+</body>
+</html>
