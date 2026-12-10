@@ -47,9 +47,19 @@ export class SessionAddresses {
 		api.post(`${session}/tool-call`, (context) => this.#measure(context));
 	}
 
+	// Each session with its cost and time among its own fields, so that a
+	// reader finds every field of a session where it was.
 	#getAll(context: ProjectContext): Response {
-		const sessions = this.#record.sessions.getAll(context.req.param("project"));
-		return answer(context, { sessions });
+		const project = context.req.param("project");
+		const sessions = this.#record.recentSessions.getAll(project);
+		return answer(context, {
+			asOf: this.#record.log.now(),
+			project: this.#record.projects.get(project),
+			sessions: sessions.map(({ session, ...spending }) => ({
+				...session,
+				...spending,
+			})),
+		});
 	}
 
 	#get(context: SessionContext): Response {

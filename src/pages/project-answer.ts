@@ -45,13 +45,17 @@ export type SessionAnswer = {
 	| { readonly state: "ended"; readonly endedAt: string }
 );
 
-// A session none of whose runs reported has no last report.
-export type RecentSession = {
-	readonly session: SessionAnswer;
+// What all the runs of a session spent, its time, and when the last of them
+// reported, which is absent when none of them did.
+export type SessionSpending = {
 	readonly usage: readonly PricedUsageTotal[];
 	readonly time: { readonly workingMs: number };
 	readonly lastReportAt?: string;
 };
+
+export type RecentSession = {
+	readonly session: SessionAnswer;
+} & SessionSpending;
 
 // The commits not pushed, each counted once, and so many under each branch of
 // the clone that has any, in the order of their names.

@@ -26,6 +26,7 @@ import {
 	retrospectivesPath,
 	searchPath,
 	sessionPath,
+	sessionsPath,
 	slicePath,
 	slicesPath,
 	timelinePath,
@@ -46,6 +47,8 @@ import type { RetrospectivesAnswer } from "./retrospectives-answer.ts";
 import type { SearchAnswer } from "./search-answer.ts";
 import type { SessionDetailAnswer } from "./session-answer.ts";
 import { SessionView } from "./session-view.ts";
+import type { SessionsAnswer } from "./sessions-answer.ts";
+import { SessionsView } from "./sessions-view.ts";
 import type { SliceAnswer, SlicesAnswer } from "./slice-answer.ts";
 import { sliceView } from "./slice-view.ts";
 import type { StandingsAnswer } from "./standings-answer.ts";
@@ -236,6 +239,18 @@ export class Pages {
 		const identity = await this.#getIdentity(project);
 		const view = new WorktreesView(identity, answer, this.#timeZone);
 		return pageResponse(view.render(), FOUND);
+	}
+
+	async serveSessions(project: string): Promise<Response> {
+		const read = await this.#read(sessionsPath(project));
+		if (!read.found) {
+			return pageResponse(unknownProjectPage(read.body.refusal), NOT_FOUND);
+		}
+		const answer = read.body as SessionsAnswer;
+		return pageResponse(
+			new SessionsView(answer, this.#timeZone).render(),
+			FOUND,
+		);
 	}
 
 	// The project is the address's `project`, as given: its links open that

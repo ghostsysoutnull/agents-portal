@@ -143,7 +143,7 @@ The sample has the look. What it cannot show is here.
   | Quality, whatever its `days` | Quality |
   | Worktrees | Worktrees |
   | Pages and API, with no `project` or with the key of a project | Pages and API |
-  | Item, Slice, Epic, Session, Retrospective | None |
+  | Item, Slice, Epic, Session, Retrospective, and since AP-245 Sessions | None |
   | A page that says a project, a thing of a project or a period does not exist | None |
 
 - **The row is the first thing in the head,** across its whole width, so it stays at the
@@ -356,6 +356,80 @@ is pushed.
   `tools/page-picture.sh` and a listener that prints the header: its `Accept` starts
   with `text/html,application/xhtml+xml`.
 
+## The Sessions page (AP-245)
+
+Added on 2026-12-09, with AP-245, on a sample the human agreed:
+[the page of all sessions](samples/all-sessions-look.html). A page lists every session of
+a project. Until then the Project page showed the last twenty, and an older session was
+reached only from a page that names it, such as its work item's: on that day the project
+had 82 sessions.
+[The review of the addresses](addresses-review.md) has what was found. The sample has the
+look. What it cannot show is here.
+
+**The address**
+
+- **The page is at `/projects/{project}/sessions`,** and reads
+  `GET /projects/{project}/sessions`: the REST address without `/api`, as every page has
+  it.
+- **That address answers more than before.** Beside `sessions` it has `asOf`, and
+  `project` with `key` and `name`, as the other answers a page is made from have them.
+  Each session of `sessions` keeps every field it had, and gains what a row of the
+  Project page's "Recent sessions" has: `usage`, its tokens and money for each model and
+  effort; `time`, with `workingMs`, `waitingMs` and `unassignedWorkingMs`; and
+  `lastReportAt`, left out for a session none of whose runs reported. They are what an
+  entry of the Project answer's `recentSessions` has beside its `session`, worked out by
+  the same code, so a session reads the same in both places. Here they stand among the
+  session's own fields, not beside them: a reader of today finds every field where it
+  was.
+- **The order of `sessions` stays as it was,** by number, the first session first.
+- **Two programs read this address today,** and neither breaks on an answer with more in
+  it: the worktree script, before it makes, brings up to date or removes a worktree,
+  and the public site's figures. Each reads a few fields of a session and passes over
+  the rest. The tab's title reads one session's address, not this one.
+- **Timed on 2026-12-09 on the running portal,** with 82 sessions: the address answers
+  in 0.03 seconds today, and working out the three new fields for every session takes
+  about 0.1 seconds on a copy of the record. The worktree script waits up to 5 seconds
+  for the answer.
+
+**The page**
+
+- **The head** is that of a place in a project, as the Worktrees page has it: the row of
+  links, the project's name, linked to its page, its key, and "Sessions"; on the right
+  when the page was loaded. The tab's title is the project's key and "Sessions", such
+  as "AP Sessions", as "AP Worktrees". No link of the row is marked.
+- **One panel, "Sessions",** with the count of the sessions beside its heading.
+- **The table is that of "Recent sessions",** with its columns and its rows, word for
+  word: the session with its name, its agent, when it started, how it ended, its
+  tokens, its money and its working time, and "no data" for a session none of whose
+  runs reported. "2. Project" below has what each says.
+- **Every session of the project is there, newest first,** on one page: live, handed off
+  and found dead. The page writes the answer's sessions from the last to the first.
+- **A project with no session** has the panel with the count 0 and the line "No sessions
+  yet."
+- **A project that does not exist** gets the page that says so, with 404, as every page
+  of a project does.
+- **The page does not update itself.** It says when it was loaded.
+
+**The ways to it**
+
+- **The Project page's "Recent sessions" ends with the link "All sessions",** under its
+  table, in small letters. It is there whenever the project has a session, with twenty
+  or fewer too. A project with no session has no link.
+- **The page of pages and API lists it,** as "Sessions", after Worktrees: "Every session
+  of a project: how each ended, its cost and its working time." Its address needs only
+  a project, so it is a link there. The portal has 12 pages with it. The line of
+  `GET /api/projects/{project}/sessions` there reads "Every session: live, ended and
+  dead, each with its cost and its working time."
+- **The row of links does not have it:** it is one click from the Project page.
+
+**Left out**
+
+- **Pages of so many rows each.** 82 sessions are 82 rows. When the list is long enough
+  to be slow, it gets them.
+- **A filter, and an order other than newest first.**
+- **A total at the foot of the table.** The Quality page has the project's cost and
+  time.
+
 ## The six pages
 
 A seventh, the Slice page, was added on 2026-12-05, with AP-52. What it shows, and what
@@ -377,6 +451,9 @@ head, and since AP-242 from the row of links on every page.
 
 The page for an address that is not there was added with AP-244: "The page for an
 address that is not there (AP-244)" above has it.
+
+The Sessions page was added with AP-245: every session of a project. "The Sessions
+page (AP-245)" above has it.
 
 The page of pages and API was added with AP-243: every page and every address the portal
 answers at, each with a line that says what it does. "The page of pages and API
@@ -839,7 +916,8 @@ time and the line that says when the page was loaded hold here too.
   started, how it ended, tokens, money and working time. How it ended reads "handed off
   at 13:23:06", "found dead, last seen at 13:23:06", or "live". A session none of whose
   runs reported, which has no `lastReportAt`, reads "no data" for its tokens, money and
-  working time.
+  working time. Since AP-245 it ends with the link "All sessions", to
+  the Sessions page: "The Sessions page (AP-245)" above.
 - **Links:** every work item the page lists links to its Item page. An id inside the
   text of a handoff is text, and is not linked. The Item page and the Activity page now
   link to the Project page, in their heads. The Item page's link to the Activity page

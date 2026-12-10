@@ -94,9 +94,10 @@ for (const folder of REFUSED_FOLDERS) {
 			answer.body.refusal,
 			/"folder": a folder is a whole path that starts with \/, on one line/,
 		);
-		assert.deepEqual((await portal.get("/projects/AP/sessions")).body, {
-			sessions: [],
-		});
+		assert.deepEqual(
+			(await portal.get("/projects/AP/sessions")).body.sessions,
+			[],
+		);
 		assert.deepEqual(
 			(await portal.get("/projects/AP/events")).body.events,
 			eventsBefore,

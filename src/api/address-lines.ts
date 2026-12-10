@@ -60,6 +60,11 @@ export const ADDRESS_LINES: AddressLines = {
 			what: "Each folder of the project's clone, with its branch and the sessions at work in it.",
 		},
 		{
+			path: "/projects/:project/sessions",
+			name: "Sessions",
+			what: "Every session of a project: how each ended, its cost and its working time.",
+		},
+		{
 			path: "/projects/:project/items/:item",
 			name: "Item",
 			what: "One work item: its texts, notes, findings and commits, its cost and time, and its history.",
@@ -131,7 +136,7 @@ export const ADDRESS_LINES: AddressLines = {
 				{
 					method: "GET",
 					path: `${PROJECT}/sessions`,
-					what: "Every session: live, ended and dead.",
+					what: "Every session: live, ended and dead, each with its cost and its working time.",
 				},
 				{
 					method: "GET",

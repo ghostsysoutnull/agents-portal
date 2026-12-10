@@ -66,6 +66,7 @@ export type ProjectPages = NoAddressPage & {
 	serveRetrospective(project: string, number: string): Promise<Response>;
 	serveSession(project: string, number: string): Promise<Response>;
 	serveWorktrees(project: string): Promise<Response>;
+	serveSessions(project: string): Promise<Response>;
 	// The project is the address's `project`, as given.
 	servePagesAndApi(project?: string): Promise<Response>;
 };
@@ -179,6 +180,9 @@ export function buildApp({
 	);
 	app.get("/projects/:project/worktrees", (context) =>
 		pages.serveWorktrees(context.req.param("project")),
+	);
+	app.get("/projects/:project/sessions", (context) =>
+		pages.serveSessions(context.req.param("project")),
 	);
 	app.get("/projects/:project/items/:item", (context) =>
 		pages.serveItem(context.req.param("project"), context.req.param("item")),

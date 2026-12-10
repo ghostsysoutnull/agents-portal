@@ -380,7 +380,7 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/briefing` | The briefing a lead would get, without opening a session. Since AP-124 with `retrospective`, when one is due or under way, and since AP-126 with `suggestionsWatched`, the suggestions in effect. |
 | `GET /projects/{project}/items` | Items, filtered by kind, status and text. The text filter was built on 2026-12-06, with AP-24: "Search" above. |
 | `GET /projects/{project}/items/{item}` | One item: detail, notes, history, cost and time, its cause if it is a defect, and the defects it caused. |
-| `GET /projects/{project}/sessions` | Sessions, live, ended and dead. |
+| `GET /projects/{project}/sessions` | Sessions, live, ended and dead. Since AP-245 each with its cost and its working time, for the Sessions page: [the pages](pages.md), "The Sessions page (AP-245)". |
 | `GET /projects/{project}/sessions/{session}` | One session: runs, claims, cost and time, and its handoff. Since AP-22, `claims` holds every claim it made, not only the one it holds now: [the pages](pages.md), "The Session page (AP-22)". |
 | `GET /projects/{project}/handoffs` | Handoffs, newest first. |
 | `GET /projects/{project}/search` | Text search over items, notes and handoffs. Built on 2026-12-06, with AP-24: "Search" above. |
@@ -622,7 +622,7 @@ S4-02: until then an edit was made through REST. Since AP-25, built on 2026-12-0
 | `GET .../briefing` | `briefing` |
 | `GET .../items` | `items`. Narrowed with `?kind=` and `?status=`. |
 | `GET .../items/{item}` | `asOf`, `item`, `notes`, `findings`, `rework`, `claims`, `history`, `defectsCaused`, `runs`, `time`, `commits`, `slice` and `epic` when it is in one, each with `number` and `title`, and `cause` when it has one: the whole work item that caused it. `commits` was added on 2026-12-05, with AP-64: "The repository and its commits" below. |
-| `GET .../sessions` | `sessions` |
+| `GET .../sessions` | `sessions`, by number; since AP-245 `asOf` and `project`, and each session with `usage`, `time` and, when a run of it reported, `lastReportAt` |
 | `GET .../sessions/{session}` | `session`, `runs`, `unassigned`, `time` and `overhead`, with `item` when it holds one now and `handoff` when it has handed off; since AP-22, `claims` and `asOf` |
 | `GET .../handoffs` | `handoffs`, newest first |
 | `GET .../events` | `events`, oldest first. All of them, or `?from=` a time. |

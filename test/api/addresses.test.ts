@@ -74,7 +74,7 @@ test("the answer has the record's clock and the counts of a portal with no proje
 
 	assert.equal(status, 200);
 	assert.equal(body.asOf, "2026-12-04T12:00:00Z");
-	assert.equal(body.pages.length, 11);
+	assert.equal(body.pages.length, 12);
 	assert.equal(
 		body.api.flatMap(({ addresses }: { addresses: Listed[] }) => addresses)
 			.length,
@@ -96,6 +96,7 @@ test("the pages are in the order of the table, each with its name, its address a
 			"Activity",
 			"Quality",
 			"Worktrees",
+			"Sessions",
 			"Item",
 			"Slice",
 			"Epic",
@@ -279,7 +280,7 @@ test("a page with no line is in noLine too", async () => {
 	const { body } = await portal.get("/addresses");
 
 	assert.deepEqual(body.noLine, [{ method: "GET", address: "/api" }]);
-	assert.equal(body.pages.length, 10);
+	assert.equal(body.pages.length, 11);
 });
 
 test("a line with no route is not in the answer, and a group none of whose lines has a route is left out", async () => {

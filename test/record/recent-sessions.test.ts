@@ -194,3 +194,34 @@ test("the recent sessions of a project that does not exist are refused", () => {
 
 	assert.throws(readUnknown, UnknownProjectError);
 });
+
+test("every session of a project is given, by number, the first first", () => {
+	const { recentSessions } = recordWithTwoSessions();
+
+	const numbers = recentSessions
+		.getAll("AP")
+		.map(({ session }) => session.number);
+
+	assert.deepEqual(numbers, [1, 2]);
+});
+
+test("a session reads the same among every session as among the recent ones", () => {
+	const setup = recordWithTwoSessions();
+	setup.atMinute(10);
+	setup.reports.take([modelRequest(FIRST, 1, 2), modelRequest(SECOND, 3, 4)]);
+
+	const every = setup.recentSessions.getAll("AP");
+
+	assert.equal(
+		JSON.stringify(every.toReversed()),
+		JSON.stringify(setup.recentSessions.getOf("AP", 20)),
+	);
+});
+
+test("every session of a project that does not exist is refused", () => {
+	const { recentSessions } = recordWithTwoSessions();
+
+	const readUnknown = () => recentSessions.getAll("XY");
+
+	assert.throws(readUnknown, UnknownProjectError);
+});

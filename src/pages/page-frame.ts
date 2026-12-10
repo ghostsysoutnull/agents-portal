@@ -237,6 +237,7 @@ nav.pages .bar { width:1px; height:1em; background:var(--line); }
 .figures.mini .figure { display:flex; align-items:baseline; gap:.3em; font-size:.85rem; }
 .figures.mini .figure-number { font-size:1.4rem; display:inline; }
 .small { font-size:.8rem; }
+.all-link { margin-top:.8em; }
 .page-head .status form.search { margin:.4em 0 0; justify-content:flex-end; }
 .page-head .status form.search input { width:20rem; }
 .freshness.asof .clock { color:#ffc857; text-shadow:0 0 6px rgba(255,200,87,.55); }

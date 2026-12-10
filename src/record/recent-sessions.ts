@@ -14,7 +14,7 @@ export type RecentSession = {
 	readonly lastReportAt?: Temporal.Instant;
 };
 
-// The last sessions of a project with their cost and time, from its work read
+// The sessions of a project with their cost and time, from its work read
 // once for all of them.
 export class RecentSessions {
 	readonly #sessions: Sessions;
@@ -25,14 +25,24 @@ export class RecentSessions {
 		this.#readings = readings;
 	}
 
-	// Newest first by number.
+	// The last ones, newest first by number.
 	getOf(project: string, limit: number): readonly RecentSession[] {
 		const sessions = this.#sessions.getAll(project).toReversed();
+		return this.#withSpending(project, sessions.slice(0, limit));
+	}
+
+	// Every one, by number, the first first.
+	getAll(project: string): readonly RecentSession[] {
+		return this.#withSpending(project, this.#sessions.getAll(project));
+	}
+
+	#withSpending(
+		project: string,
+		sessions: readonly Session[],
+	): readonly RecentSession[] {
 		const work = this.#readings.readWork(project);
 		const times = new WorkTimes(work);
-		return sessions
-			.slice(0, limit)
-			.map((session) => recentSessionOf(work, times, session));
+		return sessions.map((session) => recentSessionOf(work, times, session));
 	}
 }
 

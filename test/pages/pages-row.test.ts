@@ -106,6 +106,14 @@ test("the Worktrees page marks Worktrees", async () => {
 	assert.deepEqual(rowOf(page), rowOfAp("Worktrees"));
 });
 
+test("the Sessions page marks none, and the row has no link to it", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const page = await pageOf(portal, "/projects/AP/sessions");
+
+	assert.deepEqual(rowOf(page), rowOfAp(undefined));
+});
+
 test("the page of a work item, a session, a slice, an epic and a retrospective marks none", async () => {
 	const portal = await portalWithTwoSessions();
 
