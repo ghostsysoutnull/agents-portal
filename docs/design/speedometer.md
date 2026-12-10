@@ -14,11 +14,12 @@ built, as in the timeline's design.
 
 ## The sample
 
-- **Live:** a small program beside the portal, `tools/activity-speedometer-sample.py`,
-  on port 4290, draws the speedometer onto the portal's Activity page from the portal's
-  own log. It is no service, and the portal needs no program beside it. It stays until
-  the panel is live on the portal, so that the speedometer is never gone from the
-  human's sight, as the timeline's sample did. A work item of its own removes it then.
+- **Live, until 2026-12-09:** a small program beside the portal, on port 4290, drew the
+  speedometer onto the portal's Activity page from the portal's own log. It was no
+  service: the portal needs no program beside it. It stayed until the panel was live on
+  the portal, so that the speedometer was never gone from the human's sight, as the
+  timeline's sample did, and was removed with AP-258. Its last form is
+  `git show fbce5ba:tools/activity-speedometer-sample.py`.
 - **Saved:**
   [samples/activity-speedometer-look.html](samples/activity-speedometer-look.html), as
   it was when the human agreed it. Open it in a browser; nothing in it updates.
@@ -284,6 +285,6 @@ They were created on the portal with this design's agreement.
    figure, the row "spending" and each lane's figure, as the sample has them and as
    "What the panel shows" says. The human sees it on the Activity page.
    [The pages](pages.md) and the timeline's design say what the panel shows since then.
-3. **AP-258, the speedometer's sample program is removed.** Once the portal is brought to the pushed code
-   and the human has the speedometer on the portal's own page, the program beside the
-   portal goes. The saved sample stays.
+3. **AP-258, the speedometer's sample program is removed.** Done on 2026-12-09, once the
+   portal was brought to the pushed code and showed the speedometer on its own page.
+   The saved sample stays.
