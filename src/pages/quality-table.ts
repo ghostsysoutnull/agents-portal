@@ -1,10 +1,12 @@
 import { type Html, html } from "./html.ts";
 import { panel } from "./panel.ts";
 
-// The name of a column is its head: words, or a mark.
+// The name of a column is its head: words, or a mark. A head of figures stays
+// on one line unless it may wrap.
 export type Column = {
 	readonly name: Html | string;
 	readonly isNumber?: true;
+	readonly mayWrap?: true;
 };
 
 export type TableWidth = "panel" | "fit";
@@ -54,10 +56,11 @@ export function headRow(columns: readonly Column[]): Html {
 	return html`<thead><tr>${columns.map(headOf)}</tr></thead>`;
 }
 
-function headOf({ name, isNumber }: Column): Html {
-	return isNumber === true
-		? html`<th class="number">${name}</th>`
-		: html`<th>${name}</th>`;
+function headOf({ name, isNumber, mayWrap }: Column): Html {
+	const numberClass = isNumber === true ? html` class="number"` : html``;
+	const wrapStyle =
+		mayWrap === true ? html` style="white-space:normal"` : html``;
+	return html`<th${numberClass}${wrapStyle}>${name}</th>`;
 }
 
 export function row(

@@ -298,7 +298,9 @@ today.
 **The command that times the answers:** `bash tools/time-answers.sh <record> <size>`.
 Since AP-128 it times `retrospectives` too, the reading the Quality page asks for; its
 figures are in [the retrospective](retrospective.md), "The Quality page and the feed,
-first part (AP-128)", and the table above stays as it was measured.
+first part (AP-128)", and the table above stays as it was measured. It times
+`since-last` too, and since AP-251 `periods`, the rows of the Quality page's table of
+the work after each retrospective.
 Its first line says how it is used. It copies the record, grows the copy to about
 `<size>` entries by repeating its reports, starts a second portal on it on a free port,
 with the clock stood still one hour after the copy's last entry, and prints the time of

@@ -99,9 +99,12 @@ export class RetrospectiveAddresses {
 		const retrospectives = "/projects/:project/retrospectives";
 		api.get(retrospectives, (context) => this.#getAll(context));
 		// Before the address of one retrospective, which would take "since-last"
-		// for its number.
+		// or "periods" for its number.
 		api.get(`${retrospectives}/since-last`, (context) =>
 			this.#getSinceLast(context),
+		);
+		api.get(`${retrospectives}/periods`, (context) =>
+			this.#getPeriods(context),
 		);
 		api.get(`${retrospectives}/:retrospective`, (context) =>
 			this.#getOne(context),
@@ -136,6 +139,14 @@ export class RetrospectiveAddresses {
 	#getSinceLast(context: ProjectContext): Response {
 		const project = context.req.param("project");
 		return answer(context, this.#record.workSinceLast.getOf(project));
+	}
+
+	// Apart from the reading, as since-last is: the briefing reads the reading,
+	// and should not pay for usage.
+	#getPeriods(context: ProjectContext): Response {
+		const project = context.req.param("project");
+		const periods = this.#record.retrospectivePeriods.getOf(project);
+		return answer(context, { periods });
 	}
 
 	#getOne(context: RetrospectiveContext): Response {

@@ -18,6 +18,7 @@ import {
 	itemPath,
 	projectPath,
 	retrospectivePath,
+	retrospectivePeriodsPath,
 	retrospectivesPath,
 	searchPath,
 	sessionPath,
@@ -32,6 +33,10 @@ import { ProjectsView } from "./projects-view.ts";
 import { findPeriod } from "./quality-period.ts";
 import { QualityView } from "./quality-view.ts";
 import type { RetrospectiveDetailAnswer } from "./retrospective-detail-answer.ts";
+import type {
+	RetrospectivePeriodAnswer,
+	RetrospectivePeriodsAnswer,
+} from "./retrospective-periods-answer.ts";
 import { RetrospectiveView } from "./retrospective-view.ts";
 import type { RetrospectivesAnswer } from "./retrospectives-answer.ts";
 import type { SearchAnswer } from "./search-answer.ts";
@@ -196,9 +201,10 @@ export class Pages {
 		}
 		const answer = read.body as TotalsAnswer;
 		const retrospectives = await this.#readRetrospectives(project);
+		const periods = await this.#readPeriods(project);
 		const identity = await this.#getIdentity(project);
 		const view = new QualityView(
-			{ project: identity, period, answer, retrospectives },
+			{ project: identity, period, answer, retrospectives, periods },
 			this.#timeZone,
 		);
 		return pageResponse(view.render(), FOUND);
@@ -219,6 +225,15 @@ export class Pages {
 	async #readRetrospectives(project: string): Promise<RetrospectivesAnswer> {
 		const path = retrospectivesPath(project);
 		return (await this.#readFound(path)) as RetrospectivesAnswer;
+	}
+
+	// The project is known by now, so its periods are found.
+	async #readPeriods(
+		project: string,
+	): Promise<readonly RetrospectivePeriodAnswer[]> {
+		const path = retrospectivePeriodsPath(project);
+		const answer = (await this.#readFound(path)) as RetrospectivePeriodsAnswer;
+		return answer.periods;
 	}
 
 	// The number is the address's, as text.

@@ -34,6 +34,7 @@ import { Questions } from "./record/questions.ts";
 import { RecentSessions } from "./record/recent-sessions.ts";
 import { Reports } from "./record/reports.ts";
 import { RetrospectiveDetails } from "./record/retrospective-detail.ts";
+import { RetrospectivePeriods } from "./record/retrospective-periods.ts";
 import { Retrospectives } from "./record/retrospectives.ts";
 import { Rework } from "./record/rework.ts";
 import { Runs } from "./record/runs.ts";
@@ -151,6 +152,7 @@ export function assembleRecord(
 		telegramSwitch,
 		retrospectives,
 		workSinceLast: new WorkSinceLast(projects, readings),
+		retrospectivePeriods: new RetrospectivePeriods(projects, readings),
 		retrospectiveDetails: new RetrospectiveDetails(
 			projects,
 			readings,

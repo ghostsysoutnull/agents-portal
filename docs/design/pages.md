@@ -258,7 +258,9 @@ form, and the wording of each figure. The section "Sub-agents" is headed "Agents
 and "Faults caught" and "Finders" stand between it and "Defects". Since AP-55, "Faults
 by work item" stands after "Finders". Since AP-128, "Retrospectives" stands after it:
 [the retrospective](retrospective.md), "The Quality page and the feed, first part
-(AP-128)".
+(AP-128)". Since AP-251 that section has a table of the work finished after
+each retrospective: "The work after each retrospective: the address and the table
+(AP-251)" there.
 
 **Headline numbers**
 

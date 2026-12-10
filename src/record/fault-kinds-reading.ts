@@ -172,12 +172,25 @@ export class FaultKindsReading {
 export function countFindings(
 	findings: readonly FindingOfItem[],
 ): FindingCounts {
-	const toSort = findings.filter(isToSort);
 	return {
-		faultsCaught: toSort.filter(({ finding }) => isFault(finding)).length,
-		findingsRejected: toSort.filter(({ finding }) => finding.rejected === true)
-			.length,
+		faultsCaught: faultsIn(findings).length,
+		findingsRejected: findings
+			.filter(isToSort)
+			.filter(({ finding }) => finding.rejected === true).length,
 	};
+}
+
+// The faults among the findings that the finder found, named word for word.
+export function countFaultsFoundBy(
+	findings: readonly FindingOfItem[],
+	finder: string,
+): number {
+	return faultsIn(findings).filter(({ finding }) => finding.foundBy === finder)
+		.length;
+}
+
+function faultsIn(findings: readonly FindingOfItem[]): FindingOfItem[] {
+	return findings.filter(isToSort).filter(({ finding }) => isFault(finding));
 }
 
 function isToSort({ finding, isWithdrawn }: FindingOfItem): boolean {

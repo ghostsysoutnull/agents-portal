@@ -24,6 +24,7 @@ import {
 	type Retrospectives,
 } from "./retrospectives.ts";
 import { UnknownRetrospectiveError } from "./unknown-retrospective-error.ts";
+import { WorkItemFigures } from "./work-item-figures.ts";
 import type { WorkReading } from "./work-reading.ts";
 import {
 	byId,
@@ -118,6 +119,10 @@ function readBefore(
 		.find(({ details }) => details.retrospective === number - 1);
 	return {
 		...(previous === undefined ? {} : { from: number - 1 }),
-		...workInPeriod(work, workItems, signEventsAfter(before, previous)),
+		...workInPeriod(
+			new WorkItemFigures(work),
+			workItems,
+			signEventsAfter(before, previous),
+		),
 	};
 }

@@ -1,7 +1,5 @@
 import type { RecordedEvent, WorkItemKind } from "./event.ts";
-import { countFindings, type FindingCounts } from "./fault-kinds-reading.ts";
-import { findingsOfAllIn } from "./findings.ts";
-import { groupBy } from "./group-by.ts";
+import type { FindingCounts } from "./fault-kinds-reading.ts";
 import type { ProjectReadings } from "./project-readings.ts";
 import type { Projects } from "./projects.ts";
 import { type SignEvent, signEventsAfter } from "./retrospective-due.ts";
@@ -10,11 +8,8 @@ import {
 	type RetrospectiveStartedEvent,
 } from "./retrospective-started.ts";
 import { findUnderWay } from "./retrospectives.ts";
-import { UsageOnItems } from "./usage-on-items.ts";
-import { spendOf } from "./usage-totals.ts";
+import { type MoneyAndTime, WorkItemFigures } from "./work-item-figures.ts";
 import type { CauseRecording, WorkItem } from "./work-items.ts";
-import type { WorkReading } from "./work-reading.ts";
-import { WorkTimes } from "./work-times.ts";
 
 // A defect that got its cause, with the titles now.
 export type DefectWithCause = {
@@ -26,13 +21,12 @@ export type DefectWithCause = {
 
 // A work item finished, with its title and kind now. The money and the
 // working time are absent when no run has usage on it.
-export type FinishedWorkItem = FindingCounts & {
-	readonly item: string;
-	readonly title: string;
-	readonly kind: WorkItemKind;
-	readonly costUsd?: number;
-	readonly workingMs?: number;
-};
+export type FinishedWorkItem = FindingCounts &
+	MoneyAndTime & {
+		readonly item: string;
+		readonly title: string;
+		readonly kind: WorkItemKind;
+	};
 
 // The number of the retrospective the period starts at is absent when it
 // starts when the project began.
@@ -44,15 +38,6 @@ export type WorkSinceLastReading = {
 
 // The project's work items now, by their ids.
 export type WorkItemsById = ReadonlyMap<string, WorkItem>;
-
-// What a finished work item's figures are read from, once for all of them.
-type Figures = {
-	readonly usage: UsageOnItems;
-	readonly times: WorkTimes;
-	readonly findingCounts: ReadonlyMap<string, FindingCounts>;
-};
-
-const NO_FINDINGS: FindingCounts = { faultsCaught: 0, findingsRejected: 0 };
 
 // What a period of the project's record read.
 export type PeriodWork = Pick<WorkSinceLastReading, "defects" | "workItems">;
@@ -78,19 +63,23 @@ export class WorkSinceLast {
 			...(start === undefined
 				? {}
 				: { retrospective: start.details.retrospective }),
-			...workInPeriod(work, workItems, signEventsAfter(work.events, start)),
+			...workInPeriod(
+				new WorkItemFigures(work),
+				workItems,
+				signEventsAfter(work.events, start),
+			),
 		};
 	}
 }
 
 // The defects that got a cause and the work items finished in the sign events
-// of a period, one entry for each time a work item was finished.
+// of a period, one entry for each time a work item was finished. The figures
+// are given, so that they are worked out once for any number of periods.
 export function workInPeriod(
-	work: WorkReading,
+	figures: WorkItemFigures,
 	workItems: WorkItemsById,
 	signEvents: readonly SignEvent[],
 ): PeriodWork {
-	const figures = figuresOf(work);
 	return {
 		defects: defectsIn(signEvents, workItems),
 		workItems: finishedIn(signEvents, workItems).map((workItem) =>
@@ -167,43 +156,15 @@ function finishedIn(
 	);
 }
 
-function figuresOf(work: WorkReading): Figures {
-	const counts = groupBy(findingsOfAllIn(work.events), ({ item }) => item);
-	return {
-		usage: new UsageOnItems(work.runs),
-		times: new WorkTimes(work),
-		findingCounts: new Map(
-			[...counts].map(([item, findings]) => [item, countFindings(findings)]),
-		),
-	};
-}
-
 function finishedOf(
 	{ id: item, title, kind }: WorkItem,
-	figures: Figures,
+	figures: WorkItemFigures,
 ): FinishedWorkItem {
 	return {
 		item,
 		title,
 		kind,
-		...moneyAndTimeOf(item, figures),
-		...(figures.findingCounts.get(item) ?? NO_FINDINGS),
-	};
-}
-
-// All the money spent on the work item, sub-agents included, and the working
-// time of the sessions that held it, inside their claims. Neither when no run
-// has usage on it, as the Item page then has no data.
-function moneyAndTimeOf(
-	item: string,
-	{ usage, times }: Figures,
-): Pick<FinishedWorkItem, "costUsd" | "workingMs"> {
-	const usageOnItem = usage.of(item);
-	if (usageOnItem.length === 0) {
-		return {};
-	}
-	return {
-		costUsd: spendOf(usageOnItem).costUsd,
-		workingMs: times.getOnWorkItem(item).workingMs,
+		...figures.getMoneyAndTime(item),
+		...figures.countFindings(item),
 	};
 }

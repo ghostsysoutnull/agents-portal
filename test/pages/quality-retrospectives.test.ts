@@ -25,6 +25,7 @@ import {
 	sectionOf,
 	sortFindings,
 	startRetrospective,
+	subHeadOf,
 	textOf,
 } from "./quality-portals.ts";
 
@@ -33,6 +34,7 @@ import {
 
 const HEADING = "Retrospectives";
 const SUGGESTIONS_HEADING = "Suggestions";
+const WORK_AFTER_HEADING = "Work after each retrospective";
 const KINDS_HEADING = "Kinds of fault";
 const PERIOD_LINE = "Over everything, whatever the period shown above.";
 
@@ -51,8 +53,11 @@ function dueLineOf(section: string): string {
 	);
 }
 
+// The table of retrospectives ends where the work after each begins, or the
+// suggestions when there is no retrospective.
 function retrospectiveRowsOf(section: string): string[][] {
-	return rowsOf(partsOf(section, SUGGESTIONS_HEADING).before);
+	const { before } = partsOf(section, SUGGESTIONS_HEADING);
+	return rowsOf(before.split(subHeadOf(WORK_AFTER_HEADING))[0] ?? "");
 }
 
 function kindRowsOf(section: string): string[][] {
@@ -573,7 +578,7 @@ function countingApi(portal: Portal): {
 	};
 }
 
-test("the page reads the totals and then the retrospectives, with no session, for each period", async () => {
+test("the page reads the totals, the retrospectives and the work after each, with no session, for each period", async () => {
 	const portal = await portalWithTwoSessions();
 	const { api, paths } = countingApi(portal);
 	const pages = new Pages(api, "UTC");
@@ -584,14 +589,16 @@ test("the page reads the totals and then the retrospectives, with no session, fo
 	assert.deepEqual(paths, [
 		"/projects/AP/totals",
 		"/projects/AP/retrospectives",
+		"/projects/AP/retrospectives/periods",
 		"/projects",
 		"/projects/AP/totals?days=7",
 		"/projects/AP/retrospectives",
+		"/projects/AP/retrospectives/periods",
 		"/projects",
 	]);
 });
 
-test("for a project that does not exist the retrospectives are not read", async () => {
+test("for a project that does not exist neither the retrospectives nor the work after each are read", async () => {
 	const portal = await portalWithTwoSessions();
 	const { api, paths } = countingApi(portal);
 

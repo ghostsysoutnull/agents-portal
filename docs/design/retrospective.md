@@ -8,7 +8,7 @@ and lines of the feed with AP-128 and AP-142, and the Retrospective page with AP
 The first retrospective ran as AP-145 on 2026-12-06, and AP-129 then turned on the
 lines that say one is due.
 "How a human judges the retrospectives" was designed with AP-239 and agreed on
-2026-12-09, on two samples, and is not built.
+2026-12-09, on two samples, and built the same day with AP-248, AP-250 and AP-251.
 
 Part 12 of the design. It says how an agent looks back on what the portal recorded and
 changes how the agents work, for "Retrospective" in the [scope](../scope/scope.md) and
@@ -253,6 +253,7 @@ among the templates. It tells the agent to:
 | Place | What it shows |
 | --- | --- |
 | Quality page, a new section "Retrospectives", after "Faults by work item"; built with AP-128 and AP-142 | A line when one is due, and why. Each retrospective: its number, its session, when, and the excerpt of its summary, with a link to its work item. A table of suggestions, by number: what to change, its kind, its state, the commit, and its figure, since AP-250 the figure as judged of a judged one. A table of kinds of fault, by name: what belongs under it, the faults caught and the findings rejected. One line with how many findings are under no kind. |
+| Quality page, the same section, a table "Work after each retrospective"; built with AP-251 | One row for the work finished before the first retrospective and one for the work after each: how many work items, their money, working time, faults caught and faults the human found for each work item, the defects they caused, and the retrospective's own cost and how its suggestions stand. "The work after each retrospective: the address and the table (AP-251)" below. |
 | Retrospective page, built with AP-154 | Everything about one retrospective: what it read, the findings it sorted under each kind, its suggestions, the older suggestions it judged, its closing note and its history. "The Retrospective page (AP-154)" below. |
 | Activity page | The feed has a line when findings are sorted, and when a suggestion is made, put into effect, judged as helped or withdrawn. The start and the close are the claim and the finish of the work item, which the feed has already. |
 | Telegram | Nothing new. The claim and the finish already reach the chat. |
@@ -1307,7 +1308,7 @@ the second part, after AP-126: their places are named below. It changes nothing 
 It is the eighth section of the page, after "Faults by work item" and before "Defects",
 and it is always there. It is the one section that is not a single table: it has two
 tables, a heading of its own for the second, and three lines. Since AP-142 it has three
-tables and two headings of their own: "The Quality page and the feed, second part (AP-142)". In this order:
+tables and two headings of their own: "The Quality page and the feed, second part (AP-142)". Since AP-251 it has four tables and three headings of their own: "The work after each retrospective: the address and the table (AP-251)". In this order:
 
 1. **The heading** "Retrospectives", a heading of the page's sections.
 2. **One line, muted:** "Over everything, whatever the period shown above." It is there
@@ -2213,12 +2214,12 @@ drawn from the record's own figures.
 
 ### Its work items
 
-Three, made on the portal when the human says to build it:
+Three, all built on 2026-12-09:
 
 1. **A suggestion has its figure as judged,** in the reading, in the answer of one
-   retrospective and in the agents' text, and a withdrawn one has no figure now.
-2. **The Quality page and the Retrospective page show it.**
-3. **The address `periods` and the table "Work after each retrospective".**
+   retrospective and in the agents' text, and a withdrawn one has no figure now: AP-248.
+2. **The Quality page and the Retrospective page show it:** AP-250.
+3. **The address `periods` and the table "Work after each retrospective":** AP-251.
 
 ### The figure as judged, in the answers and the agents' text (AP-248)
 
@@ -2346,6 +2347,116 @@ figure of its own judgement, as its `figure` is.
 
 **What does not change:** the briefing and the agents' text, the other tables of the
 section, and every answer. A count has its thousands separated, as on every page.
+
+### The work after each retrospective: the address and the table (AP-251)
+
+Settled on 2026-12-09. AP-251 builds "The work after each retrospective" above: an
+address that answers the rows, and the table on the Quality page. The human agreed the
+look on the sample
+[samples/work-after-retrospectives-look.html](samples/work-after-retrospectives-look.html).
+No event is added.
+
+**The address,** `GET /projects/{project}/retrospectives/periods`, answers `periods`, a
+list in the order of the rows, with status 200.
+
+- **With no retrospective in the project, `periods` is `[]`.** Otherwise its first
+  entry is the work before retrospective 1, and one entry follows for each
+  retrospective, in the order of their numbers, whatever the status of its work item
+  now: under way, done or archived. An archived one is still a mark, as for the due.
+- **An entry's work items** are those with an `item-finished` after the start of its
+  retrospective and before the start of the next one, by the log's order; for the first
+  entry, before the start of retrospective 1; for the last, up to now. The work item of
+  any retrospective is left out, as `signEventsAfter` leaves it out. They are the work
+  items `workInPeriod` of `src/record/work-since-last.ts` gives for that stretch.
+- **An entry holds counts and sums, never a rate:** the page divides.
+
+  | Key | What it holds |
+  | --- | --- |
+  | `workItems` | How many work items the entry has. |
+  | `withUsage` | How many of them have usage, as `since-last` gives a work item its `costUsd`. |
+  | `costUsd` | The sum of the money of those. 0 when none has usage. |
+  | `workingMs` | The sum of their working time. 0 when none has usage. |
+  | `faultsCaught` | The sum of the faults caught on the entry's work items, as `since-last` counts them. |
+  | `faultsByHuman` | How many of those faults have `human` as their `foundBy`, word for word. |
+  | `defectsCaused` | How many work items of the project have, as their cause now, a work item of the entry. Each is counted once. |
+  | `retrospective` | Absent in the first entry. Otherwise the keys below. |
+
+- **`retrospective` holds** `number`; `item`, its work item's id; `costUsd` and
+  `workingMs`, the money and the working time of its work item as they are now, both
+  absent when it has no usage; and `suggestions`, the suggestions it made counted by
+  their state now, with the four keys `made`, `inEffect`, `helped` and `withdrawn`, each
+  0 when it has none.
+- **A fault** is a finding that is neither rejected, nor for later, nor withdrawn, as
+  `faultsCaught` counts it. A finding for later that was rejected afterwards is
+  rejected, and no fault.
+- **It is a read like every other,** as `since-last` is: it may name its session as
+  `?session=`, with the refusals and the order of every read, and an unknown project is
+  refused with 404. Its route stands before the route of one retrospective, as
+  `since-last`'s does, so that "periods" is not taken for a number.
+- **What it may cost:** it reads the project's events once and the runs once, as
+  `since-last` does, whatever the number of retrospectives: the figures of the work
+  items are worked out once for all entries, not once for each entry.
+  `tools/time-answers.sh` gains the answer `periods`, after `since-last`, in
+  `tools/time-answers.ts`, and the lead measures it and the Quality page's answer on a
+  copy of the real record before the commit.
+- **Measured on 2026-12-09,** on a copy of this build's record, 58,367 events of AP and
+  14 retrospectives, on a machine that other sessions loaded: `periods` 0.051 s, beside
+  `since-last` 0.008 s, `retrospectives` 0.070 s and `totals` 0.207 s, the middle of
+  five each. So the Quality page asks for about 0.05 s more. Most of it is the working
+  time of about 200 work items, which rebuilds a session's stretches for each work item
+  the session held; keeping them for each session would cut it, and is not done.
+- **In the record,** a class of its own beside `WorkSinceLast`, `RetrospectivePeriods`,
+  which `PortalRecord` gains as `retrospectivePeriods`: `getOf(project)` answers the
+  list. It counts the suggestions from the events, and does not work out their
+  figures. Nothing is kept between answers.
+
+**The table,** on the Quality page, in the section "Retrospectives":
+
+- **The page reads the address once,** with no `session`, after the reading. Any answer
+  but 200 is a fault of the portal, as for every read of a page. A `days` that is
+  refused and a project that does not exist are answered as before, and the address is
+  not asked. The reading and the address are two reads: a retrospective started between
+  them is in one and not yet in the other, and the table follows the address.
+- **Its place:** after the table of retrospectives, or the line in its place, and
+  before the heading "Suggestions". With `periods` empty, nothing of it is there: no
+  heading, no line and no table.
+- **Its heading** is "Work after each retrospective", one level below "Retrospectives",
+  as "Suggestions" is. Under it one muted line: "Each row holds the work items finished
+  after that retrospective started and before the next one did, with their figures as
+  they are now."
+- **One row for each entry of `periods`,** in its order. The heads, in this order: Work
+  finished, Work items, Money for each (estimate), Working time for each, Faults caught
+  for each, Faults the human found for each, Defects caused, The retrospective's own
+  cost (estimate), Its suggestions. A head may wrap, and the cell of Work finished does
+  not.
+
+  | Column | What it holds |
+  | --- | --- |
+  | Work finished | "before retrospective 1" for the first entry, as text. Otherwise "after retrospective 3", the number linked to that retrospective's page. In the last row, when it is not the first, a muted line under it: "so far". |
+  | Work items | `workItems`, a figure. |
+  | Money for each (estimate) | `costUsd` divided by `withUsage`, as the pages write money. When `withUsage` is below `workItems` and above 0, a muted line under it: "on 93 with data". "no data" when `withUsage` is 0 and the row has work items. |
+  | Working time for each | `workingMs` divided by `withUsage`, as the pages write a length, with the same muted line and the same "no data". |
+  | Faults caught for each | `faultsCaught` divided by `workItems`, as a suggestion's rate is written, "8.6". |
+  | Faults the human found for each | `faultsByHuman` divided by `workItems`, the same. |
+  | Defects caused | `defectsCaused`, a figure. |
+  | The retrospective's own cost (estimate) | The money of `retrospective.costUsd`, and under it, muted, its working time and " working": "6 min working". "no data" when it has no usage. Empty in the first row. |
+  | Its suggestions | The counts of `retrospective.suggestions` that are above 0, in the order made, in effect, helped, withdrawn, joined with ", ": "1 in effect, 2 withdrawn". "none" when all four are 0. Empty in the first row. |
+
+- **A row with no work item** reads "0" in Work items, "no work item" in the four cells
+  "for each", and "0" in Defects caused.
+- **Counts have their thousands separated,** as every count of the page. A
+  retrospective's number has none, as in the table of retrospectives.
+- **The value a click on a head orders by** is the number the cell shows, not rounded;
+  in Work finished the retrospective's number, and 0 for the first row; in Its
+  suggestions how many suggestions it made. A cell that reads "no data", "no work item"
+  or nothing has no value.
+- **The page judges nothing:** no colour, no mark, and no row of sums.
+
+**What changes with it:** [the API](api-and-mcp.md) gains the address's row;
+[the pages](pages.md), "3. Quality", names the table; [the records](records.md), where
+it names the command that times the answers, names `periods` among them; the block of
+AP-128 above says the section has four tables and three headings of their own; "Where
+it is shown" above gains the table's row.
 
 ## Left out
 

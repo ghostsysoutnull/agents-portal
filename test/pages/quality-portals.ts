@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { PERIODS } from "../../src/pages/quality-period.ts";
 import { QualityView } from "../../src/pages/quality-view.ts";
+import type { RetrospectivePeriodAnswer } from "../../src/pages/retrospective-periods-answer.ts";
 import type { RetrospectivesAnswer } from "../../src/pages/retrospectives-answer.ts";
 import type { TotalsAnswer } from "../../src/pages/totals-answer.ts";
 import { noon, Portal, task } from "../api/portal.ts";
@@ -381,22 +382,42 @@ export const NO_RETROSPECTIVES: RetrospectivesAnswer = {
 };
 
 // The page made by hand from an answer, for everything, with the reading of
-// a project with nothing.
+// a project with nothing and no period.
 export function pageOf(answer: TotalsAnswer, timeZone = "UTC"): string {
-	return renderedPage(answer, NO_RETROSPECTIVES, timeZone);
+	return renderedPage({ answer, retrospectives: NO_RETROSPECTIVES, timeZone });
 }
 
 // The page made by hand from a reading of the retrospectives, with a totals
-// answer with nothing in it.
+// answer with nothing in it and no period.
 export function pageOfReading(retrospectives: RetrospectivesAnswer): string {
-	return renderedPage(emptyAnswer(), retrospectives, "UTC");
+	return renderedPage({ answer: emptyAnswer(), retrospectives });
 }
 
-function renderedPage(
-	answer: TotalsAnswer,
-	retrospectives: RetrospectivesAnswer,
-	timeZone: string,
+// The page made by hand from the periods of the work after each
+// retrospective, with a totals answer and a reading with nothing in them.
+export function pageOfPeriods(
+	periods: readonly RetrospectivePeriodAnswer[],
 ): string {
+	return renderedPage({
+		answer: emptyAnswer(),
+		retrospectives: NO_RETROSPECTIVES,
+		periods,
+	});
+}
+
+type HandMadePage = {
+	readonly answer: TotalsAnswer;
+	readonly retrospectives: RetrospectivesAnswer;
+	readonly periods?: readonly RetrospectivePeriodAnswer[];
+	readonly timeZone?: string;
+};
+
+function renderedPage({
+	answer,
+	retrospectives,
+	periods = [],
+	timeZone = "UTC",
+}: HandMadePage): string {
 	const everything = PERIODS[2];
 	if (everything === undefined) {
 		throw new Error("The periods lost everything.");
@@ -407,6 +428,7 @@ function renderedPage(
 			period: everything,
 			answer,
 			retrospectives,
+			periods,
 		},
 		timeZone,
 	)

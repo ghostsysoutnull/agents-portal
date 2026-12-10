@@ -10,6 +10,7 @@ import { framedPage } from "./page-frame.ts";
 import { qualityFigures } from "./quality-figures.ts";
 import { qualityLines } from "./quality-lines.ts";
 import { type Period, periodSwitch } from "./quality-period.ts";
+import type { RetrospectivePeriodAnswer } from "./retrospective-periods-answer.ts";
 import type { RetrospectivesAnswer } from "./retrospectives-answer.ts";
 import { RetrospectivesSection } from "./retrospectives-section.ts";
 import { sortingScript } from "./sorting-script.ts";
@@ -19,12 +20,14 @@ import { TrendsSection } from "./trends-section.ts";
 import { workKindSection } from "./work-kind-section.ts";
 
 // What the page is of: a project, the period shown and its answer, and the
-// reading of its retrospectives, which is over everything.
+// reading of its retrospectives and the work after each, which are over
+// everything.
 export type QualityPage = {
 	readonly project: ProjectIdentity;
 	readonly period: Period;
 	readonly answer: TotalsAnswer;
 	readonly retrospectives: RetrospectivesAnswer;
+	readonly periods: readonly RetrospectivePeriodAnswer[];
 };
 
 // The Quality page: the cost, time and defects of one project over one
@@ -35,17 +38,19 @@ export class QualityView {
 	readonly #period: Period;
 	readonly #answer: TotalsAnswer;
 	readonly #retrospectives: RetrospectivesAnswer;
+	readonly #periods: readonly RetrospectivePeriodAnswer[];
 	readonly #timeZone: string;
 	readonly #times: TimeText;
 
 	constructor(
-		{ project, period, answer, retrospectives }: QualityPage,
+		{ project, period, answer, retrospectives, periods }: QualityPage,
 		timeZone: string,
 	) {
 		this.#project = project;
 		this.#period = period;
 		this.#answer = answer;
 		this.#retrospectives = retrospectives;
+		this.#periods = periods;
 		this.#timeZone = timeZone;
 		this.#times = new TimeText(timeZone, answer.to);
 	}
@@ -79,7 +84,7 @@ ${agentsSection(answer.agents)}
 ${faultsCaughtSection(answer.faultsBy)}
 ${findersSection(answer.finders)}
 ${faultsByItem.render(answer.faultsByItem)}
-${retrospectives.render(this.#retrospectives)}
+${retrospectives.render(this.#retrospectives, this.#periods)}
 ${defects.render(answer.defects)}
 ${new TrendsSection(this.#timeZone).render(answer.weeks)}
 </div>`;

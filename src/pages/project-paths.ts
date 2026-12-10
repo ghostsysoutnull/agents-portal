@@ -66,6 +66,11 @@ export function retrospectivesPath(project: string): string {
 	return `${projectPath(project)}/retrospectives`;
 }
 
+// The work finished before the first retrospective and after each one.
+export function retrospectivePeriodsPath(project: string): string {
+	return `${retrospectivesPath(project)}/periods`;
+}
+
 // The Retrospective page, and the address it is made from.
 export function retrospectivePath(
 	project: string,

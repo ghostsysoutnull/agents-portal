@@ -13,6 +13,7 @@ import {
 } from "./quality-cells.ts";
 import { type Column, row, tableOf } from "./quality-table.ts";
 import { retrospectiveLink } from "./retrospective-link.ts";
+import type { RetrospectivePeriodAnswer } from "./retrospective-periods-answer.ts";
 import type {
 	RetrospectiveAnswer,
 	RetrospectiveDueAnswer,
@@ -22,6 +23,7 @@ import { sessionLink, type WrittenSession } from "./session-link.ts";
 import { idValue, wordValue } from "./sort-value.ts";
 import { suggestionsPart } from "./suggestions-part.ts";
 import type { TimeText } from "./time-text.ts";
+import { workAfterRetrospectivesPart } from "./work-after-retrospectives-part.ts";
 import { workItemLink } from "./work-item-link.ts";
 
 const HEADING = "Retrospectives";
@@ -39,9 +41,9 @@ const COLUMNS: readonly Column[] = [
 
 // The retrospectives of a project, its suggestions and its kinds of fault,
 // over everything whatever the period shown: whether one is due or under way,
-// each retrospective, each suggestion, and the kinds. A number of a
-// retrospective or a count of the due is written as the agents' text writes
-// it, with no thousands separated.
+// each retrospective, the work after each, each suggestion, and the kinds. A
+// number of a retrospective or a count of the due is written as the agents'
+// text writes it, with no thousands separated.
 export class RetrospectivesSection {
 	readonly #project: string;
 	readonly #times: TimeText;
@@ -51,18 +53,15 @@ export class RetrospectivesSection {
 		this.#times = times;
 	}
 
-	render({
-		retrospectives,
-		suggestions,
-		kinds,
-		unsorted,
-		due,
-	}: RetrospectivesAnswer): Html {
+	render(
+		{ retrospectives, suggestions, kinds, unsorted, due }: RetrospectivesAnswer,
+		periods: readonly RetrospectivePeriodAnswer[],
+	): Html {
 		return panel(
 			html`${HEADING}`,
 			html`<p class="muted">${PERIOD_LINE}</p>
 <p>${dueLine(this.#project, retrospectives, due)}</p>
-${this.#table(retrospectives)}
+${this.#table(retrospectives)}${workAfterRetrospectivesPart(periods, this.#project)}
 ${suggestionsPart(suggestions, this.#project)}
 ${faultKindsPart(kinds, unsorted)}`,
 		);
