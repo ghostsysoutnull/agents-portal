@@ -165,13 +165,13 @@ test("state helped answers its line, and the suggestion's second line says why",
 		[
 			"Suggestion 1 is helped now.",
 			"Suggestions:",
-			`- Suggestion 1, by retrospective 1, kind 1, helped with commit ${COMMIT} (no work item before, none after yet): ${TEXT}`,
+			`- Suggestion 1, by retrospective 1, kind 1, helped with commit ${COMMIT} (no work item before, none after yet, when judged; none after yet, now): ${TEXT}`,
 			"  Why: The figure said so.",
 		].join("\n"),
 	);
 });
 
-test("state withdrawn of one that was in effect names no commit and keeps its figure", async () => {
+test("state withdrawn of one that was in effect names no commit and has its figure as judged", async () => {
 	const portal = await portalWithKind();
 	await suggest(portal);
 	await putIntoEffect(portal);
@@ -184,7 +184,7 @@ test("state withdrawn of one that was in effect names no commit and keeps its fi
 		[
 			"Suggestion 1 is withdrawn now.",
 			"Suggestions:",
-			`- Suggestion 1, by retrospective 1, kind 1, withdrawn (no work item before, none after yet): ${TEXT}`,
+			`- Suggestion 1, by retrospective 1, kind 1, withdrawn (no work item before, none after yet, when judged): ${TEXT}`,
 			"  Why: The figure said so.",
 		].join("\n"),
 	);
@@ -304,6 +304,44 @@ test("the figure after names its one work item and the findings not sorted yet",
 		(await suggestionLine(portal)) ?? "",
 		/ \(no work item before, 0\.0 after, on 1 work item, 2 findings not sorted yet\): /,
 	);
+});
+
+// The figure as judged in words: docs/design/retrospective.md, "The figure as
+// judged, in the answers and the agents' text (AP-248)".
+
+test("a helped suggestion has the figure as judged, then the part after of the figure now with its findings not sorted yet", async () => {
+	const portal = await portalWithKind();
+	await suggest(portal);
+	await putIntoEffect(portal);
+	await doneTask(portal, 2);
+	await sortAll(portal);
+	await nextRetrospective(portal);
+	await judge(portal, "helped");
+
+	await doneTask(portal, 1);
+
+	assert.match(
+		(await suggestionLine(portal)) ?? "",
+		/ \(no work item before, 2\.0 after, on 1 work item, when judged; 1\.0 after, on 2 work items, 1 finding not sorted yet, now\): /,
+	);
+});
+
+test("a suggestion helped and then withdrawn is one line, with the figure of its newest judgement", async () => {
+	const portal = await portalWithKind();
+	await suggest(portal);
+	await putIntoEffect(portal);
+	await doneTask(portal, 0);
+	await nextRetrospective(portal);
+	await judge(portal, "helped");
+	await doneTask(portal, 0);
+
+	const answer = await judge(portal, "withdrawn");
+
+	assert.deepEqual(answer.text.split("\n").slice(1), [
+		"Suggestions:",
+		`- Suggestion 1, by retrospective 1, kind 1, withdrawn (no work item before, 0.0 after, on 2 work items, when judged): ${TEXT}`,
+		"  Why: The figure said so.",
+	]);
 });
 
 // The reading

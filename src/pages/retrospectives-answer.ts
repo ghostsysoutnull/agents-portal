@@ -41,7 +41,8 @@ export type SuggestionFigureAnswer = {
 };
 
 // `commit` when it was put into effect, `why` when it was judged helped or
-// withdrawn, and `figure` when it was in effect.
+// withdrawn, `figure`, the figure now, while it is in effect or helped, and
+// `figureJudged`, that of its newest judgement, when it was judged.
 export type SuggestionAnswer = {
 	readonly number: number;
 	// The number of the retrospective that made it.
@@ -52,6 +53,7 @@ export type SuggestionAnswer = {
 	readonly commit?: string;
 	readonly why?: string;
 	readonly figure?: SuggestionFigureAnswer;
+	readonly figureJudged?: SuggestionFigureAnswer;
 	// The retrospective that set the state now, on a retrospective's own page
 	// and when the state is not made.
 	readonly stateSetBy?: number;

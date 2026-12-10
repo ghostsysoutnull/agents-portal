@@ -81,7 +81,11 @@ export class RetrospectiveDetails {
 				workItems,
 				runs: work.runs,
 			}),
-			...suggestionsOfRetrospective(number, project, { spans, kinds }),
+			...suggestionsOfRetrospective(number, project, {
+				spans,
+				kinds,
+				figuresAsJudged: this.#readings,
+			}),
 			history: historyOfRetrospective(number, retrospective.item, spans),
 		};
 	}

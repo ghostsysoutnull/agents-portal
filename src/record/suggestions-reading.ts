@@ -5,7 +5,10 @@ import type {
 	SuggestionState,
 	SuggestionStateSetDetails,
 } from "./event.ts";
+import type { KindsRead } from "./fault-kinds.ts";
 import type { FaultKindsReading } from "./fault-kinds-reading.ts";
+import type { Judgement, WithFigureAsJudged } from "./figures-as-judged.ts";
+import type { ProjectReadings } from "./project-readings.ts";
 import {
 	type SuggestionFigure,
 	SuggestionFigures,
@@ -28,11 +31,28 @@ export type RecordedSuggestion = {
 	readonly why?: string;
 };
 
-// With its kind's name, and its figure when it was in effect.
+// With its kind's name. `figure` is the figure now, while it is in effect or
+// helped. `figureJudged` is that of its newest judgement, when it was judged.
 export type Suggestion = RecordedSuggestion & {
 	readonly kindName: string;
 	readonly figure?: SuggestionFigure;
+	readonly figureJudged?: SuggestionFigure;
 };
+
+// A judgement as its suggestion-state-set tells it.
+type KeptJudgement = Judgement & {
+	readonly suggestion: number;
+	readonly state: SetSuggestionState;
+	readonly why?: string;
+};
+
+export type JudgementWithFigure = WithFigureAsJudged<KeptJudgement>;
+
+// Where the figures as judged are kept.
+export type FiguresAsJudgedSource = Pick<
+	ProjectReadings,
+	"readFiguresAsJudged"
+>;
 
 // A move of a suggestion asked for while the retrospective is under way.
 export type SuggestionMove = {
@@ -50,6 +70,13 @@ type TookEffect = {
 
 type KeptSuggestion = RecordedSuggestion & { readonly tookEffect?: TookEffect };
 
+type SuggestionsAndJudgements = {
+	// By number, in the order made.
+	readonly suggestions: Map<number, KeptSuggestion>;
+	// In the log's order.
+	readonly judgements: KeptJudgement[];
+};
+
 const MOVES: Readonly<Record<SuggestionState, readonly SuggestionState[]>> = {
 	made: ["in-effect", "withdrawn"],
 	"in-effect": ["helped", "withdrawn"],
@@ -62,10 +89,7 @@ const MOVES: Readonly<Record<SuggestionState, readonly SuggestionState[]>> = {
 const JUDGED_FROM: readonly SuggestionState[] = ["in-effect", "helped"];
 const JUDGED_AS: readonly SuggestionState[] = ["helped", "withdrawn"];
 
-export function isJudgement(
-	from: SuggestionState,
-	to: SuggestionState,
-): boolean {
+function isJudgement(from: SuggestionState, to: SuggestionState): boolean {
 	return JUDGED_FROM.includes(from) && JUDGED_AS.includes(to);
 }
 
@@ -74,18 +98,24 @@ export class SuggestionsReading {
 	readonly #project: string;
 	readonly #kinds: FaultKindsReading;
 	readonly #figures: SuggestionFigures;
+	readonly #figuresAsJudged: FiguresAsJudgedSource;
 	// By number, in the order made.
 	readonly #suggestions: ReadonlyMap<number, KeptSuggestion>;
+	// In the log's order.
+	readonly #judgements: readonly KeptJudgement[];
 
 	constructor(
 		project: string,
-		events: readonly RecordedEvent[],
-		kinds: FaultKindsReading,
+		{ events, kinds }: KindsRead,
+		figuresAsJudged: FiguresAsJudgedSource,
 	) {
 		this.#project = project;
 		this.#kinds = kinds;
 		this.#figures = new SuggestionFigures(events, kinds);
-		this.#suggestions = suggestionsIn(events);
+		this.#figuresAsJudged = figuresAsJudged;
+		const { suggestions, judgements } = suggestionsIn(events);
+		this.#suggestions = suggestions;
+		this.#judgements = judgements;
 	}
 
 	nextNumber(): number {
@@ -129,8 +159,17 @@ export class SuggestionsReading {
 
 	// In the order of their numbers.
 	getSuggestions(): Suggestion[] {
+		const judgements = this.getJudgements();
 		return [...this.#suggestions.values()].map((kept) =>
-			this.#withFigure(kept),
+			withFigureJudged(this.#withFigure(kept), judgements),
+		);
+	}
+
+	// Oldest first, each with the figure as it stood then.
+	getJudgements(): JudgementWithFigure[] {
+		return this.#figuresAsJudged.readFiguresAsJudged(
+			this.#project,
+			this.#judgements,
 		);
 	}
 
@@ -149,14 +188,29 @@ export class SuggestionsReading {
 		return kept;
 	}
 
+	// A withdrawn suggestion's change is out of the instructions, so it has no
+	// figure now.
 	#withFigure({ tookEffect, ...recorded }: KeptSuggestion): Suggestion {
 		const kindName = this.#kinds.getKindName(recorded.kind);
-		if (tookEffect === undefined) {
+		if (tookEffect === undefined || recorded.state === "withdrawn") {
 			return { ...recorded, kindName };
 		}
 		const figure = this.#figures.figureOf(recorded.kind, tookEffect.position);
 		return { ...recorded, kindName, figure };
 	}
+}
+
+// The figure of its newest judgement, as its why is the newest's.
+function withFigureJudged(
+	suggestion: Suggestion,
+	judgements: readonly JudgementWithFigure[],
+): Suggestion {
+	const newest = judgements.findLast(
+		(judged) => judged.suggestion === suggestion.number,
+	);
+	return newest === undefined
+		? suggestion
+		: { ...suggestion, figureJudged: newest.figure };
 }
 
 // The suggestion as it is once the state is set. It keeps its commit when it
@@ -175,8 +229,11 @@ export function withStateSet<Kept extends RecordedSuggestion>(
 
 function suggestionsIn(
 	events: readonly RecordedEvent[],
-): Map<number, KeptSuggestion> {
-	const suggestions = new Map<number, KeptSuggestion>();
+): SuggestionsAndJudgements {
+	const read: SuggestionsAndJudgements = {
+		suggestions: new Map(),
+		judgements: [],
+	};
 	let underWay: number | undefined;
 	for (const [position, event] of events.entries()) {
 		switch (event.kind) {
@@ -184,22 +241,47 @@ function suggestionsIn(
 				underWay = event.details.retrospective;
 				break;
 			case "suggestion-made":
-				suggestions.set(event.details.suggestion, madeOf(event.details));
+				read.suggestions.set(event.details.suggestion, madeOf(event.details));
 				break;
-			case "suggestion-state-set": {
-				const kept = suggestions.get(event.details.suggestion);
-				if (kept !== undefined) {
-					const tookEffect = { position, by: underWay };
-					suggestions.set(
-						kept.number,
-						afterStateSet(kept, event.details, tookEffect),
-					);
-				}
+			case "suggestion-state-set":
+				applyStateSet(read, event.details, { position, by: underWay });
 				break;
-			}
 		}
 	}
-	return suggestions;
+	return read;
+}
+
+function applyStateSet(
+	{ suggestions, judgements }: SuggestionsAndJudgements,
+	details: SuggestionStateSetDetails,
+	stateSet: TookEffect,
+): void {
+	const kept = suggestions.get(details.suggestion);
+	if (kept !== undefined) {
+		judgements.push(...judgementsOf(kept, details, stateSet.position));
+		suggestions.set(kept.number, afterStateSet(kept, details, stateSet));
+	}
+}
+
+// None when the move is not a judgement.
+function judgementsOf(
+	kept: KeptSuggestion,
+	{ state, why }: SuggestionStateSetDetails,
+	position: number,
+): KeptJudgement[] {
+	if (kept.tookEffect === undefined || !isJudgement(kept.state, state)) {
+		return [];
+	}
+	return [
+		{
+			position,
+			kind: kept.kind,
+			tookEffectAt: kept.tookEffect.position,
+			suggestion: kept.number,
+			state,
+			...(why === undefined ? {} : { why }),
+		},
+	];
 }
 
 function madeOf({

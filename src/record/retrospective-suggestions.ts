@@ -1,8 +1,10 @@
-import type { SetSuggestionState, SuggestionState } from "./event.ts";
+import type { SetSuggestionState } from "./event.ts";
 import type { FaultKindsReading } from "./fault-kinds-reading.ts";
 import type { RetrospectiveSpans } from "./retrospective-spans.ts";
+import type { SuggestionFigure } from "./suggestion-figures.ts";
 import {
-	isJudgement,
+	type FiguresAsJudgedSource,
+	type JudgementWithFigure,
 	type Suggestion,
 	SuggestionsReading,
 } from "./suggestions-reading.ts";
@@ -22,6 +24,9 @@ export type JudgedSuggestion = {
 	readonly retrospective: number;
 	readonly state: SetSuggestionState;
 	readonly why?: string;
+	// The figure as it stood at this judgement. For a suggestion judged twice
+	// it is not the suggestion's own `figureJudged`, which is the newest's.
+	readonly figure: SuggestionFigure;
 };
 
 export type SuggestionsOfRetrospective = {
@@ -29,24 +34,35 @@ export type SuggestionsOfRetrospective = {
 	readonly judged: readonly JudgedSuggestion[];
 };
 
-// The suggestions the retrospective made, and the judgements it passed, from
-// one pass over the events.
+// What the suggestions of a retrospective are read from.
+export type SuggestionsSources = {
+	readonly spans: RetrospectiveSpans;
+	readonly kinds: FaultKindsReading;
+	readonly figuresAsJudged: FiguresAsJudgedSource;
+};
+
+// The suggestions the retrospective made, and the judgements it passed.
 export function suggestionsOfRetrospective(
 	retrospective: number,
 	project: string,
-	{ spans, kinds }: { spans: RetrospectiveSpans; kinds: FaultKindsReading },
+	{ spans, kinds, figuresAsJudged }: SuggestionsSources,
 ): SuggestionsOfRetrospective {
-	const all = new SuggestionsReading(
+	const reading = new SuggestionsReading(
 		project,
-		spans.events,
-		kinds,
-	).getSuggestions();
-	const { setBy, judged } = replayStates(retrospective, spans, all);
+		{ events: spans.events, kinds },
+		figuresAsJudged,
+	);
+	const all = reading.getSuggestions();
+	const setBy = lastSetBy(spans);
 	return {
 		suggestions: all
 			.filter((made) => made.retrospective === retrospective)
 			.map((made) => withSetBy(made, setBy)),
-		judged,
+		judged: judgedBy(retrospective, {
+			spans,
+			all,
+			judgements: reading.getJudgements(),
+		}),
 	};
 }
 
@@ -58,48 +74,43 @@ function withSetBy(
 	return stateSetBy === undefined ? made : { ...made, stateSetBy };
 }
 
-type Replay = {
-	// The retrospective that set each suggestion's state last.
-	readonly setBy: ReadonlyMap<number, number>;
-	readonly judged: readonly JudgedSuggestion[];
-};
-
-function replayStates(
-	retrospective: number,
-	spans: RetrospectiveSpans,
-	all: readonly Suggestion[],
-): Replay {
-	const madeByNumber = new Map(all.map((made) => [made.number, made]));
-	const states = new Map<number, SuggestionState>();
+// The retrospective that set each suggestion's state last.
+function lastSetBy(spans: RetrospectiveSpans): Map<number, number> {
 	const setBy = new Map<number, number>();
-	const judged: JudgedSuggestion[] = [];
 	for (const [position, event] of spans.events.entries()) {
-		if (event.kind === "suggestion-made") {
-			states.set(event.details.suggestion, "made");
-		}
 		if (event.kind === "suggestion-state-set") {
-			const { suggestion, state, why } = event.details;
-			const before = states.get(suggestion);
-			const made = madeByNumber.get(suggestion);
-			states.set(suggestion, state);
-			setBy.set(suggestion, spans.numberAt(position));
-			const isJudgedHere =
-				made !== undefined &&
-				before !== undefined &&
-				made.retrospective !== retrospective &&
-				spans.isInSpanOf(retrospective, position) &&
-				isJudgement(before, state);
-			if (isJudgedHere) {
-				judged.push(judgementOf(made, { state, why }));
-			}
+			setBy.set(event.details.suggestion, spans.numberAt(position));
 		}
 	}
-	return { setBy, judged };
+	return setBy;
 }
 
-function judgementOf(
+type JudgedSources = {
+	readonly spans: RetrospectiveSpans;
+	readonly all: readonly Suggestion[];
+	readonly judgements: readonly JudgementWithFigure[];
+};
+
+// The judgements in its span of suggestions another retrospective made, oldest
+// first.
+function judgedBy(
+	retrospective: number,
+	{ spans, all, judgements }: JudgedSources,
+): JudgedSuggestion[] {
+	const madeByNumber = new Map(all.map((made) => [made.number, made]));
+	return judgements.flatMap((judgement) => {
+		const made = madeByNumber.get(judgement.suggestion);
+		const isJudgedHere =
+			made !== undefined &&
+			made.retrospective !== retrospective &&
+			spans.isInSpanOf(retrospective, judgement.position);
+		return isJudgedHere ? [judgedSuggestionOf(made, judgement)] : [];
+	});
+}
+
+function judgedSuggestionOf(
 	{ number, text, kindName, retrospective }: Suggestion,
-	{ state, why }: { state: SetSuggestionState; why?: string },
+	{ state, why, figure }: JudgementWithFigure,
 ): JudgedSuggestion {
 	return {
 		suggestion: number,
@@ -108,5 +119,6 @@ function judgementOf(
 		retrospective,
 		state,
 		...(why === undefined ? {} : { why }),
+		figure,
 	};
 }

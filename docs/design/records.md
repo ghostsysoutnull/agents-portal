@@ -288,7 +288,11 @@ tool calls and the recent sessions; the Quality page's figures, which read
 life, which read `readClaims`; the commits, which read the claims and the work items;
 the work items, the search and the projects, which read the work items or the project.
 The Activity feed reads the kept claims, runs and work items, and works its entries out
-anew. The handoffs, the notes, the findings, the slices and the epics read the events as
+anew. Since AP-248 the figures as judged of a project's suggestions are kept with the
+project's readings too, each by the place of its judgement in the project's log, and
+the suggestions and the answer of one retrospective read them there:
+[the retrospective](retrospective.md), "The figure as judged, in the answers and the
+agents' text (AP-248)". The handoffs, the notes, the findings, the slices and the epics read the events as
 today.
 
 **The command that times the answers:** `bash tools/time-answers.sh <record> <size>`.

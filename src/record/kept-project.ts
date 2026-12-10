@@ -1,5 +1,10 @@
 import { ClaimReading, type SilenceRule } from "./claim-reading.ts";
 import type { RecordedEvent } from "./event.ts";
+import {
+	FiguresAsJudged,
+	type Judgement,
+	type WithFigureAsJudged,
+} from "./figures-as-judged.ts";
 import { type Project, projectCreatedBy } from "./projects.ts";
 import { ReportStretches } from "./report-stretches.ts";
 import { RunReading } from "./run-reading.ts";
@@ -17,9 +22,11 @@ export class KeptProject {
 	#project: Project | undefined;
 	#runs: RunReading | undefined;
 	#eventsInRuns = 0;
+	readonly #figuresAsJudged: FiguresAsJudged;
 
-	constructor(silence: SilenceRule) {
+	constructor(project: string, silence: SilenceRule) {
 		this.#claims = new ClaimReading(silence);
+		this.#figuresAsJudged = new FiguresAsJudged(project);
 	}
 
 	// Whether the events are those taken in, with more after them. The log only
@@ -40,6 +47,7 @@ export class KeptProject {
 			const event = events[at] as RecordedEvent;
 			this.#claims.apply(event);
 			this.#workItems.apply(event);
+			this.#figuresAsJudged.takeIn(event, at);
 			this.#project ??= projectCreatedBy(event);
 		}
 		this.#events = events;
@@ -55,6 +63,12 @@ export class KeptProject {
 
 	findWorkItem(id: string): WorkItem | undefined {
 		return this.#workItems.find(id);
+	}
+
+	withFiguresAsJudged<Judged extends Judgement>(
+		judgements: readonly Judged[],
+	): WithFigureAsJudged<Judged>[] {
+		return this.#figuresAsJudged.withFigures(judgements);
 	}
 
 	// The claims as the events show them up to the time. What is kept is not

@@ -115,7 +115,7 @@ export function assembleRecord(
 		sessions,
 		claims,
 		faultKinds,
-		suggestions: new Suggestions(log, faultKinds),
+		suggestions: new Suggestions({ log, faultKinds, readings }),
 	});
 	return {
 		log,

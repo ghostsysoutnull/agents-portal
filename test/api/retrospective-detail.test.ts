@@ -333,6 +333,10 @@ test("a suggestion made by the retrospective has the figures, and which retrospe
 			retrospective: 1,
 			state: "helped",
 			why: "Fewer gaps.",
+			figure: {
+				before: { workItems: 0, findings: 0 },
+				after: { workItems: 0, findings: 0, unsorted: 0 },
+			},
 		},
 	]);
 	assert.deepEqual(first.judged, []);

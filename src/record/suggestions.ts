@@ -7,6 +7,7 @@ import {
 } from "./fault-kinds.ts";
 import { SuggestionDoesNotFitError } from "./suggestion-does-not-fit-error.ts";
 import {
+	type FiguresAsJudgedSource,
 	type RecordedSuggestion,
 	type Suggestion,
 	SuggestionsReading,
@@ -40,16 +41,27 @@ export type KindsSuggestionsAndUnsorted = KindsAndUnsorted & {
 	readonly suggestions: readonly Suggestion[];
 };
 
+// What Suggestions is put together from. The readings keep the figures as
+// judged.
+export type SuggestionsParts = {
+	readonly log: EventLog;
+	readonly faultKinds: FaultKinds;
+	readonly readings: FiguresAsJudgedSource;
+};
+
 // Makes a project's suggestions and sets their states, for the retrospective
 // under way. Each call reads the project's events once, whatever the number
-// of suggestions and work items.
+// of suggestions and work items. The figures as judged come from the
+// readings, which keep them.
 export class Suggestions {
 	readonly #log: EventLog;
 	readonly #faultKinds: FaultKinds;
+	readonly #readings: FiguresAsJudgedSource;
 
-	constructor(log: EventLog, faultKinds: FaultKinds) {
+	constructor({ log, faultKinds, readings }: SuggestionsParts) {
 		this.#log = log;
 		this.#faultKinds = faultKinds;
+		this.#readings = readings;
 	}
 
 	// The text, then the kind, then the count of the retrospective's
@@ -116,10 +128,10 @@ export class Suggestions {
 
 	// The figures need the kinds' findings, so both come from one read.
 	#readWithKinds(project: string) {
-		const { events, kinds } = this.#faultKinds.read(project);
+		const read = this.#faultKinds.read(project);
 		return {
-			kinds,
-			suggestions: new SuggestionsReading(project, events, kinds),
+			kinds: read.kinds,
+			suggestions: new SuggestionsReading(project, read, this.#readings),
 		};
 	}
 }

@@ -182,6 +182,8 @@ export type SuggestionFigureAnswer = {
 	};
 };
 
+// `figure` is the figure now, while it is in effect or helped; `figureJudged`
+// that of its newest judgement.
 export type SuggestionAnswer = {
 	readonly number: number;
 	readonly retrospective: number;
@@ -192,6 +194,7 @@ export type SuggestionAnswer = {
 	readonly commit?: string;
 	readonly why?: string;
 	readonly figure?: SuggestionFigureAnswer;
+	readonly figureJudged?: SuggestionFigureAnswer;
 };
 
 export type SuggestionsAnswer = {

@@ -3,6 +3,7 @@ import type { FindingAnswer } from "./item-answer.ts";
 import type {
 	RetrospectiveAnswer,
 	SuggestionAnswer,
+	SuggestionFigureAnswer,
 } from "./retrospectives-answer.ts";
 
 // What GET /projects/{project}/retrospectives/{retrospective} answers, as the
@@ -55,6 +56,9 @@ export type JudgedAnswer = {
 	readonly retrospective: number;
 	readonly state: "helped" | "withdrawn";
 	readonly why?: string;
+	// The figure as it stood at this judgement. For a suggestion judged twice
+	// it is not the suggestion's `figureJudged`, which is the newest's.
+	readonly figure: SuggestionFigureAnswer;
 };
 
 export type RetrospectiveDetailAnswer = {

@@ -80,12 +80,20 @@ function writeWatched(suggestion: SuggestionAnswer): string {
 	return `Suggestion ${number}, ${kindName}${writeFigure(suggestion)}: ${text}`;
 }
 
-// In brackets after a space, or nothing when it has no figure.
-function writeFigure({ figure }: SuggestionAnswer): string {
-	if (figure === undefined) {
-		return "";
+// In brackets after a space, or nothing when it has neither figure. One in
+// effect has the figure now alone; a withdrawn one that was in effect the
+// figure as judged alone; a helped one both, the figure now after.
+function writeFigure({ figure, figureJudged }: SuggestionAnswer): string {
+	if (figureJudged === undefined) {
+		return figure === undefined ? "" : ` (${writeWhole(figure)})`;
 	}
-	return ` (${writeBefore(figure.before)}${writeAfter(figure.after)})`;
+	const now = figure === undefined ? "" : `; ${writeAfter(figure.after)}, now`;
+	return ` (${writeWhole(figureJudged)}, when judged${now})`;
+}
+
+// Such as: 2.1 for each work item before, 0.8 after, on 5 work items.
+function writeWhole({ before, after }: SuggestionFigureAnswer): string {
+	return `${writeBefore(before)}, ${writeAfter(after)}`;
 }
 
 function writeBefore({
@@ -104,8 +112,8 @@ function writeAfter({
 }: SuggestionFigureAnswer["after"]): string {
 	const part =
 		workItems === 0
-			? ", none after yet"
-			: `, ${rateText(findings, workItems)} after, on ${writeCount(workItems, "work item", "work items")}`;
+			? "none after yet"
+			: `${rateText(findings, workItems)} after, on ${writeCount(workItems, "work item", "work items")}`;
 	return unsorted === 0
 		? part
 		: `${part}, ${writeCount(unsorted, "finding", "findings")} not sorted yet`;

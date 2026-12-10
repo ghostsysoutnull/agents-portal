@@ -771,6 +771,7 @@ test("the suggestions read in the order of their numbers, key by key", () => {
 			commit: COMMIT,
 			why: "The figure said so.",
 			figure: none,
+			figureJudged: none,
 		},
 		{
 			number: 3,
@@ -983,7 +984,16 @@ test("the work items of every retrospective are in neither part", () => {
 	});
 });
 
-test("a suggestion withdrawn after it was in effect keeps counting after", () => {
+// The figure as judged: docs/design/retrospective.md, "The figure as judged, in
+// the answers and the agents' text (AP-248)".
+
+function judgedFigureOf(record: PortalRecord, suggestion = 1) {
+	return record.retrospectives
+		.getSuggestions("AP")
+		.find(({ number }) => number === suggestion)?.figureJudged;
+}
+
+test("a suggestion withdrawn after it was in effect has its figure as judged, and no figure now", () => {
 	const record = recordWithSuggestion();
 	putIntoEffect(record, 1);
 	doneTask(record, 1);
@@ -991,12 +1001,286 @@ test("a suggestion withdrawn after it was in effect keeps counting after", () =>
 	judge(record, 1, "withdrawn");
 	doneTask(record, 1);
 
+	assert.equal(figureOf(record), undefined);
+	assert.deepEqual(judgedFigureOf(record), {
+		before: { workItems: 0, findings: 0 },
+		after: { workItems: 1, findings: 0, unsorted: 1 },
+	});
+});
+
+test("a helped suggestion has its figure as judged, which work finished later does not move", () => {
+	const record = recordWithSuggestion();
+	doneTask(record, 2);
+	sortAll(record);
+	putIntoEffect(record, 1);
+	doneTask(record, 1);
+	nextRetrospective(record);
+	sortAll(record);
+	judge(record, 1, "helped");
+	doneTask(record, 3);
+	sortAll(record);
+
+	assert.deepEqual(judgedFigureOf(record), {
+		before: { workItems: 1, findings: 2 },
+		after: { workItems: 1, findings: 1, unsorted: 0 },
+	});
+	assert.deepEqual(figureOf(record), {
+		before: { workItems: 1, findings: 2 },
+		after: { workItems: 2, findings: 4, unsorted: 0 },
+	});
+});
+
+test("a finding sorted after the judgement moves the figure now, and not the figure as judged", () => {
+	const record = recordWithSuggestion();
+	putIntoEffect(record, 1);
+	doneTask(record, 2);
+	nextRetrospective(record);
+	judge(record, 1, "helped");
+
+	sortAll(record);
+
+	assert.deepEqual(judgedFigureOf(record)?.after, {
+		workItems: 1,
+		findings: 0,
+		unsorted: 2,
+	});
 	assert.deepEqual(figureOf(record)?.after, {
-		workItems: 2,
+		workItems: 1,
+		findings: 2,
+		unsorted: 0,
+	});
+});
+
+test("a finding sorted again or withdrawn after the judgement does not move the figure as judged", () => {
+	const record = recordWithSuggestion();
+	const before = doneTask(record, 2);
+	sortAll(record);
+	putIntoEffect(record, 1);
+	const after = doneTask(record, 2);
+	nextRetrospective(record);
+	sortAll(record);
+	judge(record, 1, "helped");
+
+	record.retrospectives.sort({
+		project: "AP",
+		session: 1,
+		findings: [{ item: before, number: 1, kind: 2 }],
+	});
+	record.findings.withdraw({ item: after, number: 1 }, bySession(1));
+
+	assert.deepEqual(judgedFigureOf(record), {
+		before: { workItems: 1, findings: 2 },
+		after: { workItems: 1, findings: 2, unsorted: 0 },
+	});
+	assert.deepEqual(figureOf(record), {
+		before: { workItems: 1, findings: 1 },
+		after: { workItems: 1, findings: 1, unsorted: 0 },
+	});
+});
+
+test("a suggestion judged twice has the figure of its newest judgement", () => {
+	const record = recordWithSuggestion();
+	putIntoEffect(record, 1);
+	doneTask(record, 0);
+	nextRetrospective(record);
+	judge(record, 1, "helped");
+	assert.equal(judgedFigureOf(record)?.after.workItems, 1);
+	doneTask(record, 0);
+
+	judge(record, 1, "withdrawn");
+	doneTask(record, 0);
+
+	assert.equal(judgedFigureOf(record)?.after.workItems, 2);
+	assert.equal(figureOf(record), undefined);
+});
+
+test("a suggestion judged after another one was read has its own figure as judged", () => {
+	const record = recordWithSuggestion();
+	suggest(record);
+	putIntoEffect(record, 1);
+	putIntoEffect(record, 2);
+	doneTask(record, 0);
+	nextRetrospective(record);
+	judge(record, 1, "helped");
+	assert.equal(judgedFigureOf(record, 1)?.after.workItems, 1);
+	assert.equal(judgedFigureOf(record, 2), undefined);
+	doneTask(record, 0);
+
+	judge(record, 2, "helped");
+
+	assert.equal(judgedFigureOf(record, 1)?.after.workItems, 1);
+	assert.equal(judgedFigureOf(record, 2)?.after.workItems, 2);
+});
+
+test("a suggestion in effect, made, or withdrawn from made has no figure as judged", () => {
+	const record = recordWithSuggestion();
+	suggest(record);
+	suggest(record);
+	putIntoEffect(record, 1);
+	judge(record, 2, "withdrawn");
+
+	assert.equal(judgedFigureOf(record, 1), undefined);
+	assert.equal(judgedFigureOf(record, 2), undefined);
+	assert.equal(judgedFigureOf(record, 3), undefined);
+	assert.equal(figureOf(record, 2), undefined);
+});
+
+test("a work item claimed after it took effect and finished after the judgement counts now, and not as judged", () => {
+	const record = recordWithSuggestion();
+	putIntoEffect(record, 1);
+	const item = startedTask(record);
+	nextRetrospective(record);
+	judge(record, 1, "helped");
+
+	record.claims.finish({ item, session: 2 });
+
+	assert.equal(judgedFigureOf(record)?.after.workItems, 0);
+	assert.equal(figureOf(record)?.after.workItems, 1);
+});
+
+test("each judgement of one retrospective has the figure of that judgement, not the newest's", () => {
+	const record = recordWithSuggestion();
+	putIntoEffect(record, 1);
+	doneTask(record, 0);
+	nextRetrospective(record);
+	judge(record, 1, "helped");
+	doneTask(record, 0);
+	nextRetrospective(record);
+
+	judge(record, 1, "withdrawn");
+
+	const [helped] = record.retrospectiveDetails.getOf("AP", 2).judged;
+	const [withdrawn] = record.retrospectiveDetails.getOf("AP", 3).judged;
+	assert.equal(helped?.figure.after.workItems, 1);
+	assert.equal(withdrawn?.figure.after.workItems, 2);
+});
+
+test("one retrospective and the reading have the same figure as judged", () => {
+	const record = recordWithSuggestion();
+	putIntoEffect(record, 1);
+	doneTask(record, 2);
+	nextRetrospective(record);
+	judge(record, 1, "helped");
+
+	sortAll(record);
+
+	const [judged] = record.retrospectiveDetails.getOf("AP", 2).judged;
+	assert.deepEqual(judged?.figure, judgedFigureOf(record));
+	assert.deepEqual(judged?.figure.after, {
+		workItems: 1,
 		findings: 0,
 		unsorted: 2,
 	});
 });
+
+test("a suggestion of the same number in another project has its own figure as judged", () => {
+	const record = recordWithSuggestion();
+	putIntoEffect(record, 1);
+	doneTask(record, 0);
+	nextRetrospective(record);
+	judge(record, 1, "helped");
+	const inXy = { project: "XY", session: 1 };
+	record.retrospectives.start(inXy);
+	record.retrospectives.makeKind({ ...inXy, name: "one", belongs: "Here." });
+	record.retrospectives.suggest({ ...inXy, text: "Change a rule.", kind: 1 });
+	record.retrospectives.setState({
+		...inXy,
+		suggestion: 1,
+		state: "in-effect",
+		commit: COMMIT,
+	});
+	record.claims.finish({ item: "XY-1", session: 1 });
+	record.retrospectives.start(inXy);
+
+	record.retrospectives.setState({
+		...inXy,
+		suggestion: 1,
+		state: "helped",
+		why: "It helped.",
+	});
+
+	const [inXyJudged] = record.retrospectives.getSuggestions("XY");
+	assert.equal(inXyJudged?.figureJudged?.after.workItems, 0);
+	assert.equal(judgedFigureOf(record)?.after.workItems, 1);
+});
+
+// Guards KINDS_A_FIGURE_IS_READ_FROM of src/record/figures-as-judged.ts: read
+// at the moment of the judgement, the figure as judged is the figure now. Each
+// kind of event that moves a count is there: a finding withdrawn under the
+// kind, one for later rejected since, a retrospective's work item among the
+// last finished before, and a work item first claimed right after it took
+// effect.
+test("right after a helped judgement, the figure as judged equals the figure now", () => {
+	const record = recordWithSuggestion();
+	const later = createdTask(record, "Later");
+	const before = startedTask(record);
+	addFaults(record, before, 3);
+	record.findings.record(
+		{ item: before, foundBy: "tester", text: "Not real.", rejected: true },
+		api,
+	);
+	record.findings.record(
+		{ item: before, foundBy: "reviewer", text: "Later.", forLater: later },
+		api,
+	);
+	record.findings.reject({ item: before, number: 5 }, api);
+	addFaults(record, "AP-1", 1);
+	sortInto(record, 2, [before, 1], [before, 2]);
+	sortInto(record, 1, [before, 1], [before, 3], [before, 4], [before, 5]);
+	sortInto(record, 1, ["AP-1", 1]);
+	record.findings.withdraw({ item: before, number: 3 }, bySession(1));
+	record.claims.finish({ item: before, session: 2 });
+	const claimedBefore = startedTask(record, 3);
+	const claimedAfter = createdTask(record, "Claimed after");
+	nextRetrospective(record);
+	putIntoEffect(record, 1);
+	record.claims.begin({ item: claimedAfter, session: 2 });
+	addFaults(record, claimedAfter, 1);
+	record.claims.finish({ item: claimedAfter, session: 2 });
+	addFaults(record, claimedBefore, 1);
+	record.claims.finish({ item: claimedBefore, session: 3 });
+	const defect = record.claims.beginOnNewItem(
+		{ project: "AP", kind: "defect", title: "A defect", description: "" },
+		2,
+	);
+	addFaults(record, defect, 2);
+	record.claims.finish({ item: defect, session: 2, cause: "unknown" });
+	const archived = createdTask(record, "Archived");
+	addFaults(record, archived, 2);
+	record.archive.archiveWorkItem(archived, api);
+	sortInto(record, 1, [claimedAfter, 1], [defect, 1]);
+	sortInto(record, 2, [archived, 1]);
+	nextRetrospective(record);
+
+	judge(record, 1, "helped");
+
+	const [helped] = record.retrospectives.getSuggestions("AP");
+	assert.deepEqual(helped?.figureJudged, helped?.figure);
+	assert.deepEqual(helped?.figure, {
+		before: { workItems: 1, findings: 3 },
+		after: { workItems: 2, findings: 2, unsorted: 1 },
+	});
+});
+
+function createdTask(record: PortalRecord, title: string): string {
+	return record.workItems.create(
+		{ project: "AP", kind: "task", title, description: "" },
+		api,
+	);
+}
+
+// Session 1 sorts the findings, each a work item and a number, into the kind.
+function sortInto(
+	record: PortalRecord,
+	kind: number,
+	...findings: ReadonlyArray<readonly [string, number]>
+): void {
+	record.retrospectives.sort({
+		project: "AP",
+		session: 1,
+		findings: findings.map(([item, number]) => ({ item, number, kind })),
+	});
+}
 
 test("a helped suggestion keeps counting after", () => {
 	const record = recordWithSuggestion();

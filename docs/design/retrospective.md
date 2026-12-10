@@ -1101,7 +1101,8 @@ the answer of the start:
   put into effect; `why` when it was judged helped or withdrawn, the newest; and
   `figure` when it was in effect, with `before`, `{ workItems, findings }`, and `after`,
   `{ workItems, findings, unsorted }`. The answer holds counts, never a rate: the text
-  divides.
+  divides. Since AP-248 a withdrawn suggestion has no `figure`, and a judged one has
+  `figureJudged`: "The figure as judged, in the answers and the agents' text (AP-248)".
 - **Each has `kindName`** too, the name of its kind, so that a line can name it.
 - **What it may cost:** the suggestions and their figures join the one read of the
   project's events that AP-125's kinds and findings make. The reading's other reads,
@@ -1169,14 +1170,16 @@ and of `GET /projects/{project}/briefing`, absent when no suggestion is in effec
   ```
   Suggestions:
   - Suggestion 7, by retrospective 2, kind 1, in effect with commit 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b (2.1 for each work item before, 0.8 after, on 5 work items): The brief says what a missing field gets.
-  - Suggestion 8, by retrospective 2, kind 3, withdrawn (no work item before, none after yet): Each test of a refusal checks the events.
+  - Suggestion 8, by retrospective 2, kind 3, withdrawn (no work item before, none after yet, when judged): Each test of a refusal checks the events.
     Why: The rule was a copy of one the developer has already.
   ```
 
   - **The state's words:** `made`, `in effect with commit <id>`, `helped with commit <id>`,
     `withdrawn`. A withdrawn one that was in effect has no commit in its line, and keeps
-    its figure.
-  - **The figure in brackets,** only when it has one; a made one has no brackets. Before:
+    its figure: since AP-248 its figure as judged, in place of the figure now.
+  - **The figure in brackets,** only when it has one; a made one has no brackets. Since
+    AP-248 a judged suggestion's brackets say `when judged`, and a helped one's `now`
+    too: "The figure as judged, in the answers and the agents' text (AP-248)". Before:
     the findings divided by the work items, rounded to one figure after the point with
     halves rounded up, as `Math.round(findings * 10 / workItems) / 10` written with one
     figure after the point, so `2.0` and not `2`; then ` for each work item before`; or
@@ -1235,8 +1238,9 @@ and of `GET /projects/{project}/briefing`, absent when no suggestion is in effec
   created before and first claimed after is in after; a rejected finding under the kind
   counts beside the faults; `unsorted` counts the findings under no kind on the after
   work items only; a finding sorted later moves the figure; a defect counts.
-- Record: a suggestion withdrawn after it was in effect keeps counting after; one
-  withdrawn from made has no figure.
+- Record: a suggestion withdrawn after it was in effect keeps counting after, and
+  since AP-248 has its figure as judged and no figure now; one withdrawn from made has
+  no figure.
 - Record: every event of one moment, so that only the log's order tells before from
   after.
 - Record: the suggestions in the order of their numbers, key by key, with `commit` and
@@ -2109,8 +2113,8 @@ suggestion shows its figure as judged alone.
 **What it may cost.** One read of the kinds for each judgement is too slow: tried as
 above, it took 1.7 seconds for the 21 judgements, about 80 ms each. So the figures as
 judged are worked out in the reading's one pass of the project's events, or each is
-kept once it is worked out, as it never changes. An answer never reads the log once for
-each judgement. The work item that builds it settles which of the two, and times the
+kept once it is worked out, as it never changes. An answer never reads the whole log
+once for each judgement. The work item that builds it settles which of the two, and times the
 reading with `tools/time-answers.sh` on a copy of the real record.
 
 ### The work after each retrospective
@@ -2213,6 +2217,87 @@ Three, made on the portal when the human says to build it:
    retrospective and in the agents' text, and a withdrawn one has no figure now.
 2. **The Quality page and the Retrospective page show it.**
 3. **The address `periods` and the table "Work after each retrospective".**
+
+### The figure as judged, in the answers and the agents' text (AP-248)
+
+Settled on 2026-12-09. AP-248 gives each judged suggestion its figure as judged in the
+record, in the answers of the reading and of one retrospective, and in the agents' text.
+The two pages show it with the work item after it.
+
+**In the record**
+
+- **A judgement's figure** is the figure of AP-126 with every count taken from the
+  events that come before the judgement's `suggestion-state-set` in the project's log:
+  - **Before:** the same work items as the figure now, the last 10 finished before the
+    suggestion took effect. Their findings under the kind are counted as they stood at
+    the judgement.
+  - **After:** the work items first claimed after it took effect and finished before
+    the judgement.
+  - **A finding counts as it stood at the judgement:** it was recorded before it, its
+    kind is the one of the newest sorting before it, and it is rejected or withdrawn
+    only when that happened before it.
+  - **The work items of every retrospective are left out,** as in the figure now.
+- **A suggestion in the reading gains `figureJudged`,** of the type of `figure`, when it
+  has a judgement: the figure of its newest judgement.
+- **`figure` is absent when its state now is `withdrawn`.** So a made suggestion has
+  neither, one in effect has `figure` alone, a helped one has both, one withdrawn after
+  it was in effect has `figureJudged` alone, and one withdrawn from made has neither.
+- **A suggestion in effect was never judged,** as no move leads back to in effect. So the
+  suggestions still watched, which the briefing lists, are as before.
+- **Each entry of a retrospective's `judged` gains `figure`:** the figure of that
+  judgement, which for a suggestion judged twice is not the newest's.
+- **What it may cost:** a judgement's figure is worked out once and then kept with the
+  project's readings, as "What the answers keep" in [the records](records.md) has it,
+  for as long as the portal runs, by the judgement's place in the project's log. Every
+  reader of it, the reading and the answer of one retrospective, reaches the same kept
+  figures. The events before a judgement never change, so what is kept never has to be
+  worked out again, and it is not written to the database. Working one out does not
+  read the whole log once more for each judgement: tried that way on 2026-12-09 it took
+  about 80 ms for each judgement on 56,535 events. The lead measures the reading on a
+  copy of the real record before the commit: the first one after the start, and the
+  ones after it, each beside today's.
+- **Measured on 2026-12-09,** on a copy of this build's record, 58,367 events of AP and
+  21 judgements, on a machine that other sessions loaded. With
+  `tools/time-answers.sh`, the middle of five: `retrospectives` 0.279 seconds and
+  `briefing` 0.114, beside 0.337 and 0.104 on the running portal with the code before,
+  so the readings after the first cost nothing more. The first reading after a start,
+  measured by the developer inside one process: about 76 ms, beside 38 ms before. A
+  figure is worked out from the events of the ten kinds a figure is read from, kept
+  apart as the log is taken in, and not from the whole log.
+
+**In the answers**
+
+- **Every answer that holds `suggestions`, or one `suggestion`,** has them as the reading does: `GET` and
+  `POST /projects/{project}/retrospectives`, the answers of `suggest` and of `state`,
+  and `GET /projects/{project}/retrospectives/{retrospective}`. `figureJudged` has
+  `before`, `{ workItems, findings }`, and `after`, `{ workItems, findings, unsorted }`.
+- **The briefing's `suggestionsWatched`** does not change.
+- **`judged` of one retrospective:** each entry gains `figure`, with the same keys.
+- **The pages' types of these answers** gain the keys, and the pages show what they
+  showed. Until the next work item is pushed, the Quality page's cells Before and After
+  are empty for a withdrawn suggestion, as its `figure` is gone.
+
+**The agents' text,** in the section "Suggestions" of the tool, after the line of
+`suggest` and of `state` too:
+
+- **The figure's words** are those of AP-126: `2.1 for each work item before` or
+  `no work item before`; then `, 0.8 after, on 5 work items` or `, none after yet`;
+  then `, 2 findings not sorted yet` when there are some.
+- **In effect:** the brackets hold the figure now in those words, as before.
+- **Withdrawn after it was in effect:** the figure as judged in those words, then
+  `, when judged`: `(0.2 for each work item before, 0.5 after, on 12 work items, when
+  judged)`.
+- **Helped:** the same, then `; `, the after part of the figure now without its comma
+  before, and `, now`: `(1.9 for each work item before, 0.2 after, on 10 work items,
+  when judged; 0.9 after, on 77 work items, 35 findings not sorted yet, now)`. With no
+  work item after now, which only a judgement with none after gives: `; none after yet,
+  now`.
+- **Made, and withdrawn from made:** no brackets, as before.
+- **The briefing's list** of suggestions still watched is as before.
+
+**The readers of `figure`,** each named: the tool's text in `src/mcp/suggestion-text.ts`,
+changed here; the briefing's text, which has suggestions in effect alone; the Quality
+page's table of suggestions and the Retrospective page, changed with the next work item.
 
 ## Left out
 

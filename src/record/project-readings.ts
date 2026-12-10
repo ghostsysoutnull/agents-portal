@@ -1,6 +1,7 @@
 import type { ClaimReading } from "./claim-reading.ts";
 import type { DeathRule } from "./death-watch.ts";
 import type { EventLog } from "./event-log.ts";
+import type { Judgement, WithFigureAsJudged } from "./figures-as-judged.ts";
 import { KeptProject } from "./kept-project.ts";
 import type { Project } from "./projects.ts";
 import { UnknownProjectError } from "./unknown-project-error.ts";
@@ -8,9 +9,9 @@ import type { WorkItem } from "./work-items.ts";
 import type { WorkReading } from "./work-reading.ts";
 
 // What the portal works out of a project's events and keeps: the claims, the
-// runs, the work items and the project. A read brings what is kept up to date
-// from the log, then answers. Nothing is kept under a project's name before a
-// read has found events of it.
+// runs, the work items, the project and the figures as judged. A read brings
+// what is kept up to date from the log, then answers. Nothing is kept under a
+// project's name before a read has found events of it.
 export class ProjectReadings {
 	readonly #log: EventLog;
 	readonly #silence: DeathRule;
@@ -57,6 +58,15 @@ export class ProjectReadings {
 		return this.#bringUp(project).findWorkItem(id);
 	}
 
+	// Each judgement with its figure as judged. The places are in the project's
+	// log, and each figure is worked out once and kept.
+	readFiguresAsJudged<Judged extends Judgement>(
+		project: string,
+		judgements: readonly Judged[],
+	): WithFigureAsJudged<Judged>[] {
+		return this.#bringUp(project).withFiguresAsJudged(judgements);
+	}
+
 	findProject(key: string): Project | undefined {
 		return this.#bringUp(key).findProject();
 	}
@@ -74,7 +84,7 @@ export class ProjectReadings {
 		const events = this.#log.getEvents(project);
 		let kept = this.#kept.get(project);
 		if (kept === undefined || !kept.isFollowedBy(events)) {
-			kept = new KeptProject(this.#silence);
+			kept = new KeptProject(project, this.#silence);
 			if (events.length > 0) {
 				this.#kept.set(project, kept);
 			}

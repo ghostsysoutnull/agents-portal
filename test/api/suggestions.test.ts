@@ -267,6 +267,7 @@ test("a suggestion is judged by a later retrospective, with why", async () => {
 		...IN_EFFECT,
 		state: "helped",
 		why: "The faults of its kind fell.",
+		figureJudged: NO_FIGURE_YET,
 	});
 });
 
@@ -510,6 +511,108 @@ test("the reading and the answer of a start have the suggestions", async () => {
 
 	assert.deepEqual(reading.body.suggestions, [IN_EFFECT]);
 	assert.deepEqual(start.body.suggestions, [IN_EFFECT]);
+});
+
+// docs/design/retrospective.md, "The figure as judged, in the answers and the
+// agents' text (AP-248)".
+
+// As portalWithSuggestionInEffect, then session 2 finishes AP-1 with one
+// fault, and retrospective 2 starts, as AP-4, held by session 1.
+async function portalWithWorkAfter(): Promise<Portal> {
+	const portal = await portalWithSuggestionInEffect();
+	await portal.post("/projects/AP/items/AP-1/claim", { session: 2 });
+	await portal.post("/projects/AP/items/AP-1/finding", {
+		foundBy: "reviewer",
+		text: "A fault.",
+		countsAgainst: "main",
+	});
+	await portal.post("/projects/AP/items/AP-1/finish", { session: 2 });
+	await portal.post("/projects/AP/items/AP-3/finish", { session: 1 });
+	await portal.post(RETROSPECTIVES, { session: 1 });
+	return portal;
+}
+
+const ONE_UNSORTED_AFTER = {
+	before: { workItems: 0, findings: 0 },
+	after: { workItems: 1, findings: 0, unsorted: 1 },
+};
+
+test("the answer of state has the figure as judged, in the suggestion and in the suggestions", async () => {
+	const portal = await portalWithWorkAfter();
+
+	const answer = await setState(portal, {
+		session: 1,
+		state: "withdrawn",
+		why: "It did not help.",
+	});
+
+	const withdrawn = {
+		...MADE,
+		state: "withdrawn",
+		commit: COMMIT,
+		why: "It did not help.",
+		figureJudged: ONE_UNSORTED_AFTER,
+	};
+	assert.deepEqual(answer.body, {
+		suggestion: withdrawn,
+		suggestions: [withdrawn],
+	});
+});
+
+// As portalWithWorkAfter, with suggestion 1 withdrawn by retrospective 2.
+async function portalWithWithdrawn(): Promise<Portal> {
+	const portal = await portalWithWorkAfter();
+	await setState(portal, {
+		session: 1,
+		state: "withdrawn",
+		why: "It did not help.",
+	});
+	return portal;
+}
+
+test("the answer of suggest has the figure as judged of a withdrawn suggestion, and no figure now", async () => {
+	const portal = await portalWithWithdrawn();
+
+	const answer = await suggest(portal);
+
+	const [withdrawn] = answer.body.suggestions;
+	assert.equal(answer.status, 200);
+	assert.deepEqual(withdrawn.figureJudged, ONE_UNSORTED_AFTER);
+	assert.equal("figure" in withdrawn, false);
+});
+
+test("the answer of a start has the figure as judged of a withdrawn suggestion, and no figure now", async () => {
+	const portal = await portalWithWithdrawn();
+	await portal.post("/projects/AP/items/AP-4/finish", { session: 1 });
+
+	const answer = await portal.post(RETROSPECTIVES, { session: 1 });
+
+	const [withdrawn] = answer.body.suggestions;
+	assert.equal(answer.status, 200);
+	assert.deepEqual(withdrawn.figureJudged, ONE_UNSORTED_AFTER);
+	assert.equal("figure" in withdrawn, false);
+});
+
+test("the reading and one retrospective keep the figure as judged after the finding is sorted", async () => {
+	const portal = await portalWithWorkAfter();
+	await setState(portal, { session: 1, state: "helped", why: "It helped." });
+	await portal.post(`${RETROSPECTIVES}/sort`, {
+		session: 1,
+		findings: [{ item: "AP-1", number: 1, kind: 1 }],
+	});
+
+	const reading = await portal.get(RETROSPECTIVES);
+	const first = await portal.get(`${RETROSPECTIVES}/1`);
+	const second = await portal.get(`${RETROSPECTIVES}/2`);
+
+	const sortedAfter = { workItems: 1, findings: 1, unsorted: 0 };
+	assert.deepEqual(
+		reading.body.suggestions[0].figureJudged,
+		ONE_UNSORTED_AFTER,
+	);
+	assert.deepEqual(reading.body.suggestions[0].figure.after, sortedAfter);
+	assert.deepEqual(first.body.suggestions[0].figureJudged, ONE_UNSORTED_AFTER);
+	assert.deepEqual(second.body.judged[0].figure, ONE_UNSORTED_AFTER);
 });
 
 test("the briefing of lead and of its address has the suggestions still watched", async () => {
