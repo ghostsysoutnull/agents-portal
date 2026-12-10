@@ -284,13 +284,13 @@ a session had gone without the human, or how near its context was to full. The s
 - **How the portal knows a prompt of the human's:** Claude Code reports each prompt, and
   reports a turn the session starts by itself in the same way, with nothing that tells
   the two apart. One more setting on the machine, the sixth, makes Claude Code send each
-  prompt's text. The portal reads how the text begins, keeps the time, and keeps nothing
-  of the text. Tried on 2026-12-09 on Claude Code 2.1.341, with `claude -p` and with a
+  prompt's text, and with it the text of each answer of the model. The portal reads how
+  a prompt's text begins, keeps the time, and keeps nothing of either text. Tried on 2026-12-09 on Claude Code 2.1.341, with `claude -p` and with a
   session in a terminal, each sending its reports to a listener: with
   `OTEL_LOG_USER_PROMPTS=1` the turn after a background command's end began with
   `<task-notification>`. The end of a sub-agent, a scheduled wake-up and a message from
   another session were not tried: the design tries them.
-- **Each live session says how full its context is:** a pill, "ctx 36%", beside the time
+- **Each live session says how full its context is:** a pill, "ctx 91%", beside the time
   since the human spoke, in the lane's head and in the card. The card also has the tokens
   in the context, "362,420 tokens".
 - **The tokens come from the record:** they are in the main agent's last model request,
@@ -300,7 +300,8 @@ a session had gone without the human, or how near its context was to full. The s
   window, and a model's name is the same for every size: read on 2026-12-09 in the
   reports the listener kept. Claude Code gives the share to the status line script of the
   machine, and one line in that script sends it to the portal. So the page shows the
-  figure the terminal shows.
+  figure the terminal shows. Claude Code counts it against the point where it compacts
+  the context, not against the whole window: 100% is a compaction.
 - **The line in the status line script is the one thing that watches a session from
   outside.** "No hooks" in [capture](../design/capture.md) is narrowed for it, at the
   human's word.
@@ -308,8 +309,9 @@ a session had gone without the human, or how near its context was to full. The s
   script itself, and the model sees neither.
 - **Both are set once for a machine, not for each project.** The setup guide gains the
   setting and the line, beside the five settings it adds today.
-- **Without them the page shows what it has:** the tokens with no share, and no time
-  since the human spoke.
+- **Without them the page shows what it has:** the tokens with no share, and the time
+  since the human spoke only from the session's start to its next prompt, which the
+  portal cannot tell from a turn of the session's own.
 - **The figures at the right of a lane's head stand in columns:** the time since the
   human spoke, the context, and for how long the work item is held. A session that holds
   nothing keeps its two in line with the others. The session's own figure of
