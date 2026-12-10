@@ -201,6 +201,10 @@ export type EventBody =
 			readonly details: SubAgentFinishedDetails;
 	  }
 	| {
+			readonly kind: "prompt-reported";
+			readonly details: PromptDetails;
+	  }
+	| {
 			readonly kind: "tool-call-measured";
 			readonly details: ToolCallDetails;
 	  }
@@ -457,6 +461,13 @@ export type SubAgentFinishedDetails = Reported & {
 	readonly subAgentType: string;
 	readonly model: string;
 };
+
+// Whose a prompt is: the human's, or not known, when Claude Code does not send
+// its text.
+export type PromptFrom = "human" | "unknown";
+
+// Nothing of the prompt's text is kept, not even its length.
+export type PromptDetails = Reported & { readonly from: PromptFrom };
 
 // The sizes of one call of the portal's own MCP tools, as the portal measured
 // it while answering it.

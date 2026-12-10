@@ -655,7 +655,8 @@ answers:
 - **`asOf`,** the time of the answer.
 - **`sessions`,** the live sessions, oldest first: each is `session`, with `item` and
   `heldSince` when it holds a work item. It is what `activity` answers, without the runs,
-  and since AP-102 without the session's `slice` and `epic`.
+  since AP-102 without the session's `slice` and `epic`, and since AP-262 without its
+  `humanSpokeAt`.
 - **`deadSessions`** and **`lastHandoff`,** as in the briefing. `lastHandoff` is left out
   while there is none. A dead session's `item` is the briefing's short form, `id`, `kind`
   and `title`, while a live session's is the whole work item, as on `activity`.
@@ -1170,7 +1171,8 @@ shows:
 - **`sessions`:** the live sessions, oldest first. Each is the `session`, its `runs` as
   on a session's own address, and, when it holds a work item, the whole `item` and
   `heldSince`. Since AP-102, also `slice` and `epic`: "Where an entry's work item is"
-  below.
+  below. Since AP-262, also `humanSpokeAt`, when it is known: the moment the human last
+  spoke to the session, as [when the human last spoke](human-and-context.md) has it.
 - **`deadSessions`:** the sessions found dead since the last handoff, as the briefing
   has them.
 - **`telegram`:** since AP-108, whether the portal is connected to Telegram and whether

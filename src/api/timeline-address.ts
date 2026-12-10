@@ -6,6 +6,7 @@ import type { Session } from "../record/sessions.ts";
 import { SPENDING_SECONDS } from "../record/spending-reading.ts";
 import type { TimelineSession } from "../record/timeline.ts";
 import { answer } from "./came-back.ts";
+import { type HumanSpokeAt, humanSpokeAtOf } from "./human-spoke-at.ts";
 import { readQuery } from "./input.ts";
 import { type LiveSessionAnswer, liveSessionsOf } from "./live-sessions.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
@@ -18,7 +19,7 @@ const TimelineQuery = z.object({
 	minutes: z.enum(["2", "5", "10", "30"]).transform(Number).optional(),
 });
 
-type LaneAnswer = {
+type LaneAnswer = HumanSpokeAt & {
 	readonly session: Session;
 	readonly item?: {
 		readonly id: string;
@@ -57,6 +58,7 @@ export class TimelineAddress {
 			minutes,
 		);
 		const lanes = new Map(sessions.map((lane) => [lane.session, lane]));
+		const spokeTimes = this.#record.humanSpokeTimes.getOf(project);
 		return answer(context, {
 			asOf,
 			minutes,
@@ -64,7 +66,10 @@ export class TimelineAddress {
 			stepSeconds: STEP_SECONDS,
 			spending: { seconds: SPENDING_SECONDS, ...spending },
 			sessions: liveSessionsOf(this.#record, project).flatMap((live) =>
-				laneAnswer(live, lanes.get(live.session.number)),
+				laneAnswer(
+					{ ...live, ...humanSpokeAtOf(spokeTimes, live.session.number) },
+					lanes.get(live.session.number),
+				),
 			),
 		});
 	}
@@ -72,16 +77,16 @@ export class TimelineAddress {
 
 // Nothing for a session that the record's own read does not have live.
 function laneAnswer(
-	live: LiveSessionAnswer,
+	live: LiveSessionAnswer & HumanSpokeAt,
 	lane?: TimelineSession,
 ): LaneAnswer[] {
 	if (lane === undefined) {
 		return [];
 	}
-	const { session, item, heldSince } = live;
+	const { item, heldSince, ...sessionAndHumanSpokeAt } = live;
 	return [
 		{
-			session,
+			...sessionAndHumanSpokeAt,
 			...(item === undefined
 				? {}
 				: {

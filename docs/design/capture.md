@@ -114,7 +114,9 @@ cost of the model re-reading its context after each call.
 
 ## Dead sessions
 
-- **Sign of life:** any call from the session, and any report with its session id.
+- **Sign of life:** any call from the session, and any report with its session id that
+  the portal takes. A report it drops, such as a prompt that is a turn of the session's
+  own, is not one.
 - **Dead:** 30 minutes with no sign of life and no handoff. The claim ends at the last
   sign of life. The limit is fixed; there is no setting for it.
 - **No exit detection.** A session that is closed without a handoff is found by the same
@@ -163,9 +165,11 @@ it is. Every report carries `session.id`, the Claude Code session id, and
 | Model request | `api_request` | `model`, `effort`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_creation_tokens`, `cost_usd`, `duration_ms`. From a sub-agent, also `agent_id` and `agent.name`, its type. |
 | Tool run | `tool_result` | `tool_name`, `duration_ms`, `tool_input_size_bytes`, `tool_result_size_bytes`. From a sub-agent, also `agent_id`. |
 | Sub-agent finished | `subagent_completed` | `agent_id`, `agent_type`, `model`. |
+| Prompt | `user_prompt` | Since AP-262: `prompt`, of which the portal reads only how it begins and keeps nothing. [When the human last spoke](human-and-context.md), "The prompts", has the rules. |
 
-- **Every other report is dropped.** Claude Code sends many more kinds, such as prompts,
-  tool decisions and loaded plugins.
+- **Every other report is dropped.** Claude Code sends many more kinds, such as tool
+  decisions and loaded plugins. Since AP-262 a prompt's report is taken, and one that is
+  a turn of the session's own is dropped.
 - **A report that lacks something the portal takes is dropped,** and the rest of its
   batch is kept. The effort and the sub-agent may be missing.
 - **Nothing else is kept.** Every report names the human, with their email and account.

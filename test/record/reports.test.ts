@@ -59,6 +59,7 @@ function recordWithSessions(): Setup {
 }
 
 type ModelRequestReport = Extract<Report, { kind: "model-request" }>;
+type ToolRunReport = Extract<Report, { kind: "tool-run" }>;
 
 // Each report was made so many minutes after noon.
 function modelRequest(
@@ -80,7 +81,7 @@ function modelRequest(
 	};
 }
 
-function toolRun(claudeCodeSessionId: string, minute: number): Report {
+function toolRun(claudeCodeSessionId: string, minute: number): ToolRunReport {
 	return {
 		kind: "tool-run",
 		claudeCodeSessionId,

@@ -5,6 +5,7 @@ import {
 	type Judgement,
 	type WithFigureAsJudged,
 } from "./figures-as-judged.ts";
+import { HumanSpokeReading } from "./human-spoke-reading.ts";
 import { type Project, projectCreatedBy } from "./projects.ts";
 import { ReportStretches } from "./report-stretches.ts";
 import { RunReading } from "./run-reading.ts";
@@ -18,6 +19,7 @@ export class KeptProject {
 	readonly #stretches = new ReportStretches();
 	readonly #claims: ClaimReading;
 	readonly #workItems = new WorkItemReading();
+	readonly #humanSpoke = new HumanSpokeReading();
 	#events: readonly RecordedEvent[] = [];
 	#project: Project | undefined;
 	#runs: RunReading | undefined;
@@ -47,6 +49,7 @@ export class KeptProject {
 			const event = events[at] as RecordedEvent;
 			this.#claims.apply(event);
 			this.#workItems.apply(event);
+			this.#humanSpoke.apply(event);
 			this.#figuresAsJudged.takeIn(event, at);
 			this.#project ??= projectCreatedBy(event);
 		}
@@ -63,6 +66,10 @@ export class KeptProject {
 
 	findWorkItem(id: string): WorkItem | undefined {
 		return this.#workItems.find(id);
+	}
+
+	getHumanSpokeTimes(): ReadonlyMap<number, Temporal.Instant> {
+		return this.#humanSpoke.getAll();
 	}
 
 	withFiguresAsJudged<Judged extends Judgement>(

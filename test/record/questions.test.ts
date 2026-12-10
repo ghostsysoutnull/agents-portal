@@ -1069,6 +1069,7 @@ const DETAILS_OF_EVERY_KIND_THAT_LEAVES_OPEN: {
 		subAgentType: "developer",
 		model: "claude-sonnet-5-5",
 	},
+	"prompt-reported": { madeAt: MADE_AT, from: "human" },
 	"tool-call-measured": { tool: "ask", inputBytes: 10, resultBytes: 20 },
 	"commit-recorded": {
 		commit: COMMIT,

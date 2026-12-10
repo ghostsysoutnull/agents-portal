@@ -9,9 +9,10 @@ import type { WorkItem } from "./work-items.ts";
 import type { WorkReading } from "./work-reading.ts";
 
 // What the portal works out of a project's events and keeps: the claims, the
-// runs, the work items, the project and the figures as judged. A read brings
-// what is kept up to date from the log, then answers. Nothing is kept under a
-// project's name before a read has found events of it.
+// runs, the work items, the project, the figures as judged and when the human
+// last spoke to each session. A read brings what is kept up to date from the
+// log, then answers. Nothing is kept under a project's name before a read has
+// found events of it.
 export class ProjectReadings {
 	readonly #log: EventLog;
 	readonly #silence: DeathRule;
@@ -56,6 +57,11 @@ export class ProjectReadings {
 
 	findWorkItem(project: string, id: string): WorkItem | undefined {
 		return this.#bringUp(project).findWorkItem(id);
+	}
+
+	// The time of each session whose time is known, by its number.
+	readHumanSpokeTimes(project: string): ReadonlyMap<number, Temporal.Instant> {
+		return this.#bringUp(project).getHumanSpokeTimes();
 	}
 
 	// Each judgement with its figure as judged. The places are in the project's

@@ -156,7 +156,7 @@ test("the two batches of a led session each log how many reports were recorded a
 	await portal.postLogs(fixtureBatch("second-batch"));
 
 	assert.deepEqual(portal.loggedLines(), [
-		"12:00:00 reports AP session 1: 2 recorded, 0 dropped",
+		"12:00:00 reports AP session 1: 3 recorded, 0 dropped",
 		"12:00:00 reports AP session 1: 6 recorded, 0 dropped",
 	]);
 });

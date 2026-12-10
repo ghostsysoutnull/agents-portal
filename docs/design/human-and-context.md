@@ -1,6 +1,7 @@
 # Design part 20: when the human last spoke to a session, and how full its context is
 
-Status: agreed on 2026-12-09, with AP-259. Not built.
+Status: agreed on 2026-12-09, with AP-259. Built so far, on 2026-12-09: the prompts and
+`humanSpokeAt`, with AP-262.
 
 It follows the [scope](../scope/scope.md), "When the human last spoke to a session, and
 how full its context is". The look is in the sample the human agreed,
@@ -101,8 +102,9 @@ A session's `humanSpokeAt` is the latest of these moments:
 
 Both clocks are the machine's own. Nothing is rounded in the record.
 
-**It is not known** while the session's last recorded prompt is one of `unknown`: the
-setting is off, so a later prompt of the human's cannot be told from a turn of the
+**It is not known** while the session's last recorded prompt is one of `unknown`. The
+last is the one made last, and of two made at one moment the one recorded later. The
+setting is off then, so a later prompt of the human's cannot be told from a turn of the
 session's own. The session then has no `humanSpokeAt`. An answer to a question does not
 bring it back: only a prompt recorded as the human's does.
 

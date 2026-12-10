@@ -30,12 +30,13 @@ function sum(numbers: readonly number[]): number {
 	return numbers.reduce((total, number) => total + number, 0);
 }
 
-test("of a real session's batches, only model requests, tool runs and a sub-agent's end are taken", () => {
+test("of a real session's batches, only prompts, model requests, tool runs and a sub-agent's end are taken", () => {
 	const reports = reportsOfFixtures();
 
 	assert.deepEqual(
 		reports.map((report) => report.kind),
 		[
+			"prompt",
 			"model-request",
 			"tool-run",
 			"model-request",

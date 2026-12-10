@@ -96,3 +96,22 @@ export function inSession(
 ): Record<string, AttributeValue> {
 	return { ...attributes, "session.id": { stringValue: sessionId } };
 }
+
+// The attributes of a prompt, made at the time given, with the text given and
+// its length as Claude Code writes them or, when it is left out, with neither.
+export function userPrompt(
+	madeAt: Temporal.Instant,
+	prompt?: string,
+): Record<string, AttributeValue> {
+	return {
+		"session.id": { stringValue: FIXTURE_SESSION_ID },
+		"event.name": { stringValue: "user_prompt" },
+		"event.timestamp": { stringValue: madeAt.toString() },
+		...(prompt === undefined
+			? {}
+			: {
+					prompt: { stringValue: prompt },
+					prompt_length: { stringValue: String(prompt.length) },
+				}),
+	};
+}

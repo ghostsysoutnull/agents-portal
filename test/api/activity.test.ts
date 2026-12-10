@@ -125,7 +125,11 @@ test("a session that holds no work item is answered without one", async () => {
 
 	const { body } = await portal.get("/projects/AP/activity");
 
-	assert.deepEqual(Object.keys(body.sessions[0]), ["session", "runs"]);
+	assert.deepEqual(Object.keys(body.sessions[0]), [
+		"session",
+		"humanSpokeAt",
+		"runs",
+	]);
 });
 
 test("the feed is answered newest first, with its times as text", async () => {

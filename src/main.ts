@@ -28,6 +28,7 @@ import { FaultKinds } from "./record/fault-kinds.ts";
 import { FindingModels } from "./record/finding-models.ts";
 import { Findings } from "./record/findings.ts";
 import { Handoffs } from "./record/handoffs.ts";
+import { HumanSpokeTimes } from "./record/human-spoke-times.ts";
 import { Notes } from "./record/notes.ts";
 import { ProjectReadings } from "./record/project-readings.ts";
 import { Projects } from "./record/projects.ts";
@@ -129,6 +130,7 @@ export function assembleRecord(
 		epics,
 		epicStandings: new EpicStandings(epics, workItems),
 		sessions,
+		humanSpokeTimes: new HumanSpokeTimes(readings),
 		claims,
 		archive: new Archive({ log, workItems, claims, slices, epics }),
 		handoffs,

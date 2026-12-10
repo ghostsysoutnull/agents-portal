@@ -417,6 +417,7 @@ telemetry intake:
 | `model-request-reported` | Claude Code reports a request to the model | when it was made, model, effort, tokens by kind, estimated cost, duration, and the sub-agent's id and type if one made it |
 | `tool-run-reported` | Claude Code reports a tool run | when it was made, tool, duration, size of input and of result in bytes, and the sub-agent's id if one made it |
 | `sub-agent-finished` | Claude Code reports that a sub-agent ended | when it was made, the sub-agent's id, its type and its model |
+| `prompt-reported` | Claude Code reports a prompt that is the human's, or one that cannot be told from a turn of the session's own because its text is not sent | when it was made, and `from`, `human` or `unknown`. Nothing of the prompt's text. Added on 2026-12-09, with AP-262: [when the human last spoke](human-and-context.md), "The prompts". |
 
 Each is recorded as done by the session the report belongs to.
 [Capture](capture.md) says which session that is, and which reports are dropped.

@@ -10,6 +10,7 @@ import type { EventLog } from "../record/event-log.ts";
 import type { FindingModels } from "../record/finding-models.ts";
 import type { Findings } from "../record/findings.ts";
 import type { Handoffs } from "../record/handoffs.ts";
+import type { HumanSpokeTimes } from "../record/human-spoke-times.ts";
 import type { Notes } from "../record/notes.ts";
 import type { Projects } from "../record/projects.ts";
 import type { Questions } from "../record/questions.ts";
@@ -44,6 +45,7 @@ export type PortalRecord = {
 	readonly epics: Epics;
 	readonly epicStandings: EpicStandings;
 	readonly sessions: Sessions;
+	readonly humanSpokeTimes: HumanSpokeTimes;
 	readonly claims: Claims;
 	readonly archive: Archive;
 	readonly notes: Notes;

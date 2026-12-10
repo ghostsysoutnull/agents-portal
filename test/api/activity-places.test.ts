@@ -103,7 +103,11 @@ test("a live session that holds nothing has no slice and no epic", async () => {
 
 	const { sessions } = await activityOf(portal);
 
-	assert.deepEqual(Object.keys(sessions[1]), ["session", "runs"]);
+	assert.deepEqual(Object.keys(sessions[1]), [
+		"session",
+		"humanSpokeAt",
+		"runs",
+	]);
 });
 
 test("the project's answer gives the same session no slice and no epic", async () => {

@@ -2,6 +2,7 @@ import type {
 	EventBody,
 	ModelRequestDetails,
 	NewEvent,
+	PromptDetails,
 	SubAgentFinishedDetails,
 	ToolRunDetails,
 } from "./event.ts";
@@ -21,7 +22,8 @@ type Said<Details> = Made & Omit<Details, "madeAt">;
 export type Report =
 	| ({ readonly kind: "model-request" } & Said<ModelRequestDetails>)
 	| ({ readonly kind: "tool-run" } & Said<ToolRunDetails>)
-	| ({ readonly kind: "sub-agent-finished" } & Said<SubAgentFinishedDetails>);
+	| ({ readonly kind: "sub-agent-finished" } & Said<SubAgentFinishedDetails>)
+	| ({ readonly kind: "prompt" } & Said<PromptDetails>);
 
 type PlacedReport = {
 	readonly project: string;
@@ -201,6 +203,8 @@ function eventBodyOf(report: Report): EventBody {
 			return { kind: "tool-run-reported", details: detailsOf(report) };
 		case "sub-agent-finished":
 			return { kind: "sub-agent-finished", details: detailsOf(report) };
+		case "prompt":
+			return { kind: "prompt-reported", details: detailsOf(report) };
 	}
 }
 

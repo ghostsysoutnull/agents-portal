@@ -90,6 +90,34 @@ const SubAgentFinished = z
 		}),
 	);
 
+// Claude Code sends this in place of the text of a prompt when it is not set
+// to send the text.
+const TEXT_NOT_SENT = "<REDACTED>";
+
+// The openings of the prompts with which a session starts a turn by itself:
+// at the end of a background task, and at a message of a sub-agent.
+const SESSIONS_OWN_OPENINGS = ["<task-notification>", "<agent-message "];
+
+// A session's own prompt does not fit, so it is dropped as any report that
+// does not. The text is read as it comes, with nothing trimmed, and only to
+// say whose the prompt is: nothing of it is kept.
+const Prompt = z
+	.object({
+		...Made,
+		prompt: z.string().refine((text) => !isSessionsOwn(text)),
+	})
+	.transform(
+		(said): Report => ({
+			kind: "prompt",
+			...madeOf(said),
+			from: said.prompt === TEXT_NOT_SENT ? "unknown" : "human",
+		}),
+	);
+
+function isSessionsOwn(prompt: string): boolean {
+	return SESSIONS_OWN_OPENINGS.some((opening) => prompt.startsWith(opening));
+}
+
 // The reports the portal takes, by the event.name Claude Code gives them. The
 // shapes name only what the portal keeps, so every other attribute is dropped.
 export const REPORT_SHAPE_OF_EVENT: ReadonlyMap<
@@ -99,6 +127,7 @@ export const REPORT_SHAPE_OF_EVENT: ReadonlyMap<
 	["api_request", ModelRequest],
 	["tool_result", ToolRun],
 	["subagent_completed", SubAgentFinished],
+	["user_prompt", Prompt],
 ]);
 
 function madeOf(said: MadeAttributes) {
