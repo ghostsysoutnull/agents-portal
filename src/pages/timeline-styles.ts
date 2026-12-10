@@ -97,8 +97,15 @@ export const TIMELINE_STYLES = `
 .tl-who { display:flex; gap:.5em; align-items:baseline; margin-bottom:.15rem; white-space:nowrap; overflow:hidden; }
 .tl-who .tl-title { overflow:hidden; text-overflow:ellipsis; }
 .tl-who .tl-held { margin-left:auto; padding-left:1em; font-size:.8rem; }
-.tl-who .tl-waits { margin-left:auto; padding-left:1em; font-size:.8rem; }
-.tl-who .tl-waits + .tl-held { margin-left:0; padding-left:1.2em; }
+.tl-who .tl-waits { padding-left:1em; font-size:.8rem; }
+.tl-who .tl-you { margin-left:auto; padding-left:1em; min-width:9.5em; text-align:right; font-size:.8rem; flex:none; }
+.tl-who .tl-ctx { min-width:4.8em; text-align:center; font-size:.75rem; flex:none; }
+.tl-who .tl-you ~ .tl-held { margin-left:0; padding-left:0; min-width:9em; text-align:right; flex:none; }
+.tl-who .tl-you ~ .sp-rate { margin-left:0; }
+.you { color:var(--muted); background:rgba(242,245,248,.09); border-radius:.35em; padding:.05em .5em; }
+.you b { font-weight:600; font-variant-numeric:tabular-nums; }
+.ctx { font-variant-numeric:tabular-nums; }
+.session-figures .you b { font-size:1rem; }
 .tl-legend { border-top:1px solid #2a323d; padding-top:.55rem; font-size:.8rem; display:flex; gap:.3em 1.3em; flex-wrap:wrap; }
 .tl-legend .tl-swatch { display:inline-block; width:1.6em; height:.75em; vertical-align:baseline; position:relative;
   margin-right:.35em; }

@@ -6,6 +6,7 @@ import { sessionEndMark } from "./marks.ts";
 import { panel } from "./panel.ts";
 import { PlaceText } from "./place-text.ts";
 import { RunsTable } from "./runs-table.ts";
+import { SessionHumanAndContext } from "./session-human-and-context.ts";
 import { sessionLink } from "./session-link.ts";
 import type { TimeText } from "./time-text.ts";
 import { tokensFigure } from "./tokens-figure.ts";
@@ -19,6 +20,7 @@ export class SessionsSection {
 	readonly #runsTable: RunsTable;
 	readonly #deadSessionsTable: DeadSessionsTable;
 	readonly #places: PlaceText;
+	readonly #humanAndContext: SessionHumanAndContext;
 
 	constructor(times: TimeText, project: string) {
 		this.#times = times;
@@ -26,6 +28,7 @@ export class SessionsSection {
 		this.#runsTable = new RunsTable(times);
 		this.#deadSessionsTable = new DeadSessionsTable(times, project);
 		this.#places = new PlaceText(project);
+		this.#humanAndContext = new SessionHumanAndContext(times);
 	}
 
 	render(
@@ -73,8 +76,8 @@ ${this.#runsTable.render(session.number, runs)}
 		return html`Holds ${workItemLabel(this.#project, item)}${this.#places.write({ slice, epic })} <span class="muted">for ${this.#times.elapsedSince(heldSince)}</span>`;
 	}
 
-	#figures({ session, runs }: LiveSession): Html {
-		return html`${figure("Last sign of life", this.#times.ago(session.lastSignOfLife))}${tokensAndMoney(runs)}`;
+	#figures({ session, runs, humanSpokeAt, context }: LiveSession): Html {
+		return html`${figure("Last sign of life", this.#times.ago(session.lastSignOfLife))}${this.#humanAndContext.cardYou(humanSpokeAt)}${this.#humanAndContext.cardContext(context)}${tokensAndMoney(runs)}`;
 	}
 }
 

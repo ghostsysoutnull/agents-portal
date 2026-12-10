@@ -205,6 +205,8 @@ that its script puts in place every 5 seconds.
   session named on a page is, then the work item it holds as the id, linked, its kind
   as a mark and its title, and on the right "held for 44 min". A session that holds
   nothing reads "holds nothing", muted, with no length, and its "Session 37" is muted.
+  Since AP-264, the time since the human spoke and the context stand before "held for",
+  in columns: [when the human last spoke](human-and-context.md), "What the page shows".
 - **The row "what happened"** has a mark for each entry of `happened`, at its time:
 
   | `what` | Sign | Word | Colour |
@@ -314,7 +316,8 @@ asked before the window that still waits would be in no line of the window.
 - **These marks** are amber and bold, flash when new as the other marks do, by their
   own time, and take no part in the stepping up and down of marks close together.
 - **The lane's head** of a session with a question that waits says "? waits for your
-  answer, for 25 s", in amber, before "held for 44 min", counted from that question's
+  answer, for 25 s", in amber, before "held for 44 min" and, since AP-264, before the
+  time since the human spoke and the context, counted from that question's
   `askedAt` to `asOf`. A session that holds nothing says it too, after "holds nothing"
   and at the right. A session has at most one question that waits: asking again closes
   the one before.

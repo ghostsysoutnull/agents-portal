@@ -421,11 +421,8 @@ test("the head says it before 'held for', and the words stand nowhere else in th
 	assert.ok(head.includes("? waits for your answer, for 30 s"));
 	assert.equal(laneMarkup.split("? waits for your answer").length, 2);
 
-	assert.ok(
-		markup.includes(
-			`${openerOf("? waits for your answer, for 30 s")}<span class="tl-held muted">held for 44 min</span>`,
-		),
-	);
+	assert.ok(head.indexOf("? waits for your answer") < head.indexOf("tl-you"));
+	assert.ok(head.indexOf("tl-ctx") < head.indexOf("tl-held muted"));
 });
 
 test("the head of a session that holds nothing says it after 'holds nothing'", () => {
@@ -439,7 +436,7 @@ test("the head of a session that holds nothing says it after 'holds nothing'", (
 
 	assert.ok(
 		markup.includes(
-			`<span class="muted">holds nothing</span>${openerOf("? waits for your answer, for 30 s")}<span class="sp-rate`,
+			`<span class="muted">holds nothing</span>${openerOf("? waits for your answer, for 30 s")}<span class="tl-you"></span><span class="tl-ctx"></span><span class="tl-held"></span><span class="sp-rate`,
 		),
 	);
 });

@@ -198,7 +198,7 @@ test("a lane's figure stands after the question that waits when the session hold
 
 	assert.match(
 		markup,
-		/waits for your answer, for 0 s<\/button><\/span><span class="sp-rate[^>]*><strong>\$1\.00<\/strong> a minute<\/span><\/div>/,
+		/waits for your answer, for 0 s<\/button><\/span><span class="tl-you"><\/span><span class="tl-ctx"><\/span><span class="tl-held"><\/span><span class="sp-rate[^>]*><strong>\$1\.00<\/strong> a minute<\/span><\/div>/,
 	);
 });
 
@@ -213,7 +213,7 @@ test("a lane's figure stands alone at the right after holds nothing", () => {
 
 	assert.match(
 		markup,
-		/<span class="muted">holds nothing<\/span><span class="sp-rate[^>]*><strong>\$1\.00<\/strong> a minute<\/span><\/div>/,
+		/<span class="muted">holds nothing<\/span>(?:<span class="[^"]*"[^>]*><\/span>)*<span class="sp-rate[^>]*><strong>\$1\.00<\/strong> a minute<\/span><\/div>/,
 	);
 });
 

@@ -2,7 +2,7 @@
 
 Status: agreed on 2026-12-09, with AP-259. Built so far, on 2026-12-09: the prompts and
 `humanSpokeAt`, with AP-262; the context's tokens, the address and `context`, with
-AP-263.
+AP-263; the page, with AP-264.
 
 It follows the [scope](../scope/scope.md), "When the human last spoke to a session, and
 how full its context is". The look is in the sample the human agreed,
@@ -194,7 +194,7 @@ with the session's state on its input.
 **The lane's head** has, at its right, in this order and in columns that line up from
 lane to lane: the time since the human spoke, the context, for how long the work item
 is held, and the session's figure of [the speedometer](speedometer.md). A question that
-waits stands between the context and "held for".
+waits stands before the time, at the left of the columns.
 
 - **The time** reads "you 13 min ago", with the length written as the page writes every
   length. Under the pointer: "You last typed to this session, or answered a question of
@@ -210,8 +210,10 @@ waits stands between the context and "held for".
   machine does not send it." With a share and no tokens, the second sentence alone.
 - **A question that waits** keeps its words, "? waits for your answer, for 43 s". Today
   it stands before "held for", and alone at the right for a session that holds nothing.
-  It stays before "held for", after the context. It has no column of its own: the
-  three columns keep their places with it and without it.
+  Since AP-264 it stands before the time, at the left of the columns. It has no column
+  of its own, and the three columns keep their places with it and without it, which they
+  could not with the question between the context and "held for", as this design had it
+  first.
 
 **The session's card** gains two figures after "Last sign of life":
 

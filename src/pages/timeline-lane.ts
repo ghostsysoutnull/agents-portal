@@ -2,6 +2,7 @@ import type { WorkItemAnswer } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { kindMark } from "./marks.ts";
 import { questionOpener } from "./question-opener.ts";
+import { SessionHumanAndContext } from "./session-human-and-context.ts";
 import { sessionLink } from "./session-link.ts";
 import type {
 	TimelineQuestionAnswer,
@@ -23,11 +24,13 @@ export class TimelineLane {
 	readonly #ground: TimelineGround;
 	readonly #happenedRow: HappenedRow;
 	readonly #runRow: TimelineRunRow;
+	readonly #humanAndContext: SessionHumanAndContext;
 
 	constructor(ground: TimelineGround) {
 		this.#ground = ground;
 		this.#happenedRow = new HappenedRow(ground);
 		this.#runRow = new TimelineRunRow(ground);
+		this.#humanAndContext = new SessionHumanAndContext(ground.times);
 	}
 
 	// A session that holds nothing is quiet, unless its handoff has started.
@@ -45,6 +48,8 @@ ${lane.runs.map(
 
 	#head(lane: TimelineSessionAnswer): Html {
 		const { session, item, heldSince, runs, spending } = lane;
+		const you = this.#humanAndContext.laneYou(lane.humanSpokeAt);
+		const context = this.#humanAndContext.laneContext(lane.context);
 		const { project, scale, times } = this.#ground;
 		const reports = runs.some((run) => isReporting(run, scale));
 		const pulse = reports
@@ -55,10 +60,10 @@ ${lane.runs.map(
 		if (item === undefined || heldSince === undefined) {
 			const inPlaceOfItem =
 				handingOff ?? html`<span class="muted">holds nothing</span>`;
-			return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${inPlaceOfItem}${this.#waits(lane.questions)}${laneSpending(spending)}</div>`;
+			return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${inPlaceOfItem}${this.#waits(lane.questions)}${you}${context}<span class="tl-held"></span>${laneSpending(spending)}</div>`;
 		}
 		const beforeItem = handingOff === undefined ? html`` : html`${handingOff} `;
-		return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${beforeItem}${this.#holds(item)}${this.#waits(lane.questions)}<span class="tl-held muted">held for ${times.elapsedSince(heldSince)}</span>${laneSpending(spending)}</div>`;
+		return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${beforeItem}${this.#holds(item)}${this.#waits(lane.questions)}${you}${context}<span class="tl-held muted">held for ${times.elapsedSince(heldSince)}</span>${laneSpending(spending)}</div>`;
 	}
 
 	// The words of a session whose handoff has started.

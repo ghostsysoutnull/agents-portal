@@ -74,7 +74,7 @@ test("a session that holds nothing says the words in place of 'holds nothing', a
 
 	assert.match(
 		markup,
-		/Session 37<\/a><\/strong> <span class="tl-title tl-ho-text" [^>]*>Handing off started<\/span><span class="sp-rate/,
+		/Session 37<\/a><\/strong> <span class="tl-title tl-ho-text" [^>]*>Handing off started<\/span><span class="tl-you".*?<span class="tl-ctx".*?<span class="tl-held"><\/span><span class="sp-rate/,
 	);
 	assert.doesNotMatch(markup, /holds nothing|tl-quiet/);
 });
@@ -105,7 +105,7 @@ test("a session that holds nothing and waits for an answer says the words, then 
 
 	assert.match(
 		head,
-		/>Handing off started<\/span><span class="tl-waits"><button [^>]*>\? waits for your answer, for 30 s<\/button><\/span><span class="sp-rate/,
+		/>Handing off started<\/span><span class="tl-waits"><button [^>]*>\? waits for your answer, for 30 s<\/button><\/span><span class="tl-you".*?<span class="tl-ctx".*?<span class="tl-held"><\/span><span class="sp-rate/,
 	);
 });
 

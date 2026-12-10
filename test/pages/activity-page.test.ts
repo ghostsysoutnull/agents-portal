@@ -346,3 +346,11 @@ test("the feed shows commits and pushes, each a line, and leaves out no entry", 
 		6,
 	);
 });
+
+test("the Activity page's main is wide", async () => {
+	const { text } = await (await portalWithProject()).getPage(
+		"/projects/AP/activity",
+	);
+
+	assert.match(text, /<main class="wide">/);
+});

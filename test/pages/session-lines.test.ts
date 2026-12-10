@@ -146,6 +146,8 @@ test("a session's card has the figures last sign of life, tokens and money, in t
 		(figures?.[1] ?? "").match(/<span class="muted">([^<]*)<\/span>/g),
 		[
 			'<span class="muted">Last sign of life</span>',
+			'<span class="muted">You last spoke</span>',
+			'<span class="muted">Context</span>',
 			'<span class="muted">Tokens</span>',
 			'<span class="muted">Money (estimate)</span>',
 		],

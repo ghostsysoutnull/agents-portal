@@ -1238,7 +1238,9 @@ from another part of this doc or of [Telegram](telegram.md), this part holds.
 - **Each live session is a card:** a green edge on its left, and a head with a green
   ground: "Session 21", its agent, and the mark "live". Under the head, what it holds,
   as before, then one line of three figures: "Last sign of life", "Tokens" and "Money
-  (estimate)", each a word and its figure. Then its runs, and the fold of its finished
+  (estimate)", each a word and its figure. Since AP-264, "You last spoke" and "Context"
+  stand after "Last sign of life":
+  [when the human last spoke](human-and-context.md), "What the page shows". Then its runs, and the fold of its finished
   runs, inside the card. The sessions found dead keep their table, inside the panel
   Sessions after the cards, under the heading "Found dead since the last handoff".
 - **A run is a mark** in the column "Run", as in the section "Work": "main" for the main

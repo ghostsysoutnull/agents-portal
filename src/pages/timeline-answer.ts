@@ -1,5 +1,6 @@
 import type { AnswerPlace } from "../record/questions.ts";
 import type { ActivityEntry, WorkItemAnswer } from "./activity-answer.ts";
+import type { ContextAnswer } from "./session-context-pill.ts";
 
 // What GET /projects/{project}/timeline answers, as the Activity page reads
 // it: times are text, and only the fields the panel shows are named.
@@ -67,6 +68,8 @@ export type TimelineSessionAnswer = {
 	readonly session: { readonly number: number; readonly name?: string };
 	readonly item?: WorkItemAnswer;
 	readonly heldSince?: string;
+	readonly humanSpokeAt?: string;
+	readonly context?: ContextAnswer;
 	readonly runs: readonly TimelineRunAnswer[];
 	readonly happened: readonly ActivityEntry[];
 	readonly questions: readonly TimelineQuestionAnswer[];

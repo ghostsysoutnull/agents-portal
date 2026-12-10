@@ -1,6 +1,7 @@
 import type { AnswerPlace } from "../record/questions.ts";
 import type { BranchAnswer } from "./commit-answer.ts";
 import type { NumberAndTitle } from "./group-answer.ts";
+import type { ContextAnswer } from "./session-context-pill.ts";
 import type { WorkAnswer } from "./work-answer.ts";
 
 // What GET /projects/{project}/activity answers, as the Activity page reads
@@ -53,6 +54,8 @@ export type LiveSession = WorkItemPlace & {
 	readonly runs: readonly RunAnswer[];
 	readonly item?: WorkItemAnswer;
 	readonly heldSince?: string;
+	readonly humanSpokeAt?: string;
+	readonly context?: ContextAnswer;
 };
 
 export type DeadSession = {
