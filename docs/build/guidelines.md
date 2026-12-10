@@ -205,7 +205,7 @@ In every folder, once the work item's checks pass:
 3. **Run `npm test`, on the commit as it is now.** It is the lead's one run for the work
    item: the developer's report is not proof, and this run checks this session's commit
    and the others' together. The lead reads the output cut down to the counts and the
-   failures.
+   failures. A push whose commits change only docs takes no run.
 4. **Push:** `git push origin HEAD:main`. It is the same command in every folder.
 5. **A push that is refused** means another session pushed in between. Go back to
    step 2. With many sessions that can happen more than once for one work item.
