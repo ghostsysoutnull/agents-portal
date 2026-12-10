@@ -1,6 +1,6 @@
 # Design part 20: when the human last spoke to a session, and how full its context is
 
-Status: written on 2026-12-09, with AP-259. Not agreed and not built.
+Status: agreed on 2026-12-09, with AP-259. Not built.
 
 It follows the [scope](../scope/scope.md), "When the human last spoke to a session, and
 how full its context is". The look is in the sample the human agreed,
@@ -282,7 +282,7 @@ Four work items, in this order. Each is named here with what the human gets from
 
 | Work item | What the human gets |
 | --- | --- |
-| The portal knows when the human last spoke to each session | Nothing to see yet: the portal takes the prompts' reports, records them, and `activity` and `timeline` answer `humanSpokeAt`. |
-| The portal knows how full each session's context is | Nothing to see yet: the address for the status line, the event, and `context` in both answers. |
-| The Activity page shows both figures, and is wider | "you 13 min ago" and "ctx 91%" in each lane's head and each card, as on the sample. |
-| The setup guide adds the sixth setting and the status line's lines, and this machine gets both | The figures fill in on this machine, and a new machine gets them from the guide. |
+| AP-262, the portal knows when the human last spoke to each session | Nothing to see yet: the portal takes the prompts' reports, records them, and `activity` and `timeline` answer `humanSpokeAt`. |
+| AP-263, the portal knows how full each session's context is | Nothing to see yet: the address for the status line, the event, and `context` in both answers. |
+| AP-264, the Activity page shows both figures, and is wider | "you 13 min ago" and "ctx 91%" in each lane's head and each card, as on the sample. |
+| AP-265, the setup guide adds the sixth setting and the status line's lines, and this machine gets both | The figures fill in on this machine, and a new machine gets them from the guide. |
