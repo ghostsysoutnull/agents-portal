@@ -178,7 +178,8 @@ hold.
 - **The human says which session builds what.** With no word on it, a session claims
   nothing, a work item it would create included: it asks, and names the work item it
   would take and what the human gets from it. A go-ahead on a scope or a design is no
-  word to build it. A retrospective that is due starts as `/lead` says.
+  word to build it. In this build a retrospective that is due is told to the human and starts only at
+  the human's word, whatever `/lead` says of it.
 - **Before a claim, the session reads what the others hold,** in its briefing or on the
   Activity page. When its work item and one of theirs would change the same file under
   `src/` or `test/`, it tells the human, who chooses other work for it.
