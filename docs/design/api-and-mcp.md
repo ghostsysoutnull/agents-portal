@@ -1509,6 +1509,16 @@ rules in full.
 - **To try the portal out,** start a second one with its own `PORT` and `DATABASE_FILE`.
   The line it prints at start names its data file, and its silence limit when that is
   not 30 minutes.
+- **The line the portal prints at its start names no page and no address but two,**
+  since AP-246: where it listens, and where every page and every address is listed. It
+  reads "The portal listens on http://127.0.0.1:4270, every page and address is listed
+  at http://127.0.0.1:4270/api, data file " and the file, and then, when the silence
+  limit is not 30 minutes, ", silence limit 5 minutes". Until then it named `/api`,
+  `/mcp/{project}`, `/v1/logs`, `/setup` and six of the pages, and fell behind each time
+  a page was added: [the review of the addresses](addresses-review.md) has what was
+  found. The page at `/api` is made from the code's own table of routes, so the line
+  cannot fall behind again. It starts with "The portal listens", which
+  `tools/time-answers.ts` waits for.
 
 The settings were added on 2026-12-05, with S1-13, D-02 and D-03.
 

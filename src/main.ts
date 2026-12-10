@@ -14,6 +14,7 @@ import type { LogOutput } from "./logging/log-output.ts";
 import { Logger } from "./logging/logger.ts";
 import { McpEndpoint } from "./mcp/mcp-endpoint.ts";
 import { Pages } from "./pages/pages.ts";
+import { PAGES_AND_API_ADDRESS } from "./pages/project-paths.ts";
 import { ActivityFeed } from "./record/activity-feed.ts";
 import { Archive } from "./record/archive.ts";
 import { Briefings } from "./record/briefings.ts";
@@ -408,7 +409,8 @@ export function startedLine({
 	databaseFile,
 	silenceLimit,
 }: Settings): string {
-	const listens = `The portal listens on ${portalAddressOf(port)}/api, /mcp/{project}, /v1/logs, /setup and the pages at /, /projects/{project}, /projects/{project}/activity, /projects/{project}/items/{item}, /projects/{project}/slices/{slice} and /projects/{project}/epics/{epic}`;
+	const address = portalAddressOf(port);
+	const listens = `The portal listens on ${address}, every page and address is listed at ${address}${PAGES_AND_API_ADDRESS}`;
 	const silence =
 		Temporal.Duration.compare(silenceLimit, DEFAULT_SILENCE_LIMIT) !== 0
 			? `, silence limit ${silenceLimit.total("minutes")} minutes`

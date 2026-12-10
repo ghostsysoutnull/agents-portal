@@ -610,7 +610,8 @@ page was loaded, and a section with nothing in it saying so in one line.
   So are the slices in the history on a work item's page.
 - **"Put the slices in order"** names no slice and has no link.
 
-**The line the portal prints when it starts** names the new page's address.
+**The line the portal prints when it starts** names the new page's address. Since
+AP-246 it names no page: [the API design](api-and-mcp.md), "Where the portal listens".
 
 ### Epics in the record (AP-78)
 
@@ -918,7 +919,8 @@ line.
 
 **The line the portal prints when it starts** names the new page's address after the
 Slice page's, so its list of pages ends "/projects/{project}/items/{item},
-/projects/{project}/slices/{slice} and /projects/{project}/epics/{epic}".
+/projects/{project}/slices/{slice} and /projects/{project}/epics/{epic}". Since
+AP-246 it names no page: [the API design](api-and-mcp.md), "Where the portal listens".
 
 **What AP-80 leaves as it is:** the briefing, the MCP tools and the Quality page.
 
