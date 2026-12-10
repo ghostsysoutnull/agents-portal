@@ -51,7 +51,7 @@ no tokens. Reports are batched and sent about every 5 seconds.
 
 ### Switching it on
 
-Five settings, once per machine, in the human's own Claude Code settings:
+Six settings, once per machine, in the human's own Claude Code settings:
 
 ```json
 "env": {
@@ -59,9 +59,13 @@ Five settings, once per machine, in the human's own Claude Code settings:
   "OTEL_LOGS_EXPORTER": "otlp",
   "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
   "OTEL_EXPORTER_OTLP_ENDPOINT": "<the portal's address>",
-  "OTEL_LOG_TOOL_DETAILS": "1"
+  "OTEL_LOG_TOOL_DETAILS": "1",
+  "OTEL_LOG_USER_PROMPTS": "1"
 }
 ```
+
+**The sixth setting, `OTEL_LOG_USER_PROMPTS`, makes Claude Code send the text of the
+prompts; [human and context](human-and-context.md) says what the portal keeps.**
 
 **The fifth setting gives the sub-agents their names.** Added on 2026-12-05, with AP-42
 and agreed by the human. Without it the portal still works, and shows every sub-agent

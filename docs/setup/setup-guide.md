@@ -194,22 +194,63 @@ Then the steps that stay with the human:
   the server `agents-portal` when Claude Code asks, and type `/lead`. A session started
   before the registration was written does not have the tools.
 - **Telemetry,** once for the machine. Run `printenv OTEL_EXPORTER_OTLP_ENDPOINT`, and
-  read `~/.claude/settings.json`, when there is one. Look in its `env` for these five:
+  read `~/.claude/settings.json`, when there is one. Look in its `env` for these six:
 
   ```json
   "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
   "OTEL_LOGS_EXPORTER": "otlp",
   "OTEL_EXPORTER_OTLP_PROTOCOL": "http/json",
   "OTEL_EXPORTER_OTLP_ENDPOINT": "{portal}",
-  "OTEL_LOG_TOOL_DETAILS": "1"
+  "OTEL_LOG_TOOL_DETAILS": "1",
+  "OTEL_LOG_USER_PROMPTS": "1"
   ```
+
+  The sixth makes Claude Code send the text of the prompts and of the model's answers
+  to the portal, which keeps only the time of a prompt.
 
   - **An address that is not this portal's,** in the file or printed by `printenv`, or
     a file that is not JSON: say what you found and where the reports go now. Change
     nothing and ask nothing. `localhost` with the same port is this portal.
-  - **All five are there with these values:** say nothing.
+  - **All six are there with these values:** say nothing.
   - **Otherwise** some or all are missing, and no other address is named: show the
-    missing ones, and ask whether you may add them. On a no, add nothing.
+    missing ones, and ask whether you may add them. On a no, add nothing. A machine with
+    the first five and not the sixth is this case: show the sixth, and say what it sends.
+- **The status line,** once for the machine, so that the Activity page shows how full
+  each session's context is. Read `statusLine` in `~/.claude/settings.json`. Only the
+  human's own settings: when the repository's `.claude/settings.json` names a status
+  line, say that its sessions show that one, and change nothing there.
+  - **None:** ask whether you may write `~/.claude/agents-portal-status-line.py`, which
+    reads the JSON on its standard input as `data`, adds the lines below, and prints the
+    model's name and the share. Then name it in `statusLine`, as
+    `{"type": "command", "command": "python3 ~/.claude/agents-portal-status-line.py"}`.
+  - **A command that runs one script you can read:** show the lines below, fitted to the
+    script's language, and ask whether you may add them where the script has `data`.
+  - **Anything else,** such as a command that is no file, or a script that sends the
+    share already: say what you found and change nothing.
+  - **No `curl` on the machine:** say so and add nothing.
+  - **On a no,** add nothing.
+
+  ```python
+  # Agents Portal: send the share of the context used when it changes.
+  import json, os, subprocess
+  used = (data.get("context_window") or {}).get("used_percentage")
+  if used is not None and data.get("session_id"):
+      sent = os.path.expanduser("~/.cache/agents-portal/context-" + data["session_id"])
+      last = open(sent).read() if os.path.exists(sent) else None
+      if last != str(used):
+          os.makedirs(os.path.dirname(sent), exist_ok=True)
+          open(sent, "w").write(str(used))
+          body = json.dumps({"claudeCodeSessionId": data["session_id"], "usedPercentage": used})
+          subprocess.Popen(
+              ["curl", "-s", "-m", "2", "-o", "/dev/null", "-H", "content-type: application/json",
+               "-d", body, "{portal}/api/context"],
+              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+              start_new_session=True,
+          )
+  ```
+
+  The script runs every few seconds and a call costs the portal about 35 ms, so the lines
+  send a share only when it differs from the one sent last for that session.
 - **The tab's title,** once for the machine: in Windows Terminal, "Suppress title
   changes" is turned off for the profile, under Settings, the profile, Advanced.
 - **Telegram** is off for a new project. Its switch is on the project's Activity page.

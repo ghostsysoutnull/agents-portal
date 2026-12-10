@@ -43,11 +43,19 @@ as before, and the agent names the ones that are still open:
     and where the reports go now, changes nothing and asks nothing. Claude Code sends
     its reports to one address only, so a change here would cut off whatever gets them
     today.
-  - **The five settings are there, with this portal's address:** it says nothing.
-  - **Otherwise** some or all of the five are missing, and no other address is named:
+  - **The six settings are there, with this portal's address:** it says nothing.
+  - **Otherwise** some or all of the six are missing, and no other address is named:
     it shows the missing ones and asks whether it may add them. On a no it adds
     nothing, and the setup is done all the same. A machine with no settings file, and
-    one that got four of the five before the fifth was added, are both this case.
+    one that got five of the six before the sixth was added, are both this case. The
+    sixth, `OTEL_LOG_USER_PROMPTS`, makes Claude Code send the text of the prompts and of
+    the model's answers; the portal keeps only the time of a prompt.
+- **The status line,** once for the machine, with AP-265. The agent reads `statusLine` in
+  your own settings: with none it asks whether it may write a small script and name it;
+  with a script it can read it shows the lines that send the share of the context used
+  and asks whether it may add them; with anything else it says what it found and changes
+  nothing. The lines send a share only when it changes. [Human and
+  context](human-and-context.md), "Setting up", has them.
 - **The tab's title,** once for the machine: "Suppress title changes" in Windows
   Terminal. The agent cannot see it, so it only says so.
 
@@ -219,7 +227,7 @@ AP-29, the check of the setup guide, is done on this machine, in another reposit
 with the line above and nothing else.
 
 - **Before it:** AP-18, the Projects page, so that the new project is seen on it.
-- **It cannot show the telemetry step:** this machine has the five settings already.
+- **It cannot show the telemetry step:** this machine has the first five settings already, and the sixth is added at AP-265.
   The check says so.
 - **Tried on 2026-12-08,** with real sessions on a second portal and no human at
   them: a new repository was set up in 7 turns, one set up before came out with every

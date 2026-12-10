@@ -339,12 +339,14 @@ bash tools/telegram.sh disconnect   # forget the bot and the chat
 
 ## Telemetry
 
-Claude Code sends its reports to the portal when five settings are in
+Claude Code sends its reports to the portal when six settings are in
 `~/.claude/settings.json`. [Capture](../design/capture.md), "Switching it on", lists
 them. On this machine four were added on 2026-12-05, and the file as it was before is
 kept beside it as `settings.json.before-telemetry`. The fifth,
 `OTEL_LOG_TOOL_DETAILS`, was added later the same day: it makes the reports carry the
-real names of sub-agents, where they said `custom` before.
+real names of sub-agents, where they said `custom` before. The sixth,
+`OTEL_LOG_USER_PROMPTS`, makes them carry the prompts, of which the portal keeps only
+the time.
 
 - **A session sends reports only if it started after the settings were added.**
 - **Every Claude Code session on the machine sends them,** whatever its project. The

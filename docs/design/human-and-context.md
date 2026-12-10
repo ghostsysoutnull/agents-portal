@@ -2,7 +2,8 @@
 
 Status: agreed on 2026-12-09, with AP-259. Built so far, on 2026-12-09: the prompts and
 `humanSpokeAt`, with AP-262; the context's tokens, the address and `context`, with
-AP-263; the page, with AP-264.
+AP-263; the page, with AP-264. AP-265 builds the setup: the guide's sixth setting and
+status line lines.
 
 It follows the [scope](../scope/scope.md), "When the human last spoke to a session, and
 how full its context is". The look is in the sample the human agreed,
@@ -254,20 +255,28 @@ answers of `activity` and `timeline`, and writes every number and length as they
 **The lines,** in Python, for a script that has its input as `data`:
 
 ```python
-# Agents Portal: the share of the context used, for the Activity page.
+# Agents Portal: send the share of the context used when it changes.
+import json, os, subprocess
 used = (data.get("context_window") or {}).get("used_percentage")
 if used is not None and data.get("session_id"):
-    import json, subprocess
-    body = json.dumps({"claudeCodeSessionId": data["session_id"], "usedPercentage": used})
-    subprocess.Popen(
-        ["curl", "-s", "-m", "2", "-o", "/dev/null", "-H", "content-type: application/json",
-         "-d", body, "{portal}/api/context"],
-        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        start_new_session=True,
-    )
+    sent = os.path.expanduser("~/.cache/agents-portal/context-" + data["session_id"])
+    last = open(sent).read() if os.path.exists(sent) else None
+    if last != str(used):
+        os.makedirs(os.path.dirname(sent), exist_ok=True)
+        open(sent, "w").write(str(used))
+        body = json.dumps({"claudeCodeSessionId": data["session_id"], "usedPercentage": used})
+        subprocess.Popen(
+            ["curl", "-s", "-m", "2", "-o", "/dev/null", "-H", "content-type: application/json",
+             "-d", body, "{portal}/api/context"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
 ```
 
 - **`{portal}`** is the portal's address, which the guide fills in as it does elsewhere.
+- **It sends only a share that differs** from the one sent last for that session, kept
+  in a small file under `~/.cache/agents-portal/`: a call costs the portal about 35 ms,
+  and the status line runs every few seconds.
 - **A portal that does not answer** costs the script nothing: `curl` gives up after 2
   seconds, in a process of its own, and says nothing.
 - **A machine with no `curl`:** the guide's step says so and adds nothing.
