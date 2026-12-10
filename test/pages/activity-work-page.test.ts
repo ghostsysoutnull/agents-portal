@@ -55,7 +55,7 @@ test("the section stands above Sessions, inside the part the page's script puts 
 	const page = await activityPage(await portalWithProject());
 
 	const places = [
-		"<main>",
+		'<main class="wide">',
 		"<h2>Work",
 		'<section class="panel"><h2>Sessions</h2>',
 		"</main>",

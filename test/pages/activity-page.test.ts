@@ -235,7 +235,7 @@ test("the head is inside the part the page's script puts in place, with the line
 
 	assert.match(
 		page,
-		/<main>\n<header class="page-head">[\s\S]*<div class="tg">[\s\S]*<\/header>/,
+		/<main class="wide">\n<header class="page-head">[\s\S]*<div class="tg">[\s\S]*<\/header>/,
 	);
 });
 

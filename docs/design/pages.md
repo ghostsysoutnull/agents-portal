@@ -156,8 +156,9 @@ The sample has the look. What it cannot show is here.
   top of the window as the head does. It is a `nav` with the label "Pages".
 - **The row stands in the same place on every page,** since AP-268, on a sample the human
   agreed: [the row kept in place](samples/row-of-links-in-place-look.html). A page of
-  about 72rem, such as Activity, stays centred as before, and its row alone reaches out to
-  the 86rem of the wide pages, so both its ends stand where they do there. The window
+  about 72rem stays centred as before, and its row alone reaches out to the 86rem of the
+  wide pages, so both its ends stand where they do there. Since AP-272 the Activity page
+  is a wide page too, and only the pages that say a thing does not exist are of 72rem. The window
   keeps room for its scrollbar whether the page scrolls or not.
 - **A page with no head gets one that holds the row alone,** above what the page has
   now: the pages that say a project, a thing of a project or a period does not exist,

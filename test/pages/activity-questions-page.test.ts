@@ -67,7 +67,7 @@ function dataOf(page: string): { markup: string; data: unknown } {
 }
 
 function mainOf(page: string): string {
-	return /<main>[\s\S]*<\/main>/.exec(page)?.[0] ?? "";
+	return /<main class="wide">[\s\S]*<\/main>/.exec(page)?.[0] ?? "";
 }
 
 // The openers in "Work"

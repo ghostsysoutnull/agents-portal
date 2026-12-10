@@ -71,6 +71,7 @@ ${telegramSwitchScript(SWITCH_CALL_LIMIT)}
 ${questionDialog(this.#project.key)}
 ${questionDialogScript(ANSWER_CALL_LIMIT)}`,
 			main: this.#main(),
+			mainClass: "wide",
 		});
 	}
 

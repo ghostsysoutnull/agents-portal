@@ -221,8 +221,8 @@ waits stands between the context and "held for".
 **Both are as of the page's last update,** every 5 seconds, as the page's other times
 are. Nothing counts on between two updates.
 
-**The page is wider:** its `main` has the class `wide`, 86rem in place of 72rem, which
-the Retrospective page has already.
+**The page is wide already,** since AP-272: its `main` has the class `wide`, 86rem, as
+every other page of a project has.
 
 **Rules for every page** in [the pages](pages.md) hold: the page reads only the
 answers of `activity` and `timeline`, and writes every number and length as they say.
