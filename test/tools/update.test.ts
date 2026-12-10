@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { lstatSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { ServiceScene } from "./service-scene.ts";
+import { REGISTERED_PORT, ServiceScene } from "./service-scene.ts";
 
 let scene: ServiceScene;
 let installed: string;
@@ -14,6 +14,9 @@ beforeEach(() => {
 	scene.forgetCalls();
 });
 afterEach(() => scene.remove());
+
+// The scene's .mcp.json names another port than the service's 4270.
+const NOT_INSTALLED = `The worktree script was not installed: .mcp.json names port ${REGISTERED_PORT}, and this service answers on 4270.\n`;
 
 function update() {
 	return scene.run("portal-service.sh", ["update"]);
@@ -31,7 +34,7 @@ test("update brings the service's folder to a pushed change of the code and rest
 	assert.equal(run.code, 0);
 	assert.equal(
 		run.stdout,
-		`OK: the service's folder holds ${pushed.slice(0, 7)} "Tell the time"; the portal was restarted and answers on http://127.0.0.1:4270\n`,
+		`${NOT_INSTALLED}OK: the service's folder holds ${pushed.slice(0, 7)} "Tell the time"; the portal was restarted and answers on http://127.0.0.1:4270\n`,
 	);
 	assert.equal(scene.headOfServiceFolder(), pushed);
 	assert.deepEqual(restarts(), ["systemctl restart agents-portal"]);
@@ -49,11 +52,12 @@ test("update clears the count of failed starts before it restarts the service", 
 	);
 });
 
-test("update leaves the portal running when the commits change only docs/, test/, .claude/ and CLAUDE.md", () => {
+test("update leaves the portal running when the commits change only docs/, test/, .claude/, .agents-portal/ and CLAUDE.md", () => {
 	const pushed = scene.commit("Write it down", {
 		"docs/running.md": "How.\n",
 		"test/a.test.ts": "// A test.\n",
 		".claude/agents/tester.md": "A tester.\n",
+		".agents-portal/worktree-steps.sh": "echo steps\n",
 		"CLAUDE.md": "The index.\n",
 	});
 
@@ -61,7 +65,7 @@ test("update leaves the portal running when the commits change only docs/, test/
 
 	assert.equal(
 		run.stdout,
-		`OK: the service's folder holds ${pushed.slice(0, 7)} "Write it down"; the portal was not restarted, as the new commits change only docs/, test/, .claude/ or CLAUDE.md\n`,
+		`${NOT_INSTALLED}OK: the service's folder holds ${pushed.slice(0, 7)} "Write it down"; the portal was not restarted, as the new commits change only docs/, test/, .claude/, .agents-portal/ or CLAUDE.md\n`,
 	);
 	assert.equal(scene.headOfServiceFolder(), pushed);
 	assert.deepEqual(restarts(), []);
@@ -82,7 +86,7 @@ test("update with nothing new says the folder holds the commit already, and rest
 
 	assert.equal(
 		run.stdout,
-		`OK: the service's folder holds ${installed.slice(0, 7)} "The portal" already, and the portal runs it; it was not restarted\n`,
+		`${NOT_INSTALLED}OK: the service's folder holds ${installed.slice(0, 7)} "The portal" already, and the portal runs it; it was not restarted\n`,
 	);
 	assert.deepEqual(restarts(), []);
 });
@@ -244,7 +248,7 @@ test("a service stopped with stop is not started by update, which brings its fol
 	assert.equal(run.code, 0);
 	assert.equal(
 		run.stdout,
-		`OK: the service's folder holds ${pushed.slice(0, 7)} "Tell the time"; the service is stopped, and the portal runs it once it is started with: bash tools/portal-service.sh start\n`,
+		`${NOT_INSTALLED}OK: the service's folder holds ${pushed.slice(0, 7)} "Tell the time"; the service is stopped, and the portal runs it once it is started with: bash tools/portal-service.sh start\n`,
 	);
 	assert.equal(scene.headOfServiceFolder(), pushed);
 	assert.deepEqual(restarts(), []);
@@ -290,6 +294,67 @@ test("update is refused when the service's folder is a symbolic link to a build 
 	assert.ok(lstatSync(scene.serviceFolder).isSymbolicLink());
 });
 
+for (const [machine, prepareMachine] of [
+	["with systemd", () => {}],
+	["with no systemd", () => scene.takeSystemdAway()],
+] as const) {
+	test(`${machine}, update is refused when the service's folder is on a branch, and changes nothing`, () => {
+		prepareMachine();
+		scene.git(scene.serviceFolder, "switch", "--quiet", "-c", "service");
+		scene.commit("Tell the time", { "src/main.ts": "// Two.\n" });
+		scene.forgetCalls();
+
+		const run = update();
+
+		assert.equal(run.code, 1);
+		assert.equal(
+			run.stderr,
+			`FAILED: ${scene.serviceFolder} is on the branch service, so a session may build there; the service's folder has no branch, and it is left as it is: move it away, then run bash tools/portal-service.sh install\n`,
+		);
+		assert.equal(scene.headOfServiceFolder(), installed);
+		assert.equal(
+			scene.git(scene.serviceFolder, "branch", "--show-current"),
+			"service",
+		);
+		assert.deepEqual(restarts(), []);
+	});
+}
+
+test("update takes a service's folder in the middle of a rebase, which has no branch", () => {
+	scene.git(scene.serviceFolder, "switch", "--quiet", "-c", "service");
+	scene.stopRebaseAtBreak(scene.serviceFolder);
+	const pushed = scene.commit("Tell the time", { "src/main.ts": "// Two.\n" });
+
+	const run = update();
+
+	assert.equal(run.code, 0, run.stderr);
+	assert.equal(scene.headOfServiceFolder(), pushed);
+});
+
+test("a service's folder on a branch with origin not reached is refused for origin, as the fetch comes first", () => {
+	scene.git(scene.serviceFolder, "switch", "--quiet", "-c", "service");
+	scene.git(
+		scene.main,
+		"remote",
+		"set-url",
+		"origin",
+		join(scene.folder, "gone.git"),
+	);
+
+	const run = update();
+
+	assert.equal(run.code, 1);
+	assert.match(
+		run.stderr,
+		/\nFAILED: origin is not reached, so nothing changed; run this again when it is\n$/,
+	);
+	assert.doesNotMatch(run.stderr, /is on the branch/);
+	assert.equal(
+		scene.git(scene.serviceFolder, "branch", "--show-current"),
+		"service",
+	);
+});
+
 test("a service stopped with stop gets the dependencies of the pushed code from update", () => {
 	scene.commit("A new dependency", {
 		"package-lock.json": '{ "lockfileVersion": 3, "packages": {} }\n',
@@ -312,7 +377,7 @@ test("a portal that is down after a push that did not start, with no older commi
 	assert.match(down.stderr, /the portal is down\n$/);
 	assert.equal(
 		run.stdout,
-		`OK: the service's folder holds ${mended.slice(0, 7)} "Mend it"; the portal was restarted and answers on http://127.0.0.1:4270\n`,
+		`${NOT_INSTALLED}OK: the service's folder holds ${mended.slice(0, 7)} "Mend it"; the portal was restarted and answers on http://127.0.0.1:4270\n`,
 	);
 	assert.ok(scene.isActive());
 });

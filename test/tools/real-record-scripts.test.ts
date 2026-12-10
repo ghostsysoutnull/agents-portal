@@ -129,30 +129,3 @@ test("telegram.sh with DATABASE_FILE runs the code of its own folder beside that
 		`node src/telegram/telegram-command.ts status in ${scene.main} on /tmp/trial.sqlite\n`,
 	);
 });
-
-for (const command of ["ready", "remove"]) {
-	test(`worktree.sh ${command} refuses the name service, and makes nothing`, () => {
-		const run = scene.run("worktree.sh", [command, "service"]);
-
-		assert.equal(run.code, 1);
-		assert.equal(
-			run.stderr,
-			"FAILED: service is the name of the folder the portal runs, which no session builds in; choose another name\n",
-		);
-		assert.equal(
-			scene.git(scene.main, "worktree", "list").split("\n").length,
-			1,
-		);
-	});
-}
-
-test("worktree.sh ready still makes a worktree of another name, with its dependencies", () => {
-	const run = scene.run("worktree.sh", ["ready", "second"]);
-
-	assert.equal(run.code, 0);
-	assert.ok(
-		scene
-			.calls()
-			.includes(`npm ci in ${join(scene.folder, "agents-portal-second")}`),
-	);
-});

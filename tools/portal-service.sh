@@ -9,7 +9,9 @@
 #   update      Brings the service's folder to main of origin, and restarts
 #               the portal when that changed what it runs. Run it after each
 #               push. "update again" tries once more a commit that did not
-#               start.
+#               start. The real service's update also runs the worktree
+#               script's install in that folder, when its .mcp.json names the
+#               service's port.
 #   start       Starts it.
 #   stop        Stops it. Nothing is lost: the record is a file.
 #   restart     Stops and starts it, on the code the service's folder has.
@@ -58,7 +60,11 @@ ANSWER_PAUSE_SECONDS=0.5
 LAST_LINES=15
 # The portal runs none of these, so commits that change them alone need no
 # restart.
-PATHS_NOT_RUN=(':!docs/' ':!test/' ':!.claude/' ':!CLAUDE.md')
+PATHS_NOT_RUN=(':!docs/' ':!test/' ':!.claude/' ':!.agents-portal/' ':!CLAUDE.md')
+# Bash ends with these for a program it cannot run, and for one it does not
+# find.
+CANNOT_RUN_STATUS=126
+NOT_FOUND_STATUS=127
 
 is_real_service() {
 	[ "$SERVICE" = "$REAL_SERVICE" ]
@@ -271,9 +277,18 @@ install_second() {
 
 refuse_foreign_service_folder() {
 	refuse_link_for_service_folder
-	if [ -e "$SERVICE_FOLDER" ] && ! is_worktree_of_this_repository "$SERVICE_FOLDER"; then
+	[ -e "$SERVICE_FOLDER" ] || return 0
+	is_worktree_of_this_repository "$SERVICE_FOLDER" ||
 		fail "$SERVICE_FOLDER is not a worktree of this repository; it is left as it is"
-	fi
+	refuse_service_folder_on_branch
+}
+
+# A session may build on a branch. A folder in the middle of a rebase has no
+# branch, and is not refused.
+refuse_service_folder_on_branch() {
+	local branch
+	branch="$(git -C "$SERVICE_FOLDER" symbolic-ref --quiet --short HEAD)" || return 0
+	fail "$SERVICE_FOLDER is on the branch $branch, so a session may build there; the service's folder has no branch, and it is left as it is: move it away, then run bash tools/portal-service.sh install"
 }
 
 # A link could lead to a folder where a session builds.
@@ -491,6 +506,7 @@ require_service_worktree() {
 		fail "there is no service's folder at $SERVICE_FOLDER yet; make it with: bash tools/portal-service.sh install"
 	is_worktree_of_this_repository "$SERVICE_FOLDER" ||
 		fail "$SERVICE_FOLDER is not a worktree of this repository; it is left as it is"
+	refuse_service_folder_on_branch
 }
 
 bring_to() {
@@ -511,6 +527,7 @@ bring_while_stopped() {
 	move_service_folder "$1"
 	install_dependencies "$SERVICE_FOLDER" ||
 		fail "the dependencies of $(described "$1") could not be installed in $SERVICE_FOLDER, and the service is stopped; run this again"
+	install_worktree_script
 	echo "OK: the service's folder holds $(described "$1"); the service is stopped, and the portal runs it once it is started with: bash tools/portal-service.sh start"
 }
 
@@ -521,10 +538,11 @@ bring_without_restart() {
 	install_dependencies "$SERVICE_FOLDER" ||
 		fail "the dependencies of $(described "$pushed") could not be installed in $SERVICE_FOLDER, and nothing was restarted; $(whether_it_answers); run this again"
 	echo "$pushed" >"$ANSWERED_FILE"
+	install_worktree_script
 	if [ "$pushed" = "$answered" ]; then
 		echo "OK: the service's folder holds $(described "$pushed") already, and the portal runs it; it was not restarted"
 	else
-		echo "OK: the service's folder holds $(described "$pushed"); the portal was not restarted, as the new commits change only docs/, test/, .claude/ or CLAUDE.md"
+		echo "OK: the service's folder holds $(described "$pushed"); the portal was not restarted, as the new commits change only docs/, test/, .claude/, .agents-portal/ or CLAUDE.md"
 	fi
 }
 
@@ -553,6 +571,7 @@ restart_on() {
 		roll_back "$(described "$pushed") did not start" "$answered"
 	fi
 	echo "$pushed" >"$ANSWERED_FILE"
+	install_worktree_script
 	echo "OK: the service's folder holds $(described "$pushed"); the portal was restarted and answers on http://127.0.0.1:$PORTAL_PORT"
 }
 
@@ -577,6 +596,42 @@ whether_it_answers() {
 		echo "the portal still answers"
 	else
 		echo "the portal does not answer"
+	fi
+}
+
+# install makes this clone known to the portal that the service's folder's
+# .mcp.json names. Git tracks that file, and it names port 4270 in every copy
+# of this repository, so install runs only for the real service on that port.
+# What it writes comes before update's own last line, which the operator reads.
+install_worktree_script() {
+	is_real_service || return 0
+	local registered_port
+	registered_port="$(port_of_registration)"
+	if [ -z "$registered_port" ]; then
+		echo "The worktree script was not installed: .mcp.json names no port of the portal."
+	elif [ "$registered_port" != "$PORTAL_PORT" ]; then
+		echo "The worktree script was not installed: .mcp.json names port $registered_port, and this service answers on $PORTAL_PORT."
+	else
+		run_worktree_install
+	fi
+}
+
+port_of_registration() {
+	sed -n 's|.*"url": *"http://[^"]*:\([0-9]*\)/mcp/.*|\1|p' "$SERVICE_FOLDER/.mcp.json" 2>/dev/null |
+		head -n 1 || true
+}
+
+# What install writes, on either of its outputs, goes on the standard output.
+# Whatever it ends with, update ends with 0: the portal runs the pushed code all
+# the same.
+run_worktree_install() {
+	local written status=0
+	written="$(cd "$SERVICE_FOLDER" &&
+		python3 "$SERVICE_FOLDER/templates/worktree-script.py" install 2>&1)" || status=$?
+	if [ "$status" -eq "$CANNOT_RUN_STATUS" ] || [ "$status" -eq "$NOT_FOUND_STATUS" ]; then
+		echo "The worktree script was not installed: python3 could not be run."
+	elif [ -n "$written" ]; then
+		echo "$written"
 	fi
 }
 

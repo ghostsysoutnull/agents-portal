@@ -133,6 +133,20 @@ test("install keeps the branch the config names, over the one the main folder's 
 	assert.equal(await mainBranchOf(clones, clone), "main");
 });
 
+// Git refuses a write of the config while config.lock is there, as while a
+// make writes it.
+test("install writes the main branch in the config only when it differs from the one there", async (t) => {
+	const clones = new WorktreeClones(t);
+	const clone = await clones.cloneWithNoRemote();
+	await clones.nameMainBranch(clone, "main");
+	writeRegistration(clone, NO_PORTAL_URL);
+	writeFileSync(join(clone, ".git", "config.lock"), "");
+
+	const run = await install(clones, clone);
+
+	assert.deepEqual(run, { code: 0, stdout: NOT_ANSWERED, stderr: "" });
+});
+
 test("install passes over a config that names a branch that is not there", async (t) => {
 	const portal = await standIn(t);
 	const clones = new WorktreeClones(t);

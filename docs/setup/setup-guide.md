@@ -18,7 +18,8 @@ nothing behind.
 
 - You are at the top of a git clone: `git rev-parse --show-toplevel` prints the folder
   you are in.
-- `python3 --version` says 3.9 or newer.
+- `python3 --version` says 3.9 or newer: the two scripts of `/lead`, the repository
+  script and the worktree script need it.
 
 When either fails, stop, write nothing, and tell the human which.
 
@@ -125,7 +126,7 @@ out.
 **The three skills:** for `lead`, `handoff` and `retrospective`, copy each file of
 `"{folder}/templates/skills/NAME/"` to `.claude/skills/NAME/`, over an older one of the
 portal's. Other files in those folders stay. Note which files differed before: you name
-them in step 8.
+them in step 9.
 
 ## 7. Install the repository script
 
@@ -135,11 +136,38 @@ It tells the portal of this clone's commits and pushes.
 python3 "{folder}/templates/repository-script.py" install
 ```
 
-It prints one line. When the line starts with `Refused`, keep it for step 8 and go on:
+It prints one line. When the line starts with `Refused`, keep it for step 9 and go on:
 the sessions work without the script, and the portal shows no commits of this
 repository.
 
-## 8. Tell the human
+## 8. Install the worktree script
+
+It makes, brings up to date and removes worktrees of this clone, a folder for each
+session. Its `install` names the clone's main branch, the branch new worktrees start
+from, copies the script into the clone's git folder, and makes the clone known to the
+portal.
+
+```
+python3 "{folder}/templates/worktree-script.py" install
+```
+
+It prints one line.
+
+- **The line says to name the branch with `--main-branch`:** when
+  `git rev-parse --verify --quiet HEAD` prints nothing, the repository has no commit
+  yet, and no branch to name. Do not ask: keep the line for step 9. Otherwise ask the
+  human which branch new worktrees start from, such as `origin/main`, and run it again
+  with the answer:
+
+  ```
+  python3 "{folder}/templates/worktree-script.py" install --main-branch THE-BRANCH
+  ```
+
+- **Any other line that starts with `Refused`,** and a second refusal: keep it for
+  step 9 and go on. The sessions work without the script, and the project's Worktrees
+  page says how to make the clone known later.
+
+## 9. Tell the human
 
 Commit nothing: the files are the human's to commit. Add no line to `CLAUDE.md`. Say,
 in a few lines:
@@ -147,7 +175,15 @@ in a few lines:
 - The project's key, and its page: `{portal}/projects/THE-KEY`.
 - Each file you wrote or changed, and each skill of the portal's that differed before
   you replaced it.
-- The line the repository script printed.
+- The line the repository script printed, and the line the worktree script printed.
+  When the repository has no commit yet, say that the worktree script's `install` is
+  run again once it has one.
+- The command that makes a worktree, from any folder of the clone:
+  `python3 "$(git rev-parse --git-common-dir)/agents-portal-worktrees/worktree.py" make NAME`.
+- That a project names its own steps for a new worktree, such as installing its
+  dependencies, in `.agents-portal/worktree-steps.sh`. The worktree script runs that
+  file with `bash` in the worktree, after it makes it and after it brings it up to
+  date.
 - Any file you wrote that `.gitignore` keeps out of git.
 - Whether `.claude/settings.local.json` sets `CLAUDE_CODE_DISABLE_TERMINAL_TITLE` to
   another value: it wins over the repository's.

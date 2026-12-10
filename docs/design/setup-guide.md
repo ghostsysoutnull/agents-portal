@@ -10,7 +10,10 @@ elsewhere, and what step 1 checks. Built the same day, with AP-28: the address a
 guide's text. A tester's trial with real sessions added one rule: what a setup that
 stopped half way leaves, and how it is taken up again. Changed the same day, with
 AP-197: the registration is written before the project is created, so that a refused
-registration leaves nothing behind, and the guide says that you must be at the session. The check, AP-29, is not made yet.
+registration leaves nothing behind, and the guide says that you must be at the session. Changed on
+2026-12-09, with AP-228: the guide installs the worktree script in step 8, and step 9
+tells the human what it said, the command that makes a worktree and where a project
+names its own steps. The check, AP-29, is not made yet.
 
 How an agent puts a new repository on the portal. [The API and the tools](api-and-mcp.md),
 "Setting up a repository", lists what setting up writes. This part says where the agent
@@ -87,7 +90,7 @@ In this order. The agent checks everything before it writes anything: steps 1 to
 write nothing.
 
 1. **Check the place.** It is at the top of a git clone, and `python3` is 3.9 or
-   newer: the two scripts of `/lead` and the repository script need it. When either
+   newer: the two scripts of `/lead`, the repository script and the worktree script need it. When either
    fails, the agent stops, writes nothing and says which. Git's version is not checked
    here: the repository script checks it in step 7, and the sessions work without that
    script.
@@ -138,8 +141,22 @@ write nothing.
 7. **Install the repository script:** `python3 {folder}/templates/repository-script.py
    install`. When it refuses, the agent tells you its line and goes on: the sessions
    work without it, and the portal shows no commits of this repository.
-8. **Tell the human:** the project's key and the address of its page, each file written
-   or changed, what the repository script said, and the steps of yours that are open.
+8. **Install the worktree script,** since AP-228: `python3
+   "{folder}/templates/worktree-script.py" install`, in the clone. It names the clone's
+   main branch, copies the script into the clone's git folder, and makes the clone
+   known to the portal: [worktrees](worktrees.md), "Where a clone is" and "The main
+   branch". It prints one line. When the line says to name the branch with
+   `--main-branch`, the agent asks you which branch new worktrees start from, as
+   `origin/main` names one, and runs it again with `--main-branch` and your answer.
+   Any other line that starts with "Refused", and a second refusal, the agent keeps
+   for step 9 and goes on: the sessions work without the script, and the Worktrees
+   page says how to make the clone known later. A repository with no commit yet has
+   no branch to name: the agent does not ask, keeps the line, and says that `install`
+   is run again once the repository has a commit.
+9. **Tell the human:** the project's key and the address of its page, each file written
+   or changed, what the repository script and the worktree script said, the command
+   that makes a worktree, that a project names its own steps for a new worktree in
+   `.agents-portal/worktree-steps.sh`, and the steps of yours that are open.
    Telemetry is looked at here, as "What you do" says. The agent also says so when
    `.gitignore` keeps a file it wrote out of git, and when
    `.claude/settings.local.json` sets `CLAUDE_CODE_DISABLE_TERMINAL_TITLE` to another

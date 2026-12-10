@@ -744,7 +744,7 @@ def install(named_branch: Optional[str]) -> None:
     registration = Registration.from_mcp_file(top_folder(Git(os.getcwd())))
     clone = Clone.here()
     branch = main_branch_for(clone, named_branch)
-    clone.git.run("config", MAIN_BRANCH_SETTING, branch)
+    name_main_branch(clone, branch)
     copy_script(clone.own_folder())
     try:
         tell_portal(registration, clone.main_folder)
@@ -752,6 +752,13 @@ def install(named_branch: Optional[str]) -> None:
         print(NOT_ANSWERED_LINE)
         return
     print(f"OK: the portal knows this clone at {clone.main_folder}, and its main branch is {branch}.")
+
+
+def name_main_branch(clone: Clone, branch: str) -> None:
+    """Written only when it differs, so that an install meets no make that writes the config at the same
+    moment: git refuses a write while another holds config.lock."""
+    if branch != clone.main_branch.name:
+        clone.git.run("config", MAIN_BRANCH_SETTING, branch)
 
 
 def top_folder(git: Git) -> Path:

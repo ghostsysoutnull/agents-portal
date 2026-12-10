@@ -135,6 +135,34 @@ test("a command names the folder inside double quotes", async () => {
 	);
 });
 
+test("the guide installs the worktree script from the portal's folder", async () => {
+	const portal = new Portal();
+
+	const { text } = await portal.getPage("/setup");
+
+	assert.ok(
+		text.includes(
+			`python3 "${THIS_FOLDER}/templates/worktree-script.py" install`,
+		),
+	);
+});
+
+test("the guide's steps run from 1 to 9 in order, the worktree script's before telling the human", () => {
+	const text = readFileSync(join(THIS_FOLDER, GUIDE_IN_FOLDER), "utf8");
+
+	const steps = text.match(/^## \d+\. .+$/gm) ?? [];
+
+	assert.deepEqual(steps.slice(-3), [
+		"## 7. Install the repository script",
+		"## 8. Install the worktree script",
+		"## 9. Tell the human",
+	]);
+	assert.deepEqual(
+		steps.map((step) => Number.parseInt(step.slice(3), 10)),
+		[1, 2, 3, 4, 5, 6, 7, 8, 9],
+	);
+});
+
 test("the guide of this repository from a portal on another port names only that portal", async () => {
 	const portal = new PlacedPortal(ANOTHER_PORT, THIS_FOLDER);
 

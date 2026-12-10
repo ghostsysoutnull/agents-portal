@@ -9,7 +9,11 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { type RunOptions, ServiceScene } from "./service-scene.ts";
+import {
+	REGISTERED_PORT,
+	type RunOptions,
+	ServiceScene,
+} from "./service-scene.ts";
 
 let scene: ServiceScene;
 beforeEach(() => {
@@ -206,6 +210,56 @@ test("install is refused when the service's folder is a symbolic link to a build
 	assert.ok(!existsSync(scene.unitFile));
 });
 
+test("install is refused when the service's folder is on a branch, and changes nothing", () => {
+	scene.git(
+		scene.main,
+		"worktree",
+		"add",
+		"--quiet",
+		"-b",
+		"service",
+		scene.serviceFolder,
+		"origin/main",
+	);
+	scene.write(join(scene.oldRecordFolder, "portal.sqlite"), "the record");
+
+	const run = install();
+
+	assert.equal(run.code, 1);
+	assert.equal(
+		run.stderr,
+		`FAILED: ${scene.serviceFolder} is on the branch service, so a session may build there; the service's folder has no branch, and it is left as it is: move it away, then run bash tools/portal-service.sh install\n`,
+	);
+	assert.equal(
+		scene.git(scene.serviceFolder, "branch", "--show-current"),
+		"service",
+	);
+	assert.equal(
+		scene.read(join(scene.oldRecordFolder, "portal.sqlite")),
+		"the record",
+	);
+	assert.ok(!existsSync(scene.unitFile));
+});
+
+test("install takes a service's folder in the middle of a rebase, which has no branch", () => {
+	scene.git(
+		scene.main,
+		"worktree",
+		"add",
+		"--quiet",
+		"-b",
+		"service",
+		scene.serviceFolder,
+		"origin/main",
+	);
+	scene.stopRebaseAtBreak(scene.serviceFolder);
+
+	const run = install();
+
+	assert.equal(run.code, 0, run.stderr);
+	assert.ok(existsSync(scene.unitFile));
+});
+
 test("update is refused when the service's folder is not a worktree of this repository", () => {
 	install();
 	scene.git(scene.main, "worktree", "remove", "--force", scene.serviceFolder);
@@ -372,6 +426,24 @@ test("a second portal runs the folder install is run in, with its port and data 
 		"the record",
 	);
 	assert.ok(!existsSync(scene.serviceFolder));
+});
+
+test("a second portal's update runs no worktree script, though .mcp.json names its port", () => {
+	scene.makeServiceFolder();
+	install({
+		extra: { ...trial, PORT: REGISTERED_PORT },
+		cwd: scene.serviceFolder,
+	});
+	const pushed = scene.commit("Tell the time", { "src/main.ts": "// Two.\n" });
+
+	const run = scene.run("portal-service.sh", ["update"], {
+		extra: { PORTAL_SERVICE: "agents-portal-trial" },
+	});
+
+	assert.equal(
+		run.stdout,
+		`OK: the service's folder holds ${pushed.slice(0, 7)} "Tell the time"; the portal was restarted and answers on http://127.0.0.1:${REGISTERED_PORT}\n`,
+	);
 });
 
 test("a second portal installed from a service's folder is brought to the pushed code by update under its name", () => {

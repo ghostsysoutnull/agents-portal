@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { afterEach, beforeEach, test } from "node:test";
-import { type Extra, ServiceScene } from "./service-scene.ts";
+import { type Extra, REGISTERED_PORT, ServiceScene } from "./service-scene.ts";
 
 let scene: ServiceScene;
 beforeEach(() => {
@@ -258,7 +258,7 @@ test("update after install with a PORT keeps the port in the service, and asks i
 
 	assert.equal(
 		run.stdout,
-		`OK: the service's folder holds ${pushed.slice(0, 7)} "Tell the time"; the portal was restarted and answers on http://127.0.0.1:4271\n`,
+		`The worktree script was not installed: .mcp.json names port ${REGISTERED_PORT}, and this service answers on 4271.\nOK: the service's folder holds ${pushed.slice(0, 7)} "Tell the time"; the portal was restarted and answers on http://127.0.0.1:4271\n`,
 	);
 	assert.match(unit(), /^Environment=PORT=4271$/m);
 });

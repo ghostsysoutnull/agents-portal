@@ -1,10 +1,15 @@
 # Design part 18: worktrees
 
 Agreed on 2026-12-08, with AP-222, with the sample of the page. AP-224 built "The folder a session works in", and AP-225 the script's `list` and
-`install`, where a clone is, the main branch and `clone-located`. AP-227 built "The
+`install`, where a clone is, the main branch and `clone-located`. AP-226 built the
+Worktrees page with no button, and its address. AP-227 built "The
 script"'s `make`, `bring-up-to-date` and `remove`, the address
-`POST /projects/{project}/worktrees/reports` and the three worktree events. Nothing else
-of it is built. A reviewer read the whole of it with AP-237, on 2026-12-08, and its faults were
+`POST /projects/{project}/worktrees/reports` and the three worktree events. AP-228
+built the setup guide's step that installs the script, this build's own steps,
+`.agents-portal/worktree-steps.sh`, `install` that writes the main branch only when it
+differs, `tools/portal-service.sh update` that runs the service's folder's `install`,
+its refusal of a service's folder on a branch, and the removal of `tools/worktree.sh`.
+The page's three buttons and their addresses, AP-229, are not built yet. A reviewer read the whole of it with AP-237, on 2026-12-08, and its faults were
 mended in making, removing, the refusals and the environment.
 
 It says how to make what the [scope](../scope/scope.md) lists under "Worktrees": the
@@ -173,6 +178,14 @@ and that is what it is.
   they wrote. Bringing the worktree up to date runs them again.
 - **This build's file** installs the dependencies when `package-lock.json` changed, as
   `install_dependencies` in `tools/portal-places.sh` does today. It loads nvm itself.
+  It runs with `set -eo pipefail`, sources `tools/portal-places.sh` from the folder it
+  runs in, the worktree's, which sets names, reads git for them, and defines
+  functions, and calls `install_dependencies` with that folder, so the service's
+  script and the steps install alike. It fails as that function fails: nvm not
+  there, or `npm ci` failing. nvm loads and `nvm use` finds npm with the portal's
+  environment: tried by the reviewer of AP-228 on 2026-12-09, with `env -i` and
+  `setsid`. A commit that changes only this file does not restart the portal:
+  `.agents-portal/` joins the folders that the service does not run.
 - **Steps that need a program outside the `PATH` below** set it themselves, as this
   build's file loads nvm. Run from the terminal they get its `PATH`, and from the page
   they do not.
@@ -318,7 +331,7 @@ branch named: with none it lists the worktrees all the same. It answers with:
 
 **A branch of that name that is there already** and that no worktree is on is taken
 over: the worktree is made on it, and step 4 brings it up to date. It is what
-`tools/worktree.sh` does today, and it is how a branch left by a removal that was cut
+`tools/worktree.sh` did, and it is how a branch left by a removal that was cut
 short is used again.
 
 **A conflict when a branch is taken over:** with `--undo-conflict`, which the portal
@@ -556,7 +569,31 @@ work there is not seen, and the record will lack this change." and goes on.
 **The copy in a clone is the script as it was at its `install`.** `install` run again
 brings it up to date. This build's `tools/portal-service.sh update` runs the service's
 folder's own copy of `install`, once that folder is up to date, so the page and the
-terminal run the same script here.
+terminal run the same script here. `install` reads the portal's address from the
+service's folder's `.mcp.json`, which git tracks, and which names port 4270 and the
+project AP in every copy of this repository. So `update` runs it only when that
+address is the service's own:
+
+- **It runs it** after an `update` of the real service with systemd that ends with
+  "OK", the service stopped included, when the port in `.mcp.json` is the port the
+  service's unit answers on. It runs it with the service's folder as its working
+  folder, as `python3 {service's folder}/templates/worktree-script.py install`.
+- **Otherwise it runs none,** and writes why: "The worktree script
+  was not installed: .mcp.json names port {port}, and this service answers on
+  {port}." for another port, "The worktree script was not installed: .mcp.json names
+  no port of the portal." when it names none or is not there, and nothing for a second
+  portal, whose `.mcp.json` names
+  the real portal, or with no systemd, where no unit says the port.
+- **What `install` writes,** on either of its outputs, `update` writes on its standard
+  output before its own last line, which stays last: the operator reads `update`'s
+  last line to know whether the portal was restarted, not restarted or is stopped.
+  The line of why none was run stands there too. A portal that is stopped gives "Installed. The portal did
+  not answer". Whatever `install` ends with, `update` still ends with 0, as the portal
+  runs the pushed code all the same; when `install` could not be run at all, as with
+  no `python3`, the line is "The worktree script was not installed: {why}".
+- **`install` writes the main branch in the config only when it differs** from what is
+  there, so that an `update` meets no `make` that writes the config at the same moment:
+  git refuses a write while another holds `config.lock`, ending with 255.
 
 **After a run from the terminal that changed something,** the script tells the portal,
 with `POST /projects/{project}/worktrees/reports`, and waits 5 seconds at most. When
@@ -869,7 +906,13 @@ The scope's "Added to that choice" holds here too. This design adds:
   the worktree may hold work by then.
 - **The script no longer refuses the name `service`.** That name is this build's own.
   `tools/portal-service.sh install` refuses a service's folder that is on a branch
-  in its place.
+  in its place, and so does `update`, after its fetch and before the service's folder
+  or the service changes: "{folder} is on the
+  branch {branch}, so a session may build there; the service's folder has no branch,
+  and it is left as it is: move it away, then run bash tools/portal-service.sh
+  install". A folder in the middle of a rebase has no branch, and is not refused. The script leaves the service's folder alone by its own
+  rules: it has no branch, so bringing it up to date and removing it are refused, and
+  making `service` meets "{folder} is there already."
 
 ## The docs that change when it is built
 

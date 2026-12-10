@@ -12,14 +12,38 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-const TOOLS = resolve(import.meta.dirname, "../../tools");
-const SCRIPTS = [
-	"portal-places.sh",
-	"portal-service.sh",
-	"start-portal.sh",
-	"telegram.sh",
-	"worktree.sh",
+const THIS_FOLDER = resolve(import.meta.dirname, "../..");
+// The files of this repository that the scene's repository holds as they are
+// here.
+const COPIED = [
+	"tools/portal-places.sh",
+	"tools/portal-service.sh",
+	"tools/start-portal.sh",
+	"tools/telegram.sh",
+	"templates/worktree-script.py",
+	".agents-portal/worktree-steps.sh",
 ];
+
+// The port the scene's .mcp.json names: never the real portal's, and one where
+// nothing listens, so that the worktree script's install there finds no portal.
+export const REGISTERED_PORT = "9";
+
+const REGISTRATION = `${JSON.stringify(
+	{
+		mcpServers: {
+			"agents-portal": {
+				type: "http",
+				url: `http://127.0.0.1:${REGISTERED_PORT}/mcp/AP`,
+			},
+		},
+	},
+	null,
+	"\t",
+)}\n`;
+
+// The worktree script's line when it finds no portal at the address.
+export const NOT_ANSWERED =
+	"Installed. The portal did not answer: run install again when it runs.";
 
 // What a script did: its exit code and what it wrote.
 export type Run = {
@@ -51,6 +75,9 @@ const GIT_SHUT_OUT: Extra = {
 	GIT_COMMITTER_NAME: "Ada Lovelace",
 	GIT_COMMITTER_EMAIL: "ada@example.com",
 };
+
+// The worktree script's wait for the portal, in seconds.
+const SCRIPT_WAIT: Extra = { PORTAL_SCRIPT_TIMEOUT: "1" };
 
 // systemd, curl, npm, node, nvm and sleep are stood in for by scripts of the
 // scene, which note what they were asked in the file calls; curl notes the
@@ -114,8 +141,9 @@ esac`,
 };
 
 // A repository of its own in the system's temporary folder: a bare origin,
-// the main folder cloned from it with the scripts of tools/ as they are here,
-// and a home folder of its own.
+// the main folder cloned from it with the scripts of tools/, the worktree
+// script and this build's steps for a worktree as they are here, and a home
+// folder of its own.
 export class ServiceScene {
 	readonly folder = mkdtempSync(join(tmpdir(), "portal-service-"));
 	readonly origin = join(this.folder, "origin.git");
@@ -143,12 +171,13 @@ export class ServiceScene {
 			this.origin,
 		);
 		this.#git(this.folder, "clone", "--quiet", this.origin, this.main);
-		mkdirSync(join(this.main, "tools"));
-		for (const script of SCRIPTS) {
-			copyFileSync(join(TOOLS, script), join(this.main, "tools", script));
+		for (const path of COPIED) {
+			mkdirSync(dirname(join(this.main, path)), { recursive: true });
+			copyFileSync(join(THIS_FOLDER, path), join(this.main, path));
 		}
 		this.commit("The portal", {
 			".gitignore": "node_modules/\ndata/\n",
+			".mcp.json": REGISTRATION,
 			".nvmrc": "26\n",
 			"package.json": "{}\n",
 			"package-lock.json": '{ "lockfileVersion": 3 }\n',
@@ -190,23 +219,19 @@ export class ServiceScene {
 		args: readonly string[],
 		{ extra = {}, cwd = this.main }: RunOptions = {},
 	): Run {
-		const ran = spawnSync("bash", [join(cwd, "tools", script), ...args], {
-			cwd,
-			env: this.environment(extra),
-			encoding: "utf8",
-		});
-		return { code: ran.status, stdout: ran.stdout, stderr: ran.stderr };
+		return this.#bash([join(cwd, "tools", script), ...args], { extra, cwd });
+	}
+
+	// Runs this build's steps for a worktree in a folder, as the worktree
+	// script does.
+	runSteps(cwd: string, extra: Extra = {}): Run {
+		return this.#bash([".agents-portal/worktree-steps.sh"], { extra, cwd });
 	}
 
 	// Runs one function of a script of tools/, which the script holds back
 	// from running its command when it is sourced.
 	runFunction(script: string, name: string, args: readonly string[]): Run {
-		const ran = spawnSync(
-			"bash",
-			["-c", `. tools/${script}; "$@"`, script, name, ...args],
-			{ cwd: this.main, env: this.environment(), encoding: "utf8" },
-		);
-		return { code: ran.status, stdout: ran.stdout, stderr: ran.stderr };
+		return this.#bash(["-c", `. tools/${script}; "$@"`, script, name, ...args]);
 	}
 
 	environment(extra: Extra = {}): NodeJS.ProcessEnv {
@@ -217,6 +242,7 @@ export class ServiceScene {
 		return {
 			...env,
 			...GIT_SHUT_OUT,
+			...SCRIPT_WAIT,
 			HOME: this.home,
 			PATH: `${join(this.#standIn, "bin")}:${process.env.PATH}`,
 			NVM_DIR: join(this.#standIn, "nvm"),
@@ -291,9 +317,30 @@ export class ServiceScene {
 		rmSync(join(this.#standIn, "npm-fails"), { force: true });
 	}
 
+	// python3 is stood in for by a script with this body.
+	standInPython(body: string): void {
+		const path = join(this.#standIn, "bin/python3");
+		writeFileSync(path, `#!/usr/bin/env bash\n${body}\n`);
+		chmodSync(path, 0o755);
+	}
+
 	// The portal does not come up on these commits.
 	breakCommits(...commits: string[]): void {
 		this.write(join(this.#standIn, "broken"), `${commits.join("\n")}\n`);
+	}
+
+	// A rebase that stops at once, with nothing changed: HEAD has no branch
+	// then.
+	stopRebaseAtBreak(folder: string): void {
+		this.git(
+			folder,
+			"-c",
+			"sequence.editor=sed -i 1ibreak",
+			"rebase",
+			"--quiet",
+			"--interactive",
+			"HEAD",
+		);
 	}
 
 	headOfServiceFolder(): string {
@@ -309,6 +356,18 @@ export class ServiceScene {
 			chmodSync(path, 0o755);
 		}
 		this.write(join(this.#standIn, "nvm/nvm.sh"), "nvm() { return 0; }\n");
+	}
+
+	#bash(
+		args: readonly string[],
+		{ extra = {}, cwd = this.main }: RunOptions = {},
+	): Run {
+		const ran = spawnSync("bash", args, {
+			cwd,
+			env: this.environment(extra),
+			encoding: "utf8",
+		});
+		return { code: ran.status, stdout: ran.stdout, stderr: ran.stderr };
 	}
 
 	#git(cwd: string, ...args: string[]): string {

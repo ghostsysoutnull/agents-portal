@@ -150,17 +150,25 @@ hold.
   record is".
 - **Every other folder** is a git worktree beside it, named after it and after a name the
   human chooses: `agents-portal-<name>`, on the branch `<name>`, which follows `main` of
-  `origin`. With no name given, the name is `second`.
-- **The human runs `bash tools/worktree.sh ready <name>` before each session in such a
-  folder,** then starts Claude Code there. It makes the folder, or brings it up to date,
-  and installs its dependencies. A folder with changes that are not committed is left
-  as it is, and the script says so.
+  `origin`. The worktree script makes it, the one every project on the portal has:
+  [worktrees](../design/worktrees.md). `bash tools/portal-service.sh update` installs
+  its copy in the clone. From any folder of the clone it is run as
+  `python3 "$(git rev-parse --git-common-dir)/agents-portal-worktrees/worktree.py"`,
+  written `worktree.py` below.
+- **The human runs `worktree.py make <name>` once, and `worktree.py bring-up-to-date
+  <name>` before each later session in that folder,** then starts Claude Code there.
+  Both run this build's own steps, `.agents-portal/worktree-steps.sh`, which install
+  the dependencies when their list changed. A folder with changes that are not
+  committed is not brought up to date, and the script says so.
 - **One session in each folder, and as many folders as the human wants.** Each further
   session has a folder under a name of its own.
-- **The human removes a folder that is no longer needed,** once no session is at work
-  in it, with `bash tools/worktree.sh remove <name>`. The script refuses a folder that
-  holds work that is not committed or not pushed. It does not see a session at work
-  there.
+- **The human removes a folder that is no longer needed** with `worktree.py remove
+  <name>`. The script refuses a folder that holds work that is not committed or not
+  pushed.
+- **The script sees a live session at work in a folder:** it asks the portal, and
+  refuses to bring that folder up to date or to remove it while the session is live.
+  When the portal does not answer, the script says that a session at work there is not
+  seen, and goes on.
 - **A session changes no file in another session's folder,** and runs no command there.
 - **No session uses `git stash`.** All the folders share one stash, so one session could
   take out what another put in.

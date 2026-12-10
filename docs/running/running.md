@@ -39,7 +39,13 @@ restart had to wait until that session's code was committed.
 
 - **It is a git worktree with no branch,** at a commit of `main` on `origin`. No session
   is started in it, and nothing is changed or committed there by hand.
-- **`bash tools/worktree.sh` refuses the name `service`,** for `ready` and for `remove`.
+- **A service's folder that is on a branch is refused** by `install` and by `update`,
+  before anything changes: a session may build there. The line says to move it away,
+  then run `install`. A folder in the middle of a rebase has no branch, and is not
+  refused. Since AP-228, in place of `tools/worktree.sh`, which refused the name
+  `service`. The worktree script leaves the folder alone by its own rules: it has no
+  branch, so bringing it up to date and removing it are refused, and making `service`
+  meets "{folder} is there already."
 - **A folder of that name that is not a worktree of this repository,** or a symbolic
   link of that name, is left as it is, and `install` and `update` are refused.
 - **`restart`, `start`, `stop`, `status` and `logs` work on the same service from every
@@ -62,11 +68,27 @@ runs it after every push, with a time limit of 5 minutes.
 2. It puts the service's folder at `main` of `origin`, and installs the dependencies
    when their list changed since they were last installed whole.
 3. It restarts the service and waits until the portal answers, as above.
-4. It says in one line which commit the service's folder holds now, and whether the
-   portal was restarted.
+4. Since AP-228, once the folder is at the pushed code and the portal answers on it, or
+   the service is stopped, it runs the worktree script's `install` from the service's
+   folder, `python3 {service's folder}/templates/worktree-script.py install`, and
+   writes what it says. That brings the copy of the script in the clone up to date,
+   names the main branch and makes the clone known to the portal:
+   [worktrees](../design/worktrees.md), "The copy in a clone is the script as it was at
+   its install". An `update` that fails runs none.
+5. Its last line says which commit the service's folder holds now, and whether the
+   portal was restarted. It stays last: the operator reads it.
 
+- **The worktree script's `install` runs only for the real service,** and only when
+  the port in the service's folder's `.mcp.json` is the port the service answers on:
+  `.mcp.json` names 4270 in every copy of this repository, and `install` tells the
+  portal it names. On another port the line says "The worktree script was not
+  installed: .mcp.json names port 4270, and this service answers on 4271.", and with no
+  port there, that `.mcp.json` names none. A stopped portal gives "Installed. The
+  portal did not answer". Whatever `install` ends with, `update` ends with 0; when
+  `python3` cannot be run, the line says so.
 - **Nothing is restarted** when the commits that came in changed only files under
-  `docs/`, `test/` or `.claude/`, or `CLAUDE.md`: the portal runs none of them. Nor when
+  `docs/`, `test/`, `.claude/` or `.agents-portal/`, or `CLAUDE.md`: the portal runs
+  none of them. `.agents-portal/` joined them with AP-228. Nor when
   the folder is at `main` of `origin` already, that commit is the last one the portal
   answered on, and the service is active. The line says which.
 - **When the dependencies cannot be installed, or the portal does not answer in the 20
@@ -86,8 +108,9 @@ runs it after every push, with a time limit of 5 minutes.
   dependencies that may be half installed. The next `update` sees that the commit is not
   one the portal answered on, installs the dependencies again and goes on.
 - **`update` is refused, and nothing changes,** when `origin` is not reached, when the
-  service is not installed, when the service does not run the service's folder, and
-  when `git status` shows a tracked file changed in the service's folder. The line says
+  service is not installed, when the service does not run the service's folder, when
+  that folder is on a branch, and when `git status` shows a tracked file changed in the
+  service's folder. The line says
   which. Files that git does not track are left alone.
 - **A service that was stopped with `stop` is not started by `update`.** The folder is
   brought to the pushed code with its dependencies, and the line says that the portal
@@ -210,7 +233,8 @@ portal's settings.
 To try `update` itself, a second portal is installed from a service's folder: in a
 clone made for the trial, `git worktree add --detach ../<clone>-service origin/main`,
 then `install` there under a name of its own. `update` under that name, from the clone,
-then works on that folder and that service, as it does for the real one.
+then works on that folder and that service, as it does for the real one, but runs no
+worktree script's `install`: that folder's `.mcp.json` names the real portal.
 
 ## Timing the answers
 

@@ -2028,7 +2028,16 @@ what a repository already has.
    folder of the portal that runs, which the guide names. The script copies itself and its git hook into the clone's git
    folder, and sends the portal every commit that a branch has. It reads the portal's
    address and the project from the MCP registration of step 3.
-5. The next session in the repository starts with `/lead`.
+5. It installs the worktree script, since AP-228: in the clone, it runs
+   `python3 "{folder}/templates/worktree-script.py" install`. The script names the
+   clone's main branch, copies itself into the clone's git folder, and makes the clone
+   known to the portal with `POST /projects/{project}/clone`, from the same
+   registration. When it cannot name the main branch, the agent asks the human for one
+   and runs it again with `--main-branch`. In a repository with no commit yet there is
+   no branch to name: the agent does not ask, and says that `install` is run again once
+   the repository has a commit. [The setup guide](setup-guide.md), "What
+   the guide tells the agent", step 8, and [worktrees](worktrees.md), "The script".
+6. The next session in the repository starts with `/lead`.
 
 Step 4 was added on 2026-12-05, with AP-65. `install` refuses, with one line and
 changing nothing, a clone that is shallow, that keeps its hooks elsewhere with
