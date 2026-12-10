@@ -1,4 +1,4 @@
-type EventMark = {
+export type EventMark = {
 	readonly sign: string;
 	readonly word: string;
 	readonly colour: string;
@@ -12,6 +12,13 @@ const FINDING: EventMark = { sign: "◆", word: "finding", colour: "red" };
 const DEFECT: EventMark = { sign: "▲", word: "defect", colour: "red" };
 const COMMIT: EventMark = { sign: "●", word: "commit", colour: "violet" };
 const NOTE: EventMark = { sign: "✎", word: "note", colour: "grey" };
+
+// Not an entry of the feed: the lane's `handoffStartedAt`.
+export const HANDOFF_STARTED: EventMark = {
+	sign: "⇥",
+	word: "started its handoff",
+	colour: "teal",
+};
 
 const EVENT_MARKS: ReadonlyMap<string, EventMark> = new Map([
 	["item-claimed", CLAIMED],
@@ -38,6 +45,7 @@ export const LEGEND_MARKS: readonly EventMark[] = [
 	DEFECT,
 	COMMIT,
 	NOTE,
+	{ ...HANDOFF_STARTED, word: "its handoff started" },
 ];
 
 // What a kind of entry looks like on the timeline: its sign, the feed's word

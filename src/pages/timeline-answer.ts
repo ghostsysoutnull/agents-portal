@@ -72,6 +72,7 @@ export type TimelineSessionAnswer = {
 	readonly questions: readonly TimelineQuestionAnswer[];
 	// None for a session that has made no model request at all.
 	readonly spending?: TimelineSpendingAnswer;
+	readonly handoffStartedAt?: string;
 };
 
 export type TimelineAnswer = {

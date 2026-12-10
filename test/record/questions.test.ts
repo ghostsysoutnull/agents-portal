@@ -1011,6 +1011,7 @@ const DETAILS_OF_EVERY_KIND_THAT_LEAVES_OPEN: {
 	"project-created": { name: "Agents Portal" },
 	"session-started": { agent: "Claude Code" },
 	"session-seen": {},
+	"handoff-started": {},
 	"item-created": {
 		item: "AP-3",
 		kind: "task",

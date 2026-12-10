@@ -181,6 +181,10 @@ export type EventBody =
 			readonly details: { readonly epic: number };
 	  }
 	| {
+			readonly kind: "handoff-started";
+			readonly details: Record<string, never>;
+	  }
+	| {
 			readonly kind: "handoff-recorded";
 			readonly details: {
 				readonly done: string;

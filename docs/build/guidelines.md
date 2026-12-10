@@ -105,7 +105,7 @@ lead does two steps itself, and the operator, a sub-agent on Haiku, does the res
    check is clean.
 4. **When the operator made no call,** its report names the check that is not clean.
    The lead does what the entry below says for it, then makes the `handoff` call itself,
-   as the skill's steps 3 to 5 say. It does not start the operator again.
+   as the skill's steps 4 to 6 say. It does not start the operator again.
    - Changes that are not committed, a conflict in the rebase, tests that fail or were
      cancelled: into "left", as they are.
    - Commits that are not pushed: the lead pushes them when the tests passed and nothing

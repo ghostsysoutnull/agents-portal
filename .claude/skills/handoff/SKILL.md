@@ -10,13 +10,16 @@ one: what you record here, and what is in the repository, is all it has.
 
 ## Steps
 
-1. **Leave the repository readable.** Commit finished work if this repository's rules let
+1. **Say the handoff has started:** call `handing_off` with your session's number, before
+   anything else. The Activity page then shows the human that this session is handing
+   off. Whatever it answers, go on.
+2. **Leave the repository readable.** Commit finished work if this repository's rules let
    you. Whatever stays uncommitted goes into "left".
-2. **Write the three sections** below, once, in the call of step 3. Each is at most
+3. **Write the three sections** below, once, in the call of step 4. Each is at most
    1,000 characters; a longer one is refused, not cut. Seven entries of about 120
    characters stay inside that. Do not draft them in a file first or count them with a
    command: each further step reads your whole context again.
-3. **Call `handoff`** with your session's number, `done`, `left` and `learned`, and:
+4. **Call `handoff`** with your session's number, `done`, `left` and `learned`, and:
    - `itemsDone`: the work items you finished and did not call `finish` on. Each is one
      your session claimed. A defect comes with its `cause`: the id of the work item that
      introduced the fault, or `unknown`.
@@ -26,19 +29,19 @@ one: what you record here, and what is in the repository, is all it has.
 
    When the repository has a sub-agent that ends a session, it gets all of this in place
    of the call, as the paragraph below the steps says.
-4. **If the call is refused,** the line says what to fix. Fix it and call again: the
+5. **If the call is refused,** the line says what to fix. Fix it and call again: the
    session has not ended until the portal confirms. A section that is too long loses a
    whole entry, not a few words: one that is three characters over is refused again.
-5. **Once the portal has confirmed the handoff, set your tab's title:** run
+6. **Once the portal has confirmed the handoff, set your tab's title:** run
    `python3 .claude/skills/lead/tab-title.py N` with your session's number, from the top
    of the repository. Whatever it prints, and if the script is not there, go on.
-6. **Tell the human** in two or three lines what was handed off.
+7. **Tell the human** in two or three lines what was handed off.
 
 **When the repository has a sub-agent that ends a session,** its description says so,
-and what to give it. Do steps 1 and 2, then start it with everything step 3 names, in
-place of the call: it makes the call and does step 5. Go on at step 6 with its report.
+and what to give it. Do steps 1 to 3, then start it with everything step 4 names, in
+place of the call: it makes the call and does step 6. Go on at step 7 with its report.
 When it reports that it made no call, or that the call was refused, do with what it
-names as the repository's rules say, then do steps 3 to 5 yourself.
+names as the repository's rules say, then do steps 4 to 6 yourself.
 
 The handoff ends the session. Work after it starts with `/lead`.
 

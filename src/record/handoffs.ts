@@ -6,10 +6,12 @@ import {
 	FinishRules,
 	finishingEvents,
 } from "./finish-rules.ts";
+import { findHandoffStart } from "./handoff-start-reading.ts";
 import { noteEvent } from "./notes.ts";
 import { projectKeyOf } from "./project-key-of.ts";
 import { SectionTooLongError } from "./section-too-long-error.ts";
 import type { Sessions } from "./sessions.ts";
+import type { SignOfLife } from "./signs-of-life.ts";
 import { UnknownWorkItemError } from "./unknown-work-item-error.ts";
 import { WorkItemArchivedError } from "./work-item-archived-error.ts";
 import { WorkItemHeldError } from "./work-item-held-error.ts";
@@ -67,6 +69,32 @@ export class Handoffs {
 		this.#sessions = sessions;
 		this.#claims = claims;
 		this.#finishRules = new FinishRules(workItems);
+	}
+
+	// Answers the time of the handoff that stands, the one started before when
+	// there is one, which a second start leaves as it is.
+	start({ project, session }: SignOfLife): Temporal.Instant {
+		this.#sessions.requireNotEnded(project, session);
+		const standing = this.#findStartOf(project, session);
+		if (standing !== undefined) {
+			return standing;
+		}
+		this.#log.add(handoffStartedEvent(project, session));
+		return this.#timeOfLastEvent(project);
+	}
+
+	#findStartOf(project: string, session: number): Temporal.Instant | undefined {
+		const events = this.#log.getEvents(project);
+		return findHandoffStart(events, this.#sessions, session);
+	}
+
+	// The log gives an event its time as it is added.
+	#timeOfLastEvent(project: string): Temporal.Instant {
+		const last = this.#log.getEvents(project).at(-1);
+		if (last === undefined) {
+			throw new Error(`The project ${project} has no event.`);
+		}
+		return last.at;
 	}
 
 	record(handoff: NewHandoff): void {
@@ -140,6 +168,15 @@ function requireSectionsFit({ done, left, learned }: NewHandoff): void {
 			throw new SectionTooLongError(section, text.length, SECTION_LIMIT);
 		}
 	}
+}
+
+function handoffStartedEvent(project: string, session: number): NewEvent {
+	return {
+		project,
+		actor: { kind: "session", session },
+		kind: "handoff-started",
+		details: {},
+	};
 }
 
 function handoffEvent({

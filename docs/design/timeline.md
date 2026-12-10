@@ -4,7 +4,7 @@ Design part 13. Agreed on 2026-12-07, with AP-170. The `timeline` address is bui
 AP-174, and the panel with AP-175, with each run's model and effort and the switch that
 hides them, which the human added on the sample that day. A session that waits for
 the human's answer is shown since AP-176, built on 2026-12-08. A session whose handoff
-has started says so, agreed on 2026-12-09 with AP-261 on a sample, and not built. The
+has started says so, agreed on 2026-12-09 with AP-261 on a sample, and built that day. The
 [scope](../scope/scope.md), "The timeline", says what it is, and this doc says how it
 works. Its look and its motion were agreed on 2026-12-07 on a sample, with AP-163.
 
@@ -39,7 +39,8 @@ built, as in parts 10 and 11.
   sessions, step by step.
 - **The Activity page reads it,** beside `activity`, and shows it as its first panel.
 - **Nothing else.** No new kind of event, no new tool, nothing an agent does, and
-  nothing recorded. The answer of `activity` stays as it is, byte for byte.
+  nothing recorded. Since AP-261, one kind of event and one tool:
+  "A session whose handoff has started" below. The answer of `activity` stays as it is, byte for byte.
 
 ## The `timeline` address
 
@@ -325,30 +326,71 @@ asked before the window that still waits would be in no line of the window.
 
 The rules of AP-261, the timeline says when a session's handoff has started, agreed on
 2026-12-09 on [samples/handoff-on-timeline-look.html](samples/handoff-on-timeline-look.html),
-and not built. Its lane for session 74 is the look, and its markup and styles for it
+and built that day. Its lane for session 74 is the look, and its markup and styles for it
 are taken over as they are: `tl-ho-text` and `tl-hoev`. The human chose plain words
 over a pill, and to keep the lane's end as it is.
 
-- **The portal learns it from the agent.** The `/handoff` skill's first step calls the
-  tool `handing_off` with the session, before it writes the handoff. The portal records
-  one event, "handoff started", with the session and its time. A session that is
-  ended is refused, as on every call. A second call while the first stands changes
-  nothing: the first time counts.
-- **The words stop showing** when the session claims again, which takes it back to
-  work, and when it is found dead. Coming back from dead does not bring them back.
-- **`timeline` answers it:** a session whose handoff has started has
-  `handoffStartedAt`, its time. Any other session has none.
-- **The lane's head** says "Handing off started", in teal, right after the session's
-  name, before the work item it holds, if any. Under the pointer: "Its handoff
-  started at 20:12:20, 59 s ago."
-- **A "⇥"** stands in the row "what happened" where the handoff started, when that is
-  in the window. It is teal and bold, flashes when new as the other marks do, and
-  under the pointer says its clock time and "handoff started".
+- **The portal learns it from the agent.** The `/handoff` skill's first step, before
+  step 1, calls the tool `handing_off` with the session alone. The tool posts `{}` to
+  `POST /api/projects/{project}/sessions/{session}/handing-off`, which records one
+  event, `handoff-started`, done by the session, with no details, and answers with
+  `handoffStartedAt` and, as every call that names a session, `cameBack` when it has one. The tool answers "Session 12 has started its handoff."
+- **Who may call it:** as the handoff's own address, `#handOff` in
+  `src/api/session-addresses.ts`: `recordSignOfLife` goes first, so a session unknown
+  or ended is refused as on every call that names a session, and one taken for dead
+  comes back. The event is a sign of life, as every event a session does:
+  `src/record/sign-of-life-showing.ts` needs no change.
+- **A second call** while the first stands records nothing and answers the first time.
+  "Stands" is the next rule.
+- **A handoff stands** from its `handoff-started` until the session's next
+  `item-claimed` that is not a claim regained, which takes the session back to work; a
+  later `handing_off` starts a new one. A claim regained is the `item-claimed` that
+  `#cameBackTo` in `src/record/signs-of-life.ts` records when a session taken for dead
+  comes back: the `item-claimed` that comes straight after, in the log's order, the
+  `session-seen` that brought the session back, for the item its claim lapsed on. Times
+  do not tell it: the real clock gives each event of one `addAll` its own time, and a
+  fixed clock gives a session's own claim the time of its `session-seen`. A claim
+  regained does not end the handoff. Found dead, the session is not live and has no lane. If it
+  comes back, as after the computer slept, its handoff stands again, since it most
+  likely still is handing off.
+- **What it cannot catch:** a session that goes back to work without a new claim, such
+  as one that claims again the work item it holds, which records no `item-claimed`
+  (`Claims.begin` in `src/record/claims.ts`), still says "Handing off started".
+- **`timeline` answers it:** a session whose handoff stands has `handoffStartedAt`, the
+  time of its `handoff-started`. Any other session has no such key. It is read in the
+  same pass over the log as the reports and the questions (`src/record/timeline.ts`).
+- **No reader of the feed sees it.** The event makes no line in the feed
+  (`src/record/activity-feed.ts` answers none for a kind it does not name), so no line
+  on the Activity page, the Session page or the Item page, and no message on Telegram.
+  The answer of `activity` stays as it is.
+- **The lane's head** says "Handing off started", in teal, `tl-ho-text`, right after the
+  session's name: before the work item when the session holds one, and in place of
+  "holds nothing" when it holds none. The lane is not `tl-quiet` then, so the name is
+  not muted, as in the sample. Under the pointer: "Its handoff started at
+  20:12:20, 59 s ago.", the clock time as the marks write it and the time since as the
+  head's "held for" counts it, against `asOf`. What else the head says stays as it is.
+- **A "⇥"** stands in the row "what happened" at `handoffStartedAt`, when that is in the
+  window, `tl-ev teal tl-hoev`. It is bold, flashes when new as the other marks do, by
+  its own time, takes part in the stepping up and down of marks close together, and
+  under the pointer says its clock time and "started its handoff", joined by " · ", as
+  the sample. It is put among the row's entries by its time, after any entry of the
+  same moment.
+- **The styles** are the sample's `.teal`, `.tl-ev.teal`, `.tl-ho-text` and
+  `.tl-ev.tl-hoev`. Its `.mark.teal`, `.tl-ho-live` and the blink belong to the pill,
+  which the human did not choose, and are not taken.
 - **The legend** gains, after the note: "⇥", "its handoff started".
 - **When the handoff is recorded** the session leaves the timeline at the next update,
   as before: "Left out" below.
-- **Nothing else changes:** no line in the feed, no message on Telegram, and the answer
-  of `activity` stays as it is.
+- **The `/handoff` skill** in `.claude/skills/handoff/SKILL.md` and its template in
+  `templates/skills/handoff/SKILL.md` gain the call as their new step 1, in the same
+  words, and every step number the skill names elsewhere moves with it. The `/lead`
+  skill's list of the portal's tools, in both places, gains `handing_off`.
+- **The address's order** is the handoff's: the body is read first, then the sign of
+  life. A second call answers the first time, and the tool's line is the same.
+- **The page of pages and API** gains the address's line in `src/api/address-lines.ts`. A repository set up before it has the old skill until the setup guide is run
+  there again: the portal works with either.
+- **The sample's "held nothing since 20:12:15"** is no rule: the head's last words are
+  what the page says today.
 
 ## What it cannot show
 

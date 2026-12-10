@@ -145,6 +145,11 @@ export const ADDRESS_LINES: AddressLines = {
 				},
 				{
 					method: "POST",
+					path: `${PROJECT}/sessions/:session/handing-off`,
+					what: "Records that the session's handoff has started.",
+				},
+				{
+					method: "POST",
 					path: `${PROJECT}/sessions/:session/handoff`,
 					what: "Records the handoff and ends the session.",
 				},

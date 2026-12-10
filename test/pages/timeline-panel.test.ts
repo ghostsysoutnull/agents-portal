@@ -162,7 +162,7 @@ test("the legend says its words, in its order, without the hatching", () => {
 
 	assert.equal(
 		legend,
-		"spending: the estimated money of the model requests of the 60 seconds before, as money a minutea run, from its start to its endit reported in those 5 seconds, brighter with more output▶ claimed ✓ done ◆ finding ▲ defect ● commit ✎ note it reported in the last 15 seconds? a question waits for your answer, to its answer ↵The right edge is now. A report comes after the work it tells of.",
+		"spending: the estimated money of the model requests of the 60 seconds before, as money a minutea run, from its start to its endit reported in those 5 seconds, brighter with more output▶ claimed ✓ done ◆ finding ▲ defect ● commit ✎ note ⇥ its handoff started it reported in the last 15 seconds? a question waits for your answer, to its answer ↵The right edge is now. A report comes after the work it tells of.",
 	);
 	assert.doesNotMatch(markup, /tl-unknown|A sample/);
 });

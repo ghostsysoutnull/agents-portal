@@ -89,7 +89,7 @@ test("each field that takes a text names its shape in its description", async ()
 	);
 });
 
-test("the eleven tools are listed in their order, the retrospective tool last", async () => {
+test("the twelve tools are listed in their order, the retrospective tool last", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const answer = await new McpClient(portal).send({ method: "tools/list" });
@@ -105,6 +105,7 @@ test("the eleven tools are listed in their order, the retrospective tool last", 
 			"look_up",
 			"ask",
 			"answered",
+			"handing_off",
 			"handoff",
 			"manage",
 			"retrospective",

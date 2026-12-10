@@ -11,7 +11,8 @@ and time reach the right work item. Both depend on the portal knowing what you a
 working on, and the steps below are how it knows.
 
 The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `claim`,
-`finish`, `defect`, `finding`, `manage`, `look_up`, `ask`, `answered` and `handoff`.
+`finish`, `defect`, `finding`, `manage`, `look_up`, `ask`, `answered`, `handing_off`
+and `handoff`.
 
 ## Steps
 

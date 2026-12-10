@@ -78,7 +78,7 @@ test("the answer has the record's clock and the counts of a portal with no proje
 	assert.equal(
 		body.api.flatMap(({ addresses }: { addresses: Listed[] }) => addresses)
 			.length,
-		67,
+		68,
 	);
 	assert.equal(body.others.length, 3);
 });

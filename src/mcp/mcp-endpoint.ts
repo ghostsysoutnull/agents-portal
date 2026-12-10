@@ -7,6 +7,7 @@ import { ClaimTool } from "./claim-tool.ts";
 import { DefectTool } from "./defect-tool.ts";
 import { FindingTool } from "./finding-tool.ts";
 import { FinishTool } from "./finish-tool.ts";
+import { HandingOffTool } from "./handing-off-tool.ts";
 import { HandoffTool } from "./handoff-tool.ts";
 import { LeadTool } from "./lead-tool.ts";
 import { LookUpTool } from "./look-up-tool.ts";
@@ -46,6 +47,7 @@ function buildTools(): readonly Tool[] {
 		new LookUpTool(),
 		new AskTool(),
 		new AnsweredTool(),
+		new HandingOffTool(),
 		new HandoffTool(),
 		new ManageTool(),
 		new RetrospectiveTool(),

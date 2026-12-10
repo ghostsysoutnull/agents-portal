@@ -124,3 +124,16 @@ test("the panel shows the spending the timeline answers: the largest figure, the
 		/<span class="sp-rate muted" title="[^"]*"><strong>\$0\.25<\/strong> a minute<\/span>/,
 	);
 });
+
+test("the Activity page's timeline says when a session's handoff has started", async () => {
+	const portal = await portalWithLiveSession();
+	await portal.post("/projects/AP/sessions/1/handing-off", {});
+
+	const page = await pageAt(portal, "");
+
+	assert.match(
+		page,
+		/<span class="tl-title tl-ho-text" title="Its handoff started at [^"]*">Handing off started<\/span>/,
+	);
+	assert.match(page, /<span class="tl-ev teal tl-hoev[^"]*"[^>]*>⇥<\/span>/);
+});

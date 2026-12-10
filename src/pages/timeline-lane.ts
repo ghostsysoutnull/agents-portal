@@ -30,11 +30,13 @@ export class TimelineLane {
 		this.#runRow = new TimelineRunRow(ground);
 	}
 
+	// A session that holds nothing is quiet, unless its handoff has started.
 	render(lane: TimelineSessionAnswer): Html {
-		const quiet = lane.item === undefined ? " tl-quiet" : "";
-		return html`<div class="tl-lane${quiet}">
+		const isQuiet =
+			lane.item === undefined && lane.handoffStartedAt === undefined;
+		return html`<div class="tl-lane${isQuiet ? " tl-quiet" : ""}">
 ${this.#head(lane)}
-${this.#happenedRow.render(lane.happened, lane.questions)}
+${this.#happenedRow.render(lane)}
 ${lane.runs.map(
 	(run) => html`${this.#runRow.render(run)}
 `,
@@ -49,10 +51,24 @@ ${lane.runs.map(
 			? html`<span class="tl-pulse tl-reporting" title="${SESSION_REPORTED}"></span>`
 			: html`<span class="tl-pulse" title="${SESSION_NOT_REPORTED}"></span>`;
 		const name = sessionLink(project, session, `Session ${session.number}`);
+		const handingOff = this.#findHandingOff(lane.handoffStartedAt);
 		if (item === undefined || heldSince === undefined) {
-			return html`<div class="tl-who">${pulse}<strong>${name}</strong> <span class="muted">holds nothing</span>${this.#waits(lane.questions)}${laneSpending(spending)}</div>`;
+			const inPlaceOfItem =
+				handingOff ?? html`<span class="muted">holds nothing</span>`;
+			return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${inPlaceOfItem}${this.#waits(lane.questions)}${laneSpending(spending)}</div>`;
 		}
-		return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${this.#holds(item)}${this.#waits(lane.questions)}<span class="tl-held muted">held for ${times.elapsedSince(heldSince)}</span>${laneSpending(spending)}</div>`;
+		const beforeItem = handingOff === undefined ? html`` : html`${handingOff} `;
+		return html`<div class="tl-who">${pulse}<strong>${name}</strong> ${beforeItem}${this.#holds(item)}${this.#waits(lane.questions)}<span class="tl-held muted">held for ${times.elapsedSince(heldSince)}</span>${laneSpending(spending)}</div>`;
+	}
+
+	// The words of a session whose handoff has started.
+	#findHandingOff(startedAt: string | undefined): Html | undefined {
+		if (startedAt === undefined) {
+			return undefined;
+		}
+		const { times } = this.#ground;
+		const pointer = `Its handoff started at ${times.timeOfDay(startedAt)}, ${times.ago(startedAt)}.`;
+		return html`<span class="tl-title tl-ho-text" title="${pointer}">Handing off started</span>`;
 	}
 
 	// A session has at most one question that waits. Its words open it.

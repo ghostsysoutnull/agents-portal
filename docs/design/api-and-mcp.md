@@ -45,7 +45,7 @@ AP-123, and `ask` and `answered` on the same day, with AP-115.
 | `look_up` | Returns one item's detail by id, or searches by text. The search was built on 2026-12-06, with AP-24: "Search" below. | The detail, or a short capped list of matches. |
 | `ask` | Gives the portal a copy of a question the agent writes in full at the terminal, with its options: it is recorded, since AP-164 with the Telegram switch on or off, and reaches the human on Telegram while the switch is on. Added with AP-115: [questions on Telegram](telegram-questions.md) has its rules. | The question's number. Until AP-164, with Telegram off or not connected, a line that said so and that nothing was recorded. |
 | `answered` | Records the answer the human typed at the terminal to a question given with `ask`. Added with AP-115. | A one-line confirmation, or the answer that holds, or why the question was closed. The answer that holds says where it was given: at the terminal, on Telegram, or since AP-119 on the page, `Question 4 was answered on the page already.` |
-| `handing_off` | Says the session has started its handoff. Agreed with AP-261, not built: [the timeline](timeline.md), "A session whose handoff has started". | A one-line confirmation. |
+| `handing_off` | Says the session has started its handoff. Added with AP-261: [the timeline](timeline.md), "A session whose handoff has started". | A one-line confirmation. |
 | `handoff` | Records done, left and learned, marks the finished items done, and ends the session. | A one-line confirmation. |
 | `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive and since AP-27 bring back, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
 | `retrospective` | Starts or takes over the project's retrospective, or reads them. Since AP-125, also makes a kind of fault and sorts findings into kinds, and since AP-126 makes a suggestion and sets its state. Takes the name of the action and its fields. Only the skill `/retrospective` calls it. Added on 2026-12-06, with AP-123: [the retrospective](retrospective.md), "The rules in full". | For `start`, the retrospective the session holds and the reading; for `read`, the reading; since AP-125, for `kind` the new kind and for `sort` how many findings changed kind, each with the reading; since AP-126, for `suggest` and `state` the suggestion and the list of suggestions. The reading is the list of retrospectives, since AP-125 the kinds and the findings under no kind, and since AP-126 the suggestions with their figures, and since AP-144, for `start` and `read` alone, the defects with a cause and the work items finished since the last retrospective, from their own address. An unknown action is answered with the list of actions. |
@@ -235,7 +235,7 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 | `look_up` | `session`, and `item`, or else `text` with `kind` and `status` if any. The search was added on 2026-12-06, with AP-24. | `GET .../items/{item}`, or `GET .../search` |
 | `ask` | `session`, `text`, and `options` if any. Added with AP-115. | `POST .../questions` |
 | `answered` | `session`, `question`, `answer`. Added with AP-115. | `POST .../questions/{number}/answer` |
-| `handing_off` | `session`. Agreed with AP-261, not built. | `POST .../sessions/{session}/handing-off` |
+| `handing_off` | `session`. Added with AP-261. | `POST .../sessions/{session}/handing-off` |
 | `handoff` | `session`, `done`, `left`, `learned`, and `itemsDone` and `itemsLeft` if any | `POST .../sessions/{session}/handoff` |
 | `manage` | `session`, `action`, and the fields of the action: `item`, `kind`, `title`, `description`, `text`, `items`, `cause`. Built with AP-25. | One call, by the action: "The `manage` tool, a claim released and a cause recorded later (AP-25)" below has the table. |
 
@@ -350,7 +350,7 @@ Two skills live in the repository, and since AP-127 a third:
   commit messages and pull request titles. Since AP-116 it also says how to ask the
   human a question: `ask`, the waiting script in the background, and `answered`.
 - **`/handoff`** tells the agent to write the three sections and call `handoff`. Since
-  AP-261, agreed and not built, it first calls `handing_off`.
+  AP-261, it first calls `handing_off`.
 - **`/retrospective`,** since AP-127, takes the agent through a retrospective with the tool
   `retrospective`: start, sort the findings into kinds, judge the suggestions in effect,
   make at most three, put them into effect in commits, and close. Since AP-127 `/lead`
@@ -437,7 +437,7 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/epics/{epic}/edit` | Changes an epic's title or description. |
 | `POST /projects/{project}/epics/{epic}/archive` and `.../restore` | Archives an epic, or brings it back. Added with AP-99. |
 | `POST /projects/{project}/items/{item}/place` | Places a work item in a slice or in an epic, moves it, or takes it out. Added on 2026-12-05, with AP-51, and the epic with AP-79. |
-| `POST /projects/{project}/sessions/{session}/handing-off` | Records that the session's handoff has started. Agreed with AP-261, not built. |
+| `POST /projects/{project}/sessions/{session}/handing-off` | Records that the session's handoff has started. Added with AP-261. |
 | `POST /projects/{project}/sessions/{session}/handoff` | Records the handoff and ends the session. |
 | `POST /projects/{project}/sessions/{session}/tool-call` | Records the size of one call of an MCP tool. Added on 2026-12-05, with AP-7. |
 | `POST /projects/{project}/repository` | Takes a state of the repository from the script, and records what is new in it. Added on 2026-12-05, with AP-63. |

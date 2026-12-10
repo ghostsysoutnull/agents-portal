@@ -22,6 +22,8 @@ const NewHandoff = z.object({
 	itemsLeft: z.array(z.object({ item: workItemId, text })),
 });
 
+const HandoffStart = z.object({});
+
 const byteCount = z.int().nonnegative();
 
 const MeasuredToolCall = z.object({
@@ -30,8 +32,8 @@ const MeasuredToolCall = z.object({
 	resultBytes: byteCount,
 });
 
-// The addresses of a project's sessions, the handoff that ends one, and the
-// measure of its calls of the MCP tools.
+// The addresses of a project's sessions, the start of a handoff, the handoff
+// that ends one, and the measure of its calls of the MCP tools.
 export class SessionAddresses {
 	readonly #record: PortalRecord;
 
@@ -43,6 +45,9 @@ export class SessionAddresses {
 		const session = "/projects/:project/sessions/:session";
 		api.get("/projects/:project/sessions", (context) => this.#getAll(context));
 		api.get(session, (context) => this.#get(context));
+		api.post(`${session}/handing-off`, (context) =>
+			this.#startHandoff(context),
+		);
 		api.post(`${session}/handoff`, (context) => this.#handOff(context));
 		api.post(`${session}/tool-call`, (context) => this.#measure(context));
 	}
@@ -101,6 +106,16 @@ export class SessionAddresses {
 				beganAt,
 				...(endedAt === undefined ? {} : { endedAt }),
 			}));
+	}
+
+	// Ordered as the handoff: the body first, then the sign of life.
+	async #startHandoff(context: SessionContext): Promise<Response> {
+		const project = context.req.param("project");
+		const session = sessionIn(context);
+		await readBody(context, HandoffStart);
+		recordSignOfLife(context, this.#record.signsOfLife, { project, session });
+		const handoffStartedAt = this.#record.handoffs.start({ project, session });
+		return answer(context, { handoffStartedAt });
 	}
 
 	async #handOff(context: SessionContext): Promise<Response> {

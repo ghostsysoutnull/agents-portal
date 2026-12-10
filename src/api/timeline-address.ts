@@ -31,6 +31,7 @@ type LaneAnswer = HumanSpokeAt & {
 	readonly happened: TimelineSession["happened"];
 	readonly questions: readonly QuestionOnTimeline[];
 	readonly spending?: TimelineSession["spending"];
+	readonly handoffStartedAt?: Temporal.Instant;
 };
 
 // A question as the `questions` address gives it, with neither its session,
@@ -84,6 +85,7 @@ function laneAnswer(
 		return [];
 	}
 	const { item, heldSince, ...sessionAndHumanSpokeAt } = live;
+	const { spending, handoffStartedAt } = lane;
 	return [
 		{
 			...sessionAndHumanSpokeAt,
@@ -96,7 +98,8 @@ function laneAnswer(
 			runs: lane.runs,
 			happened: lane.happened,
 			questions: lane.questions.map(onTimeline),
-			...(lane.spending === undefined ? {} : { spending: lane.spending }),
+			...(spending === undefined ? {} : { spending }),
+			...(handoffStartedAt === undefined ? {} : { handoffStartedAt }),
 		},
 	];
 }

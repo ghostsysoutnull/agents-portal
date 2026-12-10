@@ -377,6 +377,7 @@ Each fact has one kind, so the state learns each fact from one place.
 | `telegram-switched` | Telegram is turned on or off for a project | on, true or false. Added on 2026-12-06, with AP-108: [Telegram](telegram.md), "The switch in the record, and its address (AP-108)". |
 | `question-asked` | a session gives the portal a question for the human, while Telegram is on and connected | question, its number in the project; item, the work item the session holds, absent when none; text; options. Added on 2026-12-06, with AP-115: [questions on Telegram](telegram-questions.md), "A question is asked, answered and closed on the portal (AP-115)". |
 | `question-answered` | a question that is open is answered | question; answer; where, `terminal` or `telegram`, and since AP-119 `page`, an answer given on the Activity page, recorded by no session as one on Telegram is. Added with AP-115. |
+| `handoff-started` | a session starts its handoff. Added with AP-261: [the timeline](timeline.md), "A session whose handoff has started". | none |
 | `handoff-recorded` | a session hands off | done, left, learned |
 
 A call that records several facts adds one event for each. They are added together: all

@@ -52,10 +52,13 @@ test("the settings stop Claude Code's own title and let the two scripts run with
 	assert.equal(read("templates/settings.json"), SETTINGS);
 });
 
-test("the /lead skill names ask, answered and the waiting command", () => {
+test("the /lead skill names ask, answered, handing_off and the waiting command", () => {
 	const skill = read("templates/skills/lead/SKILL.md");
 
-	assert.match(skill, /`look_up`, `ask`, `answered` and `handoff`/);
+	assert.match(
+		skill,
+		/`look_up`, `ask`, `answered`, `handing_off`\s+and `handoff`/,
+	);
 	assert.ok(skill.includes(`\`${WAITING_COMMAND}\``));
 });
 
@@ -104,16 +107,36 @@ test("the /lead skill runs the tab's title again after a claim that gave a name"
 test("the /handoff skill sets the tab's title in the step after the one on a refused call, once the handoff is confirmed", () => {
 	const path = "templates/skills/handoff/SKILL.md";
 
-	const title = step(path, "5. ");
+	const title = step(path, "6. ");
 
-	assert.ok(step(path, "4. ").startsWith("4. **If the call is refused,**"));
+	assert.ok(step(path, "5. ").startsWith("5. **If the call is refused,**"));
 	assert.ok(
-		title.startsWith("5. **Once the portal has confirmed the handoff,"),
+		title.startsWith("6. **Once the portal has confirmed the handoff,"),
 	);
 	assert.ok(
 		title.includes(`run \`${TAB_TITLE_COMMAND}\` with your session's number`),
 	);
 	assert.ok(title.includes("if the script is not there, go on."));
+});
+
+test("the /handoff skill's first step calls handing_off, and the steps it names elsewhere moved with it", () => {
+	const path = "templates/skills/handoff/SKILL.md";
+	const lines = joinedLines(path);
+
+	assert.ok(
+		step(path, "1. ").startsWith(
+			"1. **Say the handoff has started:** call `handing_off` with your session's number, before anything else.",
+		),
+	);
+	assert.ok(step(path, "3. ").includes("in the call of step 4."));
+	assert.ok(step(path, "4. ").startsWith("4. **Call `handoff`**"));
+	assert.ok(
+		lines.includes(
+			"Do steps 1 to 3, then start it with everything step 4 names",
+		),
+	);
+	assert.ok(lines.includes("does step 6. Go on at step 7 with its report."));
+	assert.ok(lines.includes("then do steps 4 to 6 yourself."));
 });
 
 const CLOSED_QUESTION_LINE =

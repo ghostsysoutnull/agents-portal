@@ -89,6 +89,9 @@ export const TIMELINE_STYLES = `
 .tl-waits { color:#ffc857; font-weight:600; }
 .tl-ev.tl-up { top:-4px; }
 .tl-ev.tl-down { top:6px; }
+.teal, .tl-ev.teal { color:#5fd4c4; }
+.tl-ho-text { color:#5fd4c4; }
+.tl-ev.tl-hoev { font-weight:700; font-size:1rem; }
 .tl-lane { border-top:1px solid #2a323d; padding:.45rem 0 .5rem; }
 .tl-lane.tl-quiet .tl-who strong { color:var(--muted); }
 .tl-who { display:flex; gap:.5em; align-items:baseline; margin-bottom:.15rem; white-space:nowrap; overflow:hidden; }
