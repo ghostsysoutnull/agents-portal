@@ -37,6 +37,7 @@ export class WorktreesView {
 			project: this.#project,
 			asOf: this.#answer.asOf,
 			place: HEADING,
+			marked: "worktrees",
 		});
 		return framedPage({
 			title: `${this.#project.key} ${HEADING}`,

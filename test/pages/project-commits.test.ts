@@ -53,7 +53,7 @@ for (const [notPushed, line] of LINES) {
 	});
 }
 
-test("the line on commits stands in the head, after the links", async () => {
+test("the line on commits stands in the head, after the counts", async () => {
 	const portal = new Portal();
 	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
 
@@ -61,7 +61,7 @@ test("the line on commits stands in the head, after the links", async () => {
 
 	assert.match(
 		text,
-		/Worktrees<\/a><\/div>\n<div class="muted small"><p class="muted">Commits: no data\.<\/p><\/div>\n<\/div>/,
+		/<div class="figures mini">.*<\/div><\/div>\n<div class="muted small"><p class="muted">Commits: no data\.<\/p><\/div>\n<\/div>/,
 	);
 });
 

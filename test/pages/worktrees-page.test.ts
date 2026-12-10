@@ -206,7 +206,7 @@ test("the page is served with its title, its head, and when it was loaded", asyn
 	);
 	assert.match(
 		page.text,
-		/<header class="page-head">\n<h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span> Worktrees<\/h1>\n<div class="status"><div class="freshness asof" title="This page does not update itself. Reload to see it as it is now."><span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>03<span class="colon">:<\/span>00<\/span>/,
+		/<header class="page-head">\n<nav class="pages"[^\n]*<\/nav>\n<h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span> Worktrees<\/h1>\n<div class="status"><div class="freshness asof" title="This page does not update itself. Reload to see it as it is now."><span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>03<span class="colon">:<\/span>00<\/span>/,
 	);
 });
 
@@ -657,18 +657,6 @@ test("the last time a session worked there is written with how long ago, and non
 			rowTexts(page, "agents-portal-ui")[LAST_WORKED],
 		],
 		["12:00:00, 3 min ago", "none known"],
-	);
-});
-
-test("the Project page's head links to the Worktrees page beside Activity and Quality", async () => {
-	const portal = new Portal();
-	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
-
-	const { text } = await portal.getPage("/projects/AP");
-
-	assert.match(
-		text,
-		/<div class="links"><a href="\/projects\/AP\/activity">Activity<\/a> <span class="muted">·<\/span> <a href="\/projects\/AP\/totals">Quality<\/a> <span class="muted">·<\/span> <a href="\/projects\/AP\/worktrees">Worktrees<\/a><\/div>/,
 	);
 });
 

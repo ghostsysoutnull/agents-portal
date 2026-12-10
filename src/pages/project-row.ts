@@ -1,7 +1,7 @@
+import { activityAndQualityLinks } from "./activity-and-quality-links.ts";
 import { projectProgressCell } from "./group-progress.ts";
 import { type Html, html } from "./html.ts";
 import { progressFigures } from "./marks.ts";
-import { activityAndQualityLinks } from "./project-page-links.ts";
 import { activityPath, projectPath } from "./project-paths.ts";
 import { sessionLink } from "./session-link.ts";
 import type { ProjectStandingAnswer } from "./standings-answer.ts";

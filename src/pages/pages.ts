@@ -10,6 +10,7 @@ import type { ItemAnswer } from "./item-answer.ts";
 import { ItemView } from "./item-view.ts";
 import { noSuchPeriodPage } from "./no-such-period-page.ts";
 import { framedPage } from "./page-frame.ts";
+import { rowOnlyHead } from "./pages-row.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
 import {
 	activityPath,
@@ -375,7 +376,8 @@ export class Pages {
 function unknownProjectPage(refusal: string): Html {
 	return framedPage({
 		title: "No such project",
-		main: html`<h1>No such project</h1>
+		main: html`${rowOnlyHead({ marked: "none" })}
+<h1>No such project</h1>
 <p>${refusal}</p>`,
 	});
 }
@@ -388,7 +390,8 @@ function unknownInProjectPage(
 ): Html {
 	return framedPage({
 		title: `No such ${thing}`,
-		main: html`${projectLinkLine(project)}
+		main: html`${rowOnlyHead({ project, marked: "none" })}
+${projectLinkLine(project)}
 <h1>No such ${thing}</h1>
 <p>${line}</p>`,
 	});

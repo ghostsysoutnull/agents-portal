@@ -760,8 +760,9 @@ Each has the mark "change", grey, as the feed's "anything else" in
 
 ## The Worktrees page
 
-At `/projects/{project}/worktrees`. The Project page's head links to it, beside
-Activity and Quality, and its own head links back to the Project page. The rows of the
+At `/projects/{project}/worktrees`. The row of links on every page links to it, beside
+Activity and Quality, since AP-242; until then the Project page's head did. Its own head
+links back to the Project page. The rows of the
 Projects page keep their two links.
 
 It shows what `GET /projects/{project}/worktrees` answers, as the sample has it:

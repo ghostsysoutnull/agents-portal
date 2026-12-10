@@ -31,6 +31,8 @@ on [the records](records.md), [capture](capture.md) and
   alone.
 - **A path in a text leads to its file on GitHub,** since AP-138: "A path in a text
   (AP-138)" below has the rules.
+- **Every page has a row of links to the other pages,** since AP-242: "The row of links
+  (AP-242)" below has the rules.
 
 ## A path in a text (AP-138)
 
@@ -105,6 +107,47 @@ record before the commit. A page links only when `repositoryWeb` is of the form 
 `https://github.com/`, an owner, `/` and a repository, as a commit's link leaves the
 portal for GitHub alone.
 
+## The row of links (AP-242)
+
+Added on 2026-12-09, with AP-242, on a sample the human agreed:
+[the row of links](samples/links-row-look.html). Every page has a row of links to the
+other pages, at the top of its head, so that any page is one click from any other. Until
+then a page's one way out was the project's name in its head, and no page linked to the
+Projects page: [the review of the addresses](addresses-review.md) has what was found.
+The sample has the look. What it cannot show is here.
+
+- **The links, in this order:** "All projects", to `/`. Then, on a page of a project, a
+  thin upright line and "Project", "Activity", "Quality" and "Worktrees", to the
+  project's page and to its `/activity`, `/totals` and `/worktrees`. Each address is
+  written with nothing after a `?`.
+- **A page of no project has "All projects" alone:** the Projects page, and the page that
+  says a project does not exist.
+- **The link that is the page itself is marked, and is no link.** It carries
+  `aria-current="page"`. Which one:
+
+  | Page | Marked |
+  | --- | --- |
+  | Projects | All projects |
+  | Project, with a search or without | Project |
+  | Activity, whatever its `minutes` and `models` | Activity |
+  | Quality, whatever its `days` | Quality |
+  | Worktrees | Worktrees |
+  | Item, Slice, Epic, Session, Retrospective | None |
+  | A page that says a project, a thing of a project or a period does not exist | None |
+
+- **The row is the first thing in the head,** across its whole width, so it stays at the
+  top of the window as the head does. It is a `nav` with the label "Pages".
+- **A page with no head gets one that holds the row alone,** above what the page has
+  now: the pages that say a project, a thing of a project or a period does not exist.
+  The page of a thing or a period that does not exist is of a project, and has the whole
+  row.
+- **A period that is none is refused before the project is read,** as "The Quality page,
+  exactly" has it. So for a project that does not exist that page has the whole row too,
+  and each of its links leads to the page that says the project does not exist. Its
+  links to the three periods did so before.
+- **The Project page's head loses its three links,** Activity, Quality and Worktrees: the
+  row has them. The rows of the Projects page keep theirs, under each project.
+
 ## The six pages
 
 A seventh, the Slice page, was added on 2026-12-05, with AP-52. What it shows, and what
@@ -121,7 +164,8 @@ and the links to it from the Quality and Item pages, is in
 
 The Worktrees page was added with AP-226: each folder of a project's clone, with its
 branch, the live sessions at work in it, and its figures, linked from the Project page's
-head. [Worktrees](worktrees.md), "The Worktrees page", has it.
+head, and since AP-242 from the row of links on every page.
+[Worktrees](worktrees.md), "The Worktrees page", has it.
 
 ### 1. Projects
 
@@ -547,6 +591,8 @@ time and the line that says when the page was loaded hold here too.
   loaded, a link to the Activity page, and the counts: "12 open, 1 started, 31 done".
   Since AP-20 a link to the Quality page follows the link to the Activity page: "The
   Quality page, exactly" below.
+  Since AP-242 the head has neither link: the row of links on every page has them, "The
+  row of links (AP-242)" above.
   Since AP-27, archived work items are counted after the three when there is one, and
   are in none of the page's lists.
   Since AP-58 one line on the commits that are not pushed follows the counts:
@@ -580,7 +626,8 @@ time and the line that says when the page was loaded hold here too.
 - **Links:** every work item the page lists links to its Item page. An id inside the
   text of a handoff is text, and is not linked. The Item page and the Activity page now
   link to the Project page, in their heads. The Item page's link to the Activity page
-  goes, on the page of an unknown work item too: the Project page has it. Sessions get
+  goes, on the page of an unknown work item too: the Project page has it. Since AP-242
+  every page links to the Activity page again, in its row of links. Sessions get
   their links with the Session page.
 
 **The Project page's search box (AP-96)**

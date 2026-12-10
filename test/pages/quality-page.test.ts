@@ -43,7 +43,7 @@ test("the Quality page is served with its title, its heading, its project and wh
 	);
 	assert.match(
 		page.text,
-		/<header class="page-head">\n<div class="title controlled"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span><\/h1><span class="where">Quality<\/span><\/div>\n<div class="status"><div class="freshness asof"[^>]*><span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>03<span class="colon">:<\/span>00<\/span> <span class="muted small">· reload to see it now<\/span><\/div><\/div>\n<\/header>\n<div class="quality-sub"><h2>Quality<\/h2>/,
+		/<header class="page-head">\n<nav class="pages"[^\n]*<\/nav>\n<div class="title controlled"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span><\/h1><span class="where">Quality<\/span><\/div>\n<div class="status"><div class="freshness asof"[^>]*><span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>03<span class="colon">:<\/span>00<\/span> <span class="muted small">· reload to see it now<\/span><\/div><\/div>\n<\/header>\n<div class="quality-sub"><h2>Quality<\/h2>/,
 	);
 });
 
@@ -144,7 +144,6 @@ test("a days that is not a period is refused by the page, with the three links a
 			],
 			query,
 		);
-		assert.doesNotMatch(page.text, /<header class="page-head"/, query);
 	}
 });
 

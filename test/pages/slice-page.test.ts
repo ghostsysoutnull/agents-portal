@@ -104,7 +104,7 @@ test("the head has the project's name linked to its page and its key, with the c
 
 	assert.match(
 		page,
-		/<header class="page-head">\n<div class="title controlled"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span><\/h1><nav class="pager">/,
+		/<header class="page-head">\n<nav class="pages"[^\n]*<\/nav>\n<div class="title controlled"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span><\/h1><nav class="pager">/,
 	);
 });
 

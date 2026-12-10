@@ -97,6 +97,7 @@ ${new TrendsSection(this.#timeZone).render(answer.weeks)}
 		const head = controlledHead(this.#times, {
 			project: this.#project,
 			asOf: to,
+			marked: "quality",
 			control: html`<span class="where">Quality</span>`,
 		});
 		return html`${head}

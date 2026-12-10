@@ -1,6 +1,7 @@
 import { asOfClock } from "./as-of-clock.ts";
 import { type Html, html } from "./html.ts";
 import { framedPage } from "./page-frame.ts";
+import { pagesRow } from "./pages-row.ts";
 import { panel } from "./panel.ts";
 import { ProjectRow } from "./project-row.ts";
 import type { StandingsAnswer } from "./standings-answer.ts";
@@ -31,6 +32,7 @@ ${panel(html`Projects`, this.#list())}`,
 
 	#head(): Html {
 		return html`<header class="page-head project-head">
+${pagesRow({ marked: "all-projects" })}
 <div class="title">
 <h1>Projects</h1>
 ${howManyLine(this.#answer.projects.length)}

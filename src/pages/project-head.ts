@@ -2,13 +2,13 @@ import { asOfClock } from "./as-of-clock.ts";
 import { commitsNotPushedLine } from "./commits-not-pushed-line.ts";
 import { type Html, html } from "./html.ts";
 import { progressFigures, statusFigure } from "./marks.ts";
+import { pagesRow } from "./pages-row.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
-import { projectHeadLinks } from "./project-page-links.ts";
 import { searchForm } from "./search-form.ts";
 import type { TimeText } from "./time-text.ts";
 
-// The head of the Project page, which stays at the top of the window: on the
-// left the project, its counts, its links and the commits not pushed; on the
+// The head of the Project page, which stays at the top of the window: the row
+// of links, then on the left the project, its counts and the commits not pushed; on the
 // right when the page was loaded and the search box.
 export class ProjectHead {
 	readonly #times: TimeText;
@@ -30,10 +30,10 @@ export class ProjectHead {
 	>): Html {
 		const { key, name } = project;
 		return html`<header class="page-head project-head">
+${pagesRow({ project: key, marked: "project" })}
 <div class="title">
 <h1>${name} <span class="key">${key}</span></h1>
 <div class="figures mini">${progressFigures(counts)}${archivedFigure(counts.archived)}</div>
-<div class="links">${projectHeadLinks(key)}</div>
 <div class="muted small">${commitsNotPushedLine(commitsNotPushed)}</div>
 </div>
 <div class="status">

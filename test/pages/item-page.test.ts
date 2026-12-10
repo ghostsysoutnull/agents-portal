@@ -101,7 +101,7 @@ test("the head has the project's name linked to its page, its key, a slash, the 
 
 	assert.match(
 		page,
-		/<header class="page-head">\n<div class="title controlled"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span><\/h1><span class="where">in no slice <span class="sep">\/<\/span> in no epic<\/span><\/div>\n<div class="status"><div class="freshness asof"[^>]*><span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>03<span class="colon">:<\/span>00<\/span> <span class="muted small">· reload to see it now<\/span><\/div><\/div>\n<\/header>/,
+		/<header class="page-head">\n<nav class="pages"[^\n]*<\/nav>\n<div class="title controlled"><h1><a href="\/projects\/AP">Agents Portal<\/a> <span class="key">AP<\/span> <span class="sep">\/<\/span><\/h1><span class="where">in no slice <span class="sep">\/<\/span> in no epic<\/span><\/div>\n<div class="status"><div class="freshness asof"[^>]*><span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>03<span class="colon">:<\/span>00<\/span> <span class="muted small">· reload to see it now<\/span><\/div><\/div>\n<\/header>/,
 	);
 });
 
@@ -462,22 +462,20 @@ test("the history tells each edit by what it changed, without the work item and 
 	assert.doesNotMatch(history, /Said once|Retitled|Again/);
 });
 
-test("the page links to its Project page in its head, and not to the Activity page", async () => {
+test("the page links to its Project page in its heading", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const page = await itemPage(portal);
 
 	assert.match(page, /<h1><a href="\/projects\/AP">Agents Portal<\/a> /);
-	assert.doesNotMatch(page, /\/projects\/AP\/activity/);
 });
 
-test("the page of a work item that does not exist links to the Project page, and not to the Activity page", async () => {
+test("the page of a work item that does not exist links to the Project page", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const page = await itemPage(portal, "AP-99");
 
 	assert.match(page, /<a href="\/projects\/AP">AP<\/a>/);
-	assert.doesNotMatch(page, /\/projects\/AP\/activity/);
 });
 
 test("a line of the history has its time, who, and the sentence", async () => {
