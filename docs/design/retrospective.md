@@ -252,7 +252,7 @@ among the templates. It tells the agent to:
 
 | Place | What it shows |
 | --- | --- |
-| Quality page, a new section "Retrospectives", after "Faults by work item"; built with AP-128 and AP-142 | A line when one is due, and why. Each retrospective: its number, its session, when, and the excerpt of its summary, with a link to its work item. A table of suggestions, by number: what to change, its kind, its state, the commit, and its figure. A table of kinds of fault, by name: what belongs under it, the faults caught and the findings rejected. One line with how many findings are under no kind. |
+| Quality page, a new section "Retrospectives", after "Faults by work item"; built with AP-128 and AP-142 | A line when one is due, and why. Each retrospective: its number, its session, when, and the excerpt of its summary, with a link to its work item. A table of suggestions, by number: what to change, its kind, its state, the commit, and its figure, since AP-250 the figure as judged of a judged one. A table of kinds of fault, by name: what belongs under it, the faults caught and the findings rejected. One line with how many findings are under no kind. |
 | Retrospective page, built with AP-154 | Everything about one retrospective: what it read, the findings it sorted under each kind, its suggestions, the older suggestions it judged, its closing note and its history. "The Retrospective page (AP-154)" below. |
 | Activity page | The feed has a line when findings are sorted, and when a suggestion is made, put into effect, judged as helped or withdrawn. The start and the close are the claim and the finish of the work item, which the feed has already. |
 | Telegram | Nothing new. The claim and the finish already reach the chat. |
@@ -1597,7 +1597,7 @@ differs from the block of AP-128, this block holds.
   | State | "made", "in effect", "helped" or "withdrawn", from `state`, as plain words, not a mark. |
   | Commit | The short id of `commit`, as the pages write one, as text with no link: the reading has no address of the commit's page. Empty with no `commit`. A withdrawn suggestion that was in effect keeps its commit here: it is where its change was made. |
   | Before | From `figure.before`: the rate, then " on 10 work items", or " on 1 work item" for one; "no work item" when `workItems` is 0. Empty with no `figure`. |
-  | After | From `figure.after`, the same; "none yet" when `workItems` is 0. When `unsorted` is above 0, a line of its own follows, muted: "2 findings not sorted yet", or "1 finding not sorted yet". Empty with no `figure`. |
+  | After | From `figure.after`, the same; "none yet" when `workItems` is 0. When `unsorted` is above 0, a line of its own follows, muted: "2 findings not sorted yet", or "1 finding not sorted yet". Empty with no `figure`. Since AP-250, Before and After hold the figure as judged of a judged suggestion: "The two pages show the figure as judged (AP-250)". |
 
   - **The rate** is the findings divided by the work items, rounded to one figure after
     the point, halves up, by the function the agents' text uses, so "2.0" and not "2",
@@ -1707,7 +1707,8 @@ differs from the block of AP-128, this block holds.
   10 work items" and "0.8 on 5 work items"; "2.0" not "2"; 1 finding on 4 work items,
   "0.3"; "no work item" before and "none yet" after; "on 1 work item"; the line of
   findings not sorted yet, for 1 and for 2; one helped with its why; one withdrawn after
-  it was in effect, with its commit and its figure; the cells of Kind and Made by; the
+  it was in effect, with its commit and its figure, since AP-250 its figure as judged;
+  the cells of Kind and Made by; the
   order of their numbers; numbers and counts of a thousand or more; what is muted.
 - Page: the table stands after the table of retrospectives and before "Kinds of fault",
   with no retrospective too.
@@ -2001,7 +2002,8 @@ this order:
   "set by retrospective N", N linked, beside a state another retrospective set. With
   none, "It made no suggestion."
 - **"Judged":** each entry of `judged`: the suggestion, the retrospective that made it,
-  linked, the state set and why. With none, "It judged no suggestion of an earlier
+  linked, the state set and why. Since AP-250 also the figure of that judgement:
+  "The two pages show the figure as judged (AP-250)". With none, "It judged no suggestion of an earlier
   retrospective."
 - **"Closing note":** its summary in full, shown as the Item page shows a closing note.
   With none: "Under way: no closing note yet." while it is under way, the newest with
@@ -2298,6 +2300,52 @@ The two pages show it with the work item after it.
 **The readers of `figure`,** each named: the tool's text in `src/mcp/suggestion-text.ts`,
 changed here; the briefing's text, which has suggestions in effect alone; the Quality
 page's table of suggestions and the Retrospective page, changed with the next work item.
+
+### The two pages show the figure as judged (AP-250)
+
+Settled on 2026-12-09. AP-250 has the Quality page's table of suggestions and the
+Retrospective page show the figure as judged that the answers hold since AP-248. The
+human agreed the look on the sample
+[samples/suggestion-figure-as-judged-look.html](samples/suggestion-figure-as-judged-look.html).
+This block says what the sample cannot show. No answer changes.
+
+**The table of suggestions,** on the Quality page and in "Suggestions" of the
+Retrospective page, which is drawn by the same code. Only the cells Before and After
+change, and they go by which figures the suggestion has in the answer:
+
+| The answer has | Before | After |
+| --- | --- | --- |
+| `figure` alone: in effect | The figure now, as before AP-250. | The figure now, as before AP-250. |
+| `figureJudged` alone: withdrawn after it was in effect | The figure as judged. | The figure as judged, then the line "when judged". |
+| Both: helped | The figure as judged. | The figure as judged, then "when judged", then the figure now on a line that starts with "now ". |
+| Neither: made, or withdrawn from made | Empty, as before. | Empty, as before. |
+
+- **A figure's words are those of "The Quality page and the feed, second part
+  (AP-142)":** in Before the rate on its work items, "1.9 on 10 work items", or "no work
+  item"; in After the same, or with no work item "none yet" for the figure now.
+- **A figure as judged with no work item after reads "none",** without "yet": it stays
+  as it is.
+- **The lines of After, in this order,** each after the first muted and on a line of its
+  own: the rate of the figure as judged; "2 findings not sorted yet" when the figure as
+  judged has some, in AP-142's words; "when judged"; for a helped suggestion "now " and
+  the After of the figure now, such as "now 0.9 on 77 work items" or "now none yet";
+  then the figure now's own "35 findings not sorted yet" when it has some.
+- **The value a click on a head orders the cells by** is the rate of the figure the cell
+  shows first: the figure as judged when the suggestion has one.
+- **Before of a helped suggestion holds the figure as judged alone.** The figure now's
+  Before differs from it only when a finding of those work items was sorted again or
+  withdrawn since, and the sample the human agreed has one Before.
+
+**"Judged" of the Retrospective page:** each entry gains, after its why, one more muted
+line with the figure of that judgement, from the entry's `figure`: "When judged: 1.9 on
+10 work items before, 0.2 on 10 work items after." With no work item before, "no work
+item before"; with none after, "none after". With findings not sorted, ", 2 findings not
+sorted yet" stands before the full stop, or ", 1 finding not sorted yet". An entry
+with no why has the line all the same, in the place the why would have before it. An entry of a suggestion judged twice shows the
+figure of its own judgement, as its `figure` is.
+
+**What does not change:** the briefing and the agents' text, the other tables of the
+section, and every answer. A count has its thousands separated, as on every page.
 
 ## Left out
 

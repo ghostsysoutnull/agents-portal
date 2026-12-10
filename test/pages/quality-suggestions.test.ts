@@ -240,7 +240,7 @@ test("a suggestion judged helped by a later retrospective keeps its commit, and 
 		"helped",
 		SHORT_COMMIT,
 		"1.5 on 2 work items",
-		"none yet",
+		"none | when judged | now none yet",
 	]);
 	assert.match(
 		suggestionsPartOf(section),
@@ -248,9 +248,7 @@ test("a suggestion judged helped by a later retrospective keeps its commit, and 
 	);
 });
 
-// Until the page shows the figure as judged, which the next work item builds,
-// a withdrawn suggestion has no figure for Before and After.
-test("a suggestion withdrawn after it was in effect keeps its commit, and Before and After are empty", async () => {
+test("a suggestion withdrawn after it was in effect keeps its commit, and Before and After hold its figure as judged", async () => {
 	const portal = await portalUnderWay();
 	await suggest(portal, "Change a rule.");
 	await setSuggestionState(portal, 1, { state: "in-effect", commit: COMMIT });
@@ -268,8 +266,8 @@ test("a suggestion withdrawn after it was in effect keeps its commit, and Before
 		"retrospective 1",
 		"withdrawn",
 		SHORT_COMMIT,
-		"",
-		"",
+		"1.5 on 2 work items",
+		"none | when judged",
 	]);
 });
 

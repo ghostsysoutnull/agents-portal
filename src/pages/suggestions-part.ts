@@ -1,9 +1,7 @@
-import { rateText } from "../retrospective-words.ts";
 import { shortCommitId } from "./commit-text.ts";
 import { type Html, html } from "./html.ts";
 import { cell, mutedLine, numberCell, wideCell } from "./quality-cells.ts";
 import { type Column, row, subHead, tableOf } from "./quality-table.ts";
-import { countedText } from "./quality-text.ts";
 import { retrospectiveLink } from "./retrospective-link.ts";
 import type {
 	SuggestionAnswer,
@@ -11,9 +9,17 @@ import type {
 	SuggestionState,
 } from "./retrospectives-answer.ts";
 import { type SortValue, wordValue } from "./sort-value.ts";
+import {
+	afterText,
+	beforeText,
+	NONE_AS_JUDGED,
+	NONE_YET,
+	unsortedText,
+} from "./suggestion-figure-words.ts";
 
 const HEADING = "Suggestions";
 const EMPTY_LINE = "No suggestion yet.";
+const WHEN_JUDGED = "when judged";
 
 const COLUMNS: readonly Column[] = [
 	{ name: "Number", isNumber: true },
@@ -75,7 +81,6 @@ function suggestionRow(suggestion: SuggestionAnswer, project: string): Html {
 		retrospective,
 		state,
 		commit,
-		figure,
 		stateSetBy,
 	} = suggestion;
 	return row([
@@ -88,14 +93,7 @@ function suggestionRow(suggestion: SuggestionAnswer, project: string): Html {
 			wordValue(STATE_WORDS[state]),
 		),
 		commitCell(commit),
-		cell(
-			figure === undefined ? "" : beforeText(figure.before),
-			figure === undefined ? undefined : rateValue(figure.before),
-		),
-		cell(
-			figure === undefined ? "" : afterHtml(figure.after),
-			figure === undefined ? undefined : rateValue(figure.after),
-		),
+		...figureCells(suggestion),
 	]);
 }
 
@@ -114,6 +112,36 @@ function commitCell(commit?: string): Html {
 	return cell(shortId, wordValue(shortId));
 }
 
+function whyLine(why?: string): Html {
+	return why === undefined ? html`` : mutedLine(`Why: ${why}`);
+}
+
+// A suggestion that was judged shows its figure as judged, with the figure now
+// after it when it has one; one in effect shows the figure now; one that was
+// never in effect shows none.
+function figureCells({ figure, figureJudged }: SuggestionAnswer): Html[] {
+	if (figureJudged !== undefined) {
+		return [
+			figureCell(beforeText(figureJudged.before), figureJudged.before),
+			figureCell(judgedAfter(figureJudged, figure), figureJudged.after),
+		];
+	}
+	if (figure !== undefined) {
+		return [
+			figureCell(beforeText(figure.before), figure.before),
+			figureCell(nowAfter(figure), figure.after),
+		];
+	}
+	return [cell(""), cell("")];
+}
+
+function figureCell(
+	content: Html | string,
+	counts: { readonly workItems: number; readonly findings: number },
+): Html {
+	return cell(content, rateValue(counts));
+}
+
 // With no work item there is no rate, as the cell says.
 function rateValue({
 	workItems,
@@ -125,42 +153,27 @@ function rateValue({
 	return workItems === 0 ? undefined : findings / workItems;
 }
 
-function whyLine(why?: string): Html {
-	return why === undefined ? html`` : mutedLine(`Why: ${why}`);
+function nowAfter({ after }: SuggestionFigureAnswer): Html {
+	return html`${afterText(after, NONE_YET)}${unsortedLine(after)}`;
 }
 
-// Such as "2.1 on 10 work items", or "no work item".
-function beforeText({
-	workItems,
-	findings,
-}: SuggestionFigureAnswer["before"]): string {
-	return workItems === 0 ? "no work item" : rateOnText(findings, workItems);
+// The lines in order: the rate as judged, its findings not sorted, "when
+// judged", then the figure now, if there is one, and its findings not sorted.
+function judgedAfter(
+	{ after }: SuggestionFigureAnswer,
+	now?: SuggestionFigureAnswer,
+): Html {
+	return html`${afterText(after, NONE_AS_JUDGED)}${unsortedLine(after)}${mutedLine(WHEN_JUDGED)}${nowLines(now)}`;
 }
 
-// Such as "0.8 on 5 work items", with the findings not sorted yet on a line of
-// their own, or "none yet". The findings not sorted are those of the work
-// items after, so with none after there are none.
-function afterHtml({
-	workItems,
-	findings,
-	unsorted,
-}: SuggestionFigureAnswer["after"]): Html | string {
-	if (workItems === 0) {
-		return "none yet";
+function nowLines(now?: SuggestionFigureAnswer): Html {
+	if (now === undefined) {
+		return html``;
 	}
-	return html`${rateOnText(findings, workItems)}${unsortedLine(unsorted)}`;
+	return html`${mutedLine(`now ${afterText(now.after, NONE_YET)}`)}${unsortedLine(now.after)}`;
 }
 
-function unsortedLine(unsorted: number): Html {
-	return unsorted === 0
-		? html``
-		: mutedLine(
-				`${countedText(unsorted, "finding", "findings")} not sorted yet`,
-			);
-}
-
-// The rate stands with its count of work items, as every rate of a page does.
-function rateOnText(findings: number, workItems: number): string {
-	const counted = countedText(workItems, "work item", "work items");
-	return `${rateText(findings, workItems)} on ${counted}`;
+function unsortedLine(after: SuggestionFigureAnswer["after"]): Html {
+	const text = unsortedText(after);
+	return text === "" ? html`` : mutedLine(text);
 }

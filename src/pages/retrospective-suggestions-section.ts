@@ -3,7 +3,16 @@ import { panel } from "./panel.ts";
 import { mutedLine } from "./quality-cells.ts";
 import type { JudgedAnswer } from "./retrospective-detail-answer.ts";
 import { retrospectiveLink } from "./retrospective-link.ts";
-import type { SuggestionAnswer } from "./retrospectives-answer.ts";
+import type {
+	SuggestionAnswer,
+	SuggestionFigureAnswer,
+} from "./retrospectives-answer.ts";
+import {
+	afterText,
+	beforeText,
+	NONE_AS_JUDGED,
+	unsortedText,
+} from "./suggestion-figure-words.ts";
 import { suggestionsTable } from "./suggestions-part.ts";
 
 const NO_SUGGESTION = "It made no suggestion.";
@@ -43,10 +52,26 @@ export function judgedSection(
 
 // Such as "Suggestion 4, made by retrospective 2: the text (a kind): helped".
 function judgedLine(
-	{ suggestion, text, kindName, retrospective, state, why }: JudgedAnswer,
+	{
+		suggestion,
+		text,
+		kindName,
+		retrospective,
+		state,
+		why,
+		figure,
+	}: JudgedAnswer,
 	project: string,
 ): Html {
 	const whyLine = why === undefined ? html`` : mutedLine(`Why: ${why}`);
-	return html`<li>Suggestion ${suggestion}, made by retrospective ${retrospectiveLink(project, retrospective)}: ${text} <span class="muted">(${kindName})</span>. Judged ${state}.${whyLine}</li>
+	return html`<li>Suggestion ${suggestion}, made by retrospective ${retrospectiveLink(project, retrospective)}: ${text} <span class="muted">(${kindName})</span>. Judged ${state}.${whyLine}${mutedLine(judgedFigureText(figure))}</li>
 `;
+}
+
+// Such as "When judged: 1.9 on 10 work items before, 0.2 on 10 work items
+// after, 2 findings not sorted yet."
+function judgedFigureText({ before, after }: SuggestionFigureAnswer): string {
+	const unsorted = unsortedText(after);
+	const unsortedPart = unsorted === "" ? "" : `, ${unsorted}`;
+	return `When judged: ${beforeText(before)} before, ${afterText(after, NONE_AS_JUDGED)} after${unsortedPart}.`;
 }

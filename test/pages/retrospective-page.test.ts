@@ -512,6 +512,62 @@ test("a line of Judged names the retrospective that made it, linked, the state a
 	const judged = sectionOf(text, "Judged");
 	assert.match(
 		judged,
-		/<li>Suggestion 1, made by retrospective <a href="\/projects\/AP\/retrospectives\/1">1<\/a>: Say the case\. <span class="muted">\(Gap\)<\/span>\. Judged withdrawn\.<div class="muted">Why: It hurt\.<\/div><\/li>/,
+		/<li>Suggestion 1, made by retrospective <a href="\/projects\/AP\/retrospectives\/1">1<\/a>: Say the case\. <span class="muted">\(Gap\)<\/span>\. Judged withdrawn\.<div class="muted">Why: It hurt\.<\/div><div class="muted">When judged: no work item before, none after\.<\/div><\/li>/,
 	);
+});
+
+test("the Suggestions of a retrospective show a helped suggestion with both figures and a withdrawn one with its figure as judged", async () => {
+	const portal = await portalWithTwoSessions();
+	await portal.post(RETROSPECTIVES, { session: 1 });
+	await portal.post(`${RETROSPECTIVES}/kinds`, {
+		session: 1,
+		name: "Gap",
+		belongs: "A gap.",
+	});
+	for (const text of ["Say the case.", "Name the status."]) {
+		await portal.post(`${RETROSPECTIVES}/suggestions`, {
+			session: 1,
+			text,
+			kind: 1,
+		});
+		const number = text === "Say the case." ? 1 : 2;
+		await portal.post(`${RETROSPECTIVES}/suggestions/${number}/state`, {
+			session: 1,
+			state: "in-effect",
+			commit: COMMIT,
+		});
+	}
+	await portal.post("/projects/AP/items/AP-3/finish", { session: 1 });
+	await portal.post(RETROSPECTIVES, { session: 2 });
+	await portal.post(`${RETROSPECTIVES}/suggestions/1/state`, {
+		session: 2,
+		state: "helped",
+		why: "Fewer gaps.",
+	});
+	await portal.post(`${RETROSPECTIVES}/suggestions/2/state`, {
+		session: 2,
+		state: "withdrawn",
+		why: "It hurt.",
+	});
+
+	const { text } = await pageOf(portal, 1);
+
+	const rows = [
+		...sectionOf(text, "Suggestions").matchAll(/<tr>(.*?)<\/tr>/gs),
+	];
+	const figureCells = rows
+		.slice(1)
+		.map(([, row]) =>
+			[...(row ?? "").matchAll(/<td[^>]*>(.*?)<\/td>/gs)]
+				.slice(6)
+				.map(([, cell]) =>
+					(cell ?? "")
+						.replace(/<div class="muted">/g, " | ")
+						.replace(/<\/div>/g, ""),
+				),
+		);
+	assert.deepEqual(figureCells, [
+		["no work item", "none | when judged | now none yet"],
+		["no work item", "none | when judged"],
+	]);
 });
