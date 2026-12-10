@@ -114,14 +114,21 @@ test("a claim's stretch of the bar is filled in green", () => {
 	assert.match(text, /\.timeline \.held \{[^}]*background:#7ee787;/);
 });
 
-test("every page's content starts at the same place, whether it is wide or not, and with a scrollbar or without", () => {
+test("a page of 72rem stays centred, and its row of links reaches out to where the row of a wide page stands", () => {
 	const text = page();
 
-	assert.match(text, /html \{ scrollbar-gutter:stable; \}/);
-	assert.match(text, /main \{ max-width:86rem; box-sizing:border-box; \}/);
 	assert.match(
 		text,
-		/main:not\(\.wide\) \{ padding-right:clamp\(0px, calc\(100% - 72rem\), 14rem\); \}/,
+		/main, \.notice \{ max-width:72rem; margin:0 auto; \}\nmain\.wide \{ max-width:86rem; \}/,
 	);
-	assert.doesNotMatch(text, /main\.wide \{/);
+	assert.match(text, /html \{ scrollbar-gutter:stable; \}/);
+	assert.match(text, /body \{ container-type:inline-size; \}/);
+	assert.match(
+		text,
+		/main:not\(\.wide\) \{ --frame-out:clamp\(0px, \(100cqw - 72rem\) \/ 2, 7rem\); \}/,
+	);
+	assert.match(
+		text,
+		/main:not\(\.wide\) \.page-head nav\.pages \{ flex-basis:calc\(100% \+ 2 \* var\(--frame-out\)\); margin:0 calc\(-1 \* var\(--frame-out\)\); \}/,
+	);
 });

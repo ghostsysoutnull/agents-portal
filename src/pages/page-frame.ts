@@ -32,10 +32,12 @@ const STYLES = new Html(`
 .violet { color:#c9a5ff; } .amber { color:#ffc857; } .green { color:${GREEN}; }
 body { background:var(--bg); color:var(--fg); margin:0; padding:1.5rem 1rem;
   font:.95rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
-html { scrollbar-gutter:stable; }
 main, .notice { max-width:72rem; margin:0 auto; }
-main { max-width:86rem; box-sizing:border-box; }
-main:not(.wide) { padding-right:clamp(0px, calc(100% - 72rem), 14rem); }
+main.wide { max-width:86rem; }
+html { scrollbar-gutter:stable; }
+body { container-type:inline-size; }
+main:not(.wide) { --frame-out:clamp(0px, (100cqw - 72rem) / 2, 7rem); }
+main:not(.wide) .page-head nav.pages { flex-basis:calc(100% + 2 * var(--frame-out)); margin:0 calc(-1 * var(--frame-out)); }
 p { max-width:46rem; margin:.4em 0; }
 h1,h2,h3 { line-height:1.25; margin:1.6em 0 .5em; }
 h1 { margin-top:0; border-bottom:1px solid var(--line); padding-bottom:.3em; font-size:1.5rem; }
