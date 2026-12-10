@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Checks one work item of the Agents Portal build on a second portal with real Claude Code sessions, or one whole slice on a copy of the real record with the real clock, and reports what it saw against what the lead expected. Use it after the reviewer, for a work item whose "done" can be seen on a running portal, and at the end of each slice.
+description: Checks one work item of the Agents Portal build on a second portal with real Claude Code sessions, or one whole slice on a copy of the real record with the real clock, and reports what it saw against what the lead expected. Use it together with the reviewer of the code, for a work item whose "done" can be seen on a running portal, and at the end of each slice.
 model: sonnet
 ---
 

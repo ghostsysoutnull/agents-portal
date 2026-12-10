@@ -1,6 +1,6 @@
 ---
 name: developer
-description: Writes the code for one work item of the Agents Portal build, from the lead's brief, until `npm test` passes. Use it for every coding work item, one at a time.
+description: Writes the code for one work item of the Agents Portal build, from the lead's brief, until `npm test` passes. Use it for every coding work item that is not a small change, one at a time.
 model: sonnet
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Reviews the lead's rules for one work item of the Agents Portal build before any code, the code of one work item against the design before it is committed, and one whole slice before the human sees it. Use it for every coding work item, with the rules or the changes to review and the design docs to read, and once more at the end of each slice.
+description: Reviews the lead's rules for one work item of the Agents Portal build before any code, the code of one work item against the design before it is committed, and one whole slice before the human sees it. Use it for every coding work item that is not a small change, with the rules or the changes to review and the design docs to read, and once more at the end of each slice.
 model: opus
 ---
 

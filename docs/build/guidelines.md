@@ -20,8 +20,8 @@ doc adds no line that says when or why a rule changed.
 | When tests are written | First for the rules of the record. With the code for the REST and MCP layers. |
 | Formatting and lint | Biome, as a development-only dependency. |
 | Commits | One local commit for each work item, once its checks pass. |
-| Who writes the code | A developer sub-agent, from a brief written by the lead. On Sonnet by default; the lead may choose Opus, by the rule below. |
-| Review and searches | A fresh reviewer sub-agent on Opus reviews each work item before it is committed, and each slice at its end. Broad searches go to Claude Code's own Explore agent, on Haiku. |
+| Who writes the code | A developer sub-agent, from a brief written by the lead, and the lead itself for a small change. On Sonnet by default; the lead may choose Opus, by the rule below. |
+| Review and searches | A fresh reviewer sub-agent on Opus reviews each work item on the whole way before it is committed, and each slice at its end. Broad searches go to Claude Code's own Explore agent, on Haiku. |
 | The check on a running portal | A tester sub-agent on Sonnet tries the work item on a second portal with real sessions. |
 
 "The record" is the event log and the state worked out from it, in `src/record/`. Its
@@ -34,7 +34,7 @@ dead after 30 minutes of silence.
 | --- | --- | --- | --- |
 | Lead | The main session, on Fable | This doc and the `/lead` skill | Talks to the human. Writes each work item's brief. Writes the failing tests for the record's rules. Checks the findings, commits, runs `npm test` once before the push, and finishes the work item on the portal. |
 | Developer | A sub-agent on Sonnet or Opus | `.claude/agents/developer.md` | Writes the code for one work item until the checks pass. |
-| Reviewer | A fresh sub-agent on Opus | `.claude/agents/reviewer.md` | Reviews each work item before it is committed, and a whole slice before the human sees it. Changes nothing. |
+| Reviewer | A fresh sub-agent on Opus | `.claude/agents/reviewer.md` | Reviews each work item on the whole way before it is committed, and a whole slice before the human sees it. Changes nothing. |
 | Tester | A sub-agent on Sonnet | `.claude/agents/tester.md` | Tries a work item on a second portal with real Claude Code sessions, and reports what it saw. Changes nothing. |
 | Operator | A sub-agent on Haiku | `.claude/agents/operator.md` | Ends a session: runs the tests, takes in and pushes commits, restarts the portal when that is due, and records the lead's handoff when all of it is clean. Edits no file and makes no commit of its own. |
 
@@ -318,6 +318,16 @@ for handoff in newer:
 
 ## How one work item is built
 
+**The lead chooses the lightest way that covers what the change can break,** and says
+which in one line when it claims. The human can name another.
+
+- **A small change** is a few lines in one or two files, with no new event, address,
+  tool or column. The lead makes it itself, runs the tests of the files it changed, and
+  commits and pushes as "Committing and pushing" says. It takes no sample, developer,
+  reviewer or tester, and its commit ends with `Developer: none, the lead`.
+- **A change of look only** takes the steps under that heading below.
+- **Anything else** takes the whole way, the steps here.
+
 1. **The lead claims the work item** on the portal, then reads the design doc it needs.
 2. **For a work item in `src/record/`, the lead writes the failing tests first.** They
    follow the "Tests" rules in the developer's definition.
@@ -339,7 +349,8 @@ for handoff in newer:
    item, the design docs and no opinion of the code, and checks each finding before
    acting on it.
 8. **A tester tries the work item on a second portal,** when its "done" can be seen on a
-   running portal. The lead says what should be seen.
+   running portal. The lead says what should be seen. The tester starts together with
+   the reviewer of step 7, on the same code, and not after it.
 9. **What is wrong goes back to the same developer,** with the reason. The lead fixes
    only what takes a few lines.
 10. **The lead commits, pushes, then calls `finish`** on the work item, only when it is
@@ -584,7 +595,7 @@ item to the next:
 
 ## Review
 
-Each work item is reviewed before it is committed, as step 7 above says. Then each slice
+Each work item on the whole way is reviewed before it is committed, as step 7 above says. Then each slice
 ends with a work item that checks it as a whole, before the human sees it.
 
 - **When a slice reads "to be checked",** the lead tells the human, and at the human's
