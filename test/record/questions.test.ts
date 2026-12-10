@@ -1097,6 +1097,21 @@ const DETAILS_OF_EVERY_KIND_THAT_LEAVES_OPEN: {
 		why: "It did not help.",
 	},
 	"clone-located": { folder: "/home/me/agents-portal" },
+	"worktree-made": {
+		name: "ui",
+		branch: "ui",
+		folder: "/home/me/agents-portal-ui",
+		head: "abcdef1",
+		steps: "ran",
+	},
+	"worktree-brought-up-to-date": {
+		name: "ui",
+		branch: "ui",
+		from: "abcdef1",
+		to: "1234567",
+		steps: "none",
+	},
+	"worktree-removed": { name: "ui", branch: "ui", head: "1234567" },
 };
 
 test("every other kind of event of its session leaves it open", () => {

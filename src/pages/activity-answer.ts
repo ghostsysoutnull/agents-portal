@@ -250,6 +250,19 @@ export type CloneLocatedEntry = {
 	readonly folder: string;
 };
 
+// A worktree made, brought up to date or removed, by its name, with how its
+// steps went and where the change was asked, when the event has them. It
+// names no work item.
+export type WorktreeEntry = {
+	readonly what:
+		| "worktree-made"
+		| "worktree-brought-up-to-date"
+		| "worktree-removed";
+	readonly worktree: string;
+	readonly steps?: "none" | "ran" | "failed";
+	readonly where?: "page" | "terminal";
+};
+
 // A kind of fault made, with its name. Only a retrospective's history has it,
 // never the feed.
 export type KindCreatedEntry = {
@@ -290,6 +303,7 @@ export type FeedEntry = {
 	| SuggestionStateSetEntry
 	| KindCreatedEntry
 	| CloneLocatedEntry
+	| WorktreeEntry
 );
 
 // A commit's session is the one that held a work item it names, not who told

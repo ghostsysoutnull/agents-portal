@@ -496,6 +496,9 @@ into them (AP-125)". AP-126 adds the last two: "Suggestions, their states and th
 | `suggestion-made` | a suggestion is made; added with AP-126 | suggestion, its number within the project; retrospective; kind; text |
 | `suggestion-state-set` | a suggestion's state is set; added with AP-126 | suggestion; state, in-effect, helped or withdrawn; commit for in-effect, or why for the two others |
 | `clone-located` | the project's clone becomes known, or moves; added with AP-225 | folder, the clone's main folder: [worktrees](worktrees.md), "Where a clone is" |
+| `worktree-made` | a worktree is made; added with AP-227 | name; branch; folder; head; steps, none, ran or failed; where, page or terminal, when it has one: [worktrees](worktrees.md), "What is recorded" |
+| `worktree-brought-up-to-date` | a worktree is brought up to date; added with AP-227 | name; branch; from and to, the commits it was at before and after; steps; where, when it has one |
+| `worktree-removed` | a worktree is removed, or a branch of its name with no worktree; added with AP-227 | name; branch; head, the commit it was at; where, when it has one |
 
 ## What the events describe
 

@@ -9,6 +9,7 @@ import type {
 	NamedWorkItem,
 	SubAgentFinishedEntry,
 	SuggestionStateSetEntry,
+	WorktreeEntry,
 } from "./activity-answer.ts";
 import { shortCommitId } from "./commit-text.ts";
 import { EPIC, SLICE } from "./group-kind.ts";
@@ -128,6 +129,12 @@ export class FeedSentences {
 				return html`made the kind of fault "${entry.name}"`;
 			case "clone-located":
 				return html`made the clone known at ${entry.folder}`;
+			case "worktree-made":
+				return html`${worktreeText(`made the worktree ${entry.worktree}`, entry)}`;
+			case "worktree-brought-up-to-date":
+				return html`${worktreeText(`brought the worktree ${entry.worktree} up to date`, entry)}`;
+			case "worktree-removed":
+				return html`${worktreeText(`removed the worktree ${entry.worktree}`, entry)}`;
 		}
 	}
 
@@ -296,6 +303,21 @@ function subAgentFinishedText({
 		return `${subAgent} finished`;
 	}
 	return `${subAgent} ran for ${lengthBetween(startedAt, at)}`;
+}
+
+const WORKTREE_PLACES: Readonly<
+	Record<NonNullable<WorktreeEntry["where"]>, string>
+> = {
+	page: "from the Worktrees page",
+	terminal: "at the terminal",
+};
+
+// What was done to a worktree, then where it was asked, then whether its steps
+// failed: such as "made the worktree ui at the terminal, and its steps failed".
+function worktreeText(done: string, { where, steps }: WorktreeEntry): string {
+	const place = where === undefined ? "" : ` ${WORKTREE_PLACES[where]}`;
+	const failed = steps === "failed" ? ", and its steps failed" : "";
+	return `${done}${place}${failed}`;
 }
 
 // Such as "a developer sub-agent", "an Explore sub-agent", or "a sub-agent"

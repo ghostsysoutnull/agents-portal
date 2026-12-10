@@ -503,7 +503,7 @@ test("an unknown command or option is answered with the usage and the exit code 
 	const clone = await clones.cloneWithNoRemote();
 
 	const runs = await Promise.all([
-		clones.script(clone, ["make", "ui"]),
+		clones.script(clone, ["move", "ui"]),
 		clones.script(clone, ["list", "--yaml"]),
 		clones.script(clone, []),
 	]);

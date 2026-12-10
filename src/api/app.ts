@@ -38,6 +38,7 @@ import { TimelineAddress } from "./timeline-address.ts";
 import { TotalsAddress } from "./totals-address.ts";
 import { WorkItemAddresses } from "./work-item-addresses.ts";
 import { WorkItemChanges } from "./work-item-changes.ts";
+import { WorktreeReportsAddress } from "./worktree-reports-address.ts";
 import { WorktreesAddress } from "./worktrees-address.ts";
 
 // The MCP tools of a project, served over HTTP.
@@ -232,6 +233,7 @@ function buildApi({
 	new TotalsAddress(record).addTo(api);
 	new RepositoryAddresses(record).addTo(api);
 	new CloneAddress({ record, worktreeScript }).addTo(api);
+	new WorktreeReportsAddress(record).addTo(api);
 	new WorktreesAddress({
 		record,
 		worktreeScript,

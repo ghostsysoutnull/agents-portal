@@ -91,6 +91,9 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"suggestion-state-set": CHANGE,
 	"kind-created": CHANGE,
 	"clone-located": CHANGE,
+	"worktree-made": CHANGE,
+	"worktree-brought-up-to-date": CHANGE,
+	"worktree-removed": CHANGE,
 	"question-asked": QUESTION,
 	"question-answered": QUESTION,
 };

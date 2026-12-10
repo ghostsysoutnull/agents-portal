@@ -18,12 +18,14 @@ export type Run = {
 // What a command runs with beyond the test's own environment.
 export type Extra = Readonly<Record<string, string>>;
 
-// Git runs with the user's and the system's configuration shut out, and the
-// script with a short limit and no further try, so that a stray send never
-// outlasts a test. A test of trying again sets its own waits.
+// Git runs with the user's and the system's configuration shut out, their
+// file of ignored paths among them, and the script with a short limit and no
+// further try, so that a stray send never outlasts a test. A test of trying
+// again sets its own waits.
 const SHUT_OUT: Extra = {
 	GIT_CONFIG_GLOBAL: "/dev/null",
 	GIT_CONFIG_NOSYSTEM: "1",
+	XDG_CONFIG_HOME: "/nonexistent",
 	GIT_AUTHOR_NAME: "Ada Lovelace",
 	GIT_AUTHOR_EMAIL: "ada@example.com",
 	GIT_COMMITTER_NAME: "Ada Lovelace",

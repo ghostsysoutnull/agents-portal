@@ -31,6 +31,7 @@ import type { ToolCalls } from "../record/tool-calls.ts";
 import type { Totals } from "../record/totals.ts";
 import type { WorkItems } from "../record/work-items.ts";
 import type { WorkSinceLast } from "../record/work-since-last.ts";
+import type { WorktreeChanges } from "../record/worktree-changes.ts";
 
 // The parts of the record the API calls.
 export type PortalRecord = {
@@ -61,6 +62,7 @@ export type PortalRecord = {
 	readonly timeline: Timeline;
 	readonly commits: Commits;
 	readonly clones: Clones;
+	readonly worktreeChanges: WorktreeChanges;
 	readonly search: Search;
 	readonly telegramSwitch: TelegramSwitch;
 	readonly retrospectives: Retrospectives;

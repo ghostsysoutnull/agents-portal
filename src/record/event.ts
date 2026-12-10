@@ -255,6 +255,55 @@ export type EventBody =
 	| {
 			readonly kind: "clone-located";
 			readonly details: { readonly folder: string };
+	  }
+	| WorktreeChange;
+
+// Where a change of a worktree was asked: on the Worktrees page, or at the
+// terminal, as the worktree script reports it.
+export type WorktreePlace = "page" | "terminal";
+
+// How the project's own steps went after a worktree was made or brought up to
+// date: there were none, they ran, or they failed.
+export const STEPS_OUTCOMES = ["none", "ran", "failed"] as const;
+
+export type StepsOutcome = (typeof STEPS_OUTCOMES)[number];
+
+// A worktree by its name, and the branch it is on, which is the name. The
+// commits are as the script gives them, the first seven characters or more.
+type WorktreeNamed = {
+	readonly name: string;
+	readonly branch: string;
+	readonly where?: WorktreePlace;
+};
+
+export type WorktreeMadeDetails = WorktreeNamed & {
+	readonly folder: string;
+	readonly head: string;
+	readonly steps: StepsOutcome;
+};
+
+// The commits it was at before and after.
+export type WorktreeBroughtUpToDateDetails = WorktreeNamed & {
+	readonly from: string;
+	readonly to: string;
+	readonly steps: StepsOutcome;
+};
+
+// The commit it was at before.
+export type WorktreeRemovedDetails = WorktreeNamed & { readonly head: string };
+
+export type WorktreeChange =
+	| {
+			readonly kind: "worktree-made";
+			readonly details: WorktreeMadeDetails;
+	  }
+	| {
+			readonly kind: "worktree-brought-up-to-date";
+			readonly details: WorktreeBroughtUpToDateDetails;
+	  }
+	| {
+			readonly kind: "worktree-removed";
+			readonly details: WorktreeRemovedDetails;
 	  };
 
 // A retrospective is named by its number within its project, and has a work

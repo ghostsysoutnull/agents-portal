@@ -204,3 +204,43 @@ test("the first rule that holds gives the line: a locked worktree with no branch
 
 	assert.deepEqual(await refusalsOf(clones, clone, detached), [LOCKED, LOCKED]);
 });
+
+// The file a making writes while git makes the worktree.
+function leaveMakingFile(clone: string, name: string): void {
+	const ownFolder = join(clone, ".git", "agents-portal-worktrees");
+	mkdirSync(ownFolder, { recursive: true });
+	writeFileSync(join(ownFolder, `${name}.making`), "");
+}
+
+test("a worktree locked initializing with NAME.making is refused both as a making cut short, not as locked", async (t) => {
+	const { clones, clone, ui } = await cloneWithWorktree(t);
+	await clones.git(clone, "worktree", "lock", "--reason", "initializing", ui);
+	leaveMakingFile(clone, "ui");
+	const line = `A making of ui was cut short: look at ${ui}, then remove it with git worktree remove -f -f ${ui} before you make it again.`;
+
+	assert.deepEqual(await refusalsOf(clones, clone, ui), [line, line]);
+});
+
+test("a worktree locked initializing with no NAME.making is refused both as locked", async (t) => {
+	const { clones, clone, ui } = await cloneWithWorktree(t);
+	await clones.git(clone, "worktree", "lock", "--reason", "initializing", ui);
+
+	assert.deepEqual(await refusalsOf(clones, clone, ui), [LOCKED, LOCKED]);
+});
+
+test("NAME.making beside a worktree that is not locked refuses nothing", async (t) => {
+	const { clones, clone, ui } = await cloneWithWorktree(t);
+	leaveMakingFile(clone, "ui");
+
+	assert.deepEqual(await refusalsOf(clones, clone, ui), [null, null]);
+});
+
+test("a worktree with no name that git no longer reads is refused both as one with no name", async (t) => {
+	const { clones, clone } = await cloneWithWorktree(t);
+	const elsewhere = clones.path("elsewhere");
+	await clones.git(clone, "worktree", "add", "-q", "--detach", elsewhere);
+	rmSync(join(elsewhere, ".git"));
+	const line = "This worktree was not made under a name.";
+
+	assert.deepEqual(await refusalsOf(clones, clone, elsewhere), [line, line]);
+});

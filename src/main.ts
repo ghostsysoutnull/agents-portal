@@ -51,6 +51,7 @@ import { ToolCalls } from "./record/tool-calls.ts";
 import { Totals } from "./record/totals.ts";
 import { WorkItems } from "./record/work-items.ts";
 import { WorkSinceLast } from "./record/work-since-last.ts";
+import { WorktreeChanges } from "./record/worktree-changes.ts";
 import {
 	DEFAULT_PORT,
 	portalFolder,
@@ -145,6 +146,7 @@ export function assembleRecord(
 		timeline: new Timeline({ log, readings, sessions, activityFeed }),
 		commits: new Commits(log, projects, readings),
 		clones: new Clones(log, projects),
+		worktreeChanges: new WorktreeChanges(log, projects),
 		search: new Search(log, readings),
 		telegramSwitch,
 		retrospectives,

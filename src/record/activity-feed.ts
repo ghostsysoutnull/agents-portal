@@ -9,8 +9,11 @@ import {
 	type QuestionAnsweredDetails,
 	type RecordedEvent,
 	type SetSuggestionState,
+	type StepsOutcome,
 	TITLE_AND_DESCRIPTION_FIELDS,
 	type WorkItemKind,
+	type WorktreeChange,
+	type WorktreePlace,
 } from "./event.ts";
 import type { EventLog } from "./event-log.ts";
 import { type GroupTitleKeys, GroupTitles } from "./group-titles.ts";
@@ -71,6 +74,9 @@ export type FeedWhat =
 	| "question-asked"
 	| "question-answered"
 	| "clone-located"
+	| "worktree-made"
+	| "worktree-brought-up-to-date"
+	| "worktree-removed"
 	// Only a retrospective's history has it, never the feed.
 	| "kind-created";
 
@@ -131,12 +137,17 @@ export type FeedEntry = GroupTitleKeys & {
 	readonly why?: string;
 	// The name of a kind of fault made.
 	readonly name?: string;
-	// A question's number, and the answer given to it and where.
+	// A question's number, and the answer given to it and where, or where a
+	// change of a worktree was asked.
 	readonly question?: number;
 	readonly answer?: string;
-	readonly where?: QuestionAnsweredDetails["where"];
+	readonly where?: QuestionAnsweredDetails["where"] | WorktreePlace;
 	// The main folder of a clone made known.
 	readonly folder?: string;
+	// The name of a worktree made, brought up to date or removed, and how its
+	// steps went.
+	readonly worktree?: string;
+	readonly steps?: StepsOutcome;
 };
 
 // How many entries the feed holds at most.
@@ -470,6 +481,10 @@ function entriesOf(
 			return [
 				{ ...sessionEntry(event, event.kind), folder: event.details.folder },
 			];
+		case "worktree-made":
+		case "worktree-brought-up-to-date":
+		case "worktree-removed":
+			return [worktreeEntry(event)];
 		default:
 			return [];
 	}
@@ -601,6 +616,19 @@ function askedEntry(
 ): FeedEntry {
 	const { question, text } = event.details;
 	return { ...sessionEntry(event, event.kind), question, text };
+}
+
+// By the worktree's name, without its branch and commits, which the feed does
+// not show. A removal has no steps.
+function worktreeEntry(event: RecordedEvent & WorktreeChange): FeedEntry {
+	const { name, where } = event.details;
+	const steps = "steps" in event.details ? { steps: event.details.steps } : {};
+	return {
+		...sessionEntry(event, event.kind),
+		worktree: name,
+		...steps,
+		...(where === undefined ? {} : { where }),
+	};
 }
 
 // Its session is the question's, wherever the answer was given.
