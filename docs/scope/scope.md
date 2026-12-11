@@ -22,6 +22,7 @@ The speedometer of the timeline was added and agreed on 2026-12-09, on a sample 
 human agreed.
 When the human last spoke to a session, and how full its context is, were added and
 agreed on 2026-12-09, on a sample the human agreed.
+Help pages were added and agreed on 2026-12-11, at the human's word.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -68,6 +69,7 @@ Agreed on 2026-12-04.
 | Retrospective | Added on 2026-12-06. A retrospective is a step of its own, outside the ordinary session: an agent runs the skill `/retrospective`, reads what the portal recorded about how the work went, and suggests changes to how the agents work. Any agent with the portal's tools can run it. The portal records each retrospective and each of its suggestions, with the figure the suggestion expects to move and its state: made, in effect, helped or withdrawn. The retrospective puts each review finding it reads under a kind of fault, and the portal counts the kinds, so that a page can show whether a kind came back. An ordinary session records nothing more for it. Each time a work item is finished, the portal works out whether a retrospective is due, from a short fixed list of simple signs that the design names. The briefing says when one is due, and lists the suggestions in effect that are still watched, one line each. The agent puts a suggestion into effect itself when it changes the agents' own rules and instructions, in a commit the human can read and undo. The choice of model and effort stays with the human. A new section of the Quality page shows the retrospectives, their suggestions, what was changed for each and whether its figure moved. Added on 2026-12-09, so that a human can judge whether the retrospectives work: a suggestion that was judged shows its figure as it stood when it was judged, beside the figure now while its change is still in the instructions. And the same section has one row for each retrospective, with the work items finished after it started and before the next one did: how many, their money and working time for each work item, the faults caught and the faults the human found for each work item, the defects that work caused, the retrospective's own cost, and how its suggestions stand. Both are read from what the portal records already. |
 | Worktrees | Added on 2026-12-08, at the human's word. A page for each project lists the main folder of its clone and each worktree, with the session at work in it and what it holds that is not committed or not pushed. The page makes a worktree, brings one up to date and removes one, each with a button, an agent does the same through the API, and the setup guide gives every repository a script that does it from the terminal. "Worktrees" below has it in full. |
 | Session names | Added on 2026-12-07, at the human's word. A session has a name beside its number, so that the human tells the live sessions apart at a glance, on a page and among the terminal's tabs. The name is two or three words that say what the session works on, such as "session names". The agent gives it when it first claims a work item, and can give a new one when its work changes. The record keeps each name. A session with no name yet is written with its number alone, as before. Wherever a page, a message on Telegram or the briefing names a session, it writes the name with the number. The agent also sets the title of its terminal's tab to the number and the name, such as "44 session names", and to "session 44" from the session's start until it has a name. For that the repository's own settings turn off the title that Claude Code writes itself, with no step of the human's. Changed on 2026-12-07, at the human's word: until then the human was to turn that setting on once for each machine. On Windows Terminal with WSL the human turns off "Suppress title changes" for the profile once, and a tab the human renamed by hand keeps the human's name. The title is checked on Windows Terminal alone. The portal does not see the tab, so it does not know whether the title shows. Claude Code's own name for a session, the one `/rename` gives, stays as it is: an agent at the terminal cannot set it. |
+| Help pages | Added on 2026-12-11, at the human's word. The portal has pages that tell a human how it is used, reached from a link "Help" on every page. There are seven first: what a new project gets from the portal and what the portal asks of it, setting a project up, what each page shows, Telegram, a session from start to end, cost and time, and running the portal. "Help pages" below has it in full. |
 
 ## Telegram
 
@@ -577,6 +579,41 @@ The human's choice did not name these. Each is here for the reason given.
 2. The script, through the setup guide.
 3. Making, bringing up to date and removing, on the page and through the API.
 
+## Help pages
+
+Added and agreed on 2026-12-11, at the human's word, with AP-287. The human asked what the
+portal would impose on a new project that has its own agents and its own way of working,
+and wants only to see its agents' activity. The answer was in the setup guide, which is
+written for an agent, in the skills' text and in the code, and on no page a human reads.
+
+- **The portal has help pages, for a human.** A link "Help" on every page leads to them.
+- **They are the same for every project.** A help page says what the portal does and what
+  it asks of any project. What this build asks of its own agents, such as its tests, its
+  sub-agents and its slices, is this build's own and is on no help page.
+- **A help page is short and says one thing.** It is written for a human with no file of
+  the repository open, and it names the page or the command the human needs next.
+- **What a help page says of the portal is checked against the portal,** not against a
+  doc: what a skill asks of an agent is told apart from what the portal refuses.
+- **The setup guide stays as it is,** for an agent. The help page on setting a project up
+  is for the human beside that agent.
+
+**The seven pages first**
+
+| Page | What the human reads there |
+| --- | --- |
+| A new project on the portal | What the project gets, the least it needs for its sessions to show, what the skills ask of its agents, what the portal refuses, and what the project may cut. |
+| Setting a project up | What to tell the agent, which files the agent writes in the repository, and the steps that stay with the human: approving the tools, telemetry, the status line and the tab's title. |
+| The pages | One short part for each page of the portal: what it shows and which question it answers. |
+| Telegram | Connecting it, the switch on the Activity page, and answering an agent's question from the phone. |
+| A session from start to end | `/lead`, claiming and finishing a work item, `/handoff`, and what a dead session is. |
+| Cost and time | Where the figures come from, and what time and cost on no work item mean. |
+| Running the portal | Starting, stopping and updating it, and where its logs and its record are. |
+
+**The order it is built in**
+
+1. The link "Help" and the first page, "A new project on the portal".
+2. The other six pages.
+
 ## Later
 
 | What | Why it waits |
@@ -610,6 +647,8 @@ The human's choice did not name these. Each is here for the reason given.
 | Lessons about one piece of code | Added on 2026-12-06. Such as a file that caused two defects, handed to the agent that changes it next. The portal keeps nothing of the code. |
 | Choosing or tuning what makes a retrospective due | Added on 2026-12-06. One fixed list first. |
 | A retrospective over several projects | Added on 2026-12-06. Each project's record is read by itself first. |
+| Help pages on the public site | Added on 2026-12-11. They are on the portal first. |
+| A search over the help pages | Added on 2026-12-11. Seven short pages are read from a list. |
 
 ## Out
 
