@@ -1,6 +1,7 @@
 import { type Html, html } from "./html.ts";
 import {
 	activityPath,
+	HELP_ADDRESS,
 	pagesAndApiPath,
 	projectPath,
 	totalsPath,
@@ -15,6 +16,7 @@ export type MarkedPage =
 	| "quality"
 	| "worktrees"
 	| "pages-and-api"
+	| "help"
 	| "none";
 
 type PagesRowPlace = {
@@ -35,13 +37,12 @@ const ALL_PROJECTS_ADDRESS = "/";
 export const PUBLIC_SITE_ADDRESS =
 	"https://ghostsysoutnull.github.io/agents-portal/";
 
-// The row's very last link, after "Pages and API": the public site, in a new
-// tab, its arrow saying that it leaves the portal.
+// The row's very last link, after "Help": the public site, in a new tab, its arrow saying that it leaves the portal.
 const ABOUT = html`<a class="about" href="${PUBLIC_SITE_ADDRESS}" target="_blank" rel="noopener">About ↗</a>`;
 
 // The row of links to the other pages, the first thing in a page's head: "All
-// projects" first, and "Pages and API" and "About" last, at the row's right
-// end; on a page of a project, the project's pages between them, after a thin
+// projects" first, and "Pages and API", "Help" and "About" last, at the row's
+// right end; on a page of a project, the project's pages between them, after a thin
 // line.
 export function pagesRow({ project, marked }: PagesRowPlace): Html {
 	const allProjects = pageLink(marked, {
@@ -54,11 +55,16 @@ export function pagesRow({ project, marked }: PagesRowPlace): Html {
 		text: "Pages and API",
 		address: pagesAndApiPath(project),
 	});
+	const help = pageLink(marked, {
+		page: "help",
+		text: "Help",
+		address: HELP_ADDRESS,
+	});
 	if (project === undefined) {
-		return html`<nav class="pages" aria-label="Pages">${allProjects}${pagesAndApi}${ABOUT}</nav>`;
+		return html`<nav class="pages" aria-label="Pages">${allProjects}${pagesAndApi}${help}${ABOUT}</nav>`;
 	}
 	const links = projectLinks(project).map((link) => pageLink(marked, link));
-	return html`<nav class="pages" aria-label="Pages">${allProjects}<span class="bar"></span>${links}${pagesAndApi}${ABOUT}</nav>`;
+	return html`<nav class="pages" aria-label="Pages">${allProjects}<span class="bar"></span>${links}${pagesAndApi}${help}${ABOUT}</nav>`;
 }
 
 // A head that holds the row alone, for a page that has no head of its own.

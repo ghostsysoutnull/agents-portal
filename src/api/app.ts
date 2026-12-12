@@ -15,6 +15,8 @@ import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
 import { logAtTheDoor } from "./door-log.ts";
 import { EpicAddresses } from "./epic-addresses.ts";
 import { FindingAddresses } from "./finding-addresses.ts";
+import { HelpAddress } from "./help-address.ts";
+import type { HelpPages } from "./help-pages.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { ProjectAddresses } from "./project-addresses.ts";
@@ -27,6 +29,7 @@ import {
 	answerNoAddressOrPage,
 	answerRefusal,
 	type NoAddressPage,
+	noAddressRefusal,
 } from "./refusals.ts";
 import type { ReportLines } from "./report-lines.ts";
 import { RepositoryAddresses } from "./repository-addresses.ts";
@@ -72,6 +75,9 @@ export type ProjectPages = NoAddressPage & {
 	serveSessions(project: string): Promise<Response>;
 	// The project is the address's `project`, as given.
 	servePagesAndApi(project?: string): Promise<Response>;
+	// The name is the address's `page`, as given; the refusal is the door's
+	// line for the address asked, for a name that is none of the list.
+	serveHelp(name: string, refusalIfNone: string): Promise<Response>;
 };
 
 // The sending to Telegram and the reading from it, which run on their own
@@ -100,6 +106,7 @@ export type AppSetup = {
 	readonly notReached: NotReachedTimes;
 	readonly questionWait: QuestionWait;
 	readonly setupGuide: SetupGuide;
+	readonly helpPages: HelpPages;
 	readonly worktreeScript: WorktreeScript;
 	// The whole path of the portal's own copy of the worktree script.
 	readonly worktreeScriptFile: string;
@@ -129,6 +136,7 @@ export function buildApp({
 	notReached,
 	questionWait,
 	setupGuide,
+	helpPages,
 	worktreeScript,
 	worktreeScriptFile,
 	addressLines,
@@ -143,6 +151,7 @@ export function buildApp({
 		notReached,
 		questionWait,
 		logger,
+		helpPages,
 		worktreeScript,
 		worktreeScriptFile,
 		addressLines,
@@ -161,9 +170,13 @@ export function buildApp({
 	app.all("/mcp/:project", answerMcpMethodNotAllowed);
 	new TelemetryAddress(record, reportLines).addTo(app);
 	new SetupAddress(setupGuide).addTo(app);
+	new HelpAddress(helpPages).addRedirectTo(app);
 	app.get("/", () => pages.serveProjects());
 	app.get("/api", (context) =>
 		pages.servePagesAndApi(context.req.query("project")),
+	);
+	app.get("/help/:page", (context) =>
+		pages.serveHelp(context.req.param("page"), noAddressRefusal(context)),
 	);
 	app.get("/projects/:project", (context) =>
 		pages.serveProject(
@@ -220,6 +233,7 @@ type ApiSetup = Pick<
 	| "notReached"
 	| "questionWait"
 	| "logger"
+	| "helpPages"
 	| "worktreeScript"
 	| "worktreeScriptFile"
 	| "addressLines"
@@ -233,6 +247,7 @@ function buildApi({
 	notReached,
 	questionWait,
 	logger,
+	helpPages,
 	worktreeScript,
 	worktreeScriptFile,
 	addressLines,
@@ -272,6 +287,7 @@ function buildApi({
 	);
 	new RetrospectiveAddresses(record).addTo(api);
 	new SearchAddress(record).addTo(api);
+	new HelpAddress(helpPages).addTo(api);
 	new TelegramAddress({ record, telegram, notReached, logger }).addTo(api);
 	new QuestionAddresses({
 		record,

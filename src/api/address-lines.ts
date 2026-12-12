@@ -90,6 +90,16 @@ export const ADDRESS_LINES: AddressLines = {
 			what: "One retrospective: what it read, the kinds of fault, and its suggestions.",
 		},
 		{ path: "/api", name: "Pages and API", what: "This page." },
+		{
+			path: "/help",
+			name: "Help",
+			what: "Leads to the first help page, which tells a human what the portal brings to a project.",
+		},
+		{
+			path: "/help/:page",
+			name: "Help page",
+			what: "One help page: a short text for a human about one thing of the portal, with the list of the help pages beside it.",
+		},
 	],
 	api: [
 		{
@@ -483,6 +493,21 @@ export const ADDRESS_LINES: AddressLines = {
 					method: "POST",
 					path: `${PROJECT}/questions/:number/wait`,
 					what: "Holds the request until the question is answered or closed.",
+				},
+			],
+		},
+		{
+			group: "Help",
+			lines: [
+				{
+					method: "GET",
+					path: "/api/help",
+					what: "The help pages in their order, each with its name and its title.",
+				},
+				{
+					method: "GET",
+					path: "/api/help/:page",
+					what: "One help page, with its title and its text, and the list of the help pages.",
 				},
 			],
 		},

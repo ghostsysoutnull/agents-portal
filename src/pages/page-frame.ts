@@ -8,10 +8,10 @@ import { TIMELINE_STYLES } from "./timeline-styles.ts";
 // The green of done, of a claim held, and of the closing note's line.
 const GREEN = "#7ee787";
 
-// Pages and API, the row's last link but About, stands at its right end with
-// About after it, whether it is a link or the marked page. Then the page of
-// pages and API itself.
-const PAGES_AND_API_STYLES = `nav.pages > :nth-last-child(2) { margin-left:auto; }
+// Pages and API, the row's last link but two, stands at its right end with
+// Help and About after it, whether it is a link or the marked page. Then the
+// page of pages and API itself.
+const PAGES_AND_API_STYLES = `nav.pages > :nth-last-child(3) { margin-left:auto; }
 table.addresses td:first-child { white-space:nowrap; width:1%; }
 table.addresses td:nth-child(2) { white-space:nowrap; width:1%; }
 table.addresses tr.group th { text-align:left; padding-top:.5em; padding-bottom:.5em; }
@@ -25,6 +25,28 @@ td.method-cell { text-align:center; }
 .for-project { font-size:.9rem; margin:.2em 0 0; }
 .for-project strong a { color:var(--fg); text-decoration:none; }
 .for-project strong a:hover { text-decoration:underline; }`;
+
+// The help page: the list of the pages at the left, the text at the right.
+const HELP_STYLES = `.help { display:grid; grid-template-columns:15rem minmax(0,1fr); gap:0 2.5rem; align-items:start; }
+.help-list { position:sticky; top:6.5rem; margin-top:1.4rem; font-size:.9rem; }
+.help-list h2 { font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 .6em; }
+.help-list ol { list-style:none; margin:0; padding:0; }
+.help-list li { margin:0; }
+.help-list a, .help-list .here { display:block; padding:.35em .7em; border-left:2px solid var(--line); text-decoration:none; }
+.help-list a { color:var(--link); }
+.help-list a:hover { text-decoration:underline; }
+.help-list .here { color:var(--fg); font-weight:600; border-left-color:#ffc857; background:var(--tint); }
+.help-text { max-width:54rem; }
+.help-text .lead { font-size:1.05rem; margin:1.4rem 0 0; }
+.help-text .panel > h2 { text-align:left; }
+.help-text td:first-child { width:34%; }
+.help-text table.three td:first-child { width:30%; }
+.help-text table.three td:nth-child(2) { width:9rem; white-space:nowrap; }
+.help-text p { margin:.5em 0; }
+.help-text pre { background:var(--tint); padding:.5em .8em; border-radius:4px; overflow-x:auto; }
+.mark.asked { color:#b4bfcc; }
+.mark.refused { color:#ffc857; }
+@media (max-width:60rem) { .help { grid-template-columns:1fr; } .help-list { position:static; } }`;
 
 const STYLES = new Html(`
 :root { color-scheme: dark; --bg:#0b0d10; --fg:#f2f5f8; --muted:#b4bfcc;
@@ -420,6 +442,7 @@ dialog.ask::backdrop { background:rgba(0,0,0,.6); }
 .ask ul { margin:.4em 0 1em 1.2em; padding:0; }
 #wt-said pre.steps { white-space:pre-wrap; background:var(--tint); padding:.5em .8em; border-radius:4px; max-width:72rem; }
 ${PAGES_AND_API_STYLES}
+${HELP_STYLES}
 `);
 
 export type PageParts = {

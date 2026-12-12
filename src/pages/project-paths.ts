@@ -115,6 +115,16 @@ export function pagesAndApiPath(project?: string): string {
 		: `${PAGES_AND_API_ADDRESS}?project=${encodeURIComponent(project)}`;
 }
 
+// The first help page leads from this address, and the API answers at it too,
+// under /api.
+export const HELP_ADDRESS = "/help";
+
+// The page of a help page, by the name that the list of help pages gives it,
+// and the API's address that it is made from, without its /api.
+export function helpPagePath(name: string): string {
+	return `${HELP_ADDRESS}/${encodeURIComponent(name)}`;
+}
+
 // The answer the page of pages and API is made from.
 export const ADDRESSES_ADDRESS = "/api/addresses";
 

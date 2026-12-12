@@ -32,9 +32,10 @@ function rowOf(page: string): RowLink[] {
 const ALL_PROJECTS: RowLink = { text: "All projects", address: "/" };
 const BAR: RowLink = { text: "|" };
 const PAGES_AND_API: RowLink = { text: "Pages and API", address: "/api" };
+const HELP: RowLink = { text: "Help", address: "/help" };
 
 // The row of a page of no project.
-const ROW_OF_NO_PROJECT = [ALL_PROJECTS, PAGES_AND_API];
+const ROW_OF_NO_PROJECT = [ALL_PROJECTS, PAGES_AND_API, HELP];
 
 // The row of a page of project AP with the marked link, which has no address.
 function rowOfAp(marked: string | undefined): RowLink[] {
@@ -49,6 +50,7 @@ function rowOfAp(marked: string | undefined): RowLink[] {
 		BAR,
 		...links,
 		{ text: "Pages and API", address: "/api?project=AP" },
+		HELP,
 	];
 }
 
@@ -61,7 +63,11 @@ test("the Projects page has the row with All projects, marked, and Pages and API
 
 	const page = await pageOf(portal, "/");
 
-	assert.deepEqual(rowOf(page), [{ text: "All projects" }, PAGES_AND_API]);
+	assert.deepEqual(rowOf(page), [
+		{ text: "All projects" },
+		PAGES_AND_API,
+		HELP,
+	]);
 });
 
 test("the Projects page of a portal with no project has the row too", async () => {
@@ -69,7 +75,11 @@ test("the Projects page of a portal with no project has the row too", async () =
 
 	const page = await pageOf(portal, "/");
 
-	assert.deepEqual(rowOf(page), [{ text: "All projects" }, PAGES_AND_API]);
+	assert.deepEqual(rowOf(page), [
+		{ text: "All projects" },
+		PAGES_AND_API,
+		HELP,
+	]);
 });
 
 test("the Project page marks Project, with a search and without", async () => {
@@ -187,8 +197,16 @@ test("the page of pages and API marks Pages and API, with no project and with th
 	const plain = await pageOf(portal, "/api");
 	const chosen = await pageOf(portal, "/api?project=AP");
 
-	assert.deepEqual(rowOf(plain), [ALL_PROJECTS, { text: "Pages and API" }]);
-	assert.deepEqual(rowOf(chosen), [ALL_PROJECTS, { text: "Pages and API" }]);
+	assert.deepEqual(rowOf(plain), [
+		ALL_PROJECTS,
+		{ text: "Pages and API" },
+		HELP,
+	]);
+	assert.deepEqual(rowOf(chosen), [
+		ALL_PROJECTS,
+		{ text: "Pages and API" },
+		HELP,
+	]);
 });
 
 test("the page of pages and API of a portal with no project marks Pages and API", async () => {
@@ -196,7 +214,11 @@ test("the page of pages and API of a portal with no project marks Pages and API"
 
 	const page = await pageOf(portal, "/api");
 
-	assert.deepEqual(rowOf(page), [ALL_PROJECTS, { text: "Pages and API" }]);
+	assert.deepEqual(rowOf(page), [
+		ALL_PROJECTS,
+		{ text: "Pages and API" },
+		HELP,
+	]);
 });
 
 test("the page of pages and API for a key no project has has All projects and Pages and API, marking none", async () => {
@@ -207,20 +229,20 @@ test("the page of pages and API for a key no project has has All projects and Pa
 	assert.deepEqual(rowOf(page), ROW_OF_NO_PROJECT);
 });
 
-test("Pages and API and then About are the last things in the row, which the styles put at its right end, with Pages and API as a link and as the marked page", async () => {
+test("Pages and API, Help and then About are the last things in the row, which the styles put at its right end, each as a link and as the marked page", async () => {
 	const portal = await portalWithTwoSessions();
 
-	for (const path of ["/projects/AP", "/", "/api"]) {
+	for (const path of ["/projects/AP", "/", "/api", "/help/new-project"]) {
 		const page = await pageOf(portal, path);
 
 		assert.match(
 			page,
-			/>Pages and API<\/(a|span)><a class="about"[^>]*>About ↗<\/a><\/nav>/,
+			/>Pages and API<\/(a|span)><(a href="\/help"|span class="here" aria-current="page")>Help<\/(a|span)><a class="about"[^>]*>About ↗<\/a><\/nav>/,
 			path,
 		);
 		assert.match(
 			page,
-			/nav\.pages > :nth-last-child\(2\) \{ margin-left:auto; \}/,
+			/nav\.pages > :nth-last-child\(3\) \{ margin-left:auto; \}/,
 			path,
 		);
 	}

@@ -23,7 +23,8 @@ on [the records](records.md), [capture](capture.md) and
   is not there (AP-244)" below has it.
 - **As of loading.** A page shows the state at the moment it was loaded, and says when
   that was. Reloading refreshes it. The Activity page is the one exception: it updates
-  itself.
+  itself. Since AP-288 a help page does not say when it was loaded: it shows nothing of
+  the record.
 - **Estimates are marked.** Money and the portal's overhead are estimates and are shown as
   such.
 - **Missing data is not zero.** A stretch without telemetry reads "no data".
@@ -136,6 +137,9 @@ The sample has the look. What it cannot show is here.
   new tab, and is never marked. It is the one place a page leaves the portal for other
   than a repository on GitHub. "Pages and API" stays at the row's right end, with "About ↗"
   after it.
+- **"Help" stands between "Pages and API" and "About ↗", on every page,** since AP-288:
+  [help pages](help-pages.md), "The link "Help"". It leads to `/help`, on a page of a
+  project too. The three stand together at the row's right end.
 - **A page of no project has "All projects" and "Pages and API", and nothing between
   them:** the Projects page, the page of pages and API whatever project it has chosen,
   the page that says a project does not exist, and since AP-244 the page for an address
@@ -152,6 +156,7 @@ The sample has the look. What it cannot show is here.
   | Quality, whatever its `days` | Quality |
   | Worktrees | Worktrees |
   | Pages and API, with no `project` or with the key of a project | Pages and API |
+  | A help page, since AP-288 | Help |
   | Item, Slice, Epic, Session, Retrospective, and since AP-245 Sessions | None |
   | A page that says a project, a thing of a project or a period does not exist | None |
 
@@ -254,6 +259,9 @@ The page reads it. It needs no project, and answers on a portal with none.
   does, without `text`. A test holds it: it asks every such address, for a project that
   exists and with no query, and expects 400 from those with `needsQuery` and 200 from
   the others.
+- **Since AP-288 the list has the help pages too:** "Help" and "Help page" among the
+  pages, and a group "Help", the last, with the two addresses of the API.
+  [Help pages](help-pages.md), "The addresses", has them.
 - **The lines are the sample's,** word for word, with three changes. From the build on the
   code has them, and the sample is not kept in step.
   - `GET /api/addresses` is new, the last of the group "Projects": "Every address the

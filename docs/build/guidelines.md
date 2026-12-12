@@ -369,6 +369,10 @@ and no "Since AP-n" mark. The reviewer of step 3 reads the lines that changed, w
 work item's row. A doc is rewritten when its status line says so: so far
 [commits and pushes](../design/commits-and-pushes.md).
 
+**A work item that changes what a help page says changes the help doc in the same
+commit.** The help docs are in `docs/help/`, and [help pages](../design/help-pages.md),
+"What each page holds", says what each is about.
+
 **Findings are recorded when they are found,** at steps 3, 7 and 8 alike, and when the
 human reports one. The lead checks each report, then records it with `finding` before
 anything goes back to be fixed: a fault with who found it and whose work it counts

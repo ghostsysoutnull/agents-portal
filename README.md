@@ -65,6 +65,7 @@ project with the button at the top of its Activity page.
 
 - [The site](https://ghostsysoutnull.github.io/agents-portal/): what the portal does, with
   pictures and the figures of its own build.
+- Help: the link "Help" on every page of the portal, or [the same texts here](docs/help/).
 - [The docs](docs/): the vision, the scope, the design and how the portal is run.
 
 ## Licence

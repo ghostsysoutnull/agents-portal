@@ -6,6 +6,9 @@ import type { EpicAnswer, EpicsAnswer } from "./epic-answer.ts";
 import { epicView } from "./epic-view.ts";
 import { EPIC, type GroupKind, SLICE } from "./group-kind.ts";
 import { projectLinkLine } from "./head-lines.ts";
+import type { HelpAnswer } from "./help-answer.ts";
+import { helpUnreadablePage } from "./help-unreadable-page.ts";
+import { HelpView } from "./help-view.ts";
 import { type Html, html } from "./html.ts";
 import type { ItemAnswer } from "./item-answer.ts";
 import { ItemView } from "./item-view.ts";
@@ -19,6 +22,7 @@ import type { ProjectAnswer } from "./project-answer.ts";
 import {
 	activityPath,
 	epicsPath,
+	helpPagePath,
 	itemPath,
 	projectPath,
 	retrospectivePath,
@@ -93,6 +97,7 @@ const ADDRESSES_PATH = "/addresses";
 const FOUND = 200;
 const NOT_FOUND = 404;
 const BAD_REQUEST = 400;
+const FAULT = 500;
 
 // The API's own rule for a search text that has a word.
 const HAS_A_WORD = /\S/;
@@ -264,6 +269,28 @@ export class Pages {
 		const answer = (await this.#readFound(ADDRESSES_PATH)) as AddressesAnswer;
 		const view = new PagesAndApiView(answer, choice, this.#timeZone);
 		return pageResponse(view.render(), FOUND);
+	}
+
+	// The name is the address's `page`, as given. The API is read first: a name
+	// that is none of the list is an address that is not there, with the line
+	// the door made for the page's own address; a doc that cannot be read is
+	// the head and the refusal.
+	async serveHelp(name: string, refusalIfNone: string): Promise<Response> {
+		const path = helpPagePath(name);
+		const response = await this.#api.request(path);
+		const body = await response.json();
+		if (response.status === FOUND) {
+			return pageResponse(new HelpView(body as HelpAnswer).render(), FOUND);
+		}
+		if (response.status === NOT_FOUND) {
+			return this.serveNoAddress(refusalIfNone);
+		}
+		if (response.status === FAULT) {
+			return pageResponse(helpUnreadablePage(body.refusal), FAULT);
+		}
+		throw new Error(
+			`The REST API answered ${path} with ${response.status}: ${body.refusal}`,
+		);
 	}
 
 	async #readChoice(project: string): Promise<ProjectChoice> {

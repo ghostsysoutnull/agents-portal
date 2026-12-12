@@ -5,6 +5,7 @@ import { serve } from "@hono/node-server";
 import type { Hono } from "hono";
 import { ADDRESS_LINES, type AddressLines } from "./api/address-lines.ts";
 import { type BuiltPortal, buildApp, type TelegramTimer } from "./api/app.ts";
+import { HelpPages } from "./api/help-pages.ts";
 import type { PortalEnv } from "./api/portal-env.ts";
 import type { PortalRecord } from "./api/portal-record.ts";
 import { type QuestionWait, questionWaitFor } from "./api/question-hold.ts";
@@ -262,6 +263,10 @@ export function assemblePortal({
 		notReached,
 		questionWait,
 		setupGuide: new SetupGuide({
+			portalAddress: portalAddressOf(port),
+			portalFolder: folder,
+		}),
+		helpPages: new HelpPages({
 			portalAddress: portalAddressOf(port),
 			portalFolder: folder,
 		}),

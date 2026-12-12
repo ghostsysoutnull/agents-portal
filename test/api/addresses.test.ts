@@ -74,11 +74,11 @@ test("the answer has the record's clock and the counts of a portal with no proje
 
 	assert.equal(status, 200);
 	assert.equal(body.asOf, "2026-12-04T12:00:00Z");
-	assert.equal(body.pages.length, 12);
+	assert.equal(body.pages.length, 14);
 	assert.equal(
 		body.api.flatMap(({ addresses }: { addresses: Listed[] }) => addresses)
 			.length,
-		72,
+		74,
 	);
 	assert.equal(body.others.length, 3);
 });
@@ -103,6 +103,8 @@ test("the pages are in the order of the table, each with its name, its address a
 			"Session",
 			"Retrospective",
 			"Pages and API",
+			"Help",
+			"Help page",
 		],
 	);
 	assert.deepEqual(body.pages[0], {
@@ -110,11 +112,15 @@ test("the pages are in the order of the table, each with its name, its address a
 		address: "/",
 		what: "Every project and how it stands.",
 	});
-	assert.deepEqual(body.pages.at(-1), {
+	assert.deepEqual(body.pages.at(-3), {
 		name: "Pages and API",
 		address: "/api",
 		what: "This page.",
 	});
+	assert.deepEqual(
+		body.pages.slice(-2).map(({ address }: { address: string }) => address),
+		["/help", "/help/{page}"],
+	);
 });
 
 test("the groups of the API are in the order of the table, with the addresses of a group in theirs", async () => {
@@ -134,6 +140,7 @@ test("the groups of the API are in the order of the table, with the addresses of
 			"Quality and retrospectives",
 			"Commits and worktrees",
 			"Telegram and questions",
+			"Help",
 		],
 	);
 	assert.deepEqual(body.api[0].addresses.map(keyOf), [
@@ -233,7 +240,7 @@ test("each reading address with no part but the project refuses with 400 without
 
 		assert.equal(status, needsQuery === undefined ? 200 : 400, address);
 	}
-	assert.equal(reading.length, 22);
+	assert.equal(reading.length, 23);
 });
 
 test("no address that answers every method, and no step before the addresses, is listed", async () => {
@@ -280,7 +287,7 @@ test("a page with no line is in noLine too", async () => {
 	const { body } = await portal.get("/addresses");
 
 	assert.deepEqual(body.noLine, [{ method: "GET", address: "/api" }]);
-	assert.equal(body.pages.length, 11);
+	assert.equal(body.pages.length, 13);
 });
 
 test("a line with no route is not in the answer, and a group none of whose lines has a route is left out", async () => {
@@ -311,7 +318,7 @@ test("a line with no route is not in the answer, and a group none of whose lines
 	const listed = listedWithLine(body).map(keyOf);
 	assert.ok(!listed.includes("GET /api/projects/{project}/nothing"));
 	assert.ok(!listed.includes("GET /nowhere"));
-	assert.equal(body.api.at(-1).group, "Telegram and questions");
+	assert.equal(body.api.at(-1).group, "Help");
 	assert.equal(body.api[0].addresses[0].address, "/api/projects");
 });
 

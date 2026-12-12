@@ -379,6 +379,8 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects` | All projects. |
 | `GET /standings` | Every project with where it stands: its work items counted by status, its open defects, its live sessions and its last handoff, and the time of the answer. Added on 2026-12-08, with AP-18: [the pages](pages.md), "1. Projects", has what it answers. |
 | `GET /addresses` | Every address the portal answers at, the pages among them, each with a line that says what it does. Added on 2026-12-09, with AP-243: [the pages](pages.md), "The page of pages and API (AP-243)", has what it answers. |
+| `GET /help` | The help pages in their order, each with its name and its title. Added on 2026-12-11, with AP-288: [help pages](help-pages.md), "The addresses", has what it answers. |
+| `GET /help/{page}` | One help page: its name, its title and its text, with the list of the help pages. Added with AP-288. |
 | `GET /projects/{project}` | One project, with counts of its items by status. |
 | `GET /projects/{project}/briefing` | The briefing a lead would get, without opening a session. Since AP-124 with `retrospective`, when one is due or under way, and since AP-126 with `suggestionsWatched`, the suggestions in effect. |
 | `GET /projects/{project}/items` | Items, filtered by kind, status and text. The text filter was built on 2026-12-06, with AP-24: "Search" above. |

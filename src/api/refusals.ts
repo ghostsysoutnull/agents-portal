@@ -205,7 +205,7 @@ function isPageAskedFor(context: Context): boolean {
 }
 
 // Hono gives the path decoded, so the line has it as the caller meant it.
-function noAddressRefusal(context: Context): string {
+export function noAddressRefusal(context: Context): string {
 	return `There is no address ${context.req.method} ${context.req.path}: check the method and the path.`;
 }
 
