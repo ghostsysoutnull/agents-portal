@@ -79,6 +79,9 @@ built, as in part 10.
   buttons cannot carry an answer such as "1a 2b". The agent gives the one option "Z"
   when the message ends with an option Z, and no option otherwise. The rest is typed.
 - **The `/lead` skill says both.**
+- **[Part 25](telegram-question-buttons.md) changes this,** and is not built yet: the
+  buttons are read from the text, and a message with several questions has a row of
+  buttons for each.
 
 ## The waiting command
 

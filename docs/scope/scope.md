@@ -11,6 +11,8 @@ How a human judges the retrospectives was added and agreed on 2026-12-09, on two
 samples.
 The Telegram page, and questions recorded whether the switch is on or off, were added
 and agreed on 2026-12-07.
+A choice for each question with taps on Telegram was added on 2026-12-12, on a sample
+the human agreed.
 The timeline of the live sessions was added and agreed on 2026-12-07, on a sample the
 human agreed.
 Session names were added and agreed on 2026-12-07.
@@ -113,6 +115,12 @@ asks is asked at the terminal too, and the human may never answer on Telegram.
   sends the same question to the portal.** While the switch is on, the portal sends it
   to Telegram, with the session and the work item that ask, and with each option as a
   button.
+- **A message with several questions has buttons for each question.** Added on
+  2026-12-12, on a sample the human agreed. The human taps an option for each question
+  and sends them. The option the agent prefers is chosen for each at first, and the
+  option Z still takes them all at once. Until then such a message had the one button
+  Z, and every other answer was typed. The buttons are read from the question's text,
+  so a question loses none when an agent passes the wrong options.
 - **The human answers at the terminal or on Telegram.** The answer that comes first
   holds. On Telegram it is a button or a typed text.
 - **Answered on Telegram:** the session that asked gets the answer and goes on, and its
