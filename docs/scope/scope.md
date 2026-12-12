@@ -23,6 +23,7 @@ human agreed.
 When the human last spoke to a session, and how full its context is, were added and
 agreed on 2026-12-09, on a sample the human agreed.
 Help pages were added and agreed on 2026-12-11, at the human's word.
+Messages from an agent were added on 2026-12-12, at the human's word.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -65,7 +66,7 @@ Agreed on 2026-12-04.
 | Projects | Several projects in one flat list. |
 | Setup by agents | An agent creates a project and sets up its repository. The human's only steps belong to Claude Code: approving the repository's MCP server once, and switching telemetry on once per machine. Added on 2026-12-07: one step that belongs to the terminal, once per machine, so that a tab shows a session's title: in Windows Terminal, turning off "Suppress title changes" for the profile. Every other action in the portal is open to agents too. Rare actions such as setup add no weight to an ordinary session. |
 | The record | Nothing recorded is erased. Removing means archiving, and every change is itself recorded. |
-| Telegram | Added on 2026-12-06. The human follows a project and answers the agents' questions on Telegram, while a switch on the Activity page is on. Added on 2026-12-07: every question an agent asks is recorded and shown on the pages, with the switch on or off, and one page for the whole portal shows the connection, each project's switch, when and why Telegram was not reached, and the questions with their answers. "Telegram" below has it in full. |
+| Telegram | Added on 2026-12-06. The human follows a project and answers the agents' questions on Telegram, while a switch on the Activity page is on. Added on 2026-12-07: every question an agent asks is recorded and shown on the pages, with the switch on or off, and one page for the whole portal shows the connection, each project's switch, when and why Telegram was not reached, and the questions with their answers. Added on 2026-12-12: an agent sends the human a message that needs no answer. "Telegram" below has it in full. |
 | Retrospective | Added on 2026-12-06. A retrospective is a step of its own, outside the ordinary session: an agent runs the skill `/retrospective`, reads what the portal recorded about how the work went, and suggests changes to how the agents work. Any agent with the portal's tools can run it. The portal records each retrospective and each of its suggestions, with the figure the suggestion expects to move and its state: made, in effect, helped or withdrawn. The retrospective puts each review finding it reads under a kind of fault, and the portal counts the kinds, so that a page can show whether a kind came back. An ordinary session records nothing more for it. Each time a work item is finished, the portal works out whether a retrospective is due, from a short fixed list of simple signs that the design names. The briefing says when one is due, and lists the suggestions in effect that are still watched, one line each. The agent puts a suggestion into effect itself when it changes the agents' own rules and instructions, in a commit the human can read and undo. The choice of model and effort stays with the human. A new section of the Quality page shows the retrospectives, their suggestions, what was changed for each and whether its figure moved. Added on 2026-12-09, so that a human can judge whether the retrospectives work: a suggestion that was judged shows its figure as it stood when it was judged, beside the figure now while its change is still in the instructions. And the same section has one row for each retrospective, with the work items finished after it started and before the next one did: how many, their money and working time for each work item, the faults caught and the faults the human found for each work item, the defects that work caused, the retrospective's own cost, and how its suggestions stand. Both are read from what the portal records already. |
 | Worktrees | Added on 2026-12-08, at the human's word. A page for each project lists the main folder of its clone and each worktree, with the session at work in it and what it holds that is not committed or not pushed. The page makes a worktree, brings one up to date and removes one, each with a button, an agent does the same through the API, and the setup guide gives every repository a script that does it from the terminal. "Worktrees" below has it in full. |
 | Session names | Added on 2026-12-07, at the human's word. A session has a name beside its number, so that the human tells the live sessions apart at a glance, on a page and among the terminal's tabs. The name is two or three words that say what the session works on, such as "session names". The agent gives it when it first claims a work item, and can give a new one when its work changes. The record keeps each name. A session with no name yet is written with its number alone, as before. Wherever a page, a message on Telegram or the briefing names a session, it writes the name with the number. The agent also sets the title of its terminal's tab to the number and the name, such as "44 session names", and to "session 44" from the session's start until it has a name. For that the repository's own settings turn off the title that Claude Code writes itself, with no step of the human's. Changed on 2026-12-07, at the human's word: until then the human was to turn that setting on once for each machine. On Windows Terminal with WSL the human turns off "Suppress title changes" for the profile once, and a tab the human renamed by hand keeps the human's name. The title is checked on Windows Terminal alone. The portal does not see the tab, so it does not know whether the title shows. Claude Code's own name for a session, the one `/rename` gives, stays as it is: an agent at the terminal cannot set it. |
@@ -76,7 +77,8 @@ Agreed on 2026-12-04.
 Added and agreed on 2026-12-06, at the human's word.
 
 The human keeps the work going while away from the terminal: they see on Telegram what
-happens in a project, answer what the agents ask, and look things up. It follows the
+happens in a project, read what an agent tells them, answer what the agents ask, and
+look things up. It follows the
 vision's principle 11. Telegram is an extra way, never the only one. Everything an agent
 asks is asked at the terminal too, and the human may never answer on Telegram.
 
@@ -85,10 +87,11 @@ asks is asked at the terminal too, and the human may never answer on Telegram.
 - **A switch on a project's Activity page turns Telegram on and off** for that project.
   A project starts with it off.
 - **Off:** the portal sends nothing to Telegram and reads nothing from it. Agents work
-  as they do today, but for the one call that records each question: "Questions" below.
+  as they do today, but for the one call that records each question and each message
+  of theirs: "Questions" and "Messages from an agent" below.
 - **The Telegram page has the same switch,** for each project: "The Telegram page"
   below.
-- **On:** the three things below.
+- **On:** the four things below.
 - **The human connects the portal to Telegram once,** before a switch can be turned on.
   The portal then talks to that one Telegram account, and answers no other.
 
@@ -140,6 +143,30 @@ asks is asked at the terminal too, and the human may never answer on Telegram.
   that the human can turn it on when leaving the desk and answer from away. A question
   that waits when the switch is turned off stays open, and waits at the terminal.
 
+**Messages from an agent**
+
+Added on 2026-12-12, at the human's word. Until then an agent reached the human on
+Telegram only with a question, which waits for an answer. The messages for what happens
+come from the record, and say nothing in an agent's own words.
+
+- **An agent sends the human a message that needs no answer,** such as "the page is
+  ready to look at" or "the tests failed, I am on it". It is short, and in plain words.
+- **It is for what the human should know now and no question covers.** The `/lead` skill
+  says so, so that the messages stay few. What the record holds needs none: the messages
+  for what happens say it.
+- **The agent sends it with a tool, and the API has an address for it,** as for
+  everything agents do.
+- **The session does not wait.** It goes on with its work once the message is sent.
+- **Each message is recorded:** its text, its session, the work item the session holds
+  if it holds one, and when it was sent.
+- **The pages show it:** the Activity page's feed has a line for it, and the Telegram
+  page lists each project's messages.
+- **With the switch on or off,** as a question is. The switch decides only whether the
+  message goes to Telegram. There it names its project, its session and its work item,
+  and it rings, as a question does.
+- **A reply on Telegram does not reach the agent.** "Later" has it, under "New work
+  given to an agent from Telegram".
+
 **The Telegram page**
 
 Added on 2026-12-07, at the human's word. Until then the connection was seen only with a
@@ -157,6 +184,7 @@ answered question was shown nowhere.
   it waited.
 - **It changes one thing only:** the switch. A question is answered at the terminal or
   on Telegram, not on the page.
+- **Each project's messages from an agent,** since 2026-12-12, the newest first.
 - **Not on it:** the messages for what happens. The Activity page's feed has what
   happened.
 
@@ -174,7 +202,7 @@ answered question was shown nowhere.
 **What leaves the machine while the switch is on**
 
 The titles of work items, the first lines of finishes and handoffs, the agents'
-questions and the human's answers pass through Telegram's servers. Nothing of the code
+questions and messages and the human's answers pass through Telegram's servers. Nothing of the code
 does.
 
 **What it does not reach**
@@ -191,6 +219,7 @@ does.
 1. The switch, and the messages for what happens.
 2. Questions and answers.
 3. The menu.
+4. Messages from an agent.
 
 ## The timeline
 
@@ -630,7 +659,7 @@ written for an agent, in the skills' text and in the code, and on no page a huma
 | Pages where humans create and edit work | The first version's pages only show. |
 | Muninn as a name or logo | The project is named Agents Portal. Muninn, one of Odin's two ravens, whose name means "memory", is kept for later use, perhaps as the logo. Noted on 2026-12-04. |
 | Agents other than Claude Code | Claude Code is the first. The API is open to others from the start, but usage capture is built for Claude Code only. |
-| New work given to an agent from Telegram | Added on 2026-12-06. The human answers and reads there first. An instruction that no agent asked for is a larger thing. |
+| New work given to an agent from Telegram | Added on 2026-12-06. The human answers and reads there first. An instruction that no agent asked for is a larger thing. Since 2026-12-12 a reply to an agent's message is part of it. |
 | Answering Claude Code's own prompts from Telegram | Added on 2026-12-06. They do not pass through the portal. |
 | Choosing which messages Telegram gets | Added on 2026-12-06. One fixed list first. |
 | Typing an answer on a page, or answering on a page other than the Activity page | Added on 2026-12-07. Narrowed on 2026-12-08: the Activity page answers with a click on an option. |
