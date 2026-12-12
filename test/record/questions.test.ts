@@ -1099,6 +1099,7 @@ const DETAILS_OF_EVERY_KIND_THAT_LEAVES_OPEN: {
 		state: "withdrawn",
 		why: "It did not help.",
 	},
+	"message-sent": { message: 1, item: "AP-1", text: "The page is ready." },
 	"clone-located": { folder: "/home/me/agents-portal" },
 	"worktree-made": {
 		name: "ui",

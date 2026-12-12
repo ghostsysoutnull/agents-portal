@@ -6,12 +6,14 @@ import type {
 	FindingsSortedEntry,
 	ItemPlacedDetails,
 	ItemPlacedInEpicDetails,
+	MessageEntry,
 	NamedWorkItem,
 	SubAgentFinishedEntry,
 	SuggestionStateSetEntry,
 	WorktreeEntry,
 } from "./activity-answer.ts";
 import { shortCommitId } from "./commit-text.ts";
+import { oneLineOf } from "./excerpt.ts";
 import { EPIC, SLICE } from "./group-kind.ts";
 import { GroupLinks } from "./group-links.ts";
 import { type Html, html } from "./html.ts";
@@ -135,7 +137,17 @@ export class FeedSentences {
 				return html`${worktreeText(`brought the worktree ${entry.worktree} up to date`, entry)}`;
 			case "worktree-removed":
 				return html`${worktreeText(`removed the worktree ${entry.worktree}`, entry)}`;
+			case "message-sent":
+				return html`${this.toldYou(entry)}: ${oneLineOf(entry.text)}`;
 		}
+	}
+
+	// A message's sentence without its text: "told you", or such as "told
+	// you, on AP-288 (A link "Help" on every page)".
+	toldYou({ item, itemTitle }: MessageEntry): Html {
+		return item === undefined
+			? html`told you`
+			: html`told you, on ${this.#name(item, itemTitle)}`;
 	}
 
 	// Such as "added a note to AP-7", or "added a note" on AP-7's own page.

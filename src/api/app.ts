@@ -17,6 +17,7 @@ import { EpicAddresses } from "./epic-addresses.ts";
 import { FindingAddresses } from "./finding-addresses.ts";
 import { HelpAddress } from "./help-address.ts";
 import type { HelpPages } from "./help-pages.ts";
+import { MessageAddresses } from "./message-addresses.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { ProjectAddresses } from "./project-addresses.ts";
@@ -293,6 +294,7 @@ function buildApi({
 		record,
 		hold: new QuestionHold(questionWait),
 	}).addTo(api);
+	new MessageAddresses(record).addTo(api);
 	new AddressesAddress({
 		clock: record.log,
 		lines: addressLines,

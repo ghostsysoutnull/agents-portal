@@ -78,7 +78,7 @@ test("the answer has the record's clock and the counts of a portal with no proje
 	assert.equal(
 		body.api.flatMap(({ addresses }: { addresses: Listed[] }) => addresses)
 			.length,
-		74,
+		76,
 	);
 	assert.equal(body.others.length, 3);
 });
@@ -240,7 +240,7 @@ test("each reading address with no part but the project refuses with 400 without
 
 		assert.equal(status, needsQuery === undefined ? 200 : 400, address);
 	}
-	assert.equal(reading.length, 23);
+	assert.equal(reading.length, 24);
 });
 
 test("no address that answers every method, and no step before the addresses, is listed", async () => {

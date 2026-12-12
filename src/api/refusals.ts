@@ -17,6 +17,7 @@ import { HeldWorkItemNotArchivedError } from "../record/held-work-item-not-archi
 import { InvalidCauseError } from "../record/invalid-cause-error.ts";
 import { KindDoesNotFitError } from "../record/kind-does-not-fit-error.ts";
 import { KindNameTakenError } from "../record/kind-name-taken-error.ts";
+import { MessageDoesNotFitError } from "../record/message-does-not-fit-error.ts";
 import { NoClaimToReleaseError } from "../record/no-claim-to-release-error.ts";
 import { NoRetrospectiveUnderWayError } from "../record/no-retrospective-under-way-error.ts";
 import { NotADefectError } from "../record/not-a-defect-error.ts";
@@ -93,6 +94,7 @@ const STATUS_OF_REFUSAL: ReadonlyArray<
 	[SliceOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[OpenWorkOrderDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[QuestionDoesNotFitError, INPUT_DOES_NOT_FIT],
+	[MessageDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[KindDoesNotFitError, INPUT_DOES_NOT_FIT],
 	[FindingListedTwiceError, INPUT_DOES_NOT_FIT],
 	[SuggestionDoesNotFitError, INPUT_DOES_NOT_FIT],

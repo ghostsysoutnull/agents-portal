@@ -52,14 +52,28 @@ test("the settings stop Claude Code's own title and let the two scripts run with
 	assert.equal(read("templates/settings.json"), SETTINGS);
 });
 
-test("the /lead skill names ask, answered, handing_off and the waiting command", () => {
+test("the /lead skill names ask, answered, tell, handing_off and the waiting command", () => {
 	const skill = read("templates/skills/lead/SKILL.md");
 
 	assert.match(
 		skill,
-		/`look_up`, `ask`, `answered`, `handing_off`\s+and `handoff`/,
+		/`look_up`, `ask`, `answered`, `tell`,\s+`handing_off` and `handoff`/,
 	);
 	assert.ok(skill.includes(`\`${WAITING_COMMAND}\``));
+});
+
+test("both /lead skills have the part Telling the human right after Asking the human", () => {
+	for (const path of LEAD_SKILLS) {
+		const headings: readonly string[] = read(path).match(/^## .*$/gm) ?? [];
+
+		const asking = headings.indexOf("## Asking the human");
+		assert.equal(headings[asking + 1], "## Telling the human", path);
+		assert.match(
+			joinedLines(path),
+			/\*\*Only the session's main agent tells\.\*\*/,
+			path,
+		);
+	}
 });
 
 const LEAD_SKILLS = [

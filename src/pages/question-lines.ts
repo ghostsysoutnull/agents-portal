@@ -1,14 +1,12 @@
 import type { QuestionEntry } from "./activity-answer.ts";
 import { ANSWER_PLACES } from "./answer-places.ts";
-import { cutTo, firstFilledLineOf } from "./excerpt.ts";
+import { cutTo, firstFilledLineOf, oneLineOf } from "./excerpt.ts";
 import { html } from "./html.ts";
 import type { FeedLine } from "./repository-lines.ts";
 import { sessionLink } from "./session-link.ts";
 
 // The longest first words of a question in its line, in characters.
 const FIRST_WORDS_LENGTH = 60;
-
-const LINE_BREAK = /\r\n|\r|\n/g;
 
 // The record knows no human, so an answer given on Telegram or on the page
 // has no who, as a push has none.
@@ -50,9 +48,4 @@ export function questionLineOf(
 // characters.
 function firstWordsOf(text: string): string {
 	return cutTo(firstFilledLineOf(text) ?? "", FIRST_WORDS_LENGTH);
-}
-
-// The answer whole, its line breaks as spaces.
-function oneLineOf(answer: string): string {
-	return answer.replace(LINE_BREAK, " ");
 }

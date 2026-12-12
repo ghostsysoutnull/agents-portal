@@ -757,6 +757,8 @@ since when Telegram was not reached, while the last try to send failed.
 - Telegram was turned on or off for the project. Added on 2026-12-06, with AP-108:
   [Telegram](telegram.md), "The feed's sentence", has the sentences;
 - a sub-agent started or finished;
+- a session told the human something. Added on 2026-12-12, with AP-294:
+  [a message from an agent](agent-messages.md), "The pages", has the sentence;
 - a commit was made, commits arrived that were already pushed, or commits were pushed.
   Added on 2026-12-06, with AP-58: [commits and pushes](commits-and-pushes.md), "Where
   they are shown", has the sentences;
@@ -1955,6 +1957,7 @@ below has what stands in their place.
   | Anything of a session: it took the lead, handed off, was found dead, came back | session | grey |
   | A commit was made, or commits arrived that were already pushed. Added with AP-58. | commit | violet |
   | Commits were pushed. Added with AP-58. | push | violet |
+  | A session told the human something. Added with AP-294. | message | amber |
   | Anything else: a work item created, released, edited, placed or given a note, a slice created or edited, the slices put in order, an epic created or edited, and since AP-26 work items put first in the open work, and since AP-27 a work item archived or brought back, and since AP-108 Telegram turned on or off, and since AP-128 findings sorted into kinds of fault, and since AP-142 a suggestion made or its state set, and since AP-225 the clone made known, and since AP-227 a worktree made, brought up to date or removed | change | grey |
 
 *Runs*

@@ -6,6 +6,7 @@ export type EntityType =
 	| "italic"
 	| "code"
 	| "pre"
+	| "blockquote"
 	| "expandable_blockquote";
 
 // A style over a part of a text. Both numbers are in UTF-16 units, which is

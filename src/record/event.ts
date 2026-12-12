@@ -265,6 +265,10 @@ export type EventBody =
 			readonly details: QuestionAnsweredDetails;
 	  }
 	| {
+			readonly kind: "message-sent";
+			readonly details: MessageSentDetails;
+	  }
+	| {
 			readonly kind: "clone-located";
 			readonly details: { readonly folder: string };
 	  }
@@ -369,6 +373,14 @@ export type QuestionAskedDetails = {
 	readonly item?: string;
 	readonly text: string;
 	readonly options: readonly string[];
+};
+
+// The work item is the one the session held when it told, absent when it held
+// none.
+export type MessageSentDetails = {
+	readonly message: number;
+	readonly item?: string;
+	readonly text: string;
 };
 
 export type QuestionAnsweredDetails = {

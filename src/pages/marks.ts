@@ -96,6 +96,7 @@ const WHAT_HAPPENED_MARKS: Readonly<Record<ActivityEntry["what"], Mark>> = {
 	"worktree-removed": CHANGE,
 	"question-asked": QUESTION,
 	"question-answered": QUESTION,
+	"message-sent": { word: "message", colour: "amber" },
 };
 
 // A commit no longer on a branch has no mark: the Item page folds it away.

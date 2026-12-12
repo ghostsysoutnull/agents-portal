@@ -354,10 +354,11 @@ function placedEvent(
 
 // These name a work item but are no part of its history: a retrospective's
 // start, whose work item's history has its creation and its claim already,
-// and a question, which names the work item its session held.
+// and a question and a message, which name the work item their session held.
 const KINDS_NOT_IN_HISTORY: ReadonlySet<EventBody["kind"]> = new Set([
 	"retrospective-started",
 	"question-asked",
+	"message-sent",
 ]);
 
 // The one rule for which events a work item's history holds.

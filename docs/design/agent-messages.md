@@ -2,7 +2,9 @@
 
 Design part 23. Agreed on 2026-12-12, with AP-293. [The scope](../scope/scope.md),
 "Telegram", "Messages from an agent", says what it is, and this doc says how it works.
-Nothing of it is built yet: "The work items" below has the two that build it.
+AP-294 built the tool `tell`, the event, the two addresses, the feed's line, the message
+on Telegram and the `/lead` skill's part. The Telegram page's section is not built yet:
+"The work items" below has AP-295, which adds it.
 
 ## Why
 
@@ -81,8 +83,9 @@ The skill's list of the portal's tools gains `tell`. The template under
 ## The API
 
 - **`POST /projects/{project}/messages`** takes `{ session, text }` and answers
-  `{ message }`, the number. Its checks and their order are those of the address that
-  asks a question: the sign of life with its refusals first, then the text's fit.
+  `{ message }`, the message with its number. Its checks and their order are those of
+  the address that asks a question: the sign of life with its refusals first, then the
+  text's fit.
 - **`GET /projects/{project}/messages`** answers `{ messages }`: every message of the
   project in the order of their numbers, each with its number, its session and the
   session's name when it has one, its work item with the title, its text and when it was
@@ -166,8 +169,7 @@ The skill's list of the portal's tools gains `tell`. The template under
 - **[How the Telegram messages look](telegram-formatting.md):** the mark 💬 and the
   quote.
 - **[The Telegram page](telegram-page.md):** the section "Messages from agents".
-- **[The capture](capture.md)** and the two copies of the `/lead` skill: the tool and
-  the part "Telling the human".
+- **The two copies of the `/lead` skill:** the tool and the part "Telling the human".
 - **The help pages:** the help page "Telegram", which is not built yet, says it when it
   is written.
 
@@ -195,3 +197,139 @@ Each changes the docs it touches.
   have it first.
 - **A message from a sub-agent.**
 - **Pictures and files.**
+
+## The rules in full
+
+### An agent tells you something, and it reaches your Telegram chat (AP-294)
+
+What the sections above leave open, settled by the lead before the build. Each fact
+about the portal as it is today names where it was read.
+
+**The record**
+
+- **The kind of event `message-sent`** has `message`, the number; `item`, the id of the
+  work item its session holds, absent when it holds none; and `text`. Its actor is the
+  session. The work item is found as a question's is, `src/record/questions.ts`,
+  `#findHeldBy`.
+- **The number is the count of the project's `message-sent` plus one,** as a question's
+  is the count of its `question-asked` plus one.
+- **The checks, in this order,** each refused with nothing added: the project is known;
+  the session is the project's and has not handed off, as `ask` requires with
+  `requireNotEnded`; the text has a character that is not white space; the text has at
+  most 500 characters, counted as JavaScript counts a string's length.
+- **The two lines** are `The message's text is empty: write the message.` and `The
+  message's text is 501 characters long and the limit is 500: shorten it.`
+- **The text is kept as given,** with its line breaks and the spaces at its edges, as a
+  question's is.
+- **A message has** its number, its session, its work item when it has one, its text and
+  the time it was told at, which is its event's time.
+- **A work item's history leaves the event out,** as it leaves `question-asked` out:
+  `src/record/work-items.ts`, `KINDS_NOT_IN_HISTORY`. The same list keeps it out of a
+  retrospective's history, as it keeps a question out.
+- **Nothing else reads it:** it closes no question, since
+  `src/record/question-reading.ts` closes one only at its session's next
+  `question-asked`, at a handoff and at a death; and it is not the human speaking,
+  `src/record/human-spoke-reading.ts`.
+- **The lead's failing tests** are in `test/record/messages.test.ts`. They fix the
+  record's names: `record.messages.tell`, `record.messages.getAll`, the fields `number`,
+  `session`, `item`, `text` and `toldAt`, and `MessageDoesNotFitError`.
+
+**The API**
+
+- **`POST /projects/{project}/messages`** takes `{ session, text }`, a whole number from
+  1 and a string. A body that does not fit those types is refused with 400 before the
+  sign of life, as at the address that asks a question. Then comes the sign of life with
+  its refusals, then the record's checks. It answers with the status of the address that
+  asks, and `{ message }`: the message as the record has it, with `number`, `session`,
+  `item` as the work item's id when it has one, `text` and `toldAt`. The address that
+  asks answers the record's question in the same way, `src/api/question-addresses.ts`.
+- **A text that does not fit** is refused with the status a question's text is refused
+  with: `src/api/refusals.ts` has `QuestionDoesNotFitError` as `INPUT_DOES_NOT_FIT`.
+- **`GET /projects/{project}/messages`** answers `{ messages }`, in the order of their
+  numbers. Each has `number`, `session`, `sessionName` when the session has a name,
+  `item` as `{ id, title }` when it has one, `text` and `toldAt`. The work item's title
+  is the one it has now.
+- **The page of pages and API** lists both, in the group that has the questions'
+  addresses, and its count of the API's addresses goes from 74 to 76.
+
+**The tool**
+
+- **`tell` takes `session` and `text`.** Its description: `Tell the human something
+  that needs no answer: it is recorded, shown on the pages, and reaches the human on
+  Telegram while Telegram is on. Write it at the terminal too.`
+- **It answers `Recorded message N.`** A refusal is the address's line, as for every
+  tool, and a session that came back gets the line that says so first, as every tool
+  gives it.
+
+**The feed**
+
+- **One entry for each message,** `what` set to `message-sent`, with the session and its
+  name as every entry of a session has them, the message's number, its text, and its
+  work item's id and title when it has one.
+- **The sentence** is `told you: <text>`, and with a work item `told you, on AP-288
+  (<title>): <text>`. The text is whole on one line, its line breaks as spaces, made as
+  the feed's line of an answer is made.
+- **The mark on the Activity page** is the word `message` in amber, as a question's mark
+  is `question` in amber, `src/pages/marks.ts`: both are for the human. The human chose
+  no mark; this one is the lead's.
+- **The entry carries its work item as `item`,** as every entry of a work item does, so
+  it gets the title the work item has now and the feed's line shows the work item's
+  place, as for a claim. A question's entry carries none, `src/record/activity-feed.ts`.
+- **It is not the last thing that happened to its work item** in "Work": the pick of
+  the last thing, `getWithLastOf` in `src/record/activity-feed.ts`, leaves the kind out.
+- **The message's number is under the key `messageNumber`,** not `message`, which a
+  commit's entry has for its message, `src/record/activity-feed.ts`.
+- **The timeline's row of what happened leaves it out:** `src/record/timeline.ts`,
+  `LEFT_OUT_OF_HAPPENED`.
+- **It takes room among the feed's 50 entries,** as every entry does.
+
+**On Telegram**
+
+- **`message-sent` gains the mark 💬** in `src/telegram/telegram-lines.ts`, `MARKS`,
+  which makes it a kind that is sent: `isSentKind` reads that list.
+- **Its line** is the mark, then `told you, on AP-288 (<title>)` with the id in
+  monospace as on every line that names a work item, or `told you` with no work item.
+- **Under it the text as a quote that is open,** `blockquote`, and not the quote that
+  opens on a tap, which a finish's first line has: Telegram folds that one once it is
+  long. The text is whole, with its line breaks: the cut at 300 characters that a line
+  and a finish's quote have does not apply to it. The white space at its edges is left
+  out on Telegram, so that the quote does not end in any; the record keeps it. The line and the quote take a path of
+  their own in `src/telegram/telegram-lines.ts`, as a finish's quote does.
+- **It rings.** `src/telegram/project-pass.ts` has one kind that rings,
+  `session-found-dead`; `message-sent` is the second.
+- **Two messages of one session at one time are two lines.** The sender tells entries
+  apart by their time, kind, session, work item and count, `keyOf` in
+  `src/telegram/project-pass.ts`, and compares whole keys with those it kept. So the
+  key keeps its five parts for every kind: for a message the last part, where a push
+  has its count of commits, is the message's number. A key with one part more would
+  send again, after the update, every line sent in the hour before it.
+- **A message told with the switch off is not sent at a turn on,** by the sender's rule
+  as it is: it sends what is later than the time the switch is on since, `#start`.
+- **A message more than one hour old at the pass is not sent,** and the line that says
+  some things were not sent comes, by the sender's rule as it is.
+- **A reply to it** gets the bot's line `Reply to the message of the question you
+  answer.`, as [questions on Telegram](telegram-questions.md), "A tap or a reply on
+  Telegram answers the question (AP-118)", has it for a reply to another message.
+  Nothing changes there.
+
+**The /lead skill**
+
+Both copies, `.claude/skills/lead/SKILL.md` and `templates/skills/lead/SKILL.md`, gain
+`tell` in the list of the portal's tools, after `answered`, and this part after "Asking
+the human":
+
+```
+## Telling the human
+
+- **Tell the human with `tell`** what they should know now and no question covers:
+  something is ready for them to look at, work they wait for failed or is late, or
+  something only they can clear stops one part of the work while you go on with
+  another. Pass one or two sentences as `text`, in plain words.
+- **Not for what the portal says already:** a claim, a finish, a push and a handoff
+  each reach the human by themselves. Not for progress either.
+- **Say it at the terminal too,** in what you write there: the human may never read
+  Telegram.
+- **Name a page of the portal, do not link to it:** a link to this machine does not
+  open on a phone.
+- **Only the session's main agent tells.**
+```

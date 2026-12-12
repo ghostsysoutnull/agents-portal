@@ -45,6 +45,7 @@ AP-123, and `ask` and `answered` on the same day, with AP-115.
 | `look_up` | Returns one item's detail by id, or searches by text. The search was built on 2026-12-06, with AP-24: "Search" below. | The detail, or a short capped list of matches. |
 | `ask` | Gives the portal a copy of a question the agent writes in full at the terminal, with its options: it is recorded, since AP-164 with the Telegram switch on or off, and reaches the human on Telegram while the switch is on. Added with AP-115: [questions on Telegram](telegram-questions.md) has its rules. | The question's number. Until AP-164, with Telegram off or not connected, a line that said so and that nothing was recorded. |
 | `answered` | Records the answer the human typed at the terminal to a question given with `ask`. Added with AP-115. | A one-line confirmation, or the answer that holds, or why the question was closed. The answer that holds says where it was given: at the terminal, on Telegram, or since AP-119 on the page, `Question 4 was answered on the page already.` |
+| `tell` | Tells the human something that needs no answer: it is recorded, shown on the pages, and reaches the human on Telegram while the switch is on. Added with AP-294: [a message from an agent](agent-messages.md) has its rules. | `Recorded message N.` |
 | `handing_off` | Says the session has started its handoff. Added with AP-261: [the timeline](timeline.md), "A session whose handoff has started". | A one-line confirmation. |
 | `handoff` | Records done, left and learned, marks the finished items done, and ends the session. | A one-line confirmation. |
 | `manage` | Rare changes: create an item without claiming it, edit an item, reorder the open work, archive and since AP-27 bring back, add a note, record or correct a defect's cause, release a claim. Takes the name of the action and its fields. | A one-line confirmation. An unknown action is answered with the list of actions. |
@@ -235,6 +236,7 @@ Settled on 2026-12-05, with the MCP tools of slice 1.
 | `look_up` | `session`, and `item`, or else `text` with `kind` and `status` if any. The search was added on 2026-12-06, with AP-24. | `GET .../items/{item}`, or `GET .../search` |
 | `ask` | `session`, `text`, and `options` if any. Added with AP-115. | `POST .../questions` |
 | `answered` | `session`, `question`, `answer`. Added with AP-115. | `POST .../questions/{number}/answer` |
+| `tell` | `session`, `text`. Added with AP-294. | `POST .../messages` |
 | `handing_off` | `session`. Added with AP-261. | `POST .../sessions/{session}/handing-off` |
 | `handoff` | `session`, `done`, `left`, `learned`, and `itemsDone` and `itemsLeft` if any | `POST .../sessions/{session}/handoff` |
 | `manage` | `session`, `action`, and the fields of the action: `item`, `kind`, `title`, `description`, `text`, `items`, `cause`. Built with AP-25. | One call, by the action: "The `manage` tool, a claim released and a cause recorded later (AP-25)" below has the table. |
@@ -405,6 +407,7 @@ The addresses of slices and of epics follow the rules in
 | `GET /projects/{project}/retrospectives/periods` | The work finished before the first retrospective and after each one, one entry for each: how many work items, their money, working time, faults caught and faults the human found as sums, the defects they caused, and the retrospective with its own cost and its suggestions counted by state. Added on 2026-12-09, with AP-251: [the retrospective](retrospective.md), "The work after each retrospective: the address and the table (AP-251)". |
 | `GET /projects/{project}/retrospectives/{retrospective}` | One retrospective: what it read in its period, the findings it sorted under each kind, its suggestions, the older suggestions it judged, and its history; the Retrospective page reads it. Added on 2026-12-07, with AP-154: [the retrospective](retrospective.md), "The Retrospective page (AP-154)". Since AP-248, each suggestion it judged has the figure of that judgement. |
 | `GET /projects/{project}/questions` | Every question of the project, in the order of their numbers, each with its state, and since AP-182 with `sessionName` beside `session` when the session has a name. Added on 2026-12-06, with AP-115: [questions on Telegram](telegram-questions.md) has its rules. |
+| `GET /projects/{project}/messages` | Every message the project's sessions told the human, in the order of their numbers, each with its session, its work item, its text and when it was told. Added on 2026-12-12, with AP-294: [a message from an agent](agent-messages.md) has its rules. |
 
 ### Writing
 
@@ -416,6 +419,7 @@ The addresses of slices and of epics follow the rules in
 | `POST /projects/{project}/order` | Puts the work items it names first in the open work. Built on 2026-12-06, with AP-26: "The order of open work" below. |
 | `POST /projects/{project}/telegram` | Turns Telegram on or off for the project. Added on 2026-12-06, with AP-108: [Telegram](telegram.md), "The switch in the record, and its address (AP-108)", has its rules. |
 | `POST /projects/{project}/questions` | Asks a question, while Telegram is on and connected. Added on 2026-12-06, with AP-115, as the next one. |
+| `POST /projects/{project}/messages` | Records a message a session tells the human, which needs no answer. Added on 2026-12-12, with AP-294: [a message from an agent](agent-messages.md) has its rules. |
 | `POST /projects/{project}/questions/{number}/answer` | Records the answer typed at the terminal. |
 | `POST /projects/{project}/questions/{number}/answer-on-page` | Records the answer the human gave with a click on the Activity page, by no session and with no sign of life, as an answer on Telegram is. Added on 2026-12-08, with AP-119: [the Telegram page](telegram-page.md), "You open a waiting question on the Activity page and answer it (AP-119)". |
 | `POST /projects/{project}/questions/{number}/wait` | Holds the request until the question is no longer open, or for two thirds of the silence limit, and records the sign of life of the question's session when the question is open. Added on 2026-12-06, with AP-116: [questions on Telegram](telegram-questions.md), "The answer wakes the session that asked (AP-116)". |
@@ -536,6 +540,7 @@ Settled on 2026-12-05, with the REST addresses of slice 1.
 | `POST .../items/{item}/finding` | `foundBy`, `text`, one of `countsAgainst` and `rejected`, and `foundByRun`, `countsAgainstRun` and `session` if any | `item`, with its notes and its findings, and `finding`: the one it recorded. Since AP-56, one of the three: these two and `forLater`, the id of the work item a remark for later concerns, which gets a note. |
 | `POST .../items/{item}/findings/{number}/reject` and `.../withdraw` | `session` if there is one | `item`, with its notes and its findings |
 | `POST .../questions` | `session`, `text`, and `options` if any; added with AP-115 | `question`. Since AP-164 every question is recorded, with the Telegram switch on or off; until then `recorded`, with `because` when it was false |
+| `POST .../messages` | `session`, `text`; added with AP-294 | `message` |
 | `POST .../questions/{number}/answer` | `session`, `answer`; added with AP-115 | `recorded`, and `question`, which holds the answer that holds or why it was closed |
 | `POST .../questions/{number}/answer-on-page` | `answer`, another key ignored; added with AP-119 | `recorded`, and `question`, which holds the answer that holds or why it was closed |
 | `POST .../questions/{number}/wait` | `{}`; added with AP-116 | `question`, once it is no longer open or the hold ends |
@@ -1230,6 +1235,7 @@ shows:
 | `note-added` | a work item got a note | `item`, and `session` if one did it; since AP-93, `text` |
 | `order-set` | work items were put first in the open work; added on 2026-12-06, with AP-26 | `items`, the ids as the event has them, and `session` if one did it |
 | `telegram-switched` | Telegram was turned on or off for the project; added on 2026-12-06, with AP-108 | `on`, and `session` if one did it |
+| `message-sent` | a session told the human something; added on 2026-12-12, with AP-294 | `session`, `messageNumber`, the message's number, `text`, and `item` when its session held one |
 | `findings-sorted` | findings were sorted into kinds of fault; added on 2026-12-06, with AP-128 | `session`, `findingCount`, how many findings the sorting moved, and `kindCount`, how many kinds they went under: [the retrospective](retrospective.md), "The Quality page and the feed, first part (AP-128)" |
 | `suggestion-made` | a suggestion was made; added on 2026-12-06, with AP-142 | `session`, `suggestion`, its number, and `text`: [the retrospective](retrospective.md), "The Quality page and the feed, second part (AP-142)" |
 | `suggestion-state-set` | a suggestion's state was set; added on 2026-12-06, with AP-142 | `session`, `suggestion`, `state`, and `commit` or `why` |

@@ -31,6 +31,7 @@ import { FindingModels } from "./record/finding-models.ts";
 import { Findings } from "./record/findings.ts";
 import { Handoffs } from "./record/handoffs.ts";
 import { HumanSpokeTimes } from "./record/human-spoke-times.ts";
+import { Messages } from "./record/messages.ts";
 import { Notes } from "./record/notes.ts";
 import { ProjectReadings } from "./record/project-readings.ts";
 import { Projects } from "./record/projects.ts";
@@ -177,6 +178,7 @@ export function assembleRecord(
 			claims,
 			readings,
 		}),
+		messages: new Messages({ log, sessions, claims, readings }),
 	};
 }
 

@@ -63,12 +63,14 @@ export type TimelineSetup = {
 };
 
 // A sub-agent's start and end are in its run's bar, and a question's asking
-// and answer in its band, not in what happened.
+// and answer in its band, not in what happened. A message is not shown in the
+// timeline.
 const LEFT_OUT_OF_HAPPENED: ReadonlySet<FeedEntry["what"]> = new Set([
 	"sub-agent-started",
 	"sub-agent-finished",
 	"question-asked",
 	"question-answered",
+	"message-sent",
 ]);
 
 // The last minutes of a project's live sessions: their runs, the steps in

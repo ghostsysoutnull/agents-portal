@@ -86,6 +86,7 @@ Done once, by the human, with one command.
 | A defect was filed | yes |
 | Commits were pushed | yes |
 | A slice was closed | yes, once closing a slice is built. Until then there is no such line. |
+| A session told the human something, since AP-294 | yes, with its text: [a message from an agent](agent-messages.md) |
 | Everything else the feed lists | no |
 
 **What a message reads**
@@ -107,7 +108,8 @@ AP · session 19 was found dead
   would not open on a phone.
 - **Things that happen close together arrive as one message,** one line each, so that a
   finish, its push and the next claim do not ring three times.
-- **They arrive without a sound.** A session found dead is the exception. Questions,
+- **They arrive without a sound.** A session found dead is the exception, and since
+  AP-294 a message from an agent is a second one. Questions,
   when they are built, will ring.
 
 **How they are sent**
@@ -763,8 +765,8 @@ what it has sent in memory and in a file of its own, outside the record.
 10. **With nothing to say,** no line of step 8 and no fresh entry, nothing is sent.
 11. **Otherwise one `sendMessage`** goes to the connection's chat, with `chat_id`,
     `text`, and `disable_notification` as true. `disable_notification` is left out, so
-    that the message rings, when one of the entries taken is a session found dead, and
-    when the text has the line of step 8.
+    that the message rings, when one of the entries taken is a session found dead or,
+    since AP-294, a message from an agent, and when the text has the line of step 8.
 12. **What is kept after the call, or with nothing to say:**
     - **Answered, and nothing to say:** the keys of the entries taken are added to the
       project's keys; `floor` becomes the pass's time less one hour, when that is later
@@ -789,11 +791,14 @@ what it has sent in memory and in a file of its own, outside the record.
 
 **The kinds that are sent:** `session-took-lead`, `session-handed-off`,
 `session-found-dead`, `session-came-back`, `item-claimed`, `item-finished`,
-`defect-filed` and `push-recorded`. No other kind is, a turn of the switch included:
+`defect-filed` and `push-recorded`, and since AP-294 `message-sent`. No other kind is,
+a turn of the switch included:
 its own message is sent when it is turned. A closed slice has no entry in the feed yet.
 
 **An entry's key** is its `at`, `what`, `session`, `item` and `count`, in that order
 with "|" between them, each as the answer has it, and empty where the entry has none.
+Since AP-294 the last part of a message from an agent is the message's number, so that
+two messages of one session at one time have two keys, and no other kind's key changes.
 
 **The lines**
 

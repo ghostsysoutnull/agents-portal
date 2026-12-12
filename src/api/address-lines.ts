@@ -494,6 +494,16 @@ export const ADDRESS_LINES: AddressLines = {
 					path: `${PROJECT}/questions/:number/wait`,
 					what: "Holds the request until the question is answered or closed.",
 				},
+				{
+					method: "GET",
+					path: `${PROJECT}/messages`,
+					what: "Every message an agent told the human, in the order of their numbers.",
+				},
+				{
+					method: "POST",
+					path: `${PROJECT}/messages`,
+					what: "Records a message an agent tells the human, and sends it to Telegram while that is on.",
+				},
 			],
 		},
 		{

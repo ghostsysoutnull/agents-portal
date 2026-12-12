@@ -20,8 +20,11 @@ const LATE_AGE = Temporal.Duration.from({ hours: 1 });
 // in UTF-16 units, which is a text's length in JavaScript.
 const LONGEST_TEXT = 4000;
 
-// The one kind whose message rings.
-const RINGING_KIND: ActivityEntry["what"] = "session-found-dead";
+// The kinds whose message rings.
+const RINGING_KINDS: ReadonlySet<ActivityEntry["what"]> = new Set([
+	"session-found-dead",
+	"message-sent",
+]);
 
 // A message for the chat. One that rings is sent with a sound.
 export type Message = FormattedText & { readonly rings: boolean };
@@ -78,7 +81,7 @@ export class ProjectPass {
 		}
 		const rings =
 			this.#moreHappened ||
-			this.#taken.some((entry) => entry.what === RINGING_KIND);
+			this.#taken.some((entry) => RINGING_KINDS.has(entry.what));
 		return { ...this.#text, rings };
 	}
 
@@ -173,20 +176,24 @@ export class ProjectPass {
 }
 
 // What tells an entry apart: its at, what, session, work item and count, as
-// the answer has them, empty where the entry has none.
+// the answer has them, empty where the entry has none. A message's number
+// takes the place of the count, so that every key keeps its five parts and a
+// key kept before matches as it did.
 type KeyFields = {
 	readonly at: string;
 	readonly what: string;
 	readonly session?: number;
 	readonly item?: string;
 	readonly count?: number;
+	readonly messageNumber?: number;
 };
 
 const KEY_SEPARATOR = "|";
 
 function keyOf(entry: ActivityEntry): string {
-	const { at, what, session, item, count }: KeyFields = entry;
-	return [at, what, session ?? "", item ?? "", count ?? ""].join(KEY_SEPARATOR);
+	const { at, what, session, item, count, messageNumber }: KeyFields = entry;
+	const counted = count ?? messageNumber ?? "";
+	return [at, what, session ?? "", item ?? "", counted].join(KEY_SEPARATOR);
 }
 
 function atOfKey(key: string): Temporal.Instant {

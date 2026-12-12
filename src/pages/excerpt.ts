@@ -5,6 +5,8 @@ const LIST_MARK = "- ";
 
 const CUT_MARK = "…";
 
+const LINE_BREAK = /\r\n|\r|\n/g;
+
 // The first words of a text, cut to 140 characters. Undefined for a text of
 // blank lines alone.
 export function excerptOf(text: string): string | undefined {
@@ -28,6 +30,11 @@ export function firstFilledLineOf(text: string): string | undefined {
 		.split("\n")
 		.map((line) => line.trim())
 		.find((line) => line !== "");
+}
+
+// A text whole, its line breaks as spaces.
+export function oneLineOf(text: string): string {
+	return text.replace(LINE_BREAK, " ");
 }
 
 function withoutListMark(line: string): string {

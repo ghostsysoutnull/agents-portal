@@ -11,8 +11,8 @@ and time reach the right work item. Both depend on the portal knowing what you a
 working on, and the steps below are how it knows.
 
 The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `claim`,
-`finish`, `defect`, `finding`, `manage`, `look_up`, `ask`, `answered`, `handing_off`
-and `handoff`.
+`finish`, `defect`, `finding`, `manage`, `look_up`, `ask`, `answered`, `tell`,
+`handing_off` and `handoff`.
 
 ## Steps
 
@@ -127,6 +127,20 @@ and `handoff`.
   human at the terminal what it printed, and do not start it again.
 - **Every turn you end while a question waits ends with that question in full,** as its
   last message, whatever woke you: a sub-agent, a message or the waiting command.
+
+## Telling the human
+
+- **Tell the human with `tell`** what they should know now and no question covers:
+  something is ready for them to look at, work they wait for failed or is late, or
+  something only they can clear stops one part of the work while you go on with
+  another. Pass one or two sentences as `text`, in plain words.
+- **Not for what the portal says already:** a claim, a finish, a push and a handoff
+  each reach the human by themselves. Not for progress either.
+- **Say it at the terminal too,** in what you write there: the human may never read
+  Telegram.
+- **Name a page of the portal, do not link to it:** a link to this machine does not
+  open on a phone.
+- **Only the session's main agent tells.**
 
 ## What you write on the portal
 

@@ -272,6 +272,11 @@ export type AnsweredAnswer = {
 	readonly question: QuestionAnswer;
 };
 
+// The rest of the message is not read.
+export type TellAnswer = {
+	readonly message: { readonly number: number };
+};
+
 export type Refusal = {
 	readonly refusal: string;
 	// Present when the project named does not exist.

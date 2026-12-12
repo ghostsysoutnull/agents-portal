@@ -73,6 +73,7 @@ export type FeedWhat =
 	| "suggestion-state-set"
 	| "question-asked"
 	| "question-answered"
+	| "message-sent"
 	| "clone-located"
 	| "worktree-made"
 	| "worktree-brought-up-to-date"
@@ -101,8 +102,8 @@ export type FeedEntry = GroupTitleKeys & {
 	readonly from?: number;
 	readonly epic?: number;
 	readonly changed?: readonly EditableField[];
-	// The whole text of a note, of a finding, of a suggestion or of a
-	// question, as it was recorded.
+	// The whole text of a note, of a finding, of a suggestion, of a question
+	// or of a message, as it was recorded.
 	readonly text?: string;
 	// What a handoff says was done, whole.
 	readonly done?: string;
@@ -142,6 +143,8 @@ export type FeedEntry = GroupTitleKeys & {
 	readonly question?: number;
 	readonly answer?: string;
 	readonly where?: QuestionAnsweredDetails["where"] | WorktreePlace;
+	// A message's number: `message` is a commit's message.
+	readonly messageNumber?: number;
 	// The main folder of a clone made known.
 	readonly folder?: string;
 	// The name of a worktree made, brought up to date or removed, and how its
@@ -169,6 +172,10 @@ type EntryReading = {
 
 // What the entry of a rejection or a withdrawal says of its finding.
 type FoundText = { readonly text: string; readonly foundBy: string };
+
+// A message names the work item its session held, yet is not something that
+// happened to it.
+const NOT_LAST_OF_WORK_ITEM: ReadonlySet<FeedWhat> = new Set(["message-sent"]);
 
 // The feed of a project, and the last entry of each of some of its work items,
 // by the work item's id.
@@ -202,8 +209,8 @@ export class ActivityFeed {
 	}
 
 	// The newest entry of the whole feed that names each work item asked for as
-	// its `item`, by the work item's id. An id with no such entry, as one that
-	// is no work item of the project, is left out.
+	// its `item`, a message's left out, by the work item's id. An id with no
+	// such entry, as one that is no work item of the project, is left out.
 	getLastOf(
 		project: string,
 		items: readonly string[],
@@ -218,7 +225,11 @@ export class ActivityFeed {
 		const asked = new Set(items);
 		const last = new Map<string, FeedEntry>();
 		for (const entry of newestFirst) {
-			if (entry.item !== undefined && asked.has(entry.item)) {
+			if (
+				entry.item !== undefined &&
+				asked.has(entry.item) &&
+				!NOT_LAST_OF_WORK_ITEM.has(entry.what)
+			) {
 				last.set(entry.item, last.get(entry.item) ?? asNow(entry));
 			}
 		}
@@ -477,6 +488,8 @@ function entriesOf(
 			return [askedEntry(event)];
 		case "question-answered":
 			return [answeredEntry(event, askedBy)];
+		case "message-sent":
+			return [messageEntry(event)];
 		case "clone-located":
 			return [
 				{ ...sessionEntry(event, event.kind), folder: event.details.folder },
@@ -616,6 +629,20 @@ function askedEntry(
 ): FeedEntry {
 	const { question, text } = event.details;
 	return { ...sessionEntry(event, event.kind), question, text };
+}
+
+// With its work item, so that the line shows the work item's title and place
+// as they are now.
+function messageEntry(
+	event: Extract<RecordedEvent, { kind: "message-sent" }>,
+): FeedEntry {
+	const { message, item, text } = event.details;
+	return {
+		...sessionEntry(event, event.kind),
+		messageNumber: message,
+		...(item === undefined ? {} : { item }),
+		text,
+	};
 }
 
 // By the worktree's name, without its branch and commits, which the feed does

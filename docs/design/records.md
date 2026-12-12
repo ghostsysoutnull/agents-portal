@@ -377,6 +377,7 @@ Each fact has one kind, so the state learns each fact from one place.
 | `telegram-switched` | Telegram is turned on or off for a project | on, true or false. Added on 2026-12-06, with AP-108: [Telegram](telegram.md), "The switch in the record, and its address (AP-108)". |
 | `question-asked` | a session gives the portal a question for the human, while Telegram is on and connected | question, its number in the project; item, the work item the session holds, absent when none; text; options. Added on 2026-12-06, with AP-115: [questions on Telegram](telegram-questions.md), "A question is asked, answered and closed on the portal (AP-115)". |
 | `question-answered` | a question that is open is answered | question; answer; where, `terminal` or `telegram`, and since AP-119 `page`, an answer given on the Activity page, recorded by no session as one on Telegram is. Added with AP-115. |
+| `message-sent` | a session tells the human something that needs no answer | message, its number in the project; item, the work item the session holds, absent when none; text. Added on 2026-12-12, with AP-294: [a message from an agent](agent-messages.md). |
 | `handoff-started` | a session starts its handoff. Added with AP-261: [the timeline](timeline.md), "A session whose handoff has started". | none |
 | `handoff-recorded` | a session hands off | done, left, learned |
 
@@ -408,7 +409,8 @@ work item's history. Since AP-123, `retrospective-started` is a third. Unlike th
 names its work item as `item`, so it is left out by its kind: the history of a
 retrospective's work item has its creation and its claim already. Since AP-115,
 `question-asked` is a fourth: it names the work item its session held, and the
-questions get a place of their own.
+questions get a place of their own. Since AP-294, `message-sent` is a fifth, left out by
+its kind as well: the feed and the Telegram page have the messages.
 
 Cost and time capture adds kinds of its own. They were named on 2026-12-05, with the
 telemetry intake:

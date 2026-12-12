@@ -266,6 +266,16 @@ export type WorktreeEntry = {
 	readonly where?: "page" | "terminal";
 };
 
+// A message a session told the human, with its whole text, and the work item
+// its session held, when it held one.
+export type MessageEntry = {
+	readonly what: "message-sent";
+	readonly messageNumber: number;
+	readonly item?: string;
+	readonly itemTitle?: string;
+	readonly text: string;
+};
+
 // A kind of fault made, with its name. Only a retrospective's history has it,
 // never the feed.
 export type KindCreatedEntry = {
@@ -307,6 +317,7 @@ export type FeedEntry = {
 	| KindCreatedEntry
 	| CloneLocatedEntry
 	| WorktreeEntry
+	| MessageEntry
 );
 
 // A commit's session is the one that held a work item it names, not who told

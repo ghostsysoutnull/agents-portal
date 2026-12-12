@@ -1,10 +1,12 @@
 import type {
 	ActivityEntry,
+	MessageEntry,
 	NamedWorkItem,
 	NoteEntry,
 } from "../pages/activity-answer.ts";
 import { cutTo, firstWordsOf } from "../pages/excerpt.ts";
 import { FeedLines } from "../pages/feed-lines.ts";
+import { FeedSentences } from "../pages/feed-sentences.ts";
 import { plainTextOf } from "../pages/html.ts";
 import {
 	type FormattedText,
@@ -28,6 +30,7 @@ const MARKS: Readonly<Partial<Record<ActivityEntry["what"], string>>> = {
 	"item-finished": "✅",
 	"defect-filed": "🐞",
 	"push-recorded": "⬆️",
+	"message-sent": "💬",
 };
 
 export function isSentKind(what: ActivityEntry["what"]): boolean {
@@ -46,12 +49,14 @@ export type EntryLines = {
 // Telegram switch)", with the sentence the Activity page shows as plain text
 // and the work item's id in monospace. A finish has under it a quote with the
 // first words of its closing note, and a handoff one with the first words of
-// its "done".
+// its "done". A message has its whole text under it, in a quote that is open.
 export class TelegramLines {
 	readonly #feedLines: FeedLines;
+	readonly #sentences: FeedSentences;
 
 	constructor(project: string) {
 		this.#feedLines = FeedLines.withSessionNumbers(project);
+		this.#sentences = new FeedSentences(project);
 	}
 
 	// The entry that follows it in the feed, the next older one, holds a
@@ -61,16 +66,33 @@ export class TelegramLines {
 		nextOlder: ActivityEntry | undefined,
 	): EntryLines {
 		const { who, sentence } = this.#feedLines.write(entry);
-		const line = lineOf(entry, plainTextOf(sentence));
-		const firstWords = findSaidWith(entry, nextOlder);
 		return {
 			who: whoLineOf(entry, capitalized(plainTextOf(who))),
 			lines:
-				firstWords === undefined
-					? line
-					: joined([line, quoteOf(firstWords)], "\n"),
+				entry.what === "message-sent"
+					? this.#messageLines(entry)
+					: linesOf(entry, plainTextOf(sentence), nextOlder),
 		};
 	}
+
+	// The text is whole, with its line breaks, and not cut as a line is. The
+	// white space at its edges is left out: a quote does not end in any.
+	#messageLines(entry: MessageEntry & ActivityEntry): FormattedText {
+		const line = lineOf(entry, plainTextOf(this.#sentences.toldYou(entry)));
+		return joined([line, styled("blockquote", entry.text.trim())], "\n");
+	}
+}
+
+function linesOf(
+	entry: ActivityEntry,
+	said: string,
+	nextOlder: ActivityEntry | undefined,
+): FormattedText {
+	const line = lineOf(entry, said);
+	const firstWords = findSaidWith(entry, nextOlder);
+	return firstWords === undefined
+		? line
+		: joined([line, quoteOf(firstWords)], "\n");
 }
 
 function lineOf(entry: ActivityEntry, said: string): FormattedText {

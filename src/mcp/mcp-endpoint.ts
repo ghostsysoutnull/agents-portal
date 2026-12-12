@@ -14,6 +14,7 @@ import { LookUpTool } from "./look-up-tool.ts";
 import { ManageTool } from "./manage-tool.ts";
 import type { RestApi } from "./project-api.ts";
 import { RetrospectiveTool } from "./retrospective-tool.ts";
+import { TellTool } from "./tell-tool.ts";
 import type { Tool } from "./tool.ts";
 import { ToolAnswers } from "./tool-answers.ts";
 
@@ -47,6 +48,7 @@ function buildTools(): readonly Tool[] {
 		new LookUpTool(),
 		new AskTool(),
 		new AnsweredTool(),
+		new TellTool(),
 		new HandingOffTool(),
 		new HandoffTool(),
 		new ManageTool(),

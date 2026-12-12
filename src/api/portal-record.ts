@@ -11,6 +11,7 @@ import type { FindingModels } from "../record/finding-models.ts";
 import type { Findings } from "../record/findings.ts";
 import type { Handoffs } from "../record/handoffs.ts";
 import type { HumanSpokeTimes } from "../record/human-spoke-times.ts";
+import type { Messages } from "../record/messages.ts";
 import type { Notes } from "../record/notes.ts";
 import type { Projects } from "../record/projects.ts";
 import type { Questions } from "../record/questions.ts";
@@ -75,4 +76,5 @@ export type PortalRecord = {
 	readonly retrospectivePeriods: RetrospectivePeriods;
 	readonly retrospectiveDetails: RetrospectiveDetails;
 	readonly questions: Questions;
+	readonly messages: Messages;
 };

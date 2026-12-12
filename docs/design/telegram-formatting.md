@@ -143,12 +143,15 @@ what the samples cannot show. "A change of look only" in
   lines stay in the order they happened. A line with nobody, such as a push, has no
   such line above it.
 - **Each line starts with a mark for its kind:** 👋 took the lead, 🏁 handed off, ⚠️
-  found dead, ↩️ came back, ▶️ claimed, ✅ finished, 🐞 filed a defect, ⬆️ pushed. The
+  found dead, ↩️ came back, ▶️ claimed, ✅ finished, 🐞 filed a defect, ⬆️ pushed, and
+  since AP-294 💬 told you, for [a message from an agent](agent-messages.md). The
   "who" that the line started with is in the session's line above it instead.
 - **A work item's id is in monospace,** where the line names one.
 - **A finish's closing note and a handoff's "done"** stand on the next line in a quote
   that opens on a tap, as before cut to their first words. The three spaces before them
   go.
+- **A message from an agent has its text under its line,** since AP-294, in a quote
+  that is open and needs no tap, whole and with its line breaks.
 - **A blank line stands between entries** and before each session's line.
 - **The line that says some things were not sent** comes last, in italic.
 

@@ -194,6 +194,12 @@ export class Claims {
 			.find((claim) => claim.item === item)?.session;
 	}
 
+	// The work item the session holds, if it holds one.
+	findHeldBy(projectKey: string, session: number): string | undefined {
+		return this.getHeld(projectKey).find((claim) => claim.session === session)
+			?.item;
+	}
+
 	hasClaimed(session: number, item: string): boolean {
 		return this.#log
 			.getEvents(projectKeyOf(item))

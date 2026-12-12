@@ -168,7 +168,7 @@ export class Questions {
 		{ project, session, text, options }: NewQuestion,
 		number: number,
 	): NewEvent {
-		const item = this.#findHeldBy(project, session);
+		const item = this.#claims.findHeldBy(project, session);
 		return {
 			project,
 			actor: { kind: "session", session },
@@ -180,11 +180,5 @@ export class Questions {
 				options,
 			},
 		};
-	}
-
-	#findHeldBy(project: string, session: number): string | undefined {
-		return this.#claims
-			.getHeld(project)
-			.find((claim) => claim.session === session)?.item;
 	}
 }
