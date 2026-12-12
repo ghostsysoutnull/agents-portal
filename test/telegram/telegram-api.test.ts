@@ -252,3 +252,30 @@ test("a question sent, and a message changed, carry their entities and a button'
 		entities: BOLD,
 	});
 });
+
+test("a change of buttons alone posts the chat, the message and the buttons, and a blue button's style", async () => {
+	const api = await apiAnswering(() => answered({ message_id: 7 }));
+	const reply_markup = {
+		inline_keyboard: [
+			[
+				{
+					text: "Send 1A",
+					callback_data: "s:AP:1:A",
+					style: "primary" as const,
+				},
+			],
+		],
+	};
+
+	const ending = await api.editMessageReplyMarkup(1, {
+		message_id: 7,
+		reply_markup,
+	});
+
+	assert.equal(ending.kind, "answered");
+	assert.deepEqual(telegram?.callsOf("editMessageReplyMarkup")[0]?.body, {
+		chat_id: 1,
+		message_id: 7,
+		reply_markup,
+	});
+});

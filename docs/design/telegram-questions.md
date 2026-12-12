@@ -9,6 +9,8 @@ Built on 2026-12-07: asking, waiting, the question on Telegram, which doings clo
 question and the question always at the terminal, with AP-115, AP-116, AP-117, AP-133
 and AP-146, and answering on Telegram, with AP-118. AP-164 and AP-165 changed asking with
 the switch off and what a turn of the switch does: [part 13](telegram-page.md) says how.
+AP-306 changed the buttons, which are read from the question's text, with a row for each
+of several questions: [part 25](telegram-question-buttons.md) says how.
 The pages are not built yet.
 
 A reviewer checked this doc on the day it was agreed, and its 11 faults are corrected
@@ -79,9 +81,12 @@ built, as in part 10.
   buttons cannot carry an answer such as "1a 2b". The agent gives the one option "Z"
   when the message ends with an option Z, and no option otherwise. The rest is typed.
 - **The `/lead` skill says both.**
-- **[Part 25](telegram-question-buttons.md) changes this,** and is not built yet: the
-  buttons are read from the text, and a message with several questions has a row of
-  buttons for each.
+- **Since AP-306 the buttons are read from the question's text.** A message with
+  several numbered questions has a row of buttons for each and a button Send, with Z
+  when the text has an option Z, and the answer is such as `1A, 2B`. The options the
+  agent gave are the buttons when the text has no option line, or more than 8 numbered
+  questions or 8 options in a row. [Part 25](telegram-question-buttons.md) has it. The
+  `/lead` skill says the two lines above until AP-307 changes it.
 
 ## The waiting command
 
@@ -125,11 +130,15 @@ built, as in part 10.
   B. The messages
   ```
 
-  with one button for each option, below it. The line "on ..." is left out when the
+  with one button for each option, below it. Since AP-306 a message with several
+  numbered questions has a row of buttons for each question, with Send and Z:
+  [part 25](telegram-question-buttons.md). The line "on ..." is left out when the
   session holds no work item. A text of more than 3,500 characters is cut, and its
   last line says that the terminal has the rest.
 - **A tap on a button** answers with the button's label. The portal tells Telegram that
-  it took the tap, so that the phone stops showing it as loading.
+  it took the tap, so that the phone stops showing it as loading. Since AP-306, in a
+  message with several numbered questions, a tap on an option marks it as chosen, and
+  a tap on Send answers with the options chosen.
 - **A typed message** answers too:
   - **A reply to a question's message** answers that question.
   - **A message that is no reply** answers the open question when exactly one is open.
@@ -952,6 +961,9 @@ B. The messages
 - **8 buttons in one row** is the most a question can have. Telegram's docs give no
   limit on a row; a keyboard Telegram refuses is a refused question, logged.
 - **A question with no options** has no `reply_markup`.
+- **AP-306 changed the buttons:** they are read from the question's text, in one row
+  or in a row for each numbered question, and carry `o:`, `c:` or `s:` beside `q:`.
+  [Part 25](telegram-question-buttons.md), "The rules in full", has them.
 
 **The calls to Telegram:** two new ones in `src/telegram/telegram-api.ts`, a
 `sendMessage` with `reply_markup` that reads the answer's `message_id`, for the question
@@ -1236,6 +1248,9 @@ else gets no call and counts as handled.
 
 **A tap,** a `callback_query` with `id` and `from.id`, and `data` or none:
 
+- **AP-306 added three kinds of tap,** one of which changes the buttons and answers
+  nothing: [part 25](telegram-question-buttons.md), "The rules in full". What follows
+  is the tap of a button that carries `q:`.
 - **Its `data` is read** with `^q:([A-Z][A-Z0-9]{1,9}):([1-9][0-9]{0,8}):([0-7])$`: the
   project's key, as `src/api/fields.ts` allows it, the question's number and the
   option's place. It must not pass `q:AP:0:1`, `q:AP:01:1`, `q:ap:1:1`, `q:AP:1:8`,

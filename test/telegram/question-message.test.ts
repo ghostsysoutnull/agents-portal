@@ -125,12 +125,14 @@ test("a lower-case letter, or a number, is not an option line", () => {
 	assert.deepEqual(coveredBy(sent, "pre"), ["A. one"]);
 });
 
-test("a question with no options recorded is plain text under its first line", () => {
+test("a question with no options recorded has its option lines in grey blocks and its numbered line in bold, as one with options", () => {
 	const sent = messageOf(WITH_OPTIONS, []).toSend();
 
-	assert.deepEqual(coveredBy(sent, "pre"), []);
-	assert.deepEqual(coveredBy(sent, "bold"), []);
-	assert.equal(sent.reply_markup, undefined);
+	assert.deepEqual(
+		coveredBy(sent, "pre"),
+		coveredBy(sentWith(WITH_OPTIONS), "pre"),
+	);
+	assert.deepEqual(coveredBy(sent, "bold"), ["1. What next?"]);
 });
 
 test("a question whose text has no option line is plain text under its first line, and keeps its buttons", () => {
@@ -146,7 +148,7 @@ test("the button of the option whose line holds the star is green, and the other
 	const buttons = messageOf(WITH_OPTIONS, OPTIONS).toSend().reply_markup;
 	assert.deepEqual(buttons?.inline_keyboard[0]?.[1], {
 		text: "B",
-		callback_data: "q:AP:1:1",
+		callback_data: "o:AP:1:B",
 	});
 });
 

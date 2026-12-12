@@ -1,52 +1,24 @@
 import { type FormattedText, joined, plain, styled } from "./formatted-text.ts";
+import { isNumberedLine, isOptionLine } from "./option-lines.ts";
 
-// An option line and a numbered line, told as the Activity page tells them.
-const OPTION_LINE = /^\s*([A-Z])\.\s/;
-const NUMBERED_LINE = /^\s*[0-9]+\.\s/;
-
-// What marks the option the asker prefers.
-const PREFERRED_MARK = "⭐";
-
-// The option that stands for all the asker's preferences.
-const ALL_PREFERENCES = "Z";
-
-// The text of a question as the asker wrote it, and the options it was asked
-// with: how it is styled, and which option is the one to choose.
+// The text of a question as the asker wrote it, styled.
 export class QuestionText {
 	readonly #text: string;
 	readonly #lines: readonly string[];
-	readonly #options: readonly string[];
 
-	constructor(text: string, options: readonly string[]) {
+	constructor(text: string) {
 		this.#text = text;
 		this.#lines = text.split("\n");
-		this.#options = options;
 	}
 
 	// Each option line in a grey block of code of its own, and a blank line
-	// after a line that stands right above one. Each
-	// numbered line is in bold. A question with no options, or with no option
-	// line in its text, is plain.
+	// after a line that stands right above one. Each numbered line is in
+	// bold. A text with no option line is plain, whatever options the agent
+	// passed.
 	styled(): FormattedText {
-		return this.#options.length === 0 || !this.#lines.some(isOptionLine)
-			? plain(this.#text)
-			: joined(this.#lines.map(styledLineAbove), "\n");
-	}
-
-	// The option whose line holds the mark, or, when no line does, the one for
-	// all the preferences.
-	isPreferred(option: string): boolean {
-		const preferred = this.#preferredLetters();
-		return preferred.length === 0
-			? option === ALL_PREFERENCES
-			: preferred.includes(option);
-	}
-
-	#preferredLetters(): readonly string[] {
-		return this.#lines
-			.filter((line) => line.includes(PREFERRED_MARK))
-			.map((line) => OPTION_LINE.exec(line)?.[1])
-			.filter((letter) => letter !== undefined);
+		return this.#lines.some(isOptionLine)
+			? joined(this.#lines.map(styledLineAbove), "\n")
+			: plain(this.#text);
 	}
 }
 
@@ -64,13 +36,9 @@ function styledLineAbove(
 	return above ? joined([styledLine(line), plain("")], "\n") : styledLine(line);
 }
 
-function isOptionLine(line: string): boolean {
-	return OPTION_LINE.test(line);
-}
-
 function styledLine(line: string): FormattedText {
 	if (isOptionLine(line)) {
 		return styled("pre", line);
 	}
-	return NUMBERED_LINE.test(line) ? styled("bold", line) : plain(line);
+	return isNumberedLine(line) ? styled("bold", line) : plain(line);
 }

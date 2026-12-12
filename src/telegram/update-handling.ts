@@ -1,6 +1,11 @@
 import type { ReadingLog } from "./reading-log.ts";
 import type { TapAnswering } from "./tap-answering.ts";
-import type { CallEnding, ReadUpdate, TelegramApi } from "./telegram-api.ts";
+import type {
+	CallEnding,
+	ReadUpdate,
+	Tap,
+	TelegramApi,
+} from "./telegram-api.ts";
 import type { TypedAnswering } from "./typed-answering.ts";
 
 export type UpdateHandlingSetup = {
@@ -42,11 +47,12 @@ export class UpdateHandling {
 	// Undefined when no call is made. A tap counts when the account that made
 	// it is the chat's, and a message when it is in the chat.
 	#reply({
+		update_id,
 		message,
 		callback_query,
 	}: ReadUpdate): Promise<CallEnding<unknown>> | undefined {
 		if (callback_query?.from.id === this.#chat) {
-			return this.#api.answerCallbackQuery(this.#taps.answerTo(callback_query));
+			return this.#answerTap(callback_query, update_id);
 		}
 		if (message?.chat.id === this.#chat) {
 			const line = this.#typed.answerTo(message);
@@ -55,5 +61,13 @@ export class UpdateHandling {
 				: this.#api.sendMessageSilently(this.#chat, line);
 		}
 		return undefined;
+	}
+
+	// A tap on an option of the rows changes the buttons before the tap is
+	// answered: that call's failure is logged by the tap's answering.
+	async #answerTap(tap: Tap, updateId: number): Promise<CallEnding<unknown>> {
+		return this.#api.answerCallbackQuery(
+			await this.#taps.answerTo(tap, updateId),
+		);
 	}
 }

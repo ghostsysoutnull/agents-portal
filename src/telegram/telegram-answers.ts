@@ -22,18 +22,27 @@ export class TelegramAnswers {
 	}
 
 	// Answers with what the bot says of it, and undefined when the answer is
-	// recorded: the question's message then changes at the next pass. The
-	// question's state is read first, and then the switch as it is now, so
-	// that a long answer to a question no longer open gets its last line, and
-	// one to a question whose switch is off gets the line for the switch.
-	give({ project, question, answer }: GivenOnTelegram): string | undefined {
+	// recorded: the question's message then changes at the next pass.
+	give(given: GivenOnTelegram): string | undefined {
+		const { project, question, answer } = given;
+		return (
+			this.findRefusal(given) ??
+			this.#recordAnswer({ project, question: question.number, answer })
+		);
+	}
+
+	// Why nothing given on Telegram is taken for the question, undefined when
+	// it is open and its project's switch is on. The question's state is read
+	// first, and then the switch as it is now, so that a long answer to a
+	// question no longer open gets its last line, and one to a question whose
+	// switch is off gets the line for the switch.
+	findRefusal({ project, question }: QuestionOfProject): string | undefined {
 		if (question.state !== "open") {
 			return lastLineOfRecorded(question);
 		}
-		if (!this.#record.telegramSwitch.isOn(project)) {
-			return turnedOffLine(project);
-		}
-		return this.#recordAnswer({ project, question: question.number, answer });
+		return this.#record.telegramSwitch.isOn(project)
+			? undefined
+			: turnedOffLine(project);
 	}
 
 	// A question answered a moment before records nothing, and gets its last

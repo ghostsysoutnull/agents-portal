@@ -1,9 +1,10 @@
 # A choice for each question on Telegram
 
 Design part 25. Agreed on 2026-12-12, with AP-302, on a sample the human agreed that
-day. Not built yet: "The work items" below has what builds it. [The scope](../scope/scope.md),
-"Telegram", "Questions", says what it is, and this doc says how it works. It changes
-"The options, and a message with several questions" of
+day. AP-306 built the buttons on Telegram on 2026-12-12. The `/lead` skill's wording
+and the boxes on the Activity page, with AP-307, are not built yet.
+[The scope](../scope/scope.md), "Telegram", "Questions", says what it is, and this doc
+says how it works. It changes "The options, and a message with several questions" of
 [part 11](telegram-questions.md).
 
 ## Why
@@ -41,7 +42,9 @@ question, opened".
 - **A numbered question** is a line that starts with a number and a full stop, with an
   option line other than Z under it before the next numbered line. Those options are
   its own.
-- **A text with two numbered questions or more** gets the rows below.
+- **A text with two numbered questions or more** gets the rows below. With more than
+  8 questions, or more than 8 options under one, it gets the buttons the agent passed,
+  as today.
 - **A text with one numbered question or none, and with option lines,** gets one row,
   a button for each option line, as today. A tap answers at once with the letter.
 - **A text with no option line** gets a button for each option the agent passed, as
@@ -50,11 +53,11 @@ question, opened".
 ## Several questions: the message
 
 The sample the human agreed on 2026-12-12 was a real question of session 88 with three
-numbered questions, sent to the human's chat by a script. The text of the message
+numbered questions, sent to the human's chat by a script. The text of such a message
 stays as it is today.
 
-- **A row for each numbered question,** in the order of the text. A button reads the
-  question's number and the option's letter: `1A`, `1B`.
+- **A row for each numbered question,** in the order of their numbers, as Send reads
+  them. A button reads the question's number and the option's letter: `1A`, `1B`.
 - **The message arrives with each question's ⭐ option chosen.** A chosen button is
   green and reads `✓ 1A`. A question with no ⭐ option has none chosen.
 - **The last row holds Z and Send.** Z is there when the text has an option line Z.
@@ -114,8 +117,14 @@ Tried on 2026-12-12 with the real bot, on the sample's message:
   as a current content and reply markup of the message`. The portal takes that for
   done, and logs no failure.
 
-Not tried: how many rows and buttons Telegram takes at most. The rules of the build
-say what a text with more gets.
+- **The largest set of buttons the rules allow** is taken: 9 rows and 66 buttons, 8
+  rows of 8 and a row of 2, each with 31 bytes of `callback_data`. It was sent with no
+  sound and deleted at once.
+- **An `editMessageText` with a new text and `reply_markup` as `{"inline_keyboard":
+  []}`, of a message that had no buttons,** is taken. It was tried on a message sent
+  with no sound and deleted at once.
+
+Not tried: what Telegram takes beyond that.
 
 ## What it costs
 
@@ -130,7 +139,9 @@ say what a text with more gets.
   and the tap under AP-117 and AP-118.
 - **[Part 13](telegram-page.md):** a question asked with no options, and the line under
   "Left out" on choosing the options from `options`.
-- **[Telegram's formatting](telegram-formatting.md):** which button is green.
+- **[Telegram's formatting](telegram-formatting.md):** which button is green, that Z
+  has no colour in a message with rows, and that a text with option lines has them in
+  grey blocks whatever options the agent passed.
 - **The `/lead` skill and its template.**
 
 ## The work items
@@ -139,7 +150,7 @@ Each changes the docs it touches.
 
 | Work item | What it gives |
 | --- | --- |
-| AP-306, a message with several questions has buttons for each on Telegram | The buttons from the text, the rows, the taps, Send and Z. A single question gets its letters whatever the agent passed. Checked with the real bot on a second portal. |
+| AP-306, a message with several questions has buttons for each on Telegram | The buttons from the text, the rows, the taps, Send and Z. A single question gets its letters whatever the agent passed. Checked on a second portal with a stand-in for Telegram; the calls to Telegram were tried on the real bot. |
 | AP-307, agents write options as lines, and the Activity page gives each a box | After AP-306. The skill and its template, checked with real sessions that ask, and the dialog on the Activity page for a question asked with no options. |
 
 ## Left out
@@ -149,5 +160,174 @@ Each changes the docs it touches.
   a line gets no button, as today.
 - **Choosing on the Activity page with the ⭐ options chosen at first.** The dialog
   stays as it is: nothing is chosen until a click.
-- **The rules in full,** such as what a button carries and the most rows: they are
-  written here when the first work item is built.
+- **A button for an option line above the first numbered question,** in a message
+  with rows. On the Activity page a click on such a line answers at once.
+- **Taking the choices over to a message sent again.** A question sent again after
+  the switch was turned off and on arrives with the ⭐ options chosen.
+
+## The rules in full
+
+### A message with several questions has buttons for each on Telegram (AP-306)
+
+Settled on 2026-12-12. The sender of AP-117 sends a question's message and changes it
+once the question is settled, and the reader of AP-118 takes a tap: both stay, and
+only what follows changes. The words of [part 11](telegram-questions.md) on the
+buttons and on a tap hold where nothing here says otherwise.
+
+**The text is read** as `questionDialogScript` in `src/pages/question-dialog-script.ts`
+reads it, with `linesOf` and `questionNumbersOf`:
+
+- **An option line** matches `^\s*([A-Z])\.\s`, and a numbered line
+  `^\s*([0-9]+)\.\s`, as the page's script has them.
+- **An option line belongs to the numbered line last seen above it,** by that line's
+  number as written, or to none.
+- **The numbered questions** are the numbers of the option lines other than `Z` that
+  belong to one, each once, in the order of the numbers as numbers. Two that are the
+  same as numbers, such as `1` and `01`, stay in the order of the text.
+- **A numbered question's options** are the letters of the option lines other than `Z`
+  that belong to its number, each once, in the order of the text.
+- **A letter that stands on two lines** of one question, or of the one row, is one
+  option. It holds ⭐ when any of its lines does.
+- **The whole text is read,** as recorded, also when the message shows it cut to 3,500
+  characters. A row can then stand for a question that the message does not show: its
+  last line says that the terminal has the rest.
+
+**Which buttons a question has,** by the first of these that holds:
+
+1. **Rows:** the text has 2 to 8 numbered questions, each with at most 8 options.
+2. **One row from the text:** the text has one numbered question or none, and its
+   option lines have 1 to 8 letters. A button for each letter, in the order of the
+   text, `Z` among them where it stands.
+3. **One row as passed:** every other text. A button for each option the agent
+   passed, as today. A question asked with no options has no buttons, and no
+   `reply_markup`.
+
+So a text with more than 8 numbered questions, with more than 8 options under one, or
+with one question of more than 8 letters has the buttons the agent passed. The options
+the agent passed are read for 3 alone.
+
+**The rows:**
+
+- **A row for each numbered question,** in their order, with a button for each of its
+  options, in their order. Its `text` is the number and the letter, `1A`. A chosen
+  one's `text` is `✓ 1A`, and its `style` is `success`.
+- **Chosen at first** is, for each numbered question, the first of its options whose
+  line holds ⭐. A question with no such line has none chosen.
+- **The last row** holds the button `Z`, when the text has an option line `Z`, and
+  then Send. `Z` has no `style`.
+- **Send's `text`** is `Send` and the chosen options, in the order of the questions,
+  joined with a comma and a space: `Send 1A, 2B, 3A`. With a question that has none
+  chosen it names the others, `Send 1A, 3A`, and with none chosen at all it is `Send`.
+  Its `style` is `primary` when every question has a choice, and it has none otherwise.
+
+**One row from the text:** the button's `text` is the letter. The green is as today:
+each letter with a line that holds ⭐, and `Z` when no option line holds ⭐.
+
+**What a button carries,** its `callback_data`:
+
+| Button | It carries | Such as |
+| --- | --- | --- |
+| One row as passed | `q:<key>:<number>:<place>`, as today | `q:AP:4:1` |
+| One row from the text, and `Z` of the rows | `o:<key>:<number>:<letter>` | `o:AP:4:B` |
+| An option of the rows | `c:<key>:<number>:<choices>` | `c:AP:4:ABA` |
+| Send | `s:<key>:<number>:<choices>` | `s:AP:4:ABA` |
+
+- **`<choices>`** has one character for each numbered question, in their order: the
+  letter chosen, or `-` for none. An option's button carries the choices as they stand
+  with its own letter in its question's place. Send carries them as they stand.
+- **A new mark for each new meaning,** so that a button of a message sent before this
+  was built, which carries `q:`, still answers with the option the agent passed.
+- **The longest** is 2 + 10 + 1 + 9 + 1 + 8 = 31 bytes, within Telegram's 64.
+
+**A tap is read** with these, and its `data` must pass one:
+
+- `^q:([A-Z][A-Z0-9]{1,9}):([1-9][0-9]{0,8}):([0-7])$`, as today.
+- `^o:([A-Z][A-Z0-9]{1,9}):([1-9][0-9]{0,8}):([A-Z])$`.
+- `^([cs]):([A-Z][A-Z0-9]{1,9}):([1-9][0-9]{0,8}):([A-Z-]{2,8})$`.
+
+They must not pass `o:AP:4:b`, `o:AP:4:AB`, `c:AP:4:A`, `c:AP:4:ABCDEFGHI`,
+`s:AP:04:AB`, `s:ap:4:AB`, `x:AP:4:AB` or `c:AP:4:AB:1`.
+
+**What the bot answers a tap.** `This button answers no question.` is said, as today,
+when the data passes none, the project or the question is not known, and also:
+
+- **`q:`** when the place is past the last option the agent passed, as today.
+- **`o:`** when the text is of the rows and the letter is not `Z`, when the text is of
+  one row as passed, or when no option line of the text has the letter.
+- **`c:` and `s:`** when the text is not of the rows, the choices are not as many as
+  the numbered questions, or a letter is no option of its question.
+
+Otherwise, in this order, as `TelegramAnswers.give` goes today:
+
+1. **The question is not open:** its last line, as today, and nothing changes.
+2. **The project's switch is off:** the line of the switch, as today.
+3. **`q:` and `o:`** answer the question with the option or the letter, as a tap does
+   today.
+4. **`s:` with a question that has no choice** records nothing, and says `Choose an
+   option for question 2 first.`, with the number of the first such question.
+5. **`s:` otherwise** answers the question with the chosen options as Send reads them,
+   `1A, 2B, 3A`, as a tap does today. It is the form the Activity page sends.
+6. **`c:`** changes the buttons, as below, and records nothing.
+
+**A tap that changes the buttons, `c:`:**
+
+- **The message** is the one kept for the question in this chat and through this bot,
+  `KeptQuestions.findInChat`, when it has a message that was not changed. With none,
+  the bot says `This button answers no question.` What Telegram says of the message
+  the tap came from is not read.
+- **One `editMessageReplyMarkup`** with `chat_id`, `message_id` and `reply_markup`: the
+  rows for the choices the tap carries. It makes no sound, and has the 10 seconds of
+  AP-105. Its answer's `result` is not read.
+- **Then one `answerCallbackQuery`:** with `callback_query_id` alone when the buttons
+  were changed, and also when Telegram refused the change with a description that
+  starts with `Bad Request: message is not modified`, which a tap on the chosen option
+  gets. That refusal is not logged.
+- **A change that failed in any other way** is logged as a reply that Telegram did not
+  take is logged today, and the tap is answered with `The choice was not marked. Tap it
+  again.`
+- **Neither call is made again.** What is kept of the question stays as it is: the
+  sender still takes the buttons off once the question is settled.
+- **The reader handles one update at a time,** so two taps are two changes in the
+  order Telegram gave them, and the later one's choices hold.
+
+**The sender:**
+
+- **A question is sent with its buttons by these rules,** and with no `reply_markup`
+  when it has none.
+- **Every change of a question's message gives the buttons empty** when the question
+  has buttons by these rules, and no `reply_markup` when it has none: the change once
+  it is settled, and the change at a turn off. A message sent before this was built is
+  changed by the same rule.
+- **The text has its option lines in grey blocks and its numbered lines in bold when
+  it has an option line,** whatever the agent passed. A text with no option line is
+  plain, as today.
+
+**Who else reads the options the agent passed:** `GET /projects/{project}/questions`
+answers them as passed, and the dialog on the Activity page reads them there. Both stay
+as they are: AP-307 has the dialog. Nothing in `src/record/`, `src/api/` or `src/mcp/`
+changes.
+
+**Between this and AP-307,** a question asked with no options whose text has option
+lines has buttons on Telegram and no box on the Activity page.
+
+**What it costs:** a tap reads the project's questions once, as today, and the
+question's text is read from that answer. A tap on an option is two calls to Telegram.
+
+**Two at once:**
+
+- **An answer at the terminal or on the page while options are chosen** settles the
+  question. The next tap gets its last line, and the sender takes the buttons off.
+- **Two taps on Send:** the first is recorded, and the second gets the last line, as
+  two taps do today.
+- **A restart of the portal between two taps** loses nothing: the buttons carry the
+  choices.
+
+**Two narrow cases stay:**
+
+- **A settled message can show buttons again.** The reader reads the question as
+  open and changes the buttons, the question is settled meanwhile, and Telegram takes
+  the sender's change first. The sender does not change that message again. A tap on
+  those buttons gets the question's last line, so nothing wrong is recorded.
+- **A tap on an older message of a question changes the newest one's buttons.** It
+  takes a turn off whose change Telegram refused, which leaves the older message its
+  buttons, and a turn on, which sends the question again.

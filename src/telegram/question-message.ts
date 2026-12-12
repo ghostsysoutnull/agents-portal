@@ -1,4 +1,5 @@
 import { writeSession } from "../session-text.ts";
+import { buttonsOfQuestion } from "./buttons-of-question.ts";
 import {
 	type FormattedText,
 	joined,
@@ -7,12 +8,9 @@ import {
 	withStyleOver,
 } from "./formatted-text.ts";
 import type { AskedQuestion } from "./question-answer.ts";
+import type { QuestionButtons } from "./question-buttons.ts";
 import { QuestionText } from "./question-text.ts";
-import type {
-	InlineButton,
-	MessageBody,
-	MessageChange,
-} from "./telegram-api.ts";
+import type { MessageBody, MessageChange } from "./telegram-api.ts";
 import { cutAfter } from "./utf16-cut.ts";
 
 // The longest title of a work item in the first line, in UTF-16 units.
@@ -24,8 +22,6 @@ const LONGEST_TEXT = 3500;
 const REST_AT_TERMINAL = "The rest of the question is at the terminal.";
 
 const PARAGRAPH_BREAK = "\n\n";
-
-const GREEN = { style: "success" } as const;
 
 // Taken away by a change.
 const NO_BUTTONS = { inline_keyboard: [] };
@@ -49,32 +45,29 @@ export type QuestionChange = {
 // The message on Telegram of a question: a first line that says who asks,
 // with the session's name in bold, the question's text with each option line
 // in a grey block of code, a blank line above each run of options, and its
-// numbered lines in bold, and a button for each option, green for the one
-// preferred. The line that says what became of the question is in italic.
-// Sent as entities, so that nothing the asker wrote is escaped.
+// numbered lines in bold, and the buttons its text gives it. The line that
+// says what became of the question is in italic. Sent as entities, so that
+// nothing the asker wrote is escaped.
 export class QuestionMessage {
 	readonly #project: string;
 	readonly #question: AskedQuestion;
 	readonly #item: NamedItem | undefined;
-	readonly #text: QuestionText;
+	readonly #buttons: QuestionButtons;
 
 	constructor({ project, question, item }: QuestionMessageSetup) {
 		this.#project = project;
 		this.#question = question;
 		this.#item = item;
-		this.#text = new QuestionText(question.text, question.options);
+		this.#buttons = buttonsOfQuestion(project, question);
 	}
 
-	// A question with no options has no buttons.
+	// A question with no buttons has no reply_markup.
 	toSend(): MessageBody {
 		const { text, entities } = this.#whole();
-		return this.#question.options.length === 0
+		const keyboard = this.#buttons.findKeyboard();
+		return keyboard === undefined
 			? { text, entities }
-			: {
-					text,
-					entities,
-					reply_markup: { inline_keyboard: [this.#buttons()] },
-				};
+			: { text, entities, reply_markup: keyboard };
 	}
 
 	// Telegram's docs do not say what a change with no buttons given does to
@@ -84,7 +77,7 @@ export class QuestionMessage {
 			[this.#whole(), styled("italic", lastLine)],
 			PARAGRAPH_BREAK,
 		);
-		return this.#question.options.length === 0
+		return this.#buttons.findKeyboard() === undefined
 			? { message_id: message, text, entities }
 			: { message_id: message, text, entities, reply_markup: NO_BUTTONS };
 	}
@@ -121,21 +114,11 @@ export class QuestionMessage {
 	// The limit counts the question's own text, so that the blank lines the
 	// styles add do not cut a question that is not too long.
 	#body(): FormattedText {
-		const { text, options } = this.#question;
+		const { text } = this.#question;
 		if (text.length <= LONGEST_TEXT) {
-			return this.#text.styled();
+			return new QuestionText(text).styled();
 		}
-		const cut = new QuestionText(cutAfter(text, LONGEST_TEXT), options);
+		const cut = new QuestionText(cutAfter(text, LONGEST_TEXT));
 		return joined([cut.styled(), styled("italic", REST_AT_TERMINAL)], "\n");
-	}
-
-	// A tap sends back "q:<key>:<number>:<index>", the option's place from 0.
-	#buttons(): InlineButton[] {
-		const { number, options } = this.#question;
-		return options.map((option, index) => ({
-			text: option,
-			callback_data: `q:${this.#project}:${number}:${index}`,
-			...(this.#text.isPreferred(option) ? GREEN : {}),
-		}));
 	}
 }

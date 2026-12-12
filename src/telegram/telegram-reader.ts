@@ -2,6 +2,7 @@ import type { Logger } from "../logging/logger.ts";
 import type { Projects } from "../record/projects.ts";
 import type { Questions } from "../record/questions.ts";
 import type { TelegramSwitch } from "../record/telegram-switch.ts";
+import { ChoiceMarking } from "./choice-marking.ts";
 import type { Connection } from "./connection.ts";
 import type { KeptQuestions } from "./kept-questions.ts";
 import type { KeptReadPoint } from "./kept-read-point.ts";
@@ -58,7 +59,6 @@ export class TelegramReader {
 	readonly #log: ReadingLog;
 	readonly #lookup: QuestionLookup;
 	readonly #answers: TelegramAnswers;
-	readonly #taps: TapAnswering;
 
 	constructor(setup: TelegramReaderSetup) {
 		this.#telegram = setup.telegram;
@@ -68,10 +68,6 @@ export class TelegramReader {
 		this.#log = new ReadingLog(setup.logger);
 		this.#lookup = new QuestionLookup(setup.record);
 		this.#answers = new TelegramAnswers(setup.record);
-		this.#taps = new TapAnswering({
-			lookup: this.#lookup,
-			answers: this.#answers,
-		});
 	}
 
 	// The round goes by the connection it read first, though the file changes
@@ -150,16 +146,18 @@ export class TelegramReader {
 
 	#handlingOf({ api, connection }: RoundConnection): UpdateHandling {
 		const { bot, chat } = connection;
+		const answering = {
+			lookup: this.#lookup,
+			answers: this.#answers,
+			keptQuestions: this.#keptQuestions,
+			chatOfBot: { bot, chat },
+		};
+		const marking = new ChoiceMarking({ api, chat, log: this.#log });
 		return new UpdateHandling({
 			api,
 			chat,
-			taps: this.#taps,
-			typed: new TypedAnswering({
-				lookup: this.#lookup,
-				answers: this.#answers,
-				keptQuestions: this.#keptQuestions,
-				chatOfBot: { bot, chat },
-			}),
+			taps: new TapAnswering({ ...answering, marking }),
+			typed: new TypedAnswering(answering),
 			log: this.#log,
 		});
 	}

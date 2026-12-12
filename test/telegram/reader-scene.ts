@@ -7,7 +7,7 @@ import {
 } from "../../src/telegram/telegram-reader.ts";
 import type { Answer, Portal } from "../api/portal.ts";
 import { sceneWithQuestionSent } from "./question-scenes.ts";
-import type { SenderScene } from "./sender-scene.ts";
+import type { Asking, SenderScene } from "./sender-scene.ts";
 import {
 	answered,
 	type TelegramCall,
@@ -40,9 +40,12 @@ export class ReaderScene {
 	}
 
 	// AP on, connected, and its session 1 holding AP-1, with question 1 asked
-	// with the options A and B and sent as message 77.
-	static async withQuestionSent(context: TestContext): Promise<ReaderScene> {
-		return new ReaderScene(await sceneWithQuestionSent(context));
+	// with the options A and B, or as given, and sent as message 77.
+	static async withQuestionSent(
+		context: TestContext,
+		asking?: Asking,
+	): Promise<ReaderScene> {
+		return new ReaderScene(await sceneWithQuestionSent(context, asking));
 	}
 
 	// Kept by the stand-in until a call asks past it.

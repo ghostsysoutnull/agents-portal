@@ -38,6 +38,18 @@ export class KeptQuestions {
 		return kept?.bot === bot && kept.chat === chat ? kept : undefined;
 	}
 
+	// The message of the question in the chat and through the bot, while it
+	// was not changed: undefined when it was, or when none is kept.
+	findUnchangedMessage(
+		place: ProjectQuestion,
+		chatOfBot: ChatOfBot,
+	): number | undefined {
+		const kept = this.findInChat(place, chatOfBot);
+		return kept !== undefined && "message" in kept && !kept.changed
+			? kept.message
+			: undefined;
+	}
+
 	// The question whose message this is, in the chat and through the bot,
 	// whether it is its newest or an older one, changed since or not.
 	findByMessage(

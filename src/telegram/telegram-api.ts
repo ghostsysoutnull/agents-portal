@@ -81,11 +81,11 @@ export type Update = z.infer<typeof Update>;
 export type Sender = NonNullable<NonNullable<Update["message"]>["from"]>;
 
 // A button below a message, and what a tap on it sends back to the portal.
-// A button with the style "success" shows green.
+// A button with the style "success" shows green, and with "primary" blue.
 export type InlineButton = {
 	readonly text: string;
 	readonly callback_data: string;
-	readonly style?: "success";
+	readonly style?: "success" | "primary";
 };
 
 // The buttons below a message, in rows. An empty list takes them away.
@@ -103,6 +103,13 @@ export type MessageBody = {
 
 // A message sent before, by its id, and what it becomes.
 export type MessageChange = MessageBody & { readonly message_id: number };
+
+// A message sent before, by its id, and the buttons it gets in place of its
+// own.
+export type ButtonsChange = {
+	readonly message_id: number;
+	readonly reply_markup: InlineKeyboard;
+};
 
 // Telegram numbers a bot's messages from 1.
 const SentMessage = z.object({ message_id: z.number().int().min(1) });
@@ -242,6 +249,19 @@ export class TelegramApi {
 	): Promise<CallEnding<unknown>> {
 		return this.#call({
 			method: "editMessageText",
+			body: { chat_id: chatId, ...change },
+			result: z.unknown(),
+		});
+	}
+
+	// The text stays, and only the buttons change. The answer's result is not
+	// read. A change makes no sound.
+	editMessageReplyMarkup(
+		chatId: number,
+		change: ButtonsChange,
+	): Promise<CallEnding<unknown>> {
+		return this.#call({
+			method: "editMessageReplyMarkup",
 			body: { chat_id: chatId, ...change },
 			result: z.unknown(),
 		});

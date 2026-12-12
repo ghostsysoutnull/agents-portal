@@ -1,13 +1,13 @@
-import type { ProjectQuestion } from "./call-failure-lines.ts";
-import type { QuestionLookup } from "./question-lookup.ts";
-import type { GivenOnTelegram, TelegramAnswers } from "./telegram-answers.ts";
-import type { Tap, TapAnswer } from "./telegram-api.ts";
+import { findTappedButton, type TappedButton } from "./button-data.ts";
+import { buttonsOfQuestion } from "./buttons-of-question.ts";
+import type { ChoiceMarking } from "./choice-marking.ts";
+import type { KeptQuestions } from "./kept-questions.ts";
+import type { TapMeaning } from "./question-buttons.ts";
+import type { QuestionLookup, QuestionOfProject } from "./question-lookup.ts";
+import type { TelegramAnswers } from "./telegram-answers.ts";
+import type { InlineKeyboard, Tap, TapAnswer } from "./telegram-api.ts";
+import type { ChatOfBot } from "./telegram-chat.ts";
 import { cutAfter } from "./utf16-cut.ts";
-
-// What a question's button carries, as QuestionMessage writes it:
-// "q:<key>:<number>:<place>", with the project's key as the API allows it and
-// the option's place from 0.
-const TAP_DATA = /^q:[A-Z][A-Z0-9]{1,9}:[1-9][0-9]{0,8}:[0-7]$/;
 
 const NO_QUESTION = "This button answers no question.";
 
@@ -15,56 +15,119 @@ const NO_QUESTION = "This button answers no question.";
 // tap.
 const LONGEST_TAP_TEXT = 200;
 
-// The option a tap chose, by its place among the question's options.
-type TappedOption = ProjectQuestion & { readonly place: number };
-
 export type TapAnsweringSetup = {
 	readonly lookup: QuestionLookup;
 	readonly answers: TelegramAnswers;
+	readonly keptQuestions: KeptQuestions;
+	// The chat the tap came from, and the bot it was made through.
+	readonly chatOfBot: ChatOfBot;
+	readonly marking: ChoiceMarking;
 };
 
-// Answers the tap on a question's button with the button's option, and says
-// what the bot answers the tap.
+// A tap's question found in the record, and what the tap means for it.
+type FoundTap = {
+	readonly found: QuestionOfProject;
+	readonly meaning: TapMeaning;
+};
+
+// Answers a question with the tap on its button, or changes its buttons to
+// show a choice, and says what the bot answers the tap. The question's
+// buttons are read from its text, as its message was sent with them.
 export class TapAnswering {
 	readonly #lookup: QuestionLookup;
 	readonly #answers: TelegramAnswers;
+	readonly #keptQuestions: KeptQuestions;
+	readonly #chatOfBot: ChatOfBot;
+	readonly #marking: ChoiceMarking;
 
-	constructor({ lookup, answers }: TapAnsweringSetup) {
-		this.#lookup = lookup;
-		this.#answers = answers;
+	constructor(setup: TapAnsweringSetup) {
+		this.#lookup = setup.lookup;
+		this.#answers = setup.answers;
+		this.#keptQuestions = setup.keptQuestions;
+		this.#chatOfBot = setup.chatOfBot;
+		this.#marking = setup.marking;
 	}
 
-	// With no text when the answer is recorded, so that the phone only stops
-	// showing the tap as loading.
-	answerTo({ id, data }: Tap): TapAnswer {
-		const given = this.#findGiven(data);
-		const text = given === undefined ? NO_QUESTION : this.#answers.give(given);
+	// With no text when the answer is recorded or the buttons changed, so that
+	// the phone only stops showing the tap as loading.
+	async answerTo({ id, data }: Tap, updateId: number): Promise<TapAnswer> {
+		const tap = this.#findTap(data);
+		const text =
+			tap === undefined ? NO_QUESTION : await this.#carryOut(tap, updateId);
 		return text === undefined
 			? { callback_query_id: id }
 			: { callback_query_id: id, text: fittedTapText(text) };
 	}
 
-	// Undefined when the data does not name an option of a question the
-	// record knows.
-	#findGiven(data: string | undefined): GivenOnTelegram | undefined {
-		const tapped = findTappedOption(data);
-		if (tapped === undefined) {
+	// Undefined when the data names no button of a question the record knows.
+	#findTap(data: string | undefined): FoundTap | undefined {
+		const tapped = findTappedButton(data);
+		const found = tapped === undefined ? undefined : this.#lookup.find(tapped);
+		if (tapped === undefined || found === undefined) {
 			return undefined;
 		}
-		const found = this.#lookup.find(tapped);
-		const option = found?.question.options[tapped.place];
-		return found === undefined || option === undefined
-			? undefined
-			: { ...found, answer: option };
+		const meaning = meaningOf(tapped, found);
+		return meaning === undefined ? undefined : { found, meaning };
+	}
+
+	// Only an answer records anything. A tap that does not answer is still
+	// refused for a question that is not open, or whose switch is off.
+	async #carryOut(
+		{ found, meaning }: FoundTap,
+		updateId: number,
+	): Promise<string | undefined> {
+		if (meaning.kind === "answer") {
+			return this.#answers.give({ ...found, answer: meaning.answer });
+		}
+		const refusal = this.#answers.findRefusal(found);
+		if (refusal !== undefined) {
+			return refusal;
+		}
+		return meaning.kind === "say"
+			? meaning.text
+			: this.#markChoice(found, { keyboard: meaning.keyboard, updateId });
+	}
+
+	// On the message kept for the question in this chat and through this bot,
+	// while it was not changed. What Telegram says of the message the tap came
+	// from is not read.
+	async #markChoice(
+		{ project, question }: QuestionOfProject,
+		{ keyboard, updateId }: Choosing,
+	): Promise<string | undefined> {
+		const message = this.#keptQuestions.findUnchangedMessage(
+			{ project, question: question.number },
+			this.#chatOfBot,
+		);
+		return message === undefined
+			? NO_QUESTION
+			: this.#marking.mark(updateId, {
+					message_id: message,
+					reply_markup: keyboard,
+				});
 	}
 }
 
-function findTappedOption(data: string | undefined): TappedOption | undefined {
-	if (data === undefined || !TAP_DATA.test(data)) {
-		return undefined;
+// The buttons a tap chose, and the update it came in.
+type Choosing = {
+	readonly keyboard: InlineKeyboard;
+	readonly updateId: number;
+};
+
+// A button of an option the agent passed answers with it, whatever buttons
+// the question's message has now, so that a button of a message sent before
+// the buttons were read from the text still answers.
+function meaningOf(
+	tapped: TappedButton,
+	{ project, question }: QuestionOfProject,
+): TapMeaning | undefined {
+	if (tapped.mark === "q") {
+		const option = question.options[tapped.place];
+		return option === undefined
+			? undefined
+			: { kind: "answer", answer: option };
 	}
-	const [, project = "", question = "", place = ""] = data.split(":");
-	return { project, question: Number(question), place: Number(place) };
+	return buttonsOfQuestion(project, question).findMeaning(tapped);
 }
 
 // A longer text is cut to one unit fewer, so that the "…" fits.

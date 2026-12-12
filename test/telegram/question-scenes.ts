@@ -1,6 +1,6 @@
 import type { TestContext } from "node:test";
 import { task } from "../api/portal.ts";
-import { SenderScene } from "./sender-scene.ts";
+import { type Asking, SenderScene } from "./sender-scene.ts";
 import { answered } from "./stand-in-telegram.ts";
 import { CHAT } from "./telegram-portal.ts";
 
@@ -48,13 +48,14 @@ export async function sceneWithTask(
 	return scene;
 }
 
-// As sceneWithTask, with question 1 asked with the options A and B, and sent
-// by a pass as message 77.
+// As sceneWithTask, with question 1 asked with the options A and B, or as
+// given, and sent by a pass as message 77.
 export async function sceneWithQuestionSent(
 	context: TestContext,
+	asking: Asking = { text: QUESTION, options: OPTIONS },
 ): Promise<SenderScene> {
 	const scene = await sceneWithTask(context);
-	await scene.ask({ text: QUESTION, options: OPTIONS });
+	await scene.ask(asking);
 	scene.replyToMethodWith("sendMessage", answered({ message_id: 77 }));
 	await scene.pass();
 	scene.replyAsSent();

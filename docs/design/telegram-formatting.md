@@ -168,11 +168,16 @@ what the samples cannot show. "A change of look only" in
   Telegram shows "copy code" on each, and no bot can take it off. A line that is not an
   option line and stands right above one gets a blank line after it (AP-200). A
   numbered line is bold. Every other line is as typed.
-- **A question with no options recorded, or whose text has no option line,** is plain
-  text under its first line.
+- **A question whose text has no option line** is plain text under its first line.
+  Until AP-306 a question with no options recorded was plain text too, whatever its
+  text held.
 - **The button of each option whose line holds ⭐ is green** (`style` set to `success`).
   When no option line holds ⭐, the Z button is green, if there is one. The other
   buttons have no colour.
+- **In a message with a row of buttons for each of several questions,** since AP-306,
+  green marks the option chosen, which is the ⭐ option at first. Z has no colour, and
+  Send is blue (`primary`) when every question has a choice.
+  [Part 25](telegram-question-buttons.md) has it.
 - **The line that says how a question was settled is in italic.**
 - **A question cut to fit** keeps its styles up to the cut, and the line that says the
   rest is at the terminal is in italic.
