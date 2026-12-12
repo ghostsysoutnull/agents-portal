@@ -101,9 +101,12 @@ The portal's tools are the MCP tools of the `agents-portal` server: `lead`, `cla
 - **Write every question in full at the terminal, always,** with all its parts and
   options, as the last message of your turn: the human reads it there, and Telegram
   carries only a copy. A line that says the question is on Telegram is not the question.
-- **Before you write it, call `ask`** with the same text. Pass the letters as `options`
-  when the question has lettered options. When the message holds several numbered
-  questions and ends with an option Z, pass the one option `Z`. Otherwise pass none.
+- **Before you write it, call `ask`** with the same text. The portal makes the buttons
+  from the text: write each numbered question on a line that starts with its number and
+  a full stop, and each option on a line of its own that starts with its capital
+  letter, a full stop and a space, such as `B. Put the folder first`. A mark for the
+  option you prefer, such as ⭐, comes after the letter: `A. ⭐ Keep the folder`. Pass
+  `options` only for a question whose options are not such lines.
   When `ask`'s answer starts with `Recorded question N.`, run
   `python3 .claude/skills/lead/wait-for-answer.py N` in the background, from the top of
   the repository. Then write the question and end your turn. When `ask` answers anything

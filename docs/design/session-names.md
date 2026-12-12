@@ -533,7 +533,7 @@ Built with AP-119, after this design was agreed, so it was in no list. A session
 written in words in four places of it, and each gets the name:
 
 - **The head:** `· session 56 "telegram formatting", on AP-192 (…) · waits for 3 min`.
-- **The line for a question with no options:**
+- **The line for a question with no option line:**
   `Answer at the terminal of session 56 "telegram formatting".`
 - **After an answer:** `Answered: A. Session 56 "telegram formatting" goes on with it.`
 - **After a click on a question that is closed:**

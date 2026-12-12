@@ -36,7 +36,6 @@ type DialogQuestion = {
 	readonly sessionName?: string;
 	readonly about: string;
 	readonly text: string;
-	readonly hasOptions: boolean;
 };
 
 // The classes of an element or of the dialog.
@@ -263,7 +262,6 @@ function question(text: string, changes: Partial<DialogQuestion> = {}) {
 		session: 48,
 		about: "session 48, on AP-119 (The title) · waits for 3 min",
 		text,
-		hasOptions: true,
 		...changes,
 	};
 }
@@ -346,23 +344,20 @@ test("an opened question shows its head, its text line by line, and a box for ea
 	assert.equal(page.part(".q-terminal").hidden, true);
 });
 
-for (const [what, opened] of [
-	["asked with no options", question(ONE_QUESTION, { hasOptions: false })],
-	["with no option line", question("Which first, the page or the tool?")],
-] as const) {
-	test(`a question ${what} has no box, and says to answer at the terminal of its session`, () => {
-		const page = new StandInPage([opened]);
+test("a question with no option line has no box, and says to answer at the terminal of its session", () => {
+	const page = new StandInPage([
+		question("Which first, the page or the tool?"),
+	]);
 
-		page.open(63);
+	page.open(63);
 
-		assert.ok(
-			page.part(".q-text").children.every(({ className }) => className === ""),
-		);
-		assert.equal(page.part(".q-how").hidden, true);
-		assert.equal(page.part(".q-terminal").hidden, false);
-		assert.equal(page.part(".q-session").textContent, "session 48");
-	});
-}
+	assert.ok(
+		page.part(".q-text").children.every(({ className }) => className === ""),
+	);
+	assert.equal(page.part(".q-how").hidden, true);
+	assert.equal(page.part(".q-terminal").hidden, false);
+	assert.equal(page.part(".q-session").textContent, "session 48");
+});
 
 test("an opener whose question is not in the newest data says it is no longer open, with no option", () => {
 	const page = new StandInPage([question(ONE_QUESTION)]);

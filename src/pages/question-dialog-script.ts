@@ -231,11 +231,11 @@ function openQuestion(number, project) {
 		questionDialog.showModal();
 	}
 }
-// A question with no options recorded, or with no option line, has no box.
+// A question with no option line has no box.
 function showQuestion(question) {
 	part(".q-meta").textContent = "· " + question.about;
 	const lines = linesOf(question.text);
-	const isAnswerable = question.hasOptions && lines.some(({ letter }) => letter !== undefined);
+	const isAnswerable = lines.some(({ letter }) => letter !== undefined);
 	const choosing = { question, numbers: questionNumbersOf(lines), chosen: new Map() };
 	part(".q-text").replaceChildren(
 		...lines.map((line) => (isAnswerable && line.letter !== undefined ? optionBox(line, choosing) : textLine(line.line))),

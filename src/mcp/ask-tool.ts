@@ -24,13 +24,15 @@ export class AskTool implements Tool {
 			options: z
 				.array(z.string())
 				.optional()
-				.describe('Its option labels, such as "A" and "B", if any'),
+				.describe(
+					'Its option labels, such as "Yes" and "No", only when its options are not lines of the text that start with a capital letter and a full stop',
+				),
 		};
 		server.registerTool(
 			NAME,
 			{
 				description:
-					"Give the portal a copy of a question for the human, with its options when it has lettered ones: it is recorded, and it reaches the human on Telegram while Telegram is on. The human reads the question at the terminal: write it there in full too, with all its parts and options, as the last message of your turn.",
+					"Give the portal a copy of a question for the human: it is recorded, and it reaches the human on Telegram while Telegram is on, with a button for each option line of its text. The human reads the question at the terminal: write it there in full too, with all its parts and options, as the last message of your turn.",
 				inputSchema,
 			},
 			(asking) =>

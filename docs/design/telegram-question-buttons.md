@@ -1,8 +1,8 @@
 # A choice for each question on Telegram
 
 Design part 25. Agreed on 2026-12-12, with AP-302, on a sample the human agreed that
-day. AP-306 built the buttons on Telegram on 2026-12-12. The `/lead` skill's wording
-and the boxes on the Activity page, with AP-307, are not built yet.
+day. Built on 2026-12-12: the buttons on Telegram with AP-306, and the `/lead` skill's
+wording and the boxes on the Activity page with AP-307.
 [The scope](../scope/scope.md), "Telegram", "Questions", says what it is, and this doc
 says how it works. It changes "The options, and a message with several questions" of
 [part 11](telegram-questions.md).
@@ -92,8 +92,9 @@ stays as it is today.
 
 ## The tool and the skill
 
-- **`ask` stays as it is,** and still takes `options`. A skill of an older setup that
-  passes the one option `Z` gets the rows too, since the text decides.
+- **`ask` takes what it took,** `options` among it. A skill of an older setup that
+  passes the one option `Z` gets the rows too, since the text decides. Only the tool's
+  words on when to pass options change.
 - **The `/lead` skill no longer says to pass the letters, or the one option `Z`.** It
   says to write each numbered question on a line that starts with its number and a
   full stop, and each option on a line that starts with its capital letter, a full
@@ -331,3 +332,27 @@ question's text is read from that answer. A tap on an option is two calls to Tel
 - **A tap on an older message of a question changes the newest one's buttons.** It
   takes a turn off whose change Telegram refused, which leaves the older message its
   buttons, and a turn on, which sends the question again.
+
+### Agents write options as lines, and the Activity page gives each a box (AP-307)
+
+Settled on 2026-12-12. Nothing is recorded differently, and no address changes.
+
+- **The `/lead` skill and its template,** under "Asking the human", in place of the
+  three sentences on passing the letters and the one option `Z`: `The portal makes the
+  buttons from the text: write each numbered question on a line that starts with its
+  number and a full stop, and each option on a line of its own that starts with its
+  capital letter, a full stop and a space, such as `B. Put the folder first`. A mark
+  for the option you prefer, such as ⭐, comes after the letter: `A. ⭐ Keep the
+  folder`. Pass `options` only for a question whose options are not such lines.` A line
+  such as `⭐ B. Put the folder first` is no option line, and gets no box and no button.
+- **The tool `ask`, its description's first sentence:** `Give the portal a copy of a
+  question for the human: it is recorded, and it reaches the human on Telegram while
+  Telegram is on, with a button for each option line of its text.` The rest stays.
+- **The tool's `options`:** `Its option labels, such as "Yes" and "No", only when its
+  options are not lines of the text that start with a capital letter and a full stop`.
+- **The dialog on the Activity page** gives a box to each option line of a question's
+  text, whatever options the question was asked with. A question whose text has no
+  option line has no box, as before. The page's data for the dialog no longer says
+  whether a question was asked with options.
+- **A repository set up before** keeps its older skill until it is set up again. Its
+  agents pass the letters or the one option `Z`, and get the same buttons.

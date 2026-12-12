@@ -20,7 +20,6 @@ export type DialogQuestion = {
 	// waits for 3 min".
 	readonly about: string;
 	readonly text: string;
-	readonly hasOptions: boolean;
 };
 
 // The questions that wait of a project's Activity page, for the dialog's
@@ -39,7 +38,7 @@ export class WaitingQuestionsData {
 	}
 
 	dialogQuestionOf(question: WaitingQuestionAnswer): DialogQuestion {
-		const { number, session, sessionName, text, options, askedAt } = question;
+		const { number, session, sessionName, text, askedAt } = question;
 		const waits = `waits for ${this.#times.elapsedSince(askedAt)}`;
 		return {
 			number,
@@ -47,7 +46,6 @@ export class WaitingQuestionsData {
 			...(sessionName === undefined ? {} : { sessionName }),
 			about: `${writeSession(session, sessionName)}${onText(question)} · ${waits}`,
 			text,
-			hasOptions: options.length > 0,
 		};
 	}
 }

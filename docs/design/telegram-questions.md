@@ -33,8 +33,9 @@ built, as in part 10.
 
 ## A question, from asking to its answer
 
-1. **The agent calls `ask`** with its question's text, and with the options when the
-   question has lettered ones. The portal records the question and answers with its
+1. **The agent calls `ask`** with its question's text. Until AP-307 it passed the
+   options when the question had lettered ones; since then it passes options only when
+   they are not lines of the text. The portal records the question and answers with its
    number.
 2. **It starts the waiting command in the background,** with that number.
 3. **It writes its question in full at the terminal, as plain text, as today,** as the
@@ -55,7 +56,8 @@ built, as in part 10.
 ## The tools
 
 - **`ask`** takes the session, the question's text, and up to 8 options, each a short
-  label such as "A" or "Z". It answers with the question's number.
+  label such as "A" or "Z". It answers with the question's number. Since AP-307 the
+  options are passed only when they are not lines of the text, such as "Yes" and "No".
 - **`ask` records the question whatever the switch says,** and with or without a
   connection, since AP-164: [part 13](telegram-page.md), "Every question is recorded
   (AP-164)". The switch decides only whether the question goes to Telegram. Its answer
@@ -75,18 +77,20 @@ built, as in part 10.
 
 ## The options, and a message with several questions
 
-- **One question with lettered options:** the agent gives its letters as the options,
-  and each is a button.
-- **Several numbered questions in one message,** as this project's agents ask them:
-  buttons cannot carry an answer such as "1a 2b". The agent gives the one option "Z"
-  when the message ends with an option Z, and no option otherwise. The rest is typed.
-- **The `/lead` skill says both.**
-- **Since AP-306 the buttons are read from the question's text.** A message with
-  several numbered questions has a row of buttons for each and a button Send, with Z
-  when the text has an option Z, and the answer is such as `1A, 2B`. The options the
-  agent gave are the buttons when the text has no option line, or more than 8 numbered
-  questions or 8 options in a row. [Part 25](telegram-question-buttons.md) has it. The
-  `/lead` skill says the two lines above until AP-307 changes it.
+- **The buttons are read from the question's text,** since AP-306.
+  [Part 25](telegram-question-buttons.md) has it.
+- **One question with lettered options:** each option line of the text is a button.
+- **Several numbered questions in one message,** as this project's agents ask them: a
+  row of buttons for each and a button Send, with Z when the text has an option Z. The
+  answer is such as `1A, 2B`.
+- **The options the agent gave are the buttons** when the text has no option line, or
+  more than 8 numbered questions or 8 options in a row.
+- **The `/lead` skill says how the lines are written,** since AP-307, and to pass
+  options only for a question whose options are not such lines.
+- **Until AP-306** the agent gave a question's letters as the options, and each was a
+  button. For several numbered questions it gave the one option "Z" when the message
+  ended with an option Z, and the rest was typed: 106 of this build's first 333
+  questions had that one button.
 
 ## The waiting command
 
@@ -729,6 +733,8 @@ portal's tools, and a part "Asking the human", after "While working", in these w
 - **Before you write it, call `ask`** with the same text. Pass the letters as `options`
   when the question has lettered options. When the message holds several numbered
   questions and ends with an option Z, pass the one option `Z`. Otherwise pass none.
+  (AP-307 changed these three sentences: [part 25](telegram-question-buttons.md), "The
+  rules in full", has the words.)
   When `ask`'s answer starts with `Recorded question N.`, run `python3
   .claude/skills/lead/wait-for-answer.py N` in the background, from the top of the
   repository. Then write the question and end your turn. When `ask` answers anything

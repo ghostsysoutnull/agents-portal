@@ -107,7 +107,6 @@ test("the questions that wait are in <main>, as the dialog shows them", () => {
 			session: 48,
 			about: "session 48, on AP-119 (Answer on the page) · waits for 3 min",
 			text: "1. Which?\nA. The page\nZ. All starred",
-			hasOptions: true,
 		},
 	]);
 });
@@ -122,12 +121,14 @@ test("a question of a session that held nothing says nothing of a work item", ()
 	assert.equal(question?.about, "session 48 · waits for 3 min");
 });
 
-test("a question asked with no options says it has none", () => {
-	const [question] = dataOf(
-		pageOf({ questions: [{ ...QUESTION, options: [] }] }),
-	).data as { hasOptions: boolean }[];
+test("a question asked with no options is given to the dialog as one asked with them", () => {
+	const withOptions = dataOf(pageOf({ questions: [QUESTION] })).data;
 
-	assert.equal(question?.hasOptions, false);
+	const withNone = dataOf(
+		pageOf({ questions: [{ ...QUESTION, options: [] }] }),
+	).data;
+
+	assert.deepEqual(withNone, withOptions);
 });
 
 test("with no question that waits the data is an empty list", () => {

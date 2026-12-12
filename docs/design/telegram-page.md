@@ -122,8 +122,9 @@ waits, and to answer it there.
   border of the colour of a question.
 - **Under the text, one line:** `Click an option to answer. It goes to the session that
   asked, as if typed at its terminal.`
-- **A question asked with no options, or whose text has no option line,** has no box
-  to click. The line under it reads `Answer at the terminal of session 48.`
+- **A question whose text has no option line** has no box to click. The line under
+  it reads `Answer at the terminal of session 48.` Until AP-307 a question asked with
+  no options had no box either, whatever its text held.
 - **There is no box to type an answer in.** The human chose that on 2026-12-08.
 - **It closes** with its ×, with Esc, and with a click outside it.
 - **The page's update every 5 seconds leaves an open dialog as it is,** and the dialog
@@ -368,6 +369,8 @@ after this one, changed that on the same day: where this block says `switched-of
   options when it has lettered ones: it is recorded, and it reaches the human on
   Telegram while Telegram is on. The human reads the question at the terminal: write it
   there in full too, with all its parts and options, as the last message of your turn."
+  AP-307 changed its first sentence: [part 25](telegram-question-buttons.md), "The
+  rules in full", has the words.
 
 **On Telegram**
 
@@ -642,8 +645,9 @@ page" above says what the human sees; this block says how.
   option line under it before the next numbered line. Choices are kept by number and
   sorted as numbers, so 2 comes before 10. The text is shown escaped, line by line, as
   written.
-- **A question with options recorded and no option line in its text,** or with no
-  options recorded, has no box: the line `Answer at the terminal of session 48.`
+- **A question with no option line in its text** has no box: the line `Answer at the
+  terminal of session 48.` Until AP-307 a question with no options recorded had no box
+  either.
 - **Answering:** the page posts to the new address, with the same headers as the
   switch, `src/pages/telegram-switch-script.ts`, and a limit of 20 seconds as the
   switch has. Nothing here waits on Telegram, so the limit is only a ceiling. While it waits, a second click does nothing.
@@ -681,7 +685,7 @@ page" above says what the human sees; this block says how.
 **Left out**
 
 - Choosing the options from `options` in place of the text: a message with several
-  questions has the one option `Z`.
+  questions has the one option `Z`. Since AP-307 the dialog reads the text alone.
 - Saying in the dialog that the question can be answered on Telegram too: whether it
   has a message there is not in the Activity answer.
 - A sign on the page that the answer reached the session: the session's lane shows it

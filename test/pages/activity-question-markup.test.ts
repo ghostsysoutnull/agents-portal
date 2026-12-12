@@ -22,7 +22,7 @@ const DIALOG = `<dialog class="q-dialog" id="q-dialog" data-questions-address="/
 <div class="q-countdown" hidden></div>
 </dialog>`;
 
-const DATA = String.raw`<script type="application/json" id="waiting-questions">[{"number":63,"session":48,"sessionName":"answers","about":"session 48 \"answers\", on AP-119 (Answer \u003con> the page) · waits for 3 min","text":"1. Which?\nA. The page\nZ. All","hasOptions":true}]</script>`;
+const DATA = String.raw`<script type="application/json" id="waiting-questions">[{"number":63,"session":48,"sessionName":"answers","about":"session 48 \"answers\", on AP-119 (Answer \u003con> the page) · waits for 3 min","text":"1. Which?\nA. The page\nZ. All"}]</script>`;
 
 const LANE_OPENER =
 	'<span class="tl-waits"><button type="button" class="q-open" data-question="63" title="Open question 63 and answer it">? waits for your answer, for 3 min</button></span>';
