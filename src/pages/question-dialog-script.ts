@@ -14,8 +14,11 @@ import { WAITING_QUESTIONS_ID } from "./waiting-questions-data.ts";
 // under a numbered line "2. ..." it is that numbered question's. A click on
 // an option answers at once, unless the text holds several numbered
 // questions: then the answer, such as "1A, 2B", goes once each has a choice.
-// Z answers "Z" at once. An answer recorded closes the dialog after a delay,
-// with a fade; the dialog's closing by any other way cancels that. An
+// Z answers "Z" at once. A question is known by its number and its project:
+// on the page of all projects the opener and the data name the project, and
+// the data the address of its project's questions; on a project's page
+// neither names one, and the dialog has the one address. An answer recorded
+// closes the dialog after a delay, with a fade; the dialog's closing by any other way cancels that. An
 // answer that came too late, for the question was no longer open, turns the
 // dialog stale and leaves it open. While a call is under way a click on an option does
 // nothing, and a call with no answer after the call limit, 20 seconds in the
@@ -34,7 +37,7 @@ const OPTION_LINE = /^\s*([A-Z])\.\s/;
 const NUMBERED_LINE = /^\s*([0-9]+)\.\s/;
 const ALL_PREFERENCES = "Z";
 const questionDialog = document.getElementById("${QUESTION_DIALOG_ID}");
-let shownQuestion = 0;
+let shownQuestion = {};
 let isAnswering = false;
 let pendingCloses = [];
 // Each line of a text, and for an option line its letter and the number of
@@ -72,6 +75,13 @@ function sessionWords(word, { session, sessionName }) {
 	const name = sessionName === undefined ? "" : ' "' + sessionName + '"';
 	return word + " " + session + name;
 }
+function isSameQuestion(one, other) {
+	return one.number === other.number && one.project === other.project;
+}
+function answerAddressOf(question) {
+	const questionsAddress = question.questionsAddress ?? questionDialog.dataset.questionsAddress;
+	return questionsAddress + "/" + question.number + "/answer-on-page";
+}
 // What the dialog says of what the portal answered: {recorded, question}.
 // A recorded answer is a line to show; one that came too late is the two
 // lines of the stale box.
@@ -98,9 +108,9 @@ function notSentLineOf(reason) {
 }
 // What to show, and whether the answer reached the portal. A refusal
 // gives the portal's own line; anything else that fails, none.
-async function outcomeOfCall(number, answer, signal) {
+async function outcomeOfCall(question, answer, signal) {
 	try {
-		const response = await fetch(questionDialog.dataset.questionsAddress + "/" + number + "/answer-on-page", {
+		const response = await fetch(answerAddressOf(question), {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ answer }),
@@ -117,14 +127,14 @@ async function outcomeOfCall(number, answer, signal) {
 }
 // The option clicked is given when one click was the answer, undefined for
 // the answer of several numbered questions.
-async function sendAnswer(number, answer, clickedOption) {
+async function sendAnswer(question, answer, clickedOption) {
 	isAnswering = true;
 	const limit = new AbortController();
 	const timer = setTimeout(() => limit.abort(), ANSWER_CALL_LIMIT_MS);
-	const outcome = await outcomeOfCall(number, answer, limit.signal);
+	const outcome = await outcomeOfCall(question, answer, limit.signal);
 	clearTimeout(timer);
 	isAnswering = false;
-	if (number === shownQuestion) {
+	if (isSameQuestion(question, shownQuestion)) {
 		showOutcome(outcome, clickedOption);
 	}
 }
@@ -201,8 +211,8 @@ function forgetClosing() {
 function waitingQuestions() {
 	return JSON.parse(document.getElementById("${WAITING_QUESTIONS_ID}")?.textContent ?? "[]");
 }
-function openQuestion(number) {
-	shownQuestion = number;
+function openQuestion(number, project) {
+	shownQuestion = { number, project };
 	forgetClosing();
 	for (const line of questionDialog.querySelectorAll(".q-how, .q-terminal, .q-gone, .q-outcome")) {
 		line.hidden = true;
@@ -210,7 +220,7 @@ function openQuestion(number) {
 	part(".q-title").textContent = "Question " + number;
 	part(".q-meta").textContent = "";
 	part(".q-text").replaceChildren();
-	const question = waitingQuestions().find((waiting) => waiting.number === number);
+	const question = waitingQuestions().find((waiting) => isSameQuestion(waiting, shownQuestion));
 	if (question === undefined) {
 		part(".q-number").textContent = number;
 		part(".q-gone").hidden = false;
@@ -226,7 +236,7 @@ function showQuestion(question) {
 	part(".q-meta").textContent = "· " + question.about;
 	const lines = linesOf(question.text);
 	const isAnswerable = question.hasOptions && lines.some(({ letter }) => letter !== undefined);
-	const choosing = { number: question.number, numbers: questionNumbersOf(lines), chosen: new Map() };
+	const choosing = { question, numbers: questionNumbersOf(lines), chosen: new Map() };
 	part(".q-text").replaceChildren(
 		...lines.map((line) => (isAnswerable && line.letter !== undefined ? optionBox(line, choosing) : textLine(line.line))),
 	);
@@ -249,12 +259,12 @@ function optionBox(option, choosing) {
 	box.addEventListener("click", () => choose(option, choosing));
 	return box;
 }
-function choose(option, { number, numbers, chosen }) {
+function choose(option, { question, numbers, chosen }) {
 	if (isAnswering) {
 		return;
 	}
 	if (answersAtOnce(option, numbers)) {
-		sendAnswer(number, option.letter, option);
+		sendAnswer(question, option.letter, option);
 		return;
 	}
 	chosen.set(option.number, option.letter);
@@ -263,13 +273,13 @@ function choose(option, { number, numbers, chosen }) {
 	}
 	const answer = answerOf(chosen, numbers);
 	if (answer !== undefined) {
-		sendAnswer(number, answer);
+		sendAnswer(question, answer);
 	}
 }
 document.addEventListener("click", (event) => {
 	const opener = event.target.closest?.(QUESTION_OPENER);
 	if (opener) {
-		openQuestion(Number(opener.dataset.question));
+		openQuestion(Number(opener.dataset.question), opener.dataset.project);
 	}
 });
 questionDialog.addEventListener("close", forgetClosing);

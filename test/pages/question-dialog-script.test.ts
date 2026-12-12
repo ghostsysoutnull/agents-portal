@@ -26,7 +26,11 @@ type Line = {
 };
 
 // What the dialog shows of a waiting question, as the page's data holds it.
+// On the page of all projects it has its project and the address of its
+// project's questions too.
 type DialogQuestion = {
+	readonly project?: string;
+	readonly questionsAddress?: string;
 	readonly number: number;
 	readonly session: number;
 	readonly sessionName?: string;
@@ -117,7 +121,10 @@ const PARTS = [
 class StandInDialog {
 	open = false;
 	readonly classList = new StandInClassList();
-	readonly dataset = { questionsAddress: QUESTIONS_ADDRESS };
+	// A dialog with no one address for its questions has none.
+	readonly dataset: { questionsAddress?: string } = {
+		questionsAddress: QUESTIONS_ADDRESS,
+	};
 	readonly #closeListeners: (() => void)[] = [];
 	readonly parts = new Map(
 		PARTS.map((selector) => [selector, new StandInElement()]),
@@ -158,7 +165,7 @@ type Call = { readonly address: string; readonly init: RequestInit };
 type Functions = {
 	readonly linesOf: (text: string) => Line[];
 	readonly questionNumbersOf: (lines: Line[]) => string[];
-	readonly openQuestion: (number: number) => void;
+	readonly openQuestion: (number: number, project?: string) => void;
 };
 
 // A page with the dialog's script, and the waiting questions given.
@@ -206,8 +213,9 @@ class StandInPage {
 		this.#questions = questions;
 	}
 
-	open(number: number): void {
-		this.functions.openQuestion(number);
+	// The project is the opener's, on the page of all projects.
+	open(number: number, project?: string): void {
+		this.functions.openQuestion(number, project);
 	}
 
 	part(selector: string): StandInElement {
@@ -703,6 +711,90 @@ test("an outcome that arrives once another question is open is not shown over it
 	});
 
 	assert.equal(page.part(".q-title").textContent, "Question 64");
+	assert.equal(page.part(".q-outcome").hidden, true);
+});
+
+// On the page of all projects, where the dialog has no one address and two
+// projects each have a question 5
+
+const ALL_PROJECTS_QUESTIONS = ["AP", "XY"].map((project) =>
+	question(ONE_QUESTION, {
+		project,
+		questionsAddress: `/api/projects/${project}/questions`,
+		number: 5,
+		about: `Project ${project} · session 48 · waits for 3 min`,
+	}),
+);
+
+function pageOfAllProjects(): StandInPage {
+	const page = new StandInPage(ALL_PROJECTS_QUESTIONS);
+	page.dialog.dataset.questionsAddress = undefined;
+	return page;
+}
+
+test("an opener opens the question of its own project, of two of one number", () => {
+	const page = pageOfAllProjects();
+
+	page.open(5, "XY");
+
+	assert.equal(page.part(".q-title").textContent, "Question 5");
+	assert.equal(
+		page.part(".q-meta").textContent,
+		"· Project XY · session 48 · waits for 3 min",
+	);
+});
+
+test("each answer goes to the address of its own project's questions", async () => {
+	const page = pageOfAllProjects();
+
+	for (const project of ["AP", "XY"]) {
+		page.open(5, project);
+		page.box("B.").click();
+		await page.answerLast(400, { refusal: "Not answered in this test." });
+	}
+
+	assert.deepEqual(
+		page.calls.map(({ address }) => address),
+		[
+			"/api/projects/AP/questions/5/answer-on-page",
+			"/api/projects/XY/questions/5/answer-on-page",
+		],
+	);
+});
+
+test("an opener of a project whose question is not in the newest data says it is no longer open", () => {
+	const page = pageOfAllProjects();
+	page.update(ALL_PROJECTS_QUESTIONS.slice(0, 1));
+
+	page.open(5, "XY");
+
+	assert.equal(page.part(".q-gone").hidden, false);
+	assert.deepEqual(page.part(".q-text").children, []);
+});
+
+test("an opener with no project does not open a question of a project", () => {
+	const page = pageOfAllProjects();
+
+	page.open(5);
+
+	assert.equal(page.part(".q-gone").hidden, false);
+});
+
+test("an outcome that arrives once the same number of another project is open is not shown over it", async () => {
+	const page = pageOfAllProjects();
+	page.open(5, "AP");
+	page.box("B.").click();
+	page.open(5, "XY");
+
+	await page.answerLast(200, {
+		recorded: true,
+		question: { session: 48, state: "answered", answer: "B", where: "page" },
+	});
+
+	assert.equal(
+		page.part(".q-meta").textContent,
+		"· Project XY · session 48 · waits for 3 min",
+	);
 	assert.equal(page.part(".q-outcome").hidden, true);
 });
 

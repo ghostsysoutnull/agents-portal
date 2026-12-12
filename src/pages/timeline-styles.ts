@@ -27,8 +27,9 @@ const SPEEDOMETER_STYLES = `
   border-bottom:2px solid var(--fg); background:linear-gradient(to top, #f2f5f822, #f2f5f822); }
 `;
 
-// The page of all projects: each project's colour, and the project's block in
-// the panel "Timeline". The human agreed its look on a sample,
+// The page of all projects: each project's colour, the project's block in the
+// panel "Timeline", and the panel "Waiting for you" with a project's band at
+// the left of its row. The human agreed its look on a sample,
 // docs/design/samples/all-projects-activity-look.html. A project's colour is
 // --proj: the first project created has --proj-1, and the seventh --proj-1
 // again.
@@ -47,6 +48,13 @@ a.pname { color:var(--proj); font-weight:650; white-space:nowrap; }
 .tl-project .sp-rate strong { color:var(--fg); font-weight:600; font-size:1rem; }
 .tl-project .sp-rate.sp-none strong { color:var(--muted); font-weight:400; }
 .tl-group .tl-lane { border-top-color:color-mix(in srgb, var(--proj) 35%, transparent); }
+td.proj { white-space:nowrap; }
+table:not(.feed) td.proj { box-shadow:inset 5px 0 0 var(--proj); padding-left:.9em; }
+.waits td { vertical-align:baseline; }
+.waits .tl-waits { white-space:nowrap; }
+.waits .q-open { color:var(--link); text-decoration:underline; padding-left:0; margin-left:0; }
+.panel.waiting { border-color:#ffc85788; }
+.panel.waiting h2 { color:#ffc857; }
 `;
 
 // The panel "Timeline" of the Activity page: its look and its motion, as the

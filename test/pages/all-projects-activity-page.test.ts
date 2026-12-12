@@ -1,58 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type {
-	AllProjectsActivityAnswer,
-	ProjectOnTimelineAnswer,
-} from "../../src/pages/all-projects-activity-answer.ts";
-import { AllProjectsActivityView } from "../../src/pages/all-projects-activity-view.ts";
-import type { TimelineChoice } from "../../src/pages/timeline-choice.ts";
 import {
 	handOffSessionOfAP,
 	portalWithTwoProjects,
 	requestOfAP,
 } from "../api/all-projects-portal.ts";
 import { Portal, task } from "../api/portal.ts";
+import { answerOf, pageOf, projectOf } from "./all-projects-fixtures.ts";
 import {
 	AS_OF,
-	DEFAULT_CHOICE,
 	firstElementOf,
 	laneOf,
-	NO_SPENDING,
 	runOf,
 	spendingOf,
-	timelineOf,
 } from "./timeline-fixtures.ts";
-
-// The answer of all projects as of AS_OF, of the last 2 minutes, with the
-// projects given.
-function answerOf(
-	projects: readonly ProjectOnTimelineAnswer[],
-	spending = NO_SPENDING,
-): AllProjectsActivityAnswer {
-	const { sessions: _sessions, ...window } = timelineOf([], { spending });
-	return { ...window, projects };
-}
-
-// The project AP, of the first colour, with the lanes given.
-function projectOf(
-	changes: Partial<ProjectOnTimelineAnswer> = {},
-): ProjectOnTimelineAnswer {
-	return {
-		key: "AP",
-		name: "Agents Portal",
-		colour: 1,
-		spending: spendingOf(0.05),
-		sessions: [laneOf()],
-		...changes,
-	};
-}
-
-function pageOf(
-	answer: AllProjectsActivityAnswer,
-	chosen: TimelineChoice = DEFAULT_CHOICE,
-): string {
-	return new AllProjectsActivityView(answer, chosen, "UTC").render().toString();
-}
 
 // The bar of each project, as the page writes it.
 function barsOf(page: string): string[] {
@@ -426,32 +387,10 @@ test("a live session of any project that made a model request makes the spending
 	assert.match(page, /<span class="muted">All projects spend now<\/span>/);
 });
 
-test("a question that waits is written in plain words in its lane, and opens nothing", () => {
-	const waiting = laneOf({
-		questions: [
-			{
-				number: 330,
-				text: "Is the scope agreed?",
-				askedAt: "2026-12-04T11:55:00Z",
-				state: "open",
-			},
-		],
-	});
-
-	const page = pageOf(answerOf([projectOf({ sessions: [waiting] })]));
-
-	assert.match(
-		page,
-		/<span class="tl-waits">\? waits for your answer, for 5 min<\/span>/,
-	);
-	assert.doesNotMatch(page, /class="q-open"/);
-});
-
-test("the page has no Telegram switch and no question dialog", () => {
+test("the page has no Telegram switch, and no line of Telegram", () => {
 	const page = pageOf(answerOf([projectOf()]));
 
-	assert.doesNotMatch(page, /telegram/i);
-	assert.doesNotMatch(page, /<dialog/);
+	assert.doesNotMatch(page, /data-telegram-address|class="tg"/);
 });
 
 test("everything on the page is counted from the answer's time", () => {

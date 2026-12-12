@@ -7,7 +7,12 @@ import type { TimeText } from "./time-text.ts";
 export const WAITING_QUESTIONS_ID = "waiting-questions";
 
 // What the dialog shows of a question that waits.
-type DialogQuestion = {
+export type DialogQuestion = {
+	// Only on the page of all projects, where two projects may each have a
+	// question of one number: the question's project, and the address of its
+	// questions, at which the dialog answers it.
+	readonly project?: string;
+	readonly questionsAddress?: string;
 	readonly number: number;
 	readonly session: number;
 	readonly sessionName?: string;
@@ -18,10 +23,8 @@ type DialogQuestion = {
 	readonly hasOptions: boolean;
 };
 
-// The questions that wait, as JSON in an element of their own, for the
-// dialog's script: it comes with each new <main> of the page, so the dialog
-// opens a question as the newest update has it. Each "<" is written as
-// <, so that a text that holds "</script>" cannot end the element.
+// The questions that wait of a project's Activity page, for the dialog's
+// script.
 export class WaitingQuestionsData {
 	readonly #times: TimeText;
 
@@ -30,15 +33,12 @@ export class WaitingQuestionsData {
 	}
 
 	render(questions: readonly WaitingQuestionAnswer[]): Html {
-		const json = JSON.stringify(
-			questions.map((question) => this.#dialogQuestionOf(question)),
-		).replaceAll("<", "\\u003c");
-		return new Html(
-			`<script type="application/json" id="${WAITING_QUESTIONS_ID}">${json}</script>`,
+		return waitingQuestionsElement(
+			questions.map((question) => this.dialogQuestionOf(question)),
 		);
 	}
 
-	#dialogQuestionOf(question: WaitingQuestionAnswer): DialogQuestion {
+	dialogQuestionOf(question: WaitingQuestionAnswer): DialogQuestion {
 		const { number, session, sessionName, text, options, askedAt } = question;
 		const waits = `waits for ${this.#times.elapsedSince(askedAt)}`;
 		return {
@@ -50,6 +50,19 @@ export class WaitingQuestionsData {
 			hasOptions: options.length > 0,
 		};
 	}
+}
+
+// The questions that wait, as JSON in an element of their own, for the
+// dialog's script: it comes with each new <main> of the page, so the dialog
+// opens a question as the newest update has it. Each "<" is written as
+// \u003c, so that a text that holds "</script>" cannot end the element.
+export function waitingQuestionsElement(
+	questions: readonly DialogQuestion[],
+): Html {
+	const json = JSON.stringify(questions).replaceAll("<", "\\u003c");
+	return new Html(
+		`<script type="application/json" id="${WAITING_QUESTIONS_ID}">${json}</script>`,
+	);
 }
 
 // Such as ", on AP-119 (The title)", or nothing when the session held no work

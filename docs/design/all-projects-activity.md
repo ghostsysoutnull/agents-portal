@@ -2,8 +2,9 @@
 
 Status: agreed on 2026-12-12, with AP-297. Built so far, on 2026-12-12: the address
 with `projects` and `spending`, and the page with its head and its panel "Timeline", with
-AP-298. AP-299 builds the panel "Waiting for you", AP-300 the panels "Work" and "Feed",
-and AP-301 the link in every page's row of links.
+AP-298; `questions`, the panel "Waiting for you" and answering a question on the page,
+with AP-299. AP-300 builds the panels "Work" and "Feed", and AP-301 the link in every
+page's row of links.
 
 It follows the [scope](../scope/scope.md), "What is happening now in all projects". The
 look is in the sample the human agreed on 2026-12-12,
@@ -99,8 +100,9 @@ and updates itself. From top to bottom:
     A project with no live session has an empty list.
 - **`questions`:** the questions that wait, of the live sessions of every project, the
   one that waits longest first. Each is as the project's `activity` gives it in its
-  `questions`, with `project`, the project's key, and with the `item` its session holds,
-  when it holds one.
+  `questions`, with `project`, the project's key. A project's `activity` gives a
+  question the id of the work item its session held when it asked, and that work item's
+  title as it is now.
 - **`work`:** the work items that a session holds: the entries of each project's
   `activity` in `work.started` that are held, each with `project`. They stand in the
   order of `projects`, and inside a project as they do there.
@@ -125,7 +127,8 @@ and updates itself. From top to bottom:
 **The panel "Waiting for you"**
 
 - **A row for each of `questions`:** the project, the session with its name, the
-  question's number and first line, under them the work item the session holds, and for
+  question's number and first line, under them the work item the session held when it
+  asked, and for
   how long and since when it waits.
 - **Beside the heading:** "1 question", or "3 questions".
 - **With none,** the panel stays, without its amber, and reads one muted line: "No
@@ -286,6 +289,91 @@ they hold.
   `GET /api/activity`, with the line "The last minutes of the live sessions of every
   project, and how fast all projects and each project spend now." It needs nothing in
   its address, so the page links it.
+
+## The panel "Waiting for you", exactly (AP-299)
+
+The rules of AP-299, the Activity page of all projects shows which sessions wait for
+you, written on 2026-12-12, when it was built. Where they say more than the sections
+above, they hold.
+
+**The address**
+
+- **`questions` is a key of the answer of `GET /api/activity`,** always, after
+  `projects`. With no question that waits it is an empty list.
+- **Each entry** is an entry of the `questions` of its project's
+  `GET /api/projects/{project}/activity`, key for key, with `project`, the project's
+  key, as its first key. So it has every key the project's entry has, `state` among
+  them, which is always `open`, and `item`, `itemTitle` and `sessionName` only when the
+  project's entry has them (`src/api/activity-address.ts`, which reads them with
+  `waitingQuestionsOf` and gives each its session's name).
+- **`item` is the work item the session held when it asked,** not the one it holds now:
+  a session that asks on AP-1, finishes it and claims AP-2 has a question on AP-1.
+  `itemTitle` is that work item's title as it is now.
+- **The questions are read in the same answer as the timelines,** at the clock's time,
+  which the address has just read for `asOf`.
+- **Which questions:** every question whose state is open, of every project. A question
+  of a session that handed off or was found dead is closed by then, so each is of a
+  live session.
+- **The order:** by `askedAt`, the oldest first. Of two asked at the same instant, the
+  one of the project created first comes first, and inside one project the lower number.
+- **Nothing is recorded,** and no other address changes.
+
+**The panel**
+
+- **It is the page's first panel,** above "Timeline".
+- **A row for each of `questions`,** with four cells, headed "Project", "Session",
+  "Question" and "Waits":
+  - the project: its key on a patch of its colour and its name, one link to the
+    project's Activity page, as on the project's bar of the timeline;
+  - the session, written with its name as every page writes a session, linked to its
+    page;
+  - "Question 330" as the words that open the question, then " · " and the first line
+    of the question's text, as the timeline's band writes a question's first line
+    (`src/pages/timeline-pointer-text.ts`, `firstLineOf`). The words that open it are
+    the button every opener of a question is (`src/pages/question-opener.ts`), in the
+    blue of a link and underlined, as the sample has "Question 330", where the opener
+    in a lane's head is amber. Under them, when the question has an
+    `item`: "on", the work item's id linked to its page, a comma and its title, muted,
+    and the id alone when it has no `itemTitle`;
+  - "for 5 min", in the amber of a question that waits, counted from `askedAt` to the
+    answer's `asOf`, and under it "since 09:16:10", muted, the time of day of `askedAt`,
+    with the date before it when that was not today, as the pages write a time.
+- **Beside the heading:** "1 question", or "3 questions".
+- **With none,** the panel has no table and reads one muted line, "No session waits for
+  you.", stands nothing beside its heading, and has neither the amber border nor the
+  amber heading.
+- **With no project,** the panel is shown in the same way, above "No project yet.".
+
+**Opening and answering a question**
+
+- **The page has the dialog of a project's Activity page,** and its script. A question
+  is opened there and answered there, as on a project's page.
+- **A question is found by its project and its number,** since two projects each have a
+  question 5. The words that open one carry both, as attributes, and each entry of the
+  page's data of the waiting questions carries its project too.
+- **An answer goes to the question's own project:** to
+  `/api/projects/{project}/questions/{number}/answer-on-page` of the project the
+  question is of. On a project's page the dialog has one address for all its questions
+  (`src/pages/question-dialog.ts`, `data-questions-address`); here each question has
+  its own.
+- **The dialog names the project:** the line beside "Question 330", which reads "· "
+  and then the session on a project's page, reads "· ", the project's name, " · " and
+  then the session here. The dialog's other lines are a project's, word for word.
+- **In a lane's head, the words of a question that waits open it,** as on a project's
+  page: AP-298 wrote them as plain words until this work item.
+- **A project's own Activity page reads and works as before,** whichever way the
+  dialog's script is changed for this page.
+- **Two at once:** a question answered at the terminal, on Telegram or on another page
+  while its dialog is open here reads as it does on a project's page. A click on an
+  option then gets 200 with `recorded` false from the answer's address, and the dialog
+  says that the click came too late and which answer counts
+  (`src/api/question-addresses.ts`, `#answerOnPage`, and `outcomeOf` in
+  `src/pages/question-dialog-script.ts`). The words that open a question which the
+  page's newest data no longer holds read "Question 330 is no longer open.". This page
+  adds no rule to either.
+
+**The styles** are those of the sample for this panel: `.waits`, `.panel.waiting`, and
+`td.proj` with its band of the project's colour.
 
 ## The row of links, and the page of pages and API
 

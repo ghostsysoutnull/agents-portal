@@ -1,3 +1,4 @@
+import type { WaitingQuestionAnswer } from "./activity-answer.ts";
 import type {
 	TimelineAnswer,
 	TimelineSessionAnswer,
@@ -18,8 +19,16 @@ export type ProjectOnTimelineAnswer = {
 	readonly sessions: readonly TimelineSessionAnswer[];
 };
 
+// A question that waits, as its project's activity gives it, with the
+// project's key.
+export type AllProjectsQuestionAnswer = WaitingQuestionAnswer & {
+	readonly project: string;
+};
+
 // The window and the spending are those of a project's timeline, for every
 // project together.
 export type AllProjectsActivityAnswer = Omit<TimelineAnswer, "sessions"> & {
 	readonly projects: readonly ProjectOnTimelineAnswer[];
+	// The one asked first first.
+	readonly questions: readonly AllProjectsQuestionAnswer[];
 };

@@ -3,6 +3,7 @@ import type { Project } from "../record/projects.ts";
 import { STEP_SECONDS } from "../record/report-steps.ts";
 import { SPENDING_SECONDS } from "../record/spending-reading.ts";
 import { isSpendingKnown } from "../spending-known.ts";
+import { allProjectsQuestionsOf } from "./all-projects-questions.ts";
 import { allProjectsSpendingOf } from "./all-projects-spending.ts";
 import { answer } from "./came-back.ts";
 import type { PortalEnv } from "./portal-env.ts";
@@ -18,8 +19,8 @@ import {
 const PROJECT_COLOURS = 6;
 
 // The last minutes of the live sessions of every project, all read at one
-// time, and how fast all projects and each project spend now. Reading it adds
-// no event.
+// time, how fast all projects and each project spend now, and the questions
+// that wait in every project. Reading it adds no event.
 export class AllProjectsActivityAddress {
 	readonly #record: PortalRecord;
 
@@ -31,20 +32,15 @@ export class AllProjectsActivityAddress {
 		api.get("/activity", (context) => this.#get(context));
 	}
 
+	// The questions are read at the clock's time, as the timelines are.
 	#get(context: Context<PortalEnv>): Response {
 		const minutes = readTimelineMinutes(context);
 		const asOf = this.#record.log.now();
-		const projects = this.#record.projects.getAll().map((project) => ({
-			project,
-			timeline: projectTimelineOf(this.#record, {
-				project: project.key,
-				minutes,
-				asOf,
-			}),
-		}));
+		const projects = this.#projectsRead(minutes, asOf);
 		const spending = allProjectsSpendingOf(
 			projects.map(({ timeline }) => timeline.spending),
 		);
+		const keys = projects.map(({ project }) => project.key);
 		return answer(context, {
 			asOf,
 			minutes,
@@ -52,7 +48,22 @@ export class AllProjectsActivityAddress {
 			stepSeconds: STEP_SECONDS,
 			spending: { seconds: SPENDING_SECONDS, ...spending },
 			projects: projects.map(projectAnswer),
+			questions: allProjectsQuestionsOf(this.#record, keys),
 		});
+	}
+
+	#projectsRead(
+		minutes: number,
+		asOf: Temporal.Instant,
+	): readonly ProjectRead[] {
+		return this.#record.projects.getAll().map((project) => ({
+			project,
+			timeline: projectTimelineOf(this.#record, {
+				project: project.key,
+				minutes,
+				asOf,
+			}),
+		}));
 	}
 }
 

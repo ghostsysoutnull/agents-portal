@@ -1,6 +1,7 @@
 import type { WorkItemAnswer } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { kindMark } from "./marks.ts";
+import type { QuestionOpener } from "./question-opener.ts";
 import { SessionHumanAndContext } from "./session-human-and-context.ts";
 import { sessionLink } from "./session-link.ts";
 import type {
@@ -17,14 +18,11 @@ import { workItemLink } from "./work-item-link.ts";
 const SESSION_REPORTED = "A run of it reported in the last 15 seconds.";
 const SESSION_NOT_REPORTED = "No run of it reported in the last 15 seconds.";
 
-// Writes the words of a question that waits, such as a button that opens it.
-export type WaitingWords = (question: number, words: string) => Html;
-
-// Where a lane stands: the project its links lead into, and how it writes the
-// words of a question that waits.
+// Where a lane stands: the project its links lead into, and the opener of a
+// question that waits.
 export type LanePlace = {
 	readonly project: string;
-	readonly waitingWords: WaitingWords;
+	readonly waitingWords: QuestionOpener;
 };
 
 // A live session on the timeline: who it is and what it holds, what it did,
