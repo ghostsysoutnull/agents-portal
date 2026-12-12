@@ -3,8 +3,8 @@
 Design part 23. Agreed on 2026-12-12, with AP-293. [The scope](../scope/scope.md),
 "Telegram", "Messages from an agent", says what it is, and this doc says how it works.
 AP-294 built the tool `tell`, the event, the two addresses, the feed's line, the message
-on Telegram and the `/lead` skill's part. The Telegram page's section is not built yet:
-"The work items" below has AP-295, which adds it.
+on Telegram and the `/lead` skill's part. The Telegram page's section is not built yet,
+and neither is the Telegram page: "The work items" below has what comes first.
 
 ## Why
 
@@ -21,7 +21,8 @@ failed, I am on it" to a human who is away from the terminal.
   project's messages.
 - **One kind of event:** `message-sent`.
 - **One more line that the portal sends to Telegram,** and the second that rings.
-- **One more section on the Telegram page.**
+- **One more section on the Telegram page,** once that page is built: it is designed in
+  [part 13](telegram-page.md) and not built yet.
 - **Nothing new towards Telegram:** no new call to it, and nothing more is read from it.
 
 ## A message, from the agent to you
@@ -93,7 +94,7 @@ The skill's list of the portal's tools gains `tell`. The template under
 - **The feed of the Activity answer gains an entry for each message,** with its session,
   its number, its work item with the title, and its text.
 - **`GET /api/telegram` gains each project's messages:** the 50 newest, and how many
-  there are.
+  there are. That address is not built yet: AP-167 adds it.
 - **The page of pages and API lists the two new addresses,** and its counts go up by
   two.
 
@@ -180,7 +181,7 @@ Each changes the docs it touches.
 | Work item | What it gives |
 | --- | --- |
 | AP-294, an agent tells you something, and it reaches your Telegram chat | The tool `tell`, the event, the two addresses, the feed's line, the message on Telegram with its sound, and the `/lead` skill's part. Checked with a real session that tells, on a second portal. |
-| AP-295, the Telegram page lists the messages from agents | What `GET /api/telegram` gains, and the section "Messages from agents". |
+| AP-295, the Telegram page lists the messages from agents | What `GET /api/telegram` gains, and the section "Messages from agents". Before it come AP-167, the answer of the API that says how Telegram stands, and AP-168, the Telegram page: neither is built. Corrected on 2026-12-12: the design was agreed as if the page were there. |
 
 ## Left out
 
