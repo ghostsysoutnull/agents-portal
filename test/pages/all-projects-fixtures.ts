@@ -13,13 +13,14 @@ import {
 } from "./timeline-fixtures.ts";
 
 // The answer of all projects as of AS_OF, of the last 2 minutes, with the
-// projects given and no question that waits.
+// projects given, no question that waits, no work item held and nothing in
+// the feed.
 export function answerOf(
 	projects: readonly ProjectOnTimelineAnswer[],
 	spending = NO_SPENDING,
 ): AllProjectsActivityAnswer {
 	const { sessions: _sessions, ...window } = timelineOf([], { spending });
-	return { ...window, projects, questions: [] };
+	return { ...window, projects, questions: [], work: [], feed: [] };
 }
 
 // The project AP, of the first colour, with the lanes given.

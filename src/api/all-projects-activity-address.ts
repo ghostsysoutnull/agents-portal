@@ -3,7 +3,7 @@ import type { Project } from "../record/projects.ts";
 import { STEP_SECONDS } from "../record/report-steps.ts";
 import { SPENDING_SECONDS } from "../record/spending-reading.ts";
 import { isSpendingKnown } from "../spending-known.ts";
-import { allProjectsQuestionsOf } from "./all-projects-questions.ts";
+import { questionsWorkAndFeedOf } from "./all-projects-reads.ts";
 import { allProjectsSpendingOf } from "./all-projects-spending.ts";
 import { answer } from "./came-back.ts";
 import type { PortalEnv } from "./portal-env.ts";
@@ -19,8 +19,9 @@ import {
 const PROJECT_COLOURS = 6;
 
 // The last minutes of the live sessions of every project, all read at one
-// time, how fast all projects and each project spend now, and the questions
-// that wait in every project. Reading it adds no event.
+// time, how fast all projects and each project spend now, the questions that
+// wait, the work items held and the newest of the feeds of every project.
+// Reading it adds no event.
 export class AllProjectsActivityAddress {
 	readonly #record: PortalRecord;
 
@@ -32,7 +33,8 @@ export class AllProjectsActivityAddress {
 		api.get("/activity", (context) => this.#get(context));
 	}
 
-	// The questions are read at the clock's time, as the timelines are.
+	// The questions, the work and the feeds are read at the clock's time, as
+	// the timelines are.
 	#get(context: Context<PortalEnv>): Response {
 		const minutes = readTimelineMinutes(context);
 		const asOf = this.#record.log.now();
@@ -48,7 +50,7 @@ export class AllProjectsActivityAddress {
 			stepSeconds: STEP_SECONDS,
 			spending: { seconds: SPENDING_SECONDS, ...spending },
 			projects: projects.map(projectAnswer),
-			questions: allProjectsQuestionsOf(this.#record, keys),
+			...questionsWorkAndFeedOf(this.#record, keys),
 		});
 	}
 

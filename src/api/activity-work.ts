@@ -15,6 +15,11 @@ export type WorkReading = {
 	readonly names: SessionNames;
 };
 
+// The reading with every work item of the project, read once by the caller.
+type ProjectWorkReading = WorkReading & {
+	readonly workItems: readonly WorkItem[];
+};
+
 // The claims held now, by the id of the work item each holds.
 type HeldClaims = ReadonlyMap<string, Claim>;
 
@@ -25,16 +30,51 @@ type GroupsByNumber = {
 };
 
 // The feed of a project and its work as the Activity page shows it: the work
-// items under way, those finished today and how many are open. The page asks
-// every 5 seconds and each read goes through the whole log, so each group is
-// read once for the answer, never once for each work item. Each session is
-// named beside its number.
+// items under way, those finished today and how many are open. Each session
+// is named beside its number.
 export function feedAndWorkOf(
 	record: PortalRecord,
 	project: string,
-	{ waiting, names }: WorkReading,
+	reading: WorkReading,
 ) {
 	const workItems = record.workItems.getAll(project);
+	const { feed, started, groups } = feedAndStartedRead(record, project, {
+		...reading,
+		workItems,
+	});
+	return {
+		feed,
+		work: {
+			started,
+			doneToday: record.workItems
+				.getDoneToday(project)
+				.map(({ doneAt, ...done }) => ({ ...listed(done, groups), doneAt })),
+			open: workItems.filter(({ status }) => status === "open").length,
+		},
+	};
+}
+
+// The feed of a project and its work items under way, as the Activity page
+// shows them, without those finished today or how many are open.
+export function feedAndStartedOf(
+	record: PortalRecord,
+	project: string,
+	reading: WorkReading,
+) {
+	const { feed, started } = feedAndStartedRead(record, project, {
+		...reading,
+		workItems: record.workItems.getAll(project),
+	});
+	return { feed, started };
+}
+
+// The page asks every 5 seconds and each read goes through the whole log, so
+// each group is read once for the answer, never once for each work item.
+function feedAndStartedRead(
+	record: PortalRecord,
+	project: string,
+	{ waiting, names, workItems }: ProjectWorkReading,
+) {
 	const started = inOrderOfWork(
 		workItems.filter(({ status }) => status === "started"),
 		heldClaimsOf(record, project),
@@ -49,15 +89,10 @@ export function feedAndWorkOf(
 	);
 	return {
 		feed: feed.map((entry) => names.withSessionName(entry)),
-		work: {
-			started: started.map((workItem) =>
-				startedAnswer(workItem, { groups, last, waitingBySession, names }),
-			),
-			doneToday: record.workItems
-				.getDoneToday(project)
-				.map(({ doneAt, ...done }) => ({ ...listed(done, groups), doneAt })),
-			open: workItems.filter(({ status }) => status === "open").length,
-		},
+		started: started.map((workItem) =>
+			startedAnswer(workItem, { groups, last, waitingBySession, names }),
+		),
+		groups,
 	};
 }
 

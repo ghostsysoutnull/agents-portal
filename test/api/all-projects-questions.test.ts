@@ -30,7 +30,8 @@ test("questions is a key of the answer after projects", async () => {
 
 	const { body } = await portal.get(ACTIVITY);
 
-	assert.deepEqual(Object.keys(body).slice(-2), ["projects", "questions"]);
+	const keys = Object.keys(body);
+	assert.equal(keys.indexOf("questions"), keys.indexOf("projects") + 1);
 });
 
 test("with no question that waits, questions is an empty list", async () => {

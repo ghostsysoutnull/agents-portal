@@ -88,7 +88,7 @@ test("the panel is the page's first, above Timeline", () => {
 	const panels = [...mainOf(page).matchAll(/<h2>([A-Z][a-z]+)/g)].map(
 		([, heading]) => heading,
 	);
-	assert.deepEqual(panels, ["Waiting", "Timeline"]);
+	assert.deepEqual(panels, ["Waiting", "Timeline", "Work", "Feed"]);
 });
 
 test("with no question the panel reads one muted line, without its amber or a table, and nothing beside its heading", () => {

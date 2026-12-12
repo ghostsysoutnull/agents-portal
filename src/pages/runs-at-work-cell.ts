@@ -1,17 +1,35 @@
-import type { LiveSession, RunAnswer } from "./activity-answer.ts";
+import type { RunAnswer } from "./activity-answer.ts";
 import { type Html, html } from "./html.ts";
 import { whoMark } from "./marks.ts";
 import { runName } from "./run-name.ts";
 import type { TimeText } from "./time-text.ts";
+
+// Of a run, what the cell reads.
+type RunAtWork = Pick<
+	RunAnswer,
+	| "subAgentId"
+	| "subAgentType"
+	| "startedAt"
+	| "startedAgainAt"
+	| "lastReportAt"
+	| "finishedAt"
+>;
+
+// A live session with its runs, as a project's activity or its timeline
+// gives it: of the session, the cell reads its number alone.
+export type SessionWithRuns = {
+	readonly session: { readonly number: number };
+	readonly runs: readonly RunAtWork[];
+};
 
 // The cell "At work on it now" of a work item under way: the runs of the
 // session that holds it that have not finished, one line each, in the order
 // of the session's runs.
 export class RunsAtWorkCell {
 	readonly #times: TimeText;
-	readonly #sessions: readonly LiveSession[];
+	readonly #sessions: readonly SessionWithRuns[];
 
-	constructor(times: TimeText, sessions: readonly LiveSession[]) {
+	constructor(times: TimeText, sessions: readonly SessionWithRuns[]) {
 		this.#times = times;
 		this.#sessions = sessions;
 	}
@@ -28,7 +46,7 @@ export class RunsAtWorkCell {
 		return html`<td class="who">${running.map((run) => this.#line(run))}</td>`;
 	}
 
-	#runsOf(heldBy: number | undefined): readonly RunAnswer[] {
+	#runsOf(heldBy: number | undefined): readonly RunAtWork[] {
 		const live = this.#sessions.find(
 			({ session }) => session.number === heldBy,
 		);
@@ -37,7 +55,7 @@ export class RunsAtWorkCell {
 
 	// The main agent runs for the whole session, not for the work item, so it
 	// has no "running for".
-	#line(run: RunAnswer): Html {
+	#line(run: RunAtWork): Html {
 		if (run.subAgentId === undefined) {
 			return html`<div>${whoMark(runName(run))} ${this.#lastReport(run)}</div>`;
 		}
@@ -45,7 +63,7 @@ export class RunsAtWorkCell {
 	}
 
 	// Such as "last report 7 s ago", or "no data" for a run with no report.
-	#lastReport({ lastReportAt }: RunAnswer): string {
+	#lastReport({ lastReportAt }: RunAtWork): string {
 		return lastReportAt === undefined
 			? "no data"
 			: `last report ${this.#times.ago(lastReportAt)}`;

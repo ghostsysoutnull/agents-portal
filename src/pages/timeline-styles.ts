@@ -28,8 +28,8 @@ const SPEEDOMETER_STYLES = `
 `;
 
 // The page of all projects: each project's colour, the project's block in the
-// panel "Timeline", and the panel "Waiting for you" with a project's band at
-// the left of its row. The human agreed its look on a sample,
+// panel "Timeline", a project's band at the left of a row of "Waiting for
+// you" and of "Work", and its tint behind a line of "Feed". The human agreed its look on a sample,
 // docs/design/samples/all-projects-activity-look.html. A project's colour is
 // --proj: the first project created has --proj-1, and the seventh --proj-1
 // again.
@@ -50,6 +50,7 @@ a.pname { color:var(--proj); font-weight:650; white-space:nowrap; }
 .tl-group .tl-lane { border-top-color:color-mix(in srgb, var(--proj) 35%, transparent); }
 td.proj { white-space:nowrap; }
 table:not(.feed) td.proj { box-shadow:inset 5px 0 0 var(--proj); padding-left:.9em; }
+table.feed tbody tr[style] { background:color-mix(in srgb, var(--proj) 7%, transparent); }
 .waits td { vertical-align:baseline; }
 .waits .tl-waits { white-space:nowrap; }
 .waits .q-open { color:var(--link); text-decoration:underline; padding-left:0; margin-left:0; }

@@ -25,6 +25,7 @@ export type TimelineRunAnswer = {
 	readonly subAgentId?: string;
 	readonly subAgentType?: string;
 	readonly startedAt: string;
+	readonly startedAgainAt?: string;
 	readonly finishedAt?: string;
 	readonly lastReportAt?: string;
 	readonly models: readonly TimelineModelAnswer[];

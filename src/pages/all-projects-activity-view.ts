@@ -4,8 +4,10 @@ import {
 	UPDATE_INTERVAL,
 } from "./activity-view.ts";
 import type { AllProjectsActivityAnswer } from "./all-projects-activity-answer.ts";
+import { AllProjectsFeedSection } from "./all-projects-feed-section.ts";
 import { AllProjectsQuestionsData } from "./all-projects-questions-data.ts";
 import { AllProjectsTimelineSection } from "./all-projects-timeline-section.ts";
+import { AllProjectsWorkSection } from "./all-projects-work-section.ts";
 import { FreshnessLines } from "./freshness-lines.ts";
 import { type Html, html } from "./html.ts";
 import { framedPage } from "./page-frame.ts";
@@ -58,6 +60,8 @@ ${questionDialogScript(ANSWER_CALL_LIMIT)}`,
 		return html`${this.#head()}
 ${new WaitingForYouSection(this.#times, this.#chosen).render(questions)}
 ${timeline.render(this.#answer, this.#chosen)}
+${new AllProjectsWorkSection(this.#times, this.#chosen).render(this.#answer)}
+${new AllProjectsFeedSection(this.#times, this.#chosen).render(this.#answer)}
 ${new AllProjectsQuestionsData(this.#times).render(questions)}`;
 	}
 

@@ -3,8 +3,8 @@
 Status: agreed on 2026-12-12, with AP-297. Built so far, on 2026-12-12: the address
 with `projects` and `spending`, and the page with its head and its panel "Timeline", with
 AP-298; `questions`, the panel "Waiting for you" and answering a question on the page,
-with AP-299. AP-300 builds the panels "Work" and "Feed", and AP-301 the link in every
-page's row of links.
+with AP-299; `work`, `feed` and the panels "Work" and "Feed", with AP-300; the link in
+every page's row of links, with AP-301. All of it is built.
 
 It follows the [scope](../scope/scope.md), "What is happening now in all projects". The
 look is in the sample the human agreed on 2026-12-12,
@@ -374,6 +374,90 @@ above, they hold.
 
 **The styles** are those of the sample for this panel: `.waits`, `.panel.waiting`, and
 `td.proj` with its band of the project's colour.
+
+## The panels "Work" and "Feed", exactly (AP-300)
+
+The rules of AP-300, the Activity page of all projects shows the held work and one feed,
+written on 2026-12-12, when it was built. Where they say more than the sections above,
+they hold.
+
+**The address**
+
+- **`work` and `feed` are keys of the answer of `GET /api/activity`,** always, after
+  `questions`, in that order. Each is an empty list when it has nothing.
+- **`work`:** each entry of `work.started` of a project's
+  `GET /api/projects/{project}/activity` that has `heldBy`, key for key, with `project`,
+  the project's key, as its first key (`src/api/activity-work.ts`, `feedAndWorkOf`). The
+  entries stand in the order of `projects`, and inside a project in the order they have
+  there, which is by the number of the session that holds each, lowest first.
+- **A started work item that no session holds is in no entry,** nor are the work items
+  finished today or the count of the open ones.
+- **`feed`:** the 20 newest entries of the feeds of all projects, newest first. Each is
+  an entry of the `feed` of its project's `activity`, key for key, with `project` as its
+  first key. A project's `activity` gives its 50 newest (`src/record/activity-feed.ts`,
+  `FEED_LENGTH`), so the 20 newest of all are among them.
+- **Of two entries of the same instant,** the one of the project created first comes
+  first, and two of one project keep the order they have in that project's feed.
+- **With fewer than 20 entries in all,** `feed` has them all.
+- **They are read in the same answer as the timelines and the questions,** after the
+  clock is read for `asOf`. A project's waiting questions are read once, for `questions`
+  and for the question a held work item's session waits on, so the two never disagree.
+- **Nothing is recorded,** and no other address changes.
+- **What it costs:** for each project, the read of its feed and its work that its own
+  Activity page asks for every 5 seconds today, which goes through the whole log. The
+  lead measures the answer on a copy of the real record before the commit, with 30
+  minutes: it is to take no longer than the `activity` and the `timeline` of its
+  projects take together. Measured on 2026-12-12 on a copy of the real record, with two
+  projects and four live sessions, three times each: 0.57 to 1.09 seconds, against 0.65
+  to 0.94 for the two projects' `activity` and `timeline` added up, while the test suite
+  ran on the same machine.
+
+**The panel "Work"**
+
+- **It stands under "Timeline".** It is always there.
+- **A row for each of `work`,** in the answer's order, headed "Project", "Work item",
+  "Held by", "At work on it now" and "Last thing that happened".
+- **The project** is written as in a row of "Waiting for you": its key on a patch of its
+  colour and its name, one link to the project's Activity page, with the band of its
+  colour at the cell's left edge.
+- **The other four cells** are the cells of a work item under way on its project's
+  Activity page as the page writes them today, word for word, with every link into the
+  work item's own project. [The pages](pages.md), "The section "Work"", has them; its
+  line on "Held by" is older than the link a session has there now
+  (`src/pages/under-way-table.ts`, `sessionLink`).
+- **"At work on it now"** lists the runs with no `finishedAt` of the session whose
+  number is the entry's `heldBy`, among the `sessions` of the entry's project in this
+  same answer, in the order of that session's `runs` there. A timeline keeps every run
+  that has not finished (`src/record/timeline.ts`), so none is missing. With no such
+  run it reads "none", muted, as on a project's page.
+- **A session that waits,** under "for 14 min" in "Held by": the words "waits for you
+  for 3 min" open its question, as on a project's page, and carry the project, as every
+  opener of this page does.
+- **Beside the heading:** "2 held, in 2 projects". The projects counted are those with a
+  held work item. For 1 each word is in the singular: "1 held, in 1 project".
+- **With none,** the heading is "Work" alone, and in place of the table stands one line,
+  "No work item is held.", muted.
+
+**The panel "Feed"**
+
+- **It stands under "Work",** the page's last panel.
+- **A line for each of `feed`,** in the answer's order, headed "Time", "Project", "Who"
+  and "What happened".
+- **"Time", "Who" and "What happened"** are the cells of a line of the feed of its
+  project's Activity page, word for word, with every link into the entry's own project.
+  The stripe at the line's left edge keeps its colour, the kind of thing that happened.
+- **The project** stands after the time: its key on a patch of its colour and its name,
+  one link to the project's Activity page, with this page's window and models, as every
+  link to a project's Activity page on this page has. The line has a faint tint of the project's
+  colour behind it, as in the sample.
+- **Beside the heading:** "the last 20 things, of all projects", with the count of the
+  lines the panel has: "the last 7 things, of all projects", and for one "the last
+  thing, of all projects".
+- **With none,** the heading is "Feed" alone, and the panel reads "Nothing has happened
+  yet.", muted, as on a project's page.
+
+**The styles** are those of the sample for these two panels: `td.proj` in a table that
+is not the feed, and the tint of a line of the feed.
 
 ## The row of links, and the page of pages and API
 

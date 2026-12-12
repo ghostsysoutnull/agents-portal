@@ -19,7 +19,7 @@ async function createProjects(portal: Portal, count: number): Promise<void> {
 	}
 }
 
-test("the answer has the window, the spending, the projects and the questions, and nothing of the panels not built", async () => {
+test("the answer has the window, the spending, the projects, the questions, the work and the feed", async () => {
 	const portal = await portalWithTwoProjects();
 
 	const { status, body } = await portal.get(ACTIVITY);
@@ -33,6 +33,8 @@ test("the answer has the window, the spending, the projects and the questions, a
 		"spending",
 		"projects",
 		"questions",
+		"work",
+		"feed",
 	]);
 });
 
