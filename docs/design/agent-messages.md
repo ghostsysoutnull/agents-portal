@@ -1,8 +1,8 @@
 # A message from an agent
 
-Design part 23. Not agreed yet: written on 2026-12-12, with AP-293, for the human to
-judge. [The scope](../scope/scope.md), "Telegram", "Messages from an agent", says what it
-is, and this doc says how it works. Nothing of it is built.
+Design part 23. Agreed on 2026-12-12, with AP-293. [The scope](../scope/scope.md),
+"Telegram", "Messages from an agent", says what it is, and this doc says how it works.
+Nothing of it is built yet: "The work items" below has the two that build it.
 
 ## Why
 
@@ -173,12 +173,12 @@ The skill's list of the portal's tools gains `tell`. The template under
 
 ## The work items
 
-Each changes the docs it touches. They are created when this design is agreed.
+Each changes the docs it touches.
 
 | Work item | What it gives |
 | --- | --- |
-| An agent tells you something, and it reaches your Telegram chat | The tool `tell`, the event, the two addresses, the feed's line, the message on Telegram with its sound, and the `/lead` skill's part. Checked with a real session that tells, on a second portal. |
-| The Telegram page lists the messages from agents | What `GET /api/telegram` gains, and the section "Messages from agents". |
+| AP-294, an agent tells you something, and it reaches your Telegram chat | The tool `tell`, the event, the two addresses, the feed's line, the message on Telegram with its sound, and the `/lead` skill's part. Checked with a real session that tells, on a second portal. |
+| AP-295, the Telegram page lists the messages from agents | What `GET /api/telegram` gains, and the section "Messages from agents". |
 
 ## Left out
 
