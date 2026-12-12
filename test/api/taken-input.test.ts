@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { z } from "zod";
-import { type TakenPart, takesOf } from "../../src/api/taken-input.ts";
+import {
+	inputSampleOf,
+	type TakenPart,
+	takesOf,
+} from "../../src/api/taken-input.ts";
 
 function bodyOf(schema: z.ZodType): TakenPart {
 	const { body } = takesOf({ body: schema });
@@ -13,6 +17,10 @@ function queryOf(schema: z.ZodType): TakenPart {
 	const { query } = takesOf({ query: schema });
 	assert.ok(query);
 	return query;
+}
+
+function bodySampleOf(schema: z.ZodType): unknown {
+	return inputSampleOf({ body: schema }).body;
 }
 
 // What fits the one field of a body of one field.
@@ -49,7 +57,7 @@ test("whole numbers above 0 and of 0 or more are said from their least, and the 
 	assert.equal(fitsOfField(z.int().positive()), "whole number from 1");
 	assert.equal(fitsOfField(z.int().nonnegative()), "whole number from 0");
 	assert.equal(fitsOfField(z.int()), "number");
-	assert.deepEqual(bodyOf(z.object({ count: z.int() })).sample, { count: 0 });
+	assert.deepEqual(bodySampleOf(z.object({ count: z.int() })), { count: 0 });
 });
 
 test("any other number is a number, and one with a least is from its least", () => {
@@ -192,15 +200,12 @@ test("a part with no rule across fields has an empty list of rules", () => {
 });
 
 test("a body with no field has no fields and the sample {}", () => {
-	assert.deepEqual(bodyOf(z.object({})), {
-		fields: [],
-		rules: [],
-		sample: {},
-	});
+	assert.deepEqual(bodyOf(z.object({})), { fields: [], rules: [] });
+	assert.deepEqual(bodySampleOf(z.object({})), {});
 });
 
 test("the sample has every field, each with a made value of its kind, and never null", () => {
-	const { sample } = bodyOf(
+	const sample = bodySampleOf(
 		z.object({
 			title: z.string(),
 			session: z.int().positive().optional(),
@@ -238,21 +243,21 @@ test("a schema's example takes the place of the made value, for a field and for 
 		.object({ slice: z.int().optional(), commit: commitId })
 		.meta({ examples: [{ slice: 1 }] });
 
-	assert.deepEqual(bodyOf(z.object({ commit: commitId })).sample, {
+	assert.deepEqual(bodySampleOf(z.object({ commit: commitId })), {
 		commit: "a".repeat(40),
 	});
-	assert.deepEqual(bodyOf(placing).sample, { slice: 1 });
+	assert.deepEqual(bodySampleOf(placing), { slice: 1 });
 });
 
 test("in a query's sample every value is a text, as it stands in an address", () => {
-	const { sample } = queryOf(
-		z.object({
+	const { query } = inputSampleOf({
+		query: z.object({
 			minutes: z.enum(["2", "5"]).optional(),
 			from: z.iso.datetime({ offset: true }).optional(),
 		}),
-	);
+	});
 
-	assert.deepEqual(sample, {
+	assert.deepEqual(query, {
 		minutes: "2",
 		from: "2026-01-01T00:00:00Z",
 	});
@@ -283,7 +288,11 @@ test("a body of several shapes lists each field once, the field that tells them 
 		{ name: "head", fits: "text", needed: false },
 	]);
 	assert.deepEqual(body.rules, ["which fields are needed depends on what"]);
-	assert.deepEqual(body.sample, { what: "made", name: "text", head: "text" });
+	assert.deepEqual(bodySampleOf(report), {
+		what: "made",
+		name: "text",
+		head: "text",
+	});
 });
 
 test("a query and a body are each their own part, and a schema not named is no part", () => {
@@ -357,5 +366,5 @@ test("a union of shapes that names no field to tell them apart lists their field
 		{ name: "epic", fits: "whole number from 1", needed: false },
 	]);
 	assert.deepEqual(body.rules, []);
-	assert.deepEqual(body.sample, { slice: 1 });
+	assert.deepEqual(bodySampleOf(either), { slice: 1 });
 });

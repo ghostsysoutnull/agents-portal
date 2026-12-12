@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { AddressLines } from "../../src/api/address-lines.ts";
 import { AddressesAddress } from "../../src/api/addresses-address.ts";
+import { NO_SAMPLE_ANSWERS } from "../../src/api/kept-sample-answers.ts";
 import { takes } from "../../src/api/named-input.ts";
 import type { PortalEnv } from "../../src/api/portal-env.ts";
 import { noon } from "./portal.ts";
@@ -27,6 +28,7 @@ function apiWithAddresses(): Hono<PortalEnv> {
 		clock: { now: () => noon },
 		lines: LINES,
 		routesOfApp: () => [{ method: "POST", path: "/api/things" }],
+		samples: NO_SAMPLE_ANSWERS,
 	}).addTo(api);
 	return api;
 }
@@ -53,7 +55,7 @@ test("what an address takes is worked out at the first answer and kept, not at e
 
 	assert.deepEqual(first, second);
 	assert.deepEqual(first, {
-		body: { fields: [], rules: ["a rule"], sample: {} },
+		body: { fields: [], rules: ["a rule"] },
 	});
 	assert.equal(wordsRead, 1);
 });
@@ -66,7 +68,7 @@ test("at the first answer every route of the API is read, whichever was added la
 
 	const first = await takesOfThings(api);
 
-	assert.deepEqual(first, { body: { fields: [], rules: [], sample: {} } });
+	assert.deepEqual(first, { body: { fields: [], rules: [] } });
 });
 
 test("a check whose words are made from the issue does not break the answer", async () => {

@@ -1,6 +1,5 @@
 import type { Hono } from "hono";
 import { z } from "zod";
-import { findRealFolder } from "../worktrees/real-folder.ts";
 import type {
 	ListedClone,
 	WorktreeScript,
@@ -9,6 +8,7 @@ import { actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
 import { folder, sessionNumber } from "./fields.ts";
 import { FolderNotThereError } from "./folder-not-there-error.ts";
+import type { Folders } from "./folders.ts";
 import { readBody } from "./input.ts";
 import { takes } from "./named-input.ts";
 import { NotMainFolderError } from "./not-main-folder-error.ts";
@@ -21,6 +21,7 @@ const CloneBody = z.object({ folder, session: sessionNumber.optional() });
 export type CloneAddressSetup = {
 	readonly record: PortalRecord;
 	readonly worktreeScript: WorktreeScript;
+	readonly folders: Folders;
 };
 
 // Makes a project's clone known by its main folder, once the portal's own
@@ -28,10 +29,12 @@ export type CloneAddressSetup = {
 export class CloneAddress {
 	readonly #record: PortalRecord;
 	readonly #worktreeScript: WorktreeScript;
+	readonly #folders: Folders;
 
-	constructor({ record, worktreeScript }: CloneAddressSetup) {
+	constructor({ record, worktreeScript, folders }: CloneAddressSetup) {
 		this.#record = record;
 		this.#worktreeScript = worktreeScript;
+		this.#folders = folders;
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
@@ -61,7 +64,7 @@ export class CloneAddress {
 	// The folder is the main folder when it is the one list names, each with
 	// every symbolic link followed.
 	async #readCloneAt(folder: string): Promise<ListedClone> {
-		const realFolder = await findRealFolder(folder);
+		const realFolder = await this.#folders.findReal(folder);
 		if (realFolder === undefined) {
 			throw new FolderNotThereError(folder);
 		}

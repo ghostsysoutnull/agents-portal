@@ -29,8 +29,9 @@ const METHOD_COLOURS: Readonly<Record<AddressMethod, string>> = {
 // The page of pages and API: every page and every address the portal answers
 // at, each with its line, as of when it was loaded, made from what GET
 // /addresses answers. Its links open the answers of the chosen project. An
-// address of the API that takes a query or a body has a fold with what it
-// takes, and every address with a method a mark that copies it.
+// address of the API that takes a query or a body, or has an answer, has a
+// fold with what it takes and answers, and every address with a method a
+// mark that copies it.
 export class PagesAndApiView {
 	readonly #answer: AddressesAnswer;
 	readonly #choice: ProjectChoice;

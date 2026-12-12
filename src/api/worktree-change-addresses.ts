@@ -25,7 +25,8 @@ import type {
 import type { PortalRecord } from "./portal-record.ts";
 import { SessionAtWorkError } from "./session-at-work-error.ts";
 import { recordSignOfLifeIfNamed } from "./work-item-addresses.ts";
-import { type WorktreeAnswer, worktreeAnswersFor } from "./worktree-answers.ts";
+import type { WorktreeAnswer } from "./worktree-answers.ts";
+import type { WorktreeSessions } from "./worktree-sessions.ts";
 
 // What the script then judges as a name. A NUL could not be handed to it.
 const name = z
@@ -50,6 +51,7 @@ type Asked = z.output<typeof Change>;
 export type WorktreeChangeAddressesSetup = {
 	readonly record: PortalRecord;
 	readonly cloneReader: CloneReader;
+	readonly worktreeSessions: WorktreeSessions;
 	readonly worktreeScript: WorktreeScript;
 };
 
@@ -61,15 +63,18 @@ export type WorktreeChangeAddressesSetup = {
 export class WorktreeChangeAddresses {
 	readonly #record: PortalRecord;
 	readonly #cloneReader: CloneReader;
+	readonly #worktreeSessions: WorktreeSessions;
 	readonly #worktreeScript: WorktreeScript;
 
 	constructor({
 		record,
 		cloneReader,
+		worktreeSessions,
 		worktreeScript,
 	}: WorktreeChangeAddressesSetup) {
 		this.#record = record;
 		this.#cloneReader = cloneReader;
+		this.#worktreeSessions = worktreeSessions;
 		this.#worktreeScript = worktreeScript;
 	}
 
@@ -153,7 +158,7 @@ export class WorktreeChangeAddresses {
 		const { clone, worktrees } = await this.#listingOf(project);
 		const listed = worktrees.find((worktree) => worktree.name === name);
 		if (listed !== undefined) {
-			const answers = await worktreeAnswersFor(this.#record, project);
+			const answers = await this.#worktreeSessions.answersFor(project);
 			const atWorkLine = answers.findAtWorkLine(listed);
 			if (atWorkLine !== undefined) {
 				throw new SessionAtWorkError(atWorkLine);
@@ -168,7 +173,7 @@ export class WorktreeChangeAddresses {
 		project: string,
 		listed: ListedWorktree,
 	): Promise<WorktreeAnswer> {
-		const answers = await worktreeAnswersFor(this.#record, project);
+		const answers = await this.#worktreeSessions.answersFor(project);
 		return answers.answer(listed);
 	}
 

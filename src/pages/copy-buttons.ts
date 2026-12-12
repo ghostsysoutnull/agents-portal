@@ -28,6 +28,12 @@ export function copyButton(
 	return html`<button type="button" class="copy"${copiedAttributes(copied)} title="${title}">${label}</button>`;
 }
 
+// A button that copies the text of the box its label stands over, which the
+// page then holds once.
+export function copyBoxButton(label: string, title: string): Html {
+	return html`<button type="button" class="copy" data-copy-box="" title="${title}">${label}</button>`;
+}
+
 export function copyAddressButton(address: string): Html {
 	return copyButton("Copy address", COPY_ADDRESS_TITLE, { address });
 }

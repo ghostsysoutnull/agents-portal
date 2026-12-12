@@ -1,8 +1,8 @@
-import { findRealFolder } from "../worktrees/real-folder.ts";
 import type { Listing, WorktreeScript } from "../worktrees/worktree-script.ts";
 import { WorktreeScriptFailedError } from "../worktrees/worktree-script-failed-error.ts";
 import { WorktreeScriptRefusedError } from "../worktrees/worktree-script-refused-error.ts";
 import { WorktreesNotReadInTimeError } from "../worktrees/worktrees-not-read-in-time-error.ts";
+import type { Folders } from "./folders.ts";
 import type { PortalRecord } from "./portal-record.ts";
 
 // What the portal knows of a project's clone: none, a clone whose folder is
@@ -14,15 +14,23 @@ export type CloneReading =
 	| { readonly clone: { readonly folder: string; readonly failure: string } }
 	| Listing;
 
+export type CloneReaderSetup = {
+	readonly record: PortalRecord;
+	readonly worktreeScript: WorktreeScript;
+	readonly folders: Folders;
+};
+
 // Reads the clone the portal knows for a project with its own copy of the
 // script's list, in the folder that was made known.
 export class CloneReader {
 	readonly #record: PortalRecord;
 	readonly #worktreeScript: WorktreeScript;
+	readonly #folders: Folders;
 
-	constructor(record: PortalRecord, worktreeScript: WorktreeScript) {
+	constructor({ record, worktreeScript, folders }: CloneReaderSetup) {
 		this.#record = record;
 		this.#worktreeScript = worktreeScript;
+		this.#folders = folders;
 	}
 
 	// An unknown project is refused before the script runs.
@@ -31,7 +39,7 @@ export class CloneReader {
 		if (clone === undefined) {
 			return { clone: null };
 		}
-		const realFolder = await findRealFolder(clone.folder);
+		const realFolder = await this.#folders.findReal(clone.folder);
 		if (realFolder === undefined) {
 			return { clone: { folder: clone.folder, gone: true } };
 		}

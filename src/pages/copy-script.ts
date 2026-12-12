@@ -1,3 +1,4 @@
+import { COPIED_BOX } from "./answer-part.ts";
 import { Html } from "./html.ts";
 
 // How long a button that copied says so.
@@ -6,16 +7,25 @@ export const COPIED_SHOWN_FOR = Temporal.Duration.from({ milliseconds: 1500 });
 // The script of the buttons that copy, on the page of pages and API. One
 // listener on the whole page finds them by their data: a button copies its
 // text, with where the portal answers, read from the page's own address, put
-// before the address inside it. A browser that refuses the clipboard is
+// before the address inside it; or, beside an answer, the part of the box
+// under its label that holds the body. A browser that refuses the clipboard is
 // asked once more through a hidden text box. The button then reads "Copied",
 // or "Not copied", and a mark shows a tick or a cross, for a moment. Without
 // the script the buttons do nothing.
 export function copyScript(): Html {
 	return new Html(`<script>
 const COPIED_SHOWN_MS = ${COPIED_SHOWN_FOR.total("milliseconds")};
-function copiedTextOf({ dataset }) {
+function copiedTextOf(button) {
+	const { dataset } = button;
+	if (dataset.copyBox !== undefined) {
+		return boxTextOf(button);
+	}
 	const address = dataset.copyAddress === undefined ? "" : location.origin + dataset.copyAddress;
 	return (dataset.copyStart ?? "") + address + (dataset.copyEnd ?? "");
+}
+function boxTextOf(button) {
+	const box = button.parentElement.nextElementSibling;
+	return box.querySelector(".${COPIED_BOX}").textContent;
 }
 async function copyText(text) {
 	try {

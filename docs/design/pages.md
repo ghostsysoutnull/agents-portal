@@ -334,8 +334,8 @@ Added on 2026-12-12, with AP-303, on a sample the human agreed:
 Until then a row said what an address does, and its fields were found by reading the
 code. The sample has the look of three work items. AP-303 builds the fold with the
 fields, the rules and the request sample, the buttons that copy, and the mark after an
-address. "Its answer", a fold on an address that takes nothing, and a `GET` of one thing
-that names a real one come with AP-304. The filter, the jumps, the line on refusals and
+address. "Its answer" and a fold on an address that takes nothing come with AP-304. A
+`GET` of one thing that names a real one comes with AP-309. The filter, the jumps, the line on refusals and
 the event log's link come with AP-305. What the sample cannot show is here.
 
 **An address names what it takes where its route is added**
@@ -458,6 +458,8 @@ has its `fields`, its `rules` and its `sample`:
   made one, such as a placing, which takes a slice or an epic and not both: the schema
   carries an example, and the sample uses it in place of the made value. A test holds
   it: the sample of every query and body that has a `takes` fits its own schema.
+- **Since AP-304 the sample is the address's own `sample`,** not a part of `takes`:
+  "What each address answers (AP-304)" below has it.
 - **A sample fits its schema, and no more.** The portal may still refuse it for what the
   record holds: finishing with a cause is refused for a work item that is no defect.
   AP-304, which sends the samples to a portal, settles those.
@@ -513,6 +515,143 @@ has its `fields`, its `rules` and its `sample`:
 - **No fold is open when the page loads,** and a reload closes them.
 - **Copying changes nothing on the portal,** so "Pages only show" holds. The page has a
   script for it, its first.
+
+## What each address answers (AP-304)
+
+Added on 2026-12-12, with AP-304, on the same sample as "What each address takes
+(AP-303)" above. Until then an answer was seen only by calling the address, and an
+address that writes could not be tried without writing to the record. The sample has
+the look. What it cannot show is here.
+
+**The sample portal**
+
+- **The answers come from a portal of its own, inside the portal:** put together as the
+  real one is, on a record of its own that starts empty and is held in memory. It shares
+  nothing with the real record, and nothing of it is written to a disk.
+- **It stands in for what reaches outside:** its Telegram is not connected and is never
+  called. Its worktree script touches no folder and no git, and answers as the script
+  does for a worktree that was made, brought up to date and removed. Its log prints
+  nothing. None of its timers is started.
+- **It stands in for the disk too.** The addresses of the clone and of the worktrees ask
+  whether a folder is there and what its real path is, outside the script. That
+  question is handed to the portal when it is put together: the real portal asks the
+  disk, as today, and the sample portal answers that every folder is there, under the
+  path it was named by. So its answers are the same on every machine.
+- **Its hold for a question lasts no time,** so a call that waits for an answer comes
+  back at once, also for a question that is still open. The scenario answers its
+  question before it waits all the same.
+- **Its clock has no time zone of the machine:** its days and weeks are those of UTC.
+- **The real portal is handed what makes the sample portal, where it is put together,**
+  as it is handed what makes its pages. The sample portal is handed none, and its record
+  in memory is closed once the answers are kept.
+- **It runs no scenario of its own.** Its `GET /addresses`, which the scenario calls as
+  any other address, answers what each address takes, with the made sample and no
+  answer, as after a run that failed. Otherwise the first answer would never end.
+- **It has the table of lines of the portal that makes it,** also when a test hands its
+  portal a table of its own.
+- **The tests' portal makes no sample portal** unless a test asks for one, so that the
+  other tests of `GET /addresses` cost no more than before.
+- **Its clock is fixed:** it starts at 2026-01-01T00:00:00Z and moves on one second with
+  each call of the scenario, and not within a call. So the answers are the same each
+  time the portal starts.
+- **It is made and asked at the first answer of `GET /addresses`,** once, and what it
+  answered is kept, as what each address takes is. Two first answers at the same moment
+  share the one run. After that it is let go: nothing of it stays but the answers.
+- **The run has 10 seconds at most.** One that takes longer has failed as a whole.
+- **When the run fails as a whole,** because the sample portal cannot be put together, a
+  call throws outside an answer or the run takes too long, no address has a sample answer, the portal logs one
+  line that says so, and the run is not tried again until the portal starts again. The
+  rest of `GET /addresses` is as before.
+- **What the run costs is measured before the commit,** on this machine: the first
+  answer of `GET /addresses` with it and without it.
+
+**The scenario**
+
+- **One list in the code names the calls, in their order:** each has its method, its
+  address with every part filled, and its query or its body. It is written by hand,
+  once, and each call leaves what the calls after it need: a project, a session, a
+  slice, an epic, a work item that is held, a finding, a question, a retrospective.
+- **Every address of the API that has a line is called at least once.** The first call
+  of an address in the list is its sample, and that call's answer is its answer.
+- **A call that names no query and no body sends the made one** of "What each address
+  takes (AP-303)". A call names its own where the made one would be refused, would
+  leave the record in the way of a later call, or would answer with nothing to show: finishing names no cause, since the work
+  item is no defect, and the event log is asked from the time of the last call before
+  it that wrote, so that its answer is short and not empty. The list works that time
+  out from the call's place; it is not written as a time. The switch for Telegram is
+  sent `on: false`, which the sample portal answers with 200. The search and the list
+  of work items are asked so that each finds a work item, with every field still in
+  the query.
+- **The call that hands off is the last of its session.** A second session is opened
+  where a call needs one after that.
+- **A test holds the list against the API:** it fails for an address with a line and no
+  call, and says which; for a query or a body that does not fit its own schema; and for
+  a sample whose answer is not 200.
+- **A sample whose answer is not 200 while the portal runs** is kept and shown as it
+  is: it is what the portal said. The test above is what refuses it.
+- **A test holds the size:** the whole answer of `GET /addresses` stays under 300,000
+  characters.
+
+**What `GET /addresses` gains**
+
+Each address of the API that the scenario called has `sample` and `answer`:
+
+```json
+{
+  "method": "POST",
+  "address": "/api/projects/{project}/items/{item}/claim",
+  "what": "Claims the work item for a session.",
+  "takes": { "body": { "fields": [], "rules": [] } },
+  "sample": {
+    "address": "/api/projects/AP/items/AP-2/claim",
+    "body": { "session": 1, "sessionName": "text" }
+  },
+  "answer": {
+    "status": 200,
+    "body": { "item": { "id": "AP-2", "status": "started" }, "notes": [], "sessionName": "text" }
+  }
+}
+```
+
+- **`sample.address`** is the address as the scenario called it, with every part filled
+  and no query. **`sample.query`** and **`sample.body`** are what it sent, and each is
+  there only when the address takes it.
+- **The made sample moves out of `takes`:** `takes.query` and `takes.body` keep `fields`
+  and `rules`, and lose `sample`. An address has one sample, the one that was sent.
+- **`answer.status`** is the status, and **`answer.body`** the JSON, as the sample
+  portal gave them. An answer that is no JSON has its text in `answer.text` in place of
+  `body`.
+- **When the run failed as a whole,** an address that takes something has a `sample`
+  with the made query or body alone, and no address has an `answer`. An address outside
+  the API has neither, ever.
+
+**The page**
+
+- **Every address with an `answer` has a fold,** also one that takes nothing. Its tip
+  then reads "Takes nothing. Click for what it takes and answers.", as the sample has
+  it. The tip of an address that takes something ends the same way. Without an `answer`
+  a tip ends ". Click for what it takes.", as before.
+- **Under "Sample" stands the request as before:** the method and the address as the
+  row writes it, with the chosen project's key in place of `{project}` and every other
+  part as it is written, then `sample.query` or `sample.body`. The buttons copy the
+  same. The parts that the scenario filled are not shown there: they are the sample
+  portal's, and name nothing of the chosen project.
+- **Under it, "Its answer":** the status on a line of its own, then the body as JSON
+  with an indent of two spaces, in a box that is about 19 lines high at most and
+  scrolls, as the sample has it.
+- **Beside "Its answer" stands the button "Copy":** it copies the body, without the
+  status. It reads the body from the box, so that an answer is in the page once.
+- **An address without an `answer` looks as in "What each address takes (AP-303)":** a
+  fold with what it takes and the request, or no fold when it takes nothing.
+- **An id inside an answer is no link.** "Everything links" does not hold in the JSON of
+  a sample or an answer: it is shown as the portal gave it.
+- **A sample's body may name the sample portal's ids too,** such as the work items of
+  an order. An address that writes and has no part but `{project}` writes to the chosen
+  project when its copied command is pasted as it is, as before.
+- **The ids in an answer are the sample portal's,** such as AP-1, while the request
+  above it names the chosen project and keeps `{item}`. AP-309, the sample of a `GET` of
+  one thing names a real one of the project, brings the request of a `GET` to a real
+  one.
 
 ## The page for an address that is not there (AP-244)
 

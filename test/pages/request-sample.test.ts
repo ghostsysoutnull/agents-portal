@@ -5,10 +5,7 @@ import type { TakenPartAnswer } from "../../src/pages/addresses-answer.ts";
 import { RequestSample } from "../../src/pages/request-sample.ts";
 import { takesTipOf } from "../../src/pages/takes-tip.ts";
 
-function partWith(
-	sample: unknown,
-	needed: readonly boolean[],
-): TakenPartAnswer {
+function partWith(needed: readonly boolean[]): TakenPartAnswer {
 	return {
 		fields: needed.map((isNeeded, index) => ({
 			name: `field${index}`,
@@ -16,7 +13,6 @@ function partWith(
 			needed: isNeeded,
 		})),
 		rules: [],
-		sample,
 	};
 }
 
@@ -41,8 +37,8 @@ function curlOf(sample: RequestSample): Record<string, string> {
 
 test("a query and a body are joined with and in the tip", () => {
 	const tip = takesTipOf({
-		query: partWith({}, [false]),
-		body: partWith({}, [true, false]),
+		query: partWith([false]),
+		body: partWith([true, false]),
 	});
 
 	assert.equal(
@@ -52,15 +48,19 @@ test("a query and a body are joined with and in the tip", () => {
 });
 
 test("a count of a thousand or more has its thousands separated in the tip", () => {
-	const tip = takesTipOf({ body: partWith({}, Array(1200).fill(true)) });
+	const tip = takesTipOf({ body: partWith(Array(1200).fill(true)) });
 
 	assert.equal(tip, "Takes a body of 1,200 fields, 1,200 needed");
 });
 
 test("a ' inside a body is written '\\'' in the curl command, so that the command stays whole", () => {
 	const sample = new RequestSample(
-		{ method: "POST", address: "/api/projects/{project}/messages" },
-		{ body: partWith({ text: "it's" }, [true]) },
+		{
+			method: "POST",
+			address: "/api/projects/{project}/messages",
+			what: "",
+			sample: { body: { text: "it's" } },
+		},
 		new AddressCode("AP"),
 	);
 
@@ -72,8 +72,12 @@ test("a ' inside a body is written '\\'' in the curl command, so that the comman
 
 test("a ' inside an address is written %27 in the curl command", () => {
 	const sample = new RequestSample(
-		{ method: "GET", address: "/api/projects/{project}/search" },
-		{ query: partWith({ text: "it's" }, [true]) },
+		{
+			method: "GET",
+			address: "/api/projects/{project}/search",
+			what: "",
+			sample: { query: { text: "it's" } },
+		},
 		new AddressCode("AP"),
 	);
 
@@ -86,8 +90,12 @@ test("a ' inside an address is written %27 in the curl command", () => {
 
 test("a read with a part left to fill has -g, and its sample is no link", () => {
 	const sample = new RequestSample(
-		{ method: "GET", address: "/api/projects/{project}/items/{item}" },
-		{ query: partWith({ field0: "text" }, [false]) },
+		{
+			method: "GET",
+			address: "/api/projects/{project}/items/{item}",
+			what: "",
+			sample: { query: { field0: "text" } },
+		},
 		new AddressCode("AP"),
 	);
 
@@ -97,10 +105,11 @@ test("a read with a part left to fill has -g, and its sample is no link", () => 
 
 test("an address of a query and a body has the query after it and the body on the next lines", () => {
 	const sample = new RequestSample(
-		{ method: "POST", address: "/api/things" },
 		{
-			query: partWith({ minutes: "2" }, [false]),
-			body: partWith({ text: "text" }, [true]),
+			method: "POST",
+			address: "/api/things",
+			what: "",
+			sample: { query: { minutes: "2" }, body: { text: "text" } },
 		},
 		new AddressCode(undefined),
 	);

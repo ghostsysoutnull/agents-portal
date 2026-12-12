@@ -37,6 +37,21 @@ class StandInButton {
 	}
 }
 
+// A button beside an answer, under whose label stands the box with the
+// given body after the status.
+class StandInBoxButton extends StandInButton {
+	readonly parentElement;
+
+	constructor(body: string) {
+		super({ copyBox: "" });
+		const box = {
+			querySelector: (selector: string) =>
+				selector === ".copied-box" ? { textContent: body } : null,
+		};
+		this.parentElement = { nextElementSibling: box };
+	}
+}
+
 // The clipboard, which takes a text or refuses it.
 class StandInClipboard {
 	readonly written: string[] = [];
@@ -127,6 +142,23 @@ test("a text with no address inside it, such as a body, is copied as it is", () 
 	const body = new StandInButton({ copyStart: '{\n  "session": 1\n}' });
 
 	assert.equal(copiedTextOf(body), '{\n  "session": 1\n}');
+});
+
+test("the button beside an answer copies the body from the box under its label, without the status", () => {
+	const { copiedTextOf } = scriptScene();
+
+	const copy = new StandInBoxButton('{\n  "projects": []\n}');
+
+	assert.equal(copiedTextOf(copy), '{\n  "projects": []\n}');
+});
+
+test("when the browser refuses the clipboard, the body of an answer is copied through a hidden text box", async () => {
+	const { clipboard, document } = scriptScene();
+	clipboard.isRefusing = true;
+
+	await document.click(new StandInBoxButton("{}"));
+
+	assert.deepEqual(document.copiedThroughBox, ["{}"]);
 });
 
 test("a button that copied reads Copied in green for a second and a half, then as before", async () => {

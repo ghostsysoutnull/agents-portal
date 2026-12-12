@@ -1,10 +1,8 @@
 import { listText } from "../list-text.ts";
 import type { Session } from "../record/sessions.ts";
 import { writeSession } from "../session-text.ts";
-import { findRealFolder } from "../worktrees/real-folder.ts";
 import type { ListedWorktree } from "../worktrees/worktree-script.ts";
-import { type LiveSessionAnswer, liveSessionsOf } from "./live-sessions.ts";
-import type { PortalRecord } from "./portal-record.ts";
+import type { LiveSessionAnswer } from "./live-sessions.ts";
 import { shellQuoted } from "./shell-quoted.ts";
 
 // A live session that works in a worktree, and the work item it holds.
@@ -26,45 +24,6 @@ export type WorktreeAnswer = ListedWorktree & {
 	readonly canBeRemoved: boolean;
 	readonly startCommand?: string;
 };
-
-// The sessions of a project by the folder each works in, every folder with its
-// symbolic links followed where it is there, and as given otherwise. Each
-// folder the sessions gave is read on the disk once.
-async function sessionsByFolderOf(
-	sessions: readonly Session[],
-): Promise<ReadonlyMap<string, readonly Session[]>> {
-	const inFolders = sessions.filter(hasFolder);
-	const given = new Set(inFolders.map(({ folder }) => folder));
-	const realOf = new Map(
-		await Promise.all(
-			[...given].map(
-				async (folder) => [folder, await realOrGiven(folder)] as const,
-			),
-		),
-	);
-	return Map.groupBy(inFolders, ({ folder }) => realOf.get(folder) ?? folder);
-}
-
-type SessionInFolder = Session & { readonly folder: string };
-
-function hasFolder(session: Session): session is SessionInFolder {
-	return session.folder !== undefined;
-}
-
-async function realOrGiven(folder: string): Promise<string> {
-	return (await findRealFolder(folder)) ?? folder;
-}
-
-// The answers of a project's worktrees, with its sessions as they are now.
-export async function worktreeAnswersFor(
-	record: PortalRecord,
-	project: string,
-): Promise<WorktreeAnswers> {
-	return new WorktreeAnswers(
-		await sessionsByFolderOf(record.sessions.getAll(project)),
-		liveSessionsOf(record, project),
-	);
-}
 
 // Answers each worktree with the sessions that work in it: by the folder they
 // gave, git naming a worktree's folder with its links followed.

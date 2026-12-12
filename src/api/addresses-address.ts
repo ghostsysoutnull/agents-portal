@@ -6,6 +6,7 @@ import type {
 	PageLine,
 } from "./address-lines.ts";
 import { answer } from "./came-back.ts";
+import type { SampleAnswersSource } from "./kept-sample-answers.ts";
 import {
 	addressOf,
 	type ListedRoute,
@@ -14,7 +15,7 @@ import {
 } from "./listed-routes.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import { RouteTakes } from "./route-takes.ts";
-import type { Takes } from "./taken-input.ts";
+import type { SampleAnswers } from "./sample-answers.ts";
 
 // The whole app's table of routes, pages included, read at the moment of the
 // answer: the app is put together after the API.
@@ -24,32 +25,41 @@ type AddressesSetup = {
 	readonly clock: { now(): Temporal.Instant };
 	readonly lines: AddressLines;
 	readonly routesOfApp: RoutesOfApp;
+	readonly samples: SampleAnswersSource;
 };
 
 const PAGE_METHOD = "GET";
 
 // Every address the portal answers at, each with its line, in the order of
 // the table of lines; a route with no line is listed apart, and a line with
-// no route is left out.
+// no route is left out. An address of the API has what it takes, and the
+// sample the scenario sent it and its answer.
 export class AddressesAddress {
 	readonly #clock: AddressesSetup["clock"];
 	readonly #lines: AddressLines;
 	readonly #routesOfApp: RoutesOfApp;
+	readonly #samples: SampleAnswersSource;
 	#routeTakes: RouteTakes | undefined;
 
-	constructor({ clock, lines, routesOfApp }: AddressesSetup) {
+	constructor({ clock, lines, routesOfApp, samples }: AddressesSetup) {
 		this.#clock = clock;
 		this.#lines = lines;
 		this.#routesOfApp = routesOfApp;
+		this.#samples = samples;
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
 		api.get("/addresses", (context) => this.#get(context, api));
 	}
 
-	#get(context: Context<PortalEnv>, api: Hono<PortalEnv>): Response {
+	async #get(
+		context: Context<PortalEnv>,
+		api: Hono<PortalEnv>,
+	): Promise<Response> {
 		const routes = new ListedRoutes(this.#routesOfApp());
-		const known = { routes, routeTakes: this.#routeTakesOf(api) };
+		const routeTakes = this.#routeTakesOf(api);
+		const samples = await this.#samples.answersFor(routeTakes);
+		const known = { routes, routeTakes, samples };
 		const { pages, others } = this.#lines;
 		return answer(context, {
 			asOf: this.#clock.now(),
@@ -89,31 +99,42 @@ function pageOf({ path, name, what }: PageLine) {
 	return { name, address: addressOf(path), what };
 }
 
-// The routes of the whole app, and what the API's own take.
+// The routes of the whole app, what the API's own take, and what the
+// scenario sent them and they answered.
 type KnownRoutes = {
 	readonly routes: ListedRoutes;
 	readonly routeTakes: RouteTakes;
+	readonly samples: SampleAnswers;
 };
 
 function groupOf({ group, lines }: GroupLines, known: KnownRoutes) {
 	return { group, addresses: addressesOf(lines, known) };
 }
 
-function addressesOf(
-	lines: readonly AddressLine[],
-	{ routes, routeTakes }: KnownRoutes,
-) {
+function addressesOf(lines: readonly AddressLine[], known: KnownRoutes) {
 	return lines
-		.filter((line) => routes.has(line))
-		.map((line) => addressLineOf(line, routeTakes.findTakes(line)));
+		.filter((line) => known.routes.has(line))
+		.map((line) => addressLineOf(line, known));
 }
 
-// A needsQuery or a takes left out is left out of the JSON too.
+// A needsQuery, a takes, a sample or an answer left out is left out of the
+// JSON too. An address the scenario did not call has the made query or body
+// alone as its sample.
 function addressLineOf(
-	{ method, path, what, needsQuery }: AddressLine,
-	takes: Takes | undefined,
+	line: AddressLine,
+	{ routeTakes, samples }: KnownRoutes,
 ) {
-	return { method, address: addressOf(path), what, needsQuery, takes };
+	const { method, path, what, needsQuery } = line;
+	const called = samples.findCalled(line);
+	return {
+		method,
+		address: addressOf(path),
+		what,
+		needsQuery,
+		takes: routeTakes.findTakes(line),
+		sample: called?.sample ?? routeTakes.findInputSample(line),
+		answer: called?.answer,
+	};
 }
 
 function noLineOf({ method, path }: ListedRoute) {

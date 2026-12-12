@@ -212,7 +212,10 @@ test("only the search needs a query, its text", async () => {
 			({ addresses }: { addresses: { needsQuery?: string }[] }) => addresses,
 		)
 		.filter(({ needsQuery }: { needsQuery?: string }) => needsQuery)
-		.map(({ takes, ...listed }: { takes?: object }) => listed);
+		.map(
+			({ takes, sample, ...listed }: { takes?: object; sample?: object }) =>
+				listed,
+		);
 	assert.deepEqual(needing, [
 		{
 			method: "GET",

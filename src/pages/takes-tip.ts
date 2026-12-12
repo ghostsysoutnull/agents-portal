@@ -1,5 +1,17 @@
-import type { TakenPartAnswer, TakesAnswer } from "./addresses-answer.ts";
+import type {
+	AddressAnswer,
+	TakenPartAnswer,
+	TakesAnswer,
+} from "./addresses-answer.ts";
 import { countText } from "./tokens-figure.ts";
+
+// The tip on the line of an address with a fold, such as "Takes nothing.
+// Click for what it takes and answers."
+export function foldTipOf({ takes, answer }: AddressAnswer): string {
+	const taken = takes === undefined ? "Takes nothing" : takesTipOf(takes);
+	const shown = answer === undefined ? "it takes" : "it takes and answers";
+	return `${taken}. Click for what ${shown}.`;
+}
 
 // What an address takes, in one line for the tip of its row, such as "Takes
 // a body of 8 fields, 3 needed". The counts are of the rows of the table.

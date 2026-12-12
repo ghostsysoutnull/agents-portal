@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { Fits } from "./fits-words.ts";
 import { InputSchema } from "./input-schema.ts";
 import type { NamedInput } from "./named-input.ts";
@@ -16,7 +17,6 @@ export type TakenPart = {
 	readonly fields: readonly FieldRow[];
 	// The words of the checks that hold across fields.
 	readonly rules: readonly string[];
-	readonly sample: unknown;
 };
 
 export type Takes = {
@@ -24,34 +24,47 @@ export type Takes = {
 	readonly body?: TakenPart;
 };
 
+// A query as it stands in an address: each value a text.
+export type QuerySample = Readonly<Record<string, string>>;
+
+// A query and a body that an address takes, each there only when it takes it.
+export type InputSample = {
+	readonly query?: QuerySample;
+	readonly body?: unknown;
+};
+
 const RULE_JOINER = "; ";
 
 // What an address takes, from the schemas its route names.
 export function takesOf({ query, body }: NamedInput): Takes {
 	return {
-		...(query === undefined ? {} : { query: queryOf(InputSchema.of(query)) }),
+		...(query === undefined ? {} : { query: partOf(InputSchema.of(query)) }),
 		...(body === undefined ? {} : { body: partOf(InputSchema.of(body)) }),
 	};
 }
 
+// A query and a body made to fit the schemas a route names.
+export function inputSampleOf({ query, body }: NamedInput): InputSample {
+	return {
+		...(query === undefined ? {} : { query: querySampleOf(query) }),
+		...(body === undefined ? {} : { body: InputSchema.of(body).sample() }),
+	};
+}
+
 // In a query every value is a text, as it stands in an address.
-function queryOf(schema: InputSchema): TakenPart {
-	const part = partOf(schema);
-	const sample = Object.entries(part.sample ?? {}).map(([name, value]) => [
+function querySampleOf(query: z.ZodType): QuerySample {
+	const made = InputSchema.of(query).sample() ?? {};
+	const sample = Object.entries(made).map(([name, value]) => [
 		name,
 		String(value),
 	]);
-	return { ...part, sample: Object.fromEntries(sample) };
+	return Object.fromEntries(sample);
 }
 
 function partOf(schema: InputSchema): TakenPart {
 	const shapes = schema.shapes();
 	if (shapes.length === 1) {
-		return {
-			fields: rowsOf(schema, ""),
-			rules: schema.checkWords(),
-			sample: schema.sample(),
-		};
+		return { fields: rowsOf(schema, ""), rules: schema.checkWords() };
 	}
 	return partOfShapes(schema, shapes);
 }
@@ -100,7 +113,6 @@ function partOfShapes(
 				: [`which fields are needed depends on ${toldApartBy}`]),
 			...schema.checkWords(),
 		],
-		sample: schema.sample(),
 	};
 }
 

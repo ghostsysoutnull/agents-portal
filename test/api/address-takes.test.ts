@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { FieldRow, TakenPart, Takes } from "../../src/api/taken-input.ts";
+import type {
+	FieldRow,
+	InputSample,
+	TakenPart,
+	Takes,
+} from "../../src/api/taken-input.ts";
 import { type Answer, Portal } from "./portal.ts";
 
 type ListedAddress = {
@@ -8,6 +13,7 @@ type ListedAddress = {
 	readonly address: string;
 	readonly what: string;
 	readonly takes?: Takes;
+	readonly sample?: InputSample;
 };
 
 // Every address of the API the answer lists, in its order.
@@ -18,24 +24,46 @@ async function apiAddressesOf(portal: Portal): Promise<ListedAddress[]> {
 	);
 }
 
-async function takesAt(method: string, address: string): Promise<Takes> {
+async function listedAt(
+	method: string,
+	address: string,
+): Promise<ListedAddress> {
 	const listed = (await apiAddressesOf(new Portal())).find(
 		(one) => one.method === method && one.address === address,
 	);
-	assert.ok(listed?.takes, `${method} ${address} has a takes`);
-	return listed.takes;
+	assert.ok(listed, `${method} ${address} is listed`);
+	return listed;
 }
 
-// Each address with a takes, with each part it takes.
-async function takenParts(
-	portal: Portal,
-): Promise<{ address: ListedAddress; part: TakenPart; name: string }[]> {
+async function takesAt(method: string, address: string): Promise<Takes> {
+	const { takes } = await listedAt(method, address);
+	assert.ok(takes, `${method} ${address} has a takes`);
+	return takes;
+}
+
+async function sampleAt(method: string, address: string): Promise<InputSample> {
+	const { sample } = await listedAt(method, address);
+	assert.ok(sample, `${method} ${address} has a sample`);
+	return sample;
+}
+
+type TakenPartOf = {
+	readonly address: ListedAddress;
+	readonly part: TakenPart;
+	readonly name: "query" | "body";
+	readonly sample: unknown;
+};
+
+// Each address with a takes, with each part it takes and the made sample of
+// that part.
+async function takenParts(portal: Portal): Promise<TakenPartOf[]> {
 	return (await apiAddressesOf(portal)).flatMap((address) =>
-		Object.entries(address.takes ?? {}).map(([name, part]) => ({
-			address,
-			part,
-			name,
-		})),
+		(["query", "body"] as const).flatMap((name) => {
+			const part = address.takes?.[name];
+			return part === undefined
+				? []
+				: [{ address, part, name, sample: address.sample?.[name] }];
+		}),
 	);
 }
 
@@ -95,11 +123,11 @@ test("the sample of every query fits its schema: each read answers 200 with it",
 	const portal = new Portal();
 	await portal.post("/projects", { key: "AP", name: "Agents Portal" });
 
-	for (const { address, part, name } of await takenParts(portal)) {
+	for (const { address, name, sample } of await takenParts(portal)) {
 		if (name !== "query") {
 			continue;
 		}
-		const query = new URLSearchParams(part.sample as Record<string, string>);
+		const query = new URLSearchParams(sample as Record<string, string>);
 		const { status } = await portal.get(
 			`${filled(address.address, "AP")}?${query}`,
 		);
@@ -114,25 +142,26 @@ test("the sample of every query fits its schema: each read answers 200 with it",
 test("the sample of every body fits its schema, which the address reads before anything else", async () => {
 	const portal = new Portal();
 
-	for (const { address, part, name } of await takenParts(portal)) {
+	for (const { address, name, sample } of await takenParts(portal)) {
 		if (name !== "body") {
 			continue;
 		}
 		const path = filled(address.address, "NONE");
 		const notFitting = await portal.post(path, []);
-		const sample = await portal.post(path, part.sample as object);
+		const sent = await portal.post(path, sample as object);
 
 		assert.match(notFitting.body.refusal, REFUSED_INPUT, address.address);
 		assert.doesNotMatch(
-			sample.body.refusal ?? "",
+			sent.body.refusal ?? "",
 			REFUSED_INPUT,
 			address.address,
 		);
 	}
 });
 
-test("a work item's body says what fits each field, which are needed, the words of its checks and its rules, with a sample", async () => {
+test("a work item's body says what fits each field, which are needed, the words of its checks and its rules, and its sample is the address's own", async () => {
 	const { body } = await takesAt("POST", "/api/projects/{project}/items");
+	const sample = await sampleAt("POST", "/api/projects/{project}/items");
 
 	assert.deepEqual(body, {
 		fields: [
@@ -159,7 +188,9 @@ test("a work item's body says what fits each field, which are needed, the words 
 			"a claim needs the session that claims",
 			"a name comes with a claim",
 		],
-		sample: {
+	});
+	assert.deepEqual(sample, {
+		body: {
 			kind: "feature",
 			title: "text",
 			description: "text",
@@ -182,13 +213,21 @@ test("the start of a handoff and the wait for an answer take an empty body", asy
 		"/api/projects/{project}/questions/{number}/wait",
 	);
 
-	const empty = { body: { fields: [], rules: [], sample: {} } };
+	const empty = { body: { fields: [], rules: [] } };
 	assert.deepEqual(handingOff, empty);
 	assert.deepEqual(wait, empty);
+	assert.deepEqual(
+		await sampleAt(
+			"POST",
+			"/api/projects/{project}/sessions/{session}/handing-off",
+		),
+		{ body: {} },
+	);
 });
 
 test("a query's sample has each value as text", async () => {
 	const takes = await takesAt("GET", "/api/projects/{project}/timeline");
+	const sample = await sampleAt("GET", "/api/projects/{project}/timeline");
 
 	assert.deepEqual(takes, {
 		query: {
@@ -201,9 +240,9 @@ test("a query's sample has each value as text", async () => {
 				},
 			],
 			rules: [],
-			sample: { minutes: "2" },
 		},
 	});
+	assert.deepEqual(sample, { query: { minutes: "2" } });
 });
 
 test("the search needs its text, and the query session is in no address's takes", async () => {
@@ -231,8 +270,12 @@ test("a placing's sample is its example, since a made one names both a slice and
 		"POST",
 		"/api/projects/{project}/items/{item}/place",
 	);
+	const sample = await sampleAt(
+		"POST",
+		"/api/projects/{project}/items/{item}/place",
+	);
 
-	assert.deepEqual(body?.sample, { slice: 1, session: 1 });
+	assert.deepEqual(sample.body, { slice: 1, session: 1 });
 	assert.deepEqual(body?.rules, [
 		"a placing names one of slice and epic, and not both",
 	]);
@@ -287,7 +330,11 @@ test("the worktree script's report lists the fields of its three shapes once, to
 		"removed",
 	]);
 	assert.deepEqual(body?.rules, ["which fields are needed depends on what"]);
-	assert.deepEqual(body?.sample, {
+	const { body: sample } = await sampleAt(
+		"POST",
+		"/api/projects/{project}/worktrees/reports",
+	);
+	assert.deepEqual(sample, {
 		what: "made",
 		name: "text",
 		branch: "text",

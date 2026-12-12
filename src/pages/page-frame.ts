@@ -50,6 +50,7 @@ table.fields code { background:var(--tint); }
 ul.also { margin:.15em 0 0; padding-left:1.2em; font-size:.85rem; }
 pre.request { background:var(--tint); border:1px solid var(--line); border-radius:4px; padding:.4em .7em; margin:.25em 0 0;
   font:.82rem/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; overflow-x:auto; max-width:38rem; }
+pre.answer { max-height:19em; overflow-y:auto; }
 button.copy { font:inherit; font-size:.72rem; font-weight:400; text-transform:none; letter-spacing:0; line-height:1.5;
   color:var(--muted); background:var(--bg); border:1px solid var(--line); border-radius:.6em; padding:0 .55em;
   margin-left:.5em; cursor:pointer; vertical-align:baseline; }

@@ -1,25 +1,21 @@
 import type { AddressCode } from "./address-code.ts";
-import type {
-	AddressMethod,
-	NoLineAnswer,
-	TakesAnswer,
-} from "./addresses-answer.ts";
+import type { AddressAnswer, AddressMethod } from "./addresses-answer.ts";
 import {
 	type CopiedText,
 	copyAddressButton,
 	copyButton,
 } from "./copy-buttons.ts";
 import { type Html, html } from "./html.ts";
-
-const JSON_INDENT = 2;
+import { indentedJsonOf } from "./indented-json.ts";
 
 // A part still to fill, such as {item}: curl takes braces for a pattern of
 // its own unless it is told not to with -g.
 const PART_LEFT = /[{}]/;
 
-// The request an address's samples make: its method and its address with
-// the chosen project's key, the query's sample after a ?, and the body's
-// sample as JSON on the next lines.
+// The request of an address's sample: its method and its address as the row
+// writes it, with the chosen project's key, the sample's query after a ?, and
+// its body as JSON on the next lines. The parts the scenario filled are the
+// sample portal's, and are not shown.
 export class RequestSample {
 	readonly #method: AddressMethod;
 	readonly #address: string;
@@ -27,11 +23,11 @@ export class RequestSample {
 	readonly #body: string | undefined;
 
 	constructor(
-		{ method, address }: NoLineAnswer,
-		{ query, body }: TakesAnswer,
+		{ method, address, sample = {} }: AddressAnswer,
 		codes: AddressCode,
 	) {
-		const queryText = query === undefined ? "" : `?${queryOf(query.sample)}`;
+		const { query, body } = sample;
+		const queryText = query === undefined ? "" : `?${queryOf(query)}`;
 		const openable = codes.findOpenable(address);
 		this.#method = method;
 		this.#address = `${codes.withProject(address)}${queryText}`;
@@ -39,10 +35,7 @@ export class RequestSample {
 			method === "GET" && openable !== undefined
 				? `${openable}${queryText}`
 				: undefined;
-		this.#body =
-			body === undefined
-				? undefined
-				: JSON.stringify(body.sample, null, JSON_INDENT);
+		this.#body = body === undefined ? undefined : indentedJsonOf(body);
 	}
 
 	render(): Html {
@@ -91,8 +84,8 @@ export class RequestSample {
 }
 
 // Each value written as an address needs it.
-function queryOf(sample: unknown): string {
-	return Object.entries(sample ?? {})
+function queryOf(query: Readonly<Record<string, unknown>>): string {
+	return Object.entries(query)
 		.map(
 			([name, value]) =>
 				`${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`,

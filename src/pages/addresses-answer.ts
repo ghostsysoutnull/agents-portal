@@ -23,11 +23,10 @@ export type FieldAnswer = {
 	readonly rule?: string;
 };
 
-// A query or a body an address takes, with a made sample of it.
+// A query or a body an address takes.
 export type TakenPartAnswer = {
 	readonly fields: readonly FieldAnswer[];
 	readonly rules: readonly string[];
-	readonly sample: unknown;
 };
 
 export type TakesAnswer = {
@@ -35,11 +34,32 @@ export type TakesAnswer = {
 	readonly body?: TakenPartAnswer;
 };
 
+// The query and the body a call sent, each only when the address takes it,
+// and the address with every part filled, as the sample portal was called.
+export type SampleAnswer = {
+	readonly address?: string;
+	readonly query?: Readonly<Record<string, unknown>>;
+	readonly body?: unknown;
+};
+
+// What the sample portal answered: the JSON, or the text of an answer that
+// is no JSON.
+export type SamplePortalAnswer = {
+	readonly status: number;
+	readonly body?: unknown;
+	readonly text?: string;
+};
+
 export type AddressAnswer = NoLineAnswer & {
 	readonly what: string;
 	readonly needsQuery?: string;
 	// Only for an address of the API that names what it takes.
 	readonly takes?: TakesAnswer;
+	// Only for an address of the API that takes something, or that the
+	// scenario called.
+	readonly sample?: SampleAnswer;
+	// Only for an address of the API that the scenario called.
+	readonly answer?: SamplePortalAnswer;
 };
 
 export type GroupAnswer = {

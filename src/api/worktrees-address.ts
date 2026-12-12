@@ -5,11 +5,12 @@ import type { CloneReader } from "./clone-reader.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { shellQuoted } from "./shell-quoted.ts";
-import { worktreeAnswersFor } from "./worktree-answers.ts";
+import type { WorktreeSessions } from "./worktree-sessions.ts";
 
 export type WorktreesAddressSetup = {
 	readonly record: PortalRecord;
 	readonly cloneReader: CloneReader;
+	readonly worktreeSessions: WorktreeSessions;
 	// The whole path of the portal's own copy of the script, which makes a
 	// clone known from any clone.
 	readonly scriptFile: string;
@@ -20,11 +21,18 @@ export type WorktreesAddressSetup = {
 export class WorktreesAddress {
 	readonly #record: PortalRecord;
 	readonly #cloneReader: CloneReader;
+	readonly #worktreeSessions: WorktreeSessions;
 	readonly #command: string;
 
-	constructor({ record, cloneReader, scriptFile }: WorktreesAddressSetup) {
+	constructor({
+		record,
+		cloneReader,
+		worktreeSessions,
+		scriptFile,
+	}: WorktreesAddressSetup) {
 		this.#record = record;
 		this.#cloneReader = cloneReader;
+		this.#worktreeSessions = worktreeSessions;
 		this.#command = `python3 ${shellQuoted(scriptFile)} install`;
 	}
 
@@ -47,7 +55,7 @@ export class WorktreesAddress {
 	}
 
 	async #listedAnswerOf(project: string, listing: Listing): Promise<object> {
-		const answers = await worktreeAnswersFor(this.#record, project);
+		const answers = await this.#worktreeSessions.answersFor(project);
 		return {
 			clone: listing.clone,
 			worktrees: listing.worktrees.map((listed) => answers.answer(listed)),

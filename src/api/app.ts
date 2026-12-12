@@ -17,8 +17,15 @@ import { requireJsonOnWrites, requireOwnHost } from "./door-checks.ts";
 import { logAtTheDoor } from "./door-log.ts";
 import { EpicAddresses } from "./epic-addresses.ts";
 import { FindingAddresses } from "./finding-addresses.ts";
+import type { Folders } from "./folders.ts";
 import { HelpAddress } from "./help-address.ts";
 import type { HelpPages } from "./help-pages.ts";
+import {
+	KeptSampleAnswers,
+	NO_SAMPLE_ANSWERS,
+	type SampleAnswersSource,
+	type SampleRunSetup,
+} from "./kept-sample-answers.ts";
 import { MessageAddresses } from "./message-addresses.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -37,6 +44,7 @@ import {
 import type { ReportLines } from "./report-lines.ts";
 import { RepositoryAddresses } from "./repository-addresses.ts";
 import { RetrospectiveAddresses } from "./retrospective-addresses.ts";
+import { ScenarioRoutes } from "./scenario-routes.ts";
 import { SearchAddress } from "./search-address.ts";
 import { SessionAddresses } from "./session-addresses.ts";
 import { recordSignOfLifeOnReads } from "./session-reads.ts";
@@ -52,6 +60,7 @@ import { WorkItemAddresses } from "./work-item-addresses.ts";
 import { WorkItemChanges } from "./work-item-changes.ts";
 import { WorktreeChangeAddresses } from "./worktree-change-addresses.ts";
 import { WorktreeReportsAddress } from "./worktree-reports-address.ts";
+import { WorktreeSessions } from "./worktree-sessions.ts";
 import { WorktreesAddress } from "./worktrees-address.ts";
 
 // The MCP tools of a project, served over HTTP.
@@ -117,9 +126,14 @@ export type AppSetup = {
 	readonly worktreeScript: WorktreeScript;
 	// The whole path of the portal's own copy of the worktree script.
 	readonly worktreeScriptFile: string;
+	// Whether a folder of a clone is there, outside the script.
+	readonly folders: Folders;
 	// The line of text for each address, which GET /addresses joins with the
 	// app's routes.
 	readonly addressLines: AddressLines;
+	// What makes the portal whose answers GET /addresses shows. Left out, no
+	// address has an answer.
+	readonly sampleRun?: SampleRunSetup;
 	// The MCP tools call the REST API inside the process, so they are built
 	// over it.
 	readonly buildMcpEndpoint: (api: Hono<PortalEnv>) => McpEndpoint;
@@ -146,7 +160,9 @@ export function buildApp({
 	helpPages,
 	worktreeScript,
 	worktreeScriptFile,
+	folders,
 	addressLines,
+	sampleRun,
 	buildMcpEndpoint,
 	buildPages,
 	buildTelegramTimer,
@@ -161,7 +177,9 @@ export function buildApp({
 		helpPages,
 		worktreeScript,
 		worktreeScriptFile,
+		folders,
 		addressLines,
+		samples: samplesOf({ sampleRun, addressLines, logger }),
 		routesOfApp: () => app.routes,
 	});
 	const mcp = buildMcpEndpoint(api);
@@ -249,8 +267,31 @@ type ApiSetup = Pick<
 	| "helpPages"
 	| "worktreeScript"
 	| "worktreeScriptFile"
+	| "folders"
 	| "addressLines"
-> & { readonly routesOfApp: RoutesOfApp };
+> & {
+	readonly samples: SampleAnswersSource;
+	readonly routesOfApp: RoutesOfApp;
+};
+
+// The run of the scenario on the sample portal, at the addresses of the API
+// that have a line.
+function samplesOf({
+	sampleRun,
+	addressLines,
+	logger,
+}: Pick<
+	AppSetup,
+	"sampleRun" | "addressLines" | "logger"
+>): SampleAnswersSource {
+	if (sampleRun === undefined) {
+		return NO_SAMPLE_ANSWERS;
+	}
+	const routes = new ScenarioRoutes(
+		addressLines.api.flatMap(({ lines }) => lines),
+	);
+	return new KeptSampleAnswers({ ...sampleRun, routes, logger });
+}
 
 // The REST API on its own, without the door: it answers its refusals itself,
 // so that it can be called inside the process.
@@ -263,7 +304,9 @@ function buildApi({
 	helpPages,
 	worktreeScript,
 	worktreeScriptFile,
+	folders,
 	addressLines,
+	samples,
 	routesOfApp,
 }: ApiSetup): Hono<PortalEnv> {
 	const api = new Hono<PortalEnv>();
@@ -288,17 +331,22 @@ function buildApi({
 	new TimelineAddress(record).addTo(api);
 	new TotalsAddress(record).addTo(api);
 	new RepositoryAddresses(record).addTo(api);
-	new CloneAddress({ record, worktreeScript }).addTo(api);
+	new CloneAddress({ record, worktreeScript, folders }).addTo(api);
 	new WorktreeReportsAddress(record).addTo(api);
-	const cloneReader = new CloneReader(record, worktreeScript);
+	const cloneReader = new CloneReader({ record, worktreeScript, folders });
+	const worktreeSessions = new WorktreeSessions(record, folders);
 	new WorktreesAddress({
 		record,
 		cloneReader,
+		worktreeSessions,
 		scriptFile: worktreeScriptFile,
 	}).addTo(api);
-	new WorktreeChangeAddresses({ record, cloneReader, worktreeScript }).addTo(
-		api,
-	);
+	new WorktreeChangeAddresses({
+		record,
+		cloneReader,
+		worktreeSessions,
+		worktreeScript,
+	}).addTo(api);
 	new RetrospectiveAddresses(record).addTo(api);
 	new SearchAddress(record).addTo(api);
 	new HelpAddress(helpPages).addTo(api);
@@ -312,6 +360,7 @@ function buildApi({
 		clock: record.log,
 		lines: addressLines,
 		routesOfApp,
+		samples,
 	}).addTo(api);
 	api.notFound(answerNoAddress);
 	api.onError(answerRefusal(record.projects));
