@@ -478,6 +478,10 @@ The page of pages and API was added with AP-243: every page and every address th
 answers at, each with a line that says what it does. "The page of pages and API
 (AP-243)" above has it.
 
+The Activity page of all projects was designed on 2026-12-12, with AP-297, and is not
+built: what is happening now in every project, on one page.
+[The Activity page of all projects](all-projects-activity.md) has it.
+
 ### 1. Projects
 
 The list of projects. For each one:

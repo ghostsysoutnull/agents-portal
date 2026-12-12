@@ -24,6 +24,7 @@ When the human last spoke to a session, and how full its context is, were added 
 agreed on 2026-12-09, on a sample the human agreed.
 Help pages were added and agreed on 2026-12-11, at the human's word.
 Messages from an agent were added and agreed on 2026-12-12, at the human's word.
+What is happening now in all projects was added and agreed on 2026-12-12.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
@@ -63,7 +64,7 @@ Agreed on 2026-12-04.
 | Overhead | The portal's own share of each session's tokens. |
 | Human views | Pages that show: where a project stands, what is happening in it now, each defect with its cause, and cost, time and defects for each kind of work by model and effort. The page of what is happening now updates itself. Added on 2026-12-07: that page has a timeline of the live sessions, for when several work at once. "The timeline" below has it in full. Added on 2026-12-09: the timeline says how fast the project spends now. "The speedometer" below has it in full. Added on 2026-12-09, at the human's word, after a review found no list of the pages and no way from one page to another but through the Project page: every page has a row of links to the Projects page and to the project's Activity, Quality and Worktrees pages; one page lists every page and every address the portal answers at, each with a line that says what it does; a page lists all of a project's sessions; and an address that is not found shows a page with links back. [The review of the addresses](../design/addresses-review.md) has what was found. |
 | Access | An MCP server for agents. A REST API that covers everything the pages show and everything agents do. |
-| Projects | Several projects in one flat list. |
+| Projects | Several projects in one flat list. Added on 2026-12-12: one page shows what is happening now in all of them. "What is happening now in all projects" below has it in full. |
 | Setup by agents | An agent creates a project and sets up its repository. The human's only steps belong to Claude Code: approving the repository's MCP server once, and switching telemetry on once per machine. Added on 2026-12-07: one step that belongs to the terminal, once per machine, so that a tab shows a session's title: in Windows Terminal, turning off "Suppress title changes" for the profile. Every other action in the portal is open to agents too. Rare actions such as setup add no weight to an ordinary session. |
 | The record | Nothing recorded is erased. Removing means archiving, and every change is itself recorded. |
 | Telegram | Added on 2026-12-06. The human follows a project and answers the agents' questions on Telegram, while a switch on the Activity page is on. Added on 2026-12-07: every question an agent asks is recorded and shown on the pages, with the switch on or off, and one page for the whole portal shows the connection, each project's switch, when and why Telegram was not reached, and the questions with their answers. Added on 2026-12-12: an agent sends the human a message that needs no answer. "Telegram" below has it in full. |
@@ -643,6 +644,43 @@ written for an agent, in the skills' text and in the code, and on no page a huma
 1. The link "Help" and the first page, "A new project on the portal".
 2. The other six pages.
 
+## What is happening now in all projects
+
+Added and agreed on 2026-12-12, at the human's word, with AP-297. With sessions at
+work in two projects at once, Agents Portal and Island City, the human kept two pages of
+what is happening now open, one for each project. Nothing showed the sessions of all
+projects side by side, or which of them, in any project, had stopped for the human.
+
+- **One page shows what is happening now in every project.** It is for watching: every
+  live session of every project on one screen, and which of them wait for the human. It
+  is not for reading back what happened.
+- **First, who waits for the human:** each question of a live session, of any project,
+  that waits for its answer, with its project, its session and since when it waits. With
+  none it says so.
+- **Then one timeline:** a lane for each live session, the lanes grouped under each
+  project's name, all on one scale of time. A lane shows what it shows on its project's
+  page: the work item the session holds, its runs, the marks of what happened, a
+  question that waits, how long ago the human spoke to it, and how full its context is.
+- **It says how fast all projects spend now:** one figure for all projects together,
+  with its trace over the timeline's minutes, and one figure for each project beside its
+  name. Each lane keeps its session's own figure.
+- **Then the work under way:** each work item that a session holds, with its project,
+  its session and for how long.
+- **Last, one short feed:** the last things that happened in any project, newest first,
+  each line with its project.
+- **A project with no live session** has one line under its name that says so, and no
+  lane. An archived project is not on the page.
+- **It updates every 5 seconds,** as a project's page of what is happening now does, and
+  the timeline moves as it does there.
+- **It is a page of no project.** Every page's row of links has it, after "All
+  projects".
+- **It comes from the record.** The agents do nothing for it, and the portal answers it
+  through the API, as it does everything a page shows.
+- **Not on it:** each run with its tokens and its money, the sessions found dead, the
+  work items finished today, and the Telegram switch. A project's own page of what is
+  happening now has them, one click from the project's name. Groups of projects, and
+  the figures of several projects added up over a stretch of time, stay under "Later".
+
 ## Later
 
 | What | Why it waits |
@@ -651,7 +689,7 @@ written for an agent, in the skills' text and in the code, and on no page a huma
 | Links from items to pull requests | The item id in a pull request's title is enough to start with. The portal does not create pull requests; agents use their own tools. Commits were in this row until 2026-12-05. |
 | The files a commit changed, and the lines it added and removed | The first line of its message says what it is for. |
 | Commits on a slice's page | Each of the slice's work items shows its own. |
-| Groups of projects, their nesting and roll-up | One human with a few projects can read them one by one. |
+| Groups of projects, their nesting and roll-up | One human with a few projects can read them one by one. Since 2026-12-12 one page shows what is happening now in all projects; groups, and figures of several projects added up over a stretch of time, stay here. |
 | A timeline of a past stretch of time, or of sessions that ended | Added on 2026-12-07. The timeline shows the live sessions and the last 30 minutes at most. A session's own page tells what it did. Since 2026-12-09 this holds for the timeline's spending too. |
 | A limit on the spending, and a warning when it is passed | Added on 2026-12-09. The timeline shows how fast the project spends, and the human judges it. What is too fast is not known yet: the first figures are of one evening. |
 | Waiting split by cause | The first version shows waiting as one total. Showing waiting on a human apart comes next. |
