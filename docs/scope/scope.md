@@ -23,7 +23,7 @@ human agreed.
 When the human last spoke to a session, and how full its context is, were added and
 agreed on 2026-12-09, on a sample the human agreed.
 Help pages were added and agreed on 2026-12-11, at the human's word.
-Messages from an agent were added on 2026-12-12, at the human's word.
+Messages from an agent were added and agreed on 2026-12-12, at the human's word.
 
 Scope orders the [vision](../vision/vision.md). It says what the first version includes,
 what comes later and what stays out. It does not change the vision.
