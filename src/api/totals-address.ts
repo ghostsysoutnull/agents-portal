@@ -2,6 +2,7 @@ import type { Hono } from "hono";
 import { z } from "zod";
 import { answer } from "./came-back.ts";
 import { readQuery } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 
@@ -19,7 +20,11 @@ export class TotalsAddress {
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
-		api.get("/projects/:project/totals", (context) => this.#get(context));
+		api.get(
+			"/projects/:project/totals",
+			takes({ query: TotalsQuery }),
+			(context) => this.#get(context),
+		);
 	}
 
 	#get(context: ProjectContext): Response {

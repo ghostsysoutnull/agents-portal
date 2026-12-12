@@ -18,6 +18,7 @@ import { answer } from "./came-back.ts";
 import { sessionNumber, title, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
 import { groupTitlesOf } from "./group-titles-of.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import { namedAmong } from "./number-and-title.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -109,11 +110,25 @@ export class GroupAddresses<Field extends GroupField> {
 	addTo(api: Hono<PortalEnv>): void {
 		const groups = `/projects/:project/${this.#side.plural}`;
 		api.get(groups, (context) => this.getAll(context));
-		api.post(groups, (context) => this.#create(context));
+		api.post(groups, takes({ body: NewGroupBody }), (context) =>
+			this.#create(context),
+		);
 		api.get(`${groups}/:number`, (context) => this.#get(context));
-		api.post(`${groups}/:number/edit`, (context) => this.#edit(context));
-		api.post(`${groups}/:number/archive`, (context) => this.#archive(context));
-		api.post(`${groups}/:number/restore`, (context) => this.#restore(context));
+		api.post(
+			`${groups}/:number/edit`,
+			takes({ body: GroupEditBody }),
+			(context) => this.#edit(context),
+		);
+		api.post(
+			`${groups}/:number/archive`,
+			takes({ body: ArchivingBody }),
+			(context) => this.#archive(context),
+		);
+		api.post(
+			`${groups}/:number/restore`,
+			takes({ body: ArchivingBody }),
+			(context) => this.#restore(context),
+		);
 	}
 
 	getAll(context: ProjectContext): Response {

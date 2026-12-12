@@ -7,8 +7,9 @@ import {
 } from "../record/event.ts";
 import { actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
-import { folder, sessionNumber } from "./fields.ts";
+import { COMMIT_ID_EXAMPLE, folder, sessionNumber } from "./fields.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { recordSignOfLifeIfNamed } from "./work-item-addresses.ts";
@@ -36,7 +37,8 @@ const commit = z
 	.regex(
 		/^[0-9a-f]{7,40}$/,
 		"a commit is 7 to 40 characters, each a digit or a letter from a to f",
-	);
+	)
+	.meta({ examples: [COMMIT_ID_EXAMPLE] });
 
 const steps = z.enum(STEPS_OUTCOMES);
 
@@ -125,8 +127,10 @@ export class WorktreeReportsAddress {
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
-		api.post("/projects/:project/worktrees/reports", (context) =>
-			this.#takeReport(context),
+		api.post(
+			"/projects/:project/worktrees/reports",
+			takes({ body: Report }),
+			(context) => this.#takeReport(context),
 		);
 	}
 

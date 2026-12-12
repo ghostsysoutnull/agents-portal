@@ -6,6 +6,7 @@ import { answer } from "./came-back.ts";
 import { commitAnswer } from "./commit-answer.ts";
 import { commitId, instant, text } from "./fields.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 
@@ -35,7 +36,8 @@ const githubWeb = z
 	.refine(
 		isGitHubRepository,
 		"a remote's web is https://github.com/, its owner, / and its repository",
-	);
+	)
+	.meta({ examples: ["https://github.com/owner/repository"] });
 
 function isGitHubRepository(web: string): boolean {
 	const parts = GITHUB_REPOSITORY.exec(web)?.slice(1) ?? [];
@@ -87,7 +89,9 @@ export class RepositoryAddresses {
 	addTo(api: Hono<PortalEnv>): void {
 		const repository = "/projects/:project/repository";
 		api.get(repository, (context) => this.#getRepository(context));
-		api.post(repository, (context) => this.#takeState(context));
+		api.post(repository, takes({ body: RepositoryStateBody }), (context) =>
+			this.#takeState(context),
+		);
 		api.get("/projects/:project/commits", (context) =>
 			this.#getCommits(context),
 		);

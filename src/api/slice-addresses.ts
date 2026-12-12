@@ -5,6 +5,7 @@ import { actorFor } from "./actors.ts";
 import { sessionNumber, sliceNumber } from "./fields.ts";
 import { GroupAddresses } from "./group-addresses.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { recordSignOfLifeIfNamed } from "./work-item-addresses.ts";
@@ -40,8 +41,10 @@ export class SliceAddresses {
 
 	addTo(api: Hono<PortalEnv>): void {
 		this.#groups.addTo(api);
-		api.post("/projects/:project/slice-order", (context) =>
-			this.#setOrder(context),
+		api.post(
+			"/projects/:project/slice-order",
+			takes({ body: SliceOrder }),
+			(context) => this.#setOrder(context),
 		);
 	}
 

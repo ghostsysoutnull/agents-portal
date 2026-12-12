@@ -14,9 +14,32 @@ export type NoLineAnswer = {
 	readonly address: string;
 };
 
+// A row of the table of what an address takes, such as itemsDone[].item.
+export type FieldAnswer = {
+	readonly name: string;
+	readonly fits: string;
+	readonly values?: readonly unknown[];
+	readonly needed: boolean;
+	readonly rule?: string;
+};
+
+// A query or a body an address takes, with a made sample of it.
+export type TakenPartAnswer = {
+	readonly fields: readonly FieldAnswer[];
+	readonly rules: readonly string[];
+	readonly sample: unknown;
+};
+
+export type TakesAnswer = {
+	readonly query?: TakenPartAnswer;
+	readonly body?: TakenPartAnswer;
+};
+
 export type AddressAnswer = NoLineAnswer & {
 	readonly what: string;
 	readonly needsQuery?: string;
+	// Only for an address of the API that names what it takes.
+	readonly takes?: TakesAnswer;
 };
 
 export type GroupAnswer = {

@@ -323,9 +323,196 @@ The page reads it. It needs no project, and answers on a portal with none.
   chosen project's key in place of `{project}`; what is written stays `{project}`. With
   no project chosen, an address with `{project}` is text.
 - **The page's own row, `/api`, is no link.** It is the page.
-- **An address that writes is text,** never a link and never a button: the pages only
-  show.
+- **An address that writes is text,** never a link and never a button that calls it: the
+  pages only show. Since AP-303 it has buttons that copy, which call nothing.
 - **The page does not update itself.** It says when it was loaded, as the others do.
+
+## What each address takes (AP-303)
+
+Added on 2026-12-12, with AP-303, on a sample the human agreed:
+[what each address takes and answers](samples/pages-and-api-inputs-and-answers-look.html).
+Until then a row said what an address does, and its fields were found by reading the
+code. The sample has the look of three work items. AP-303 builds the fold with the
+fields, the rules and the request sample, the buttons that copy, and the mark after an
+address. "Its answer", a fold on an address that takes nothing, and a `GET` of one thing
+that names a real one come with AP-304. The filter, the jumps, the line on refusals and
+the event log's link come with AP-305. What the sample cannot show is here.
+
+**An address names what it takes where its route is added**
+
+- **An address whose code checks a query or a body names that schema at its route,** in
+  a step of its own before the address's code: the query, the body, or both. The code
+  goes on checking with `readQuery` and `readBody`, as before.
+- **`readQuery` and `readBody` refuse a schema that the route did not name.** It is a
+  fault, answered as any fault is, with 500. So no address checks an input that it does
+  not name, and the tests of each address hold it, since each calls its address.
+- **An address that names a schema and never checks with it** is not caught: the reviewer
+  of the diff reads each route for it, once, with this work item.
+- **`GET /addresses` reads what is named from the API's own table of routes,** not from
+  the whole app's. Tried on 2026-12-12 on this machine with hono 4.13.23, with a script
+  that mounts an app with its own `onError` in another and reads `routes` of both: a
+  mark on a step is kept in the mounted app's own table, and is lost in the table of the
+  app it is mounted in, because Hono wraps each route of an app that has its own
+  `onError` when it mounts it. The API has its own.
+- **An address that names nothing has no `takes`.** That holds for every address
+  outside the API too: the pages, and the three "For agents and Claude Code". The intake
+  of telemetry names its schema as the others do, so that `readBody` goes on working
+  there, and still has no `takes`: it is not in the API's table.
+- **The query `session` is in no fold.** Every `GET` under a project may name
+  `?session=` and a session's number, and is then a sign of life of that session. It is
+  read in a step before the addresses, with no route of its own. That step checks
+  without `readQuery`, and names nothing.
+- **What an address takes is worked out once, at the first answer, and kept,** not at
+  each answer: the schemas do not change while the portal runs. At the first answer
+  every address is in the table, whichever was added last.
+- **A named schema is the very one the code checks with:** the two are compared as the
+  same thing, not by their fields. The check comes before the body is read, so that a
+  body that is no JSON does not hide it.
+
+**What `GET /addresses` gains**
+
+An address that names a query or a body has `takes`, with `query`, `body` or both. Each
+has its `fields`, its `rules` and its `sample`:
+
+```json
+{
+  "method": "POST",
+  "address": "/api/projects/{project}/items",
+  "what": "Creates a work item of any kind, a defect included.",
+  "takes": {
+    "body": {
+      "fields": [
+        { "name": "kind", "fits": "one of", "values": ["feature", "defect", "task"], "needed": true },
+        { "name": "title", "fits": "text, not empty", "needed": true,
+          "rule": "a title is one line: write it without a line break" },
+        { "name": "slice", "fits": "whole number from 1", "needed": false }
+      ],
+      "rules": ["a claim needs the session that claims", "a name comes with a claim"],
+      "sample": { "kind": "feature", "title": "text", "slice": 1 }
+    }
+  }
+}
+```
+
+- **The fields are read from the schema itself,** as `z.toJSONSchema` gives it for what
+  comes in, in the schema's order. Tried on 2026-12-12 on zod 4.6.7 with a script on a
+  copy of the schema of a new work item: it gives each field's kind, the fields that are
+  needed, the values of a choice, a least length and a least number.
+- **`fits` says what fits, in these words:**
+
+  | What the schema has | `fits` |
+  | --- | --- |
+  | A text | `text` |
+  | A text of one character at least | `text, not empty` |
+  | A choice of several values | `one of`, with the values in `values` |
+  | One value only | `only`, with that value in `values` |
+  | A whole number above 0 | `whole number from 1` |
+  | A whole number of 0 or more | `whole number from 0` |
+  | Any other number | `number` |
+  | A number with a least | `number from 0`, with its least |
+  | True or false | `true or false` |
+  | A moment | `time, such as 2026-12-12T15:05:11Z` |
+  | A list | `list, each: ` and what fits an entry |
+  | A list with a least | the same, and `, 1 at least` with its least |
+  | A list with a most | the same, and `, 200 at most` with its most |
+  | A thing with fields of its own | `object` |
+  | Any of them that may also be null | the same, and `, or null` |
+
+- **A field inside an object or a list of objects is a row of its own,** after the row
+  of what holds it, named by its path: `itemsDone[].item` for the `item` of each entry
+  of the list `itemsDone`, `state.branch` for a field of an object.
+- **A body that is one of several shapes,** told apart by one field, as the report of
+  the worktree script is by `what`: each field of any shape is listed once, in the order
+  the shapes have them. The field that tells them apart is `one of` with every shape's
+  value. A field that not every shape has is not needed. The part's `rules` then start
+  with "which fields are needed depends on what", with that field's name. The field is
+  read from the schema, which names it. A field with the same one value in every shape
+  is `only` with that value. A body of several shapes that names no such field has its
+  fields listed the same way, and no such rule.
+- **A text with a most, or of a kind such as an email address,** has no words in the
+  table. A text with a pattern is a `text`, and its `rule` says the pattern in the
+  code's words, when the code gives it words.
+- **A shape with no words in the table** has the word `value`. A test goes through every
+  schema that has a `takes`, those of the API's own table and no other, and fails for
+  one, and says which field of which address. The intake of telemetry is not among
+  them: its schema has such a shape.
+- **`needed`** is true for a field the schema refuses to do without. For a field inside
+  an object or a list, it says whether what holds it refuses to do without it.
+- **A body with no field** has an empty list of `fields` and the sample `{}`.
+- **`rule`** is there for a field whose schema has a check with words of its own, such
+  as a title's "a title is one line: write it without a line break": the words as the
+  code has them. With several such checks, their words are joined with "; ".
+- **`rules`** are the words of the checks that hold across fields, in the code's order.
+  A part with none has an empty list. Tried on 2026-12-12 on zod 4.6.7, with the same
+  script: a schema's `_zod.def.checks` has each check with its words, a field's pattern
+  and a rule across fields alike. A check whose words cannot be read, because the code
+  makes them from what came in, is left out, and the answer stays whole.
+- **`sample`** has every field, each with a made value of its kind: `"text"` for a text,
+  the least number that fits, `true`, the first value of a choice, the one value, a list
+  with one entry, an object with every field of its own, and `"2026-01-01T00:00:00Z"`
+  for a moment. Null is never made. For a body of several shapes it is the first shape.
+- **In a query's sample every value is a text,** as it stands in an address: `"minutes":
+  "2"`.
+- **A made value that does not fit has an example in the code.** A text with a pattern,
+  such as a commit's id or a folder, and a body whose rules across fields refuse the
+  made one, such as a placing, which takes a slice or an epic and not both: the schema
+  carries an example, and the sample uses it in place of the made value. A test holds
+  it: the sample of every query and body that has a `takes` fits its own schema.
+- **A sample fits its schema, and no more.** The portal may still refuse it for what the
+  record holds: finishing with a cause is refused for a work item that is no defect.
+  AP-304, which sends the samples to a portal, settles those.
+- **`needsQuery` stays as it is.**
+
+**The page**
+
+- **A row stays one line.** For an address with `takes`, the row's line is what opens
+  its fold: a click on the line or on the arrow in a box at its end. An address without
+  `takes` has no arrow and no fold, and looks as before.
+- **The tip on the line** says what the address takes, then ". Click for what it
+  takes.": "Takes a body of 8 fields, 3 needed", "Takes 3 queries, none needed", "Takes
+  1 query, 1 needed", "Takes a body of 1 field, none needed". The counts are of the rows
+  of the table. A body with no field reads "Takes an empty body", and its fold has no
+  table. With both, the two are joined with " and ": "Takes 1 query, none needed
+  and a body of 2 fields, 1 needed".
+- **The fold has, for a query and then for a body:** the table, with the heads "Query"
+  or "Field", "What fits" and "Needed", and under "Also", the `rules`, when there are
+  any. Then, once for the whole request, "Sample". No address takes both today.
+- **"What fits" shows `fits`,** then each of `values` in the look of code, and under
+  them the `rule` in the muted colour. "Needed" reads "yes" or "no".
+- **The request sample is the method and the address,** with the chosen project's key in
+  place of `{project}`, and every other part as it is written. A query's sample follows
+  as `?` and the fields joined with `&`, each value written as an address needs it. A
+  body's sample follows on the next lines, as JSON with an indent of two spaces. With no
+  project chosen, `{project}` stays.
+- **The sample of a `GET` is a link** when its address's only part to fill is
+  `{project}`, or it has none, and a project is chosen where one is needed. It leads to
+  the address with the sample's query. So the search's sample is a link, though its
+  address is none: the sample carries the query the address needs.
+- **Beside "Sample" stand two buttons.** "Copy address" for a `GET`: the whole address,
+  with where the portal answers and the sample's query. "Copy body" for a `POST`: the
+  JSON. Then "Copy as curl" for both: `curl '<the whole address>'` for a `GET`, and for
+  a `POST` three lines, `curl -X POST '<the whole address>' \`, then
+  `  -H 'Content-Type: application/json' \`, then `  -d '<the body>'`. A `'` inside a
+  body is written `'\''`, and one inside an address `%27`, so that the command stays
+  whole. When a part of the address is left to fill, such as `{item}`, the command has
+  `-g` after `curl`, so that curl sends the braces as written and takes them for no
+  pattern of its own.
+- **After every address with a method stands a mark of two squares,** in the panels
+  "API" and "For agents and Claude Code": it copies the whole address, with the chosen
+  project's key in place of `{project}`. The panel "With no line yet" has it too. The
+  rows of the panel "Pages" have none.
+- **Where the portal answers is read in the browser,** from the page's own address, so
+  that what is copied is right on any port.
+- **A button that copied reads "Copied" in green** for about a second and a half, and
+  the mark shows a tick. When the browser refuses, it reads "Not copied" in red, and the
+  mark shows a cross.
+- **The panel "API" gains a line under its first,** in the same small muted look: "Every
+  GET of a project also takes the query `session`, a session's number: the read then
+  counts as that session's sign of life." The human's choice did not name it. It is one
+  line in place of a row in the fold of some forty addresses.
+- **No fold is open when the page loads,** and a reload closes them.
+- **Copying changes nothing on the portal,** so "Pages only show" holds. The page has a
+  script for it, its first.
 
 ## The page for an address that is not there (AP-244)
 

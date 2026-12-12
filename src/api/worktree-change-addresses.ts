@@ -15,6 +15,7 @@ import { CloneNotReadError } from "./clone-not-read-error.ts";
 import type { CloneReader } from "./clone-reader.ts";
 import { sessionNumber } from "./fields.ts";
 import { parseInput, readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import { NoCloneKnownError } from "./no-clone-known-error.ts";
 import type {
 	PortalEnv,
@@ -74,11 +75,17 @@ export class WorktreeChangeAddresses {
 
 	addTo(api: Hono<PortalEnv>): void {
 		const worktrees = "/projects/:project/worktrees";
-		api.post(worktrees, (context) => this.#make(context));
-		api.post(`${worktrees}/:name/bring-up-to-date`, (context) =>
-			this.#bringUpToDate(context),
+		api.post(worktrees, takes({ body: Making }), (context) =>
+			this.#make(context),
 		);
-		api.post(`${worktrees}/:name/remove`, (context) => this.#remove(context));
+		api.post(
+			`${worktrees}/:name/bring-up-to-date`,
+			takes({ body: Change }),
+			(context) => this.#bringUpToDate(context),
+		);
+		api.post(`${worktrees}/:name/remove`, takes({ body: Change }), (context) =>
+			this.#remove(context),
+		);
 	}
 
 	// No session can work in a worktree that is not there yet.

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { answer } from "./came-back.ts";
 import { searchText, workItemKind, workItemStatus } from "./fields.ts";
 import { readQuery } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { sessionNamesOf } from "./session-names.ts";
@@ -22,7 +23,11 @@ export class SearchAddress {
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
-		api.get("/projects/:project/search", (context) => this.#find(context));
+		api.get(
+			"/projects/:project/search",
+			takes({ query: SearchQuery }),
+			(context) => this.#find(context),
+		);
 	}
 
 	#find(context: ProjectContext): Response {

@@ -4,6 +4,7 @@ import type { Message } from "../record/messages.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
 import { sessionNumber } from "./fields.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { sessionNamesOf } from "./session-names.ts";
@@ -27,7 +28,9 @@ export class MessageAddresses {
 	addTo(api: Hono<PortalEnv>): void {
 		const messages = "/projects/:project/messages";
 		api.get(messages, (context) => this.#getAll(context));
-		api.post(messages, (context) => this.#tell(context));
+		api.post(messages, takes({ body: NewMessageInput }), (context) =>
+			this.#tell(context),
+		);
 	}
 
 	#getAll(context: ProjectContext): Response {

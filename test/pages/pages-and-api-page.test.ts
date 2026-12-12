@@ -36,12 +36,18 @@ function panelOf(page: string, heading: string): string {
 	return page.slice(start, page.indexOf("</section>", start));
 }
 
+// The mark after an address, which copies it.
+const MARK = '<button type="button" class="copy icon"[^>]*>.*?</button>';
+
 // The address cell of the row whose address is written as given: its link,
 // or none when it is text.
 function linkOf(page: string, written: string): string | undefined {
 	const cells = [
 		...page.matchAll(
-			/<td>(?:<a class="address" href="(?<link>[^"]*)"><code>(?<linked>.*?)<\/code><\/a>|<code class="address">(?<text>.*?)<\/code>)<\/td>/g,
+			new RegExp(
+				`<td>(?:<a class="address" href="(?<link>[^"]*)"><code>(?<linked>.*?)</code></a>|<code class="address">(?<text>.*?)</code>)(?:${MARK})?</td>`,
+				"g",
+			),
 		),
 	];
 	const cell = cells.find(
@@ -65,7 +71,7 @@ test("the page of pages and API is at /api, with its heading and the counts of t
 	);
 });
 
-test("the head says when the page was loaded, and the page does not update itself", async () => {
+test("the head says when the page was loaded, and the page does not update itself: its one script copies and calls nothing", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const page = await pageOf(portal, "/api");
@@ -74,7 +80,10 @@ test("the head says when the page was loaded, and the page does not update itsel
 		page,
 		/<span class="muted">As of<\/span> <span class="clock time">12<span class="colon">:<\/span>00/,
 	);
-	assert.doesNotMatch(page, /<script/);
+	const scripts = page.match(/<script>[\s\S]*?<\/script>/g) ?? [];
+	assert.equal(scripts.length, 1);
+	assert.match(scripts[0] ?? "", /navigator\.clipboard\.writeText/);
+	assert.doesNotMatch(scripts[0] ?? "", /fetch\(|location\.reload|setInterval/);
 });
 
 test("with no project in the address the links open the answers of the project created first, and the others follow it", async () => {
@@ -245,11 +254,14 @@ test("the activity of all projects is listed after the standings, with its line,
 	const standings = rows.findIndex(
 		([, address]) => address === "/api/standings",
 	);
-	assert.deepEqual(rows[standings + 1], [
-		"GET",
-		"/api/activity",
-		"The last minutes of the live sessions of every project, and how fast all projects and each project spend now.",
-	]);
+	const [method, address, line] = rows[standings + 1] ?? [];
+	assert.deepEqual([method, address], ["GET", "/api/activity"]);
+	// The row's line opens a fold, since the address takes a query: the cell
+	// holds the line, then the fold's table.
+	assert.match(
+		line ?? "",
+		/^The last minutes of the live sessions of every project, and how fast all projects and each project spend now\./,
+	);
 	assert.equal(linkOf(page, "/api/activity"), "/api/activity");
 });
 
@@ -278,7 +290,9 @@ test("the line of the address of a project's sessions says each has its cost and
 
 	assert.match(
 		panelOf(page, "API"),
-		/<code>\/api\/projects\/<span class="part">\{project\}<\/span>\/sessions<\/code><\/a><\/td><td>Every session: live, ended and dead, each with its cost and its working time\.<\/td>/,
+		new RegExp(
+			`<code>/api/projects/<span class="part">\\{project\\}</span>/sessions</code></a>${MARK}</td><td>Every session: live, ended and dead, each with its cost and its working time\\.</td>`,
+		),
 	);
 });
 
@@ -295,7 +309,7 @@ test("an address with a part other than the project, or that needs a query, is t
 	assert.equal(linkOf(page, "/api/projects/{project}/search"), undefined);
 });
 
-test("an address that writes is text, never a link and never a button", async () => {
+test("an address that writes is text, never a link and never a button that calls it: the page's buttons copy", async () => {
 	const portal = await portalWithTwoSessions();
 
 	const page = await pageOf(portal, "/api");
@@ -303,7 +317,13 @@ test("an address that writes is text, never a link and never a button", async ()
 	assert.equal(linkOf(page, "/api/projects/{project}/lead"), undefined);
 	assert.equal(linkOf(page, "/mcp/{project}"), undefined);
 	assert.equal(linkOf(page, "/v1/logs"), undefined);
-	assert.doesNotMatch(page, /<button|<form/);
+	assert.doesNotMatch(page, /<form/);
+	const buttons = page.match(/<button[^>]*>/g) ?? [];
+	assert.ok(buttons.length > 0);
+	assert.ok(
+		buttons.every((button) => /class="copy( icon)?"/.test(button)),
+		"every button copies",
+	);
 });
 
 test("the page's own row, /api, is no link", async () => {
@@ -355,7 +375,9 @@ test("the panel API has a row for each group with its count, then the group's ad
 	);
 	assert.match(
 		api,
-		/<tr><td class="method-cell"><span class="mark amber method">POST<\/span><\/td><td><code class="address">\/api\/projects<\/code><\/td><td>Creates a project.<\/td><\/tr>/,
+		new RegExp(
+			`<tr><td class="method-cell"><span class="mark amber method">POST</span></td><td><code class="address">/api/projects</code>${MARK}</td><td><details class="takes"><summary title="[^"]*"><span class="what">Creates a project\\.</span>`,
+		),
 	);
 	assert.match(
 		api,

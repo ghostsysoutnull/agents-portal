@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import type { CameBack } from "./came-back.ts";
+import type { NamedInput } from "./named-input.ts";
 
 export type PortalEnv = {
 	Variables: {
@@ -8,6 +9,8 @@ export type PortalEnv = {
 		session: number | undefined;
 		// Set by a write that recorded nothing and is not to be logged.
 		isNothingRecorded: boolean | undefined;
+		// Set by the step at an address's route that names what it checks.
+		namedInput: NamedInput | undefined;
 	};
 };
 

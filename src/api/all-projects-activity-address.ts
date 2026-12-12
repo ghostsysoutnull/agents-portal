@@ -6,12 +6,14 @@ import { isSpendingKnown } from "../spending-known.ts";
 import { questionsWorkAndFeedOf } from "./all-projects-reads.ts";
 import { allProjectsSpendingOf } from "./all-projects-spending.ts";
 import { answer } from "./came-back.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import {
 	type ProjectTimelineAnswer,
 	projectTimelineOf,
 	readTimelineMinutes,
+	TimelineQuery,
 } from "./project-timeline.ts";
 
 // The colours of the projects, in a fixed order: the seventh project has the
@@ -30,7 +32,9 @@ export class AllProjectsActivityAddress {
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
-		api.get("/activity", (context) => this.#get(context));
+		api.get("/activity", takes({ query: TimelineQuery }), (context) =>
+			this.#get(context),
+		);
 	}
 
 	// The questions, the work and the feeds are read at the clock's time, as

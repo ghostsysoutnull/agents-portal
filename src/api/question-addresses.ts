@@ -4,6 +4,7 @@ import { UnknownQuestionError } from "../record/unknown-question-error.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
 import { sessionNumber, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import type { QuestionHold } from "./question-hold.ts";
@@ -63,11 +64,23 @@ export class QuestionAddresses {
 	addTo(api: Hono<PortalEnv>): void {
 		const questions = "/projects/:project/questions";
 		api.get(questions, (context) => this.#getAll(context));
-		api.post(questions, (context) => this.#ask(context));
-		api.post(`${questions}/:number/answer`, (context) => this.#answer(context));
-		api.post(`${questions}/:number/wait`, (context) => this.#wait(context));
-		api.post(`${questions}/:number/answer-on-page`, (context) =>
-			this.#answerOnPage(context),
+		api.post(questions, takes({ body: NewQuestionInput }), (context) =>
+			this.#ask(context),
+		);
+		api.post(
+			`${questions}/:number/answer`,
+			takes({ body: AnswerInput }),
+			(context) => this.#answer(context),
+		);
+		api.post(
+			`${questions}/:number/wait`,
+			takes({ body: WaitInput }),
+			(context) => this.#wait(context),
+		);
+		api.post(
+			`${questions}/:number/answer-on-page`,
+			takes({ body: PageAnswerInput }),
+			(context) => this.#answerOnPage(context),
 		);
 	}
 

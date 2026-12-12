@@ -2,9 +2,14 @@ import type { Hono } from "hono";
 import { STEP_SECONDS } from "../record/report-steps.ts";
 import { SPENDING_SECONDS } from "../record/spending-reading.ts";
 import { answer } from "./came-back.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
-import { projectTimelineOf, readTimelineMinutes } from "./project-timeline.ts";
+import {
+	projectTimelineOf,
+	readTimelineMinutes,
+	TimelineQuery,
+} from "./project-timeline.ts";
 
 // The last minutes of a project's live sessions, step by step, as the
 // Activity page shows them. Reading it adds no event.
@@ -16,7 +21,11 @@ export class TimelineAddress {
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
-		api.get("/projects/:project/timeline", (context) => this.#get(context));
+		api.get(
+			"/projects/:project/timeline",
+			takes({ query: TimelineQuery }),
+			(context) => this.#get(context),
+		);
 	}
 
 	#get(context: ProjectContext): Response {

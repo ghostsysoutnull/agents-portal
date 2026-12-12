@@ -22,6 +22,7 @@ import { actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
 import { sessionNumber } from "./fields.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { telegramAnswer } from "./telegram-answer.ts";
@@ -69,7 +70,11 @@ export class TelegramAddress {
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
-		api.post("/projects/:project/telegram", (context) => this.#turn(context));
+		api.post(
+			"/projects/:project/telegram",
+			takes({ body: SwitchTurnInput }),
+			(context) => this.#turn(context),
+		);
 	}
 
 	// The turn is recorded before its message is sent, and stays when the

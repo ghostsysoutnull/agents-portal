@@ -6,9 +6,15 @@ import type { Retrospective } from "../record/retrospectives.ts";
 import { UnknownRetrospectiveError } from "../record/unknown-retrospective-error.ts";
 import { UnknownSuggestionError } from "../record/unknown-suggestion-error.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
-import { commitId, sessionNumber, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
+import {
+	COMMIT_ID_EXAMPLE,
+	commitId,
+	sessionNumber,
+	WHOLE_NUMBER_FROM_ONE,
+} from "./fields.ts";
 import { groupTitlesOf } from "./group-titles-of.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import { type SessionNames, sessionNamesOf } from "./session-names.ts";
@@ -50,7 +56,8 @@ const NewSuggestion = z.object({
 });
 
 // In effect takes the commit, helped and withdrawn take why. When two rules
-// are broken, the first is named.
+// are broken, the first is named. A made sample names both, so the example
+// names the commit alone.
 const NewSuggestionState = z
 	.object({
 		session: sessionNumber,
@@ -79,6 +86,9 @@ const NewSuggestionState = z
 	.refine(({ state, why }) => state !== "in-effect" || why === undefined, {
 		message: "in-effect takes no why",
 		path: ["why"],
+	})
+	.meta({
+		examples: [{ session: 1, state: "in-effect", commit: COMMIT_ID_EXAMPLE }],
 	});
 
 type RetrospectiveContext = Context<
@@ -109,14 +119,24 @@ export class RetrospectiveAddresses {
 		api.get(`${retrospectives}/:retrospective`, (context) =>
 			this.#getOne(context),
 		);
-		api.post(retrospectives, (context) => this.#start(context));
-		api.post(`${retrospectives}/kinds`, (context) => this.#makeKind(context));
-		api.post(`${retrospectives}/sort`, (context) => this.#sort(context));
-		api.post(`${retrospectives}/suggestions`, (context) =>
-			this.#suggest(context),
+		api.post(retrospectives, takes({ body: NewStart }), (context) =>
+			this.#start(context),
 		);
-		api.post(`${retrospectives}/suggestions/:suggestion/state`, (context) =>
-			this.#setState(context),
+		api.post(`${retrospectives}/kinds`, takes({ body: NewKind }), (context) =>
+			this.#makeKind(context),
+		);
+		api.post(`${retrospectives}/sort`, takes({ body: NewSorting }), (context) =>
+			this.#sort(context),
+		);
+		api.post(
+			`${retrospectives}/suggestions`,
+			takes({ body: NewSuggestion }),
+			(context) => this.#suggest(context),
+		);
+		api.post(
+			`${retrospectives}/suggestions/:suggestion/state`,
+			takes({ body: NewSuggestionState }),
+			(context) => this.#setState(context),
 		);
 	}
 

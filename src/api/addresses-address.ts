@@ -13,6 +13,8 @@ import {
 	type Route,
 } from "./listed-routes.ts";
 import type { PortalEnv } from "./portal-env.ts";
+import { RouteTakes } from "./route-takes.ts";
+import type { Takes } from "./taken-input.ts";
 
 // The whole app's table of routes, pages included, read at the moment of the
 // answer: the app is put together after the API.
@@ -33,6 +35,7 @@ export class AddressesAddress {
 	readonly #clock: AddressesSetup["clock"];
 	readonly #lines: AddressLines;
 	readonly #routesOfApp: RoutesOfApp;
+	#routeTakes: RouteTakes | undefined;
 
 	constructor({ clock, lines, routesOfApp }: AddressesSetup) {
 		this.#clock = clock;
@@ -41,21 +44,31 @@ export class AddressesAddress {
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
-		api.get("/addresses", (context) => this.#get(context));
+		api.get("/addresses", (context) => this.#get(context, api));
 	}
 
-	#get(context: Context<PortalEnv>): Response {
+	#get(context: Context<PortalEnv>, api: Hono<PortalEnv>): Response {
 		const routes = new ListedRoutes(this.#routesOfApp());
-		const { pages, api, others } = this.#lines;
+		const known = { routes, routeTakes: this.#routeTakesOf(api) };
+		const { pages, others } = this.#lines;
 		return answer(context, {
 			asOf: this.#clock.now(),
 			pages: pages.filter((line) => routes.has(pageRoute(line))).map(pageOf),
-			api: api
-				.map((group) => groupOf(group, routes))
+			api: this.#lines.api
+				.map((group) => groupOf(group, known))
 				.filter(({ addresses }) => addresses.length > 0),
-			others: addressesOf(others, routes),
+			others: addressesOf(others, known),
 			noLine: routes.notIn(this.#namedRoutes()).map(noLineOf),
 		});
+	}
+
+	// Worked out at the first answer, when every address is in the table,
+	// and kept: the schemas do not change while the portal runs. Read from
+	// the API's own table, since the app it is mounted in wraps its routes
+	// and loses what their steps name.
+	#routeTakesOf(api: Hono<PortalEnv>): RouteTakes {
+		this.#routeTakes ??= new RouteTakes(api.routes);
+		return this.#routeTakes;
 	}
 
 	#namedRoutes(): readonly ListedRoute[] {
@@ -76,17 +89,31 @@ function pageOf({ path, name, what }: PageLine) {
 	return { name, address: addressOf(path), what };
 }
 
-function groupOf({ group, lines }: GroupLines, routes: ListedRoutes) {
-	return { group, addresses: addressesOf(lines, routes) };
+// The routes of the whole app, and what the API's own take.
+type KnownRoutes = {
+	readonly routes: ListedRoutes;
+	readonly routeTakes: RouteTakes;
+};
+
+function groupOf({ group, lines }: GroupLines, known: KnownRoutes) {
+	return { group, addresses: addressesOf(lines, known) };
 }
 
-function addressesOf(lines: readonly AddressLine[], routes: ListedRoutes) {
-	return lines.filter((line) => routes.has(line)).map(addressLineOf);
+function addressesOf(
+	lines: readonly AddressLine[],
+	{ routes, routeTakes }: KnownRoutes,
+) {
+	return lines
+		.filter((line) => routes.has(line))
+		.map((line) => addressLineOf(line, routeTakes.findTakes(line)));
 }
 
-// A needsQuery left out is left out of the JSON too.
-function addressLineOf({ method, path, what, needsQuery }: AddressLine) {
-	return { method, address: addressOf(path), what, needsQuery };
+// A needsQuery or a takes left out is left out of the JSON too.
+function addressLineOf(
+	{ method, path, what, needsQuery }: AddressLine,
+	takes: Takes | undefined,
+) {
+	return { method, address: addressOf(path), what, needsQuery, takes };
 }
 
 function noLineOf({ method, path }: ListedRoute) {

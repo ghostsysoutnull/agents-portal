@@ -2,6 +2,7 @@ import type { Context, Hono } from "hono";
 import { LogsBatch } from "../telemetry/logs-batch.ts";
 import { reportsIn } from "../telemetry/reports-in.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import type { ReportLines } from "./report-lines.ts";
@@ -18,7 +19,9 @@ export class TelemetryAddress {
 	}
 
 	addTo(app: Hono<PortalEnv>): void {
-		app.post("/v1/logs", (context) => this.#take(context));
+		app.post("/v1/logs", takes({ body: LogsBatch }), (context) =>
+			this.#take(context),
+		);
 	}
 
 	// Answered the same whatever was dropped, so that Claude Code never sends a

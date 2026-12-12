@@ -12,6 +12,7 @@ import {
 	workItemId,
 } from "./fields.ts";
 import { readBody, readQuery } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import type { ProjectStanding } from "./project-standing.ts";
@@ -47,17 +48,29 @@ export class ProjectAddresses {
 
 	addTo(api: Hono<PortalEnv>): void {
 		api.get("/projects", (context) => this.#getAll(context));
-		api.post("/projects", (context) => this.#create(context));
+		api.post("/projects", takes({ body: NewProject }), (context) =>
+			this.#create(context),
+		);
 		api.get("/projects/:project", (context) => this.#get(context));
 		api.get("/projects/:project/briefing", (context) =>
 			this.#getBriefing(context),
 		);
-		api.post("/projects/:project/lead", (context) => this.#lead(context));
-		api.post("/projects/:project/order", (context) => this.#setOrder(context));
+		api.post("/projects/:project/lead", takes({ body: NewLead }), (context) =>
+			this.#lead(context),
+		);
+		api.post(
+			"/projects/:project/order",
+			takes({ body: OpenWorkOrder }),
+			(context) => this.#setOrder(context),
+		);
 		api.get("/projects/:project/handoffs", (context) =>
 			this.#getHandoffs(context),
 		);
-		api.get("/projects/:project/events", (context) => this.#getEvents(context));
+		api.get(
+			"/projects/:project/events",
+			takes({ query: EventsQuery }),
+			(context) => this.#getEvents(context),
+		);
 	}
 
 	#getAll(context: Context<PortalEnv>): Response {

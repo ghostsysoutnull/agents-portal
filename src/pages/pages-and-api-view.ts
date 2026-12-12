@@ -6,6 +6,8 @@ import type {
 	GroupAnswer,
 	PageAddressAnswer,
 } from "./addresses-answer.ts";
+import { copyMark } from "./copy-buttons.ts";
+import { copyScript } from "./copy-script.ts";
 import { countedHeading } from "./counted-heading.ts";
 import { type Html, html } from "./html.ts";
 import { framedPage } from "./page-frame.ts";
@@ -16,6 +18,7 @@ import {
 	pagesAndApiHead,
 } from "./pages-and-api-head.ts";
 import { panel } from "./panel.ts";
+import { TakesFold } from "./takes-fold.ts";
 import { TimeText } from "./time-text.ts";
 
 const METHOD_COLOURS: Readonly<Record<AddressMethod, string>> = {
@@ -25,12 +28,15 @@ const METHOD_COLOURS: Readonly<Record<AddressMethod, string>> = {
 
 // The page of pages and API: every page and every address the portal answers
 // at, each with its line, as of when it was loaded, made from what GET
-// /addresses answers. Its links open the answers of the chosen project.
+// /addresses answers. Its links open the answers of the chosen project. An
+// address of the API that takes a query or a body has a fold with what it
+// takes, and every address with a method a mark that copies it.
 export class PagesAndApiView {
 	readonly #answer: AddressesAnswer;
 	readonly #choice: ProjectChoice;
 	readonly #times: TimeText;
 	readonly #codes: AddressCode;
+	readonly #folds: TakesFold;
 
 	constructor(
 		answer: AddressesAnswer,
@@ -41,6 +47,7 @@ export class PagesAndApiView {
 		this.#choice = choice;
 		this.#times = new TimeText(timeZone, answer.asOf);
 		this.#codes = new AddressCode(choice.chosen?.key);
+		this.#folds = new TakesFold(this.#codes);
 	}
 
 	render(): Html {
@@ -50,7 +57,8 @@ export class PagesAndApiView {
 ${this.#pagesPanel()}
 ${this.#apiPanel()}
 ${this.#othersPanel()}
-${this.#noLinePanel()}`,
+${this.#noLinePanel()}
+${copyScript()}`,
 			mainClass: "wide",
 		});
 	}
@@ -76,6 +84,7 @@ ${this.#noLinePanel()}`,
 		return panel(
 			countedHeading("API", apiCountOf(this.#answer)),
 			html`<p class="muted small">${methodMark("GET")} reads and changes nothing. ${methodMark("POST")} writes: it takes JSON, and the agents' tools and the scripts call it.</p>
+<p class="muted small">Every GET of a project also takes the query <code>session</code>, a session's number: the read then counts as that session's sign of life.</p>
 ${addressesTable(rows)}`,
 		);
 	}
@@ -95,7 +104,7 @@ ${addresses.map((address) => this.#addressRow(address))}`;
 	}
 
 	#addressRow(address: AddressAnswer): Html {
-		return html`<tr>${this.#methodAndAddress(address)}<td>${address.what}</td></tr>`;
+		return html`<tr>${this.#methodAndAddress(address)}<td>${this.#folds.render(address)}</td></tr>`;
 	}
 
 	// Only when some route has no line yet.
@@ -116,8 +125,10 @@ ${addresses.map((address) => this.#addressRow(address))}`;
 		);
 	}
 
+	// The address is followed by the mark that copies it.
 	#methodAndAddress(address: ShownAddress): Html {
-		return html`<td class="method-cell">${methodMark(address.method)}</td><td>${this.#codes.render(address)}</td>`;
+		const mark = copyMark(this.#codes.withProject(address.address));
+		return html`<td class="method-cell">${methodMark(address.method)}</td><td>${this.#codes.render(address)}${mark}</td>`;
 	}
 }
 

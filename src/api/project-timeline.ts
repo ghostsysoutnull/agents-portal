@@ -13,7 +13,7 @@ import { type SessionFigures, sessionFiguresOf } from "./session-figures.ts";
 const DEFAULT_MINUTES = 2;
 
 // Exactly one of these texts, as `days` of the totals is.
-const TimelineQuery = z.object({
+export const TimelineQuery = z.object({
 	minutes: z.enum(["2", "5", "10", "30"]).transform(Number).optional(),
 });
 

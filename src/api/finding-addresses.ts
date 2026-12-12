@@ -6,6 +6,7 @@ import { actorFor } from "./actors.ts";
 import { answer } from "./came-back.ts";
 import { sessionNumber, WHOLE_NUMBER_FROM_ONE } from "./fields.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv, WorkItemContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import {
@@ -45,9 +46,15 @@ export class FindingAddresses {
 	addTo(api: Hono<PortalEnv>): void {
 		const item = "/projects/:project/items/:item";
 		const finding = `${item}/findings/:number`;
-		api.post(`${item}/finding`, (context) => this.#recordFinding(context));
-		api.post(`${finding}/reject`, (context) => this.#reject(context));
-		api.post(`${finding}/withdraw`, (context) => this.#withdraw(context));
+		api.post(`${item}/finding`, takes({ body: NewFinding }), (context) =>
+			this.#recordFinding(context),
+		);
+		api.post(`${finding}/reject`, takes({ body: FindingChange }), (context) =>
+			this.#reject(context),
+		);
+		api.post(`${finding}/withdraw`, takes({ body: FindingChange }), (context) =>
+			this.#withdraw(context),
+		);
 	}
 
 	async #recordFinding(context: WorkItemContext): Promise<Response> {

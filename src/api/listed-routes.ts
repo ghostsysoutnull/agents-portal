@@ -58,7 +58,8 @@ export function addressOf(path: string): string {
 	return path.replace(PART_IN_CODE, "{$1}");
 }
 
-function keyOf({ method, path }: ListedRoute): string {
+// A route by its method and its path, such as GET /api/projects.
+export function keyOf({ method, path }: Route): string {
 	return `${method} ${path}`;
 }
 

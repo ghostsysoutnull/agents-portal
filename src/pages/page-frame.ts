@@ -10,7 +10,8 @@ const GREEN = "#7ee787";
 
 // Pages and API, the row's last link but two, stands at its right end with
 // Help and About after it, whether it is a link or the marked page. Then the
-// page of pages and API itself.
+// page of pages and API itself, with the folds of what an address takes and
+// the buttons that copy.
 const PAGES_AND_API_STYLES = `nav.pages > :nth-last-child(3) { margin-left:auto; }
 table.addresses td:first-child { white-space:nowrap; width:1%; }
 table.addresses td:nth-child(2) { white-space:nowrap; width:1%; }
@@ -24,7 +25,42 @@ a.address code { color:var(--link); }
 td.method-cell { text-align:center; }
 .for-project { font-size:.9rem; margin:.2em 0 0; }
 .for-project strong a { color:var(--fg); text-decoration:none; }
-.for-project strong a:hover { text-decoration:underline; }`;
+.for-project strong a:hover { text-decoration:underline; }
+details.takes { margin:0; }
+details.takes[open] { padding-bottom:.5em; }
+details.takes > summary { display:flex; align-items:flex-start; gap:.8em; list-style:none; margin:0;
+  font-size:inherit; font-weight:400; color:inherit; cursor:pointer; }
+details.takes > summary::-webkit-details-marker { display:none; }
+details.takes[open] > summary { margin-bottom:.5em; }
+details.takes > summary .what { flex:1; }
+details.takes > summary .more { flex:none; display:inline-flex; align-items:center; justify-content:center;
+  width:1.5em; height:1.5em; color:var(--muted); border:1px solid var(--line); border-radius:.5em; }
+details.takes > summary:hover .more, details.takes > summary:focus-visible .more { color:var(--fg); border-color:var(--fg); }
+details.takes > summary .more svg { transition:transform .12s; }
+details.takes[open] > summary .more svg { transform:rotate(90deg); }
+details.takes[open] > summary .more { color:var(--link); border-color:var(--link); }
+@media (prefers-reduced-motion: reduce) { details.takes > summary .more svg { transition:none; } }
+table.addresses table.fields { width:auto; margin:.4em 0 .5em; font-size:.85rem; background:var(--bg); }
+table.addresses table.fields td, table.addresses table.fields th { white-space:normal; width:auto; }
+table.fields td:last-child { text-align:center; }
+table.fields .rule { font-size:.8rem; }
+table.fields code { background:var(--tint); }
+.takes-label { display:flex; align-items:center; font-size:.72rem; font-weight:600; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--muted); margin-top:.5em; }
+ul.also { margin:.15em 0 0; padding-left:1.2em; font-size:.85rem; }
+pre.request { background:var(--tint); border:1px solid var(--line); border-radius:4px; padding:.4em .7em; margin:.25em 0 0;
+  font:.82rem/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; overflow-x:auto; max-width:38rem; }
+button.copy { font:inherit; font-size:.72rem; font-weight:400; text-transform:none; letter-spacing:0; line-height:1.5;
+  color:var(--muted); background:var(--bg); border:1px solid var(--line); border-radius:.6em; padding:0 .55em;
+  margin-left:.5em; cursor:pointer; vertical-align:baseline; }
+button.copy:hover, button.copy:focus-visible { color:var(--fg); border-color:var(--fg); }
+button.copy.copied { color:${GREEN}; border-color:${GREEN}; }
+button.copy.failed { color:#ff8a80; border-color:#ff8a80; }
+button.copy.icon { border-color:transparent; background:none; padding:0 .25em; margin-left:.35em; opacity:.55;
+  vertical-align:middle; line-height:1; min-width:1.6em; }
+tr:hover > td > button.copy.icon, button.copy.icon:focus-visible, button.copy.icon.copied { opacity:1; }
+button.copy.icon:hover { border-color:var(--line); }
+button.copy.icon svg { vertical-align:middle; }`;
 
 // The help page: the list of the pages at the left, the text at the right.
 const HELP_STYLES = `.help { display:grid; grid-template-columns:15rem minmax(0,1fr); gap:0 2.5rem; align-items:start; }

@@ -22,6 +22,7 @@ import {
 } from "./fields.ts";
 import { groupTitlesOf } from "./group-titles-of.ts";
 import { readBody, readQuery } from "./input.ts";
+import { takes } from "./named-input.ts";
 import { sliceAndEpicOf } from "./number-and-title.ts";
 import type {
 	PortalEnv,
@@ -84,7 +85,7 @@ const WorkItemEdit = z
 	);
 
 // A number of null takes the work item out of its slice or its epic, and is
-// named all the same.
+// named all the same. A made sample names both, so the example names one.
 const Placing = z
 	.object({
 		slice: sliceNumber.nullable().optional(),
@@ -94,7 +95,8 @@ const Placing = z
 	.refine(
 		({ slice, epic }) => (slice === undefined) !== (epic === undefined),
 		"a placing names one of slice and epic, and not both",
-	);
+	)
+	.meta({ examples: [{ slice: 1, session: 1 }] });
 
 // The slice or the epic a placing names: a number, or null for none.
 type Placed = {
@@ -114,14 +116,29 @@ export class WorkItemAddresses {
 
 	addTo(api: Hono<PortalEnv>): void {
 		const item = "/projects/:project/items/:item";
-		api.get("/projects/:project/items", (context) => this.#getAll(context));
-		api.post("/projects/:project/items", (context) => this.#create(context));
+		const items = "/projects/:project/items";
+		api.get(items, takes({ query: ItemsQuery }), (context) =>
+			this.#getAll(context),
+		);
+		api.post(items, takes({ body: NewWorkItem }), (context) =>
+			this.#create(context),
+		);
 		api.get(item, (context) => this.#get(context));
-		api.post(`${item}/claim`, (context) => this.#claim(context));
-		api.post(`${item}/finish`, (context) => this.#finish(context));
-		api.post(`${item}/edit`, (context) => this.#edit(context));
-		api.post(`${item}/place`, (context) => this.#place(context));
-		api.post(`${item}/note`, (context) => this.#addNote(context));
+		api.post(`${item}/claim`, takes({ body: NewClaim }), (context) =>
+			this.#claim(context),
+		);
+		api.post(`${item}/finish`, takes({ body: NewFinish }), (context) =>
+			this.#finish(context),
+		);
+		api.post(`${item}/edit`, takes({ body: WorkItemEdit }), (context) =>
+			this.#edit(context),
+		);
+		api.post(`${item}/place`, takes({ body: Placing }), (context) =>
+			this.#place(context),
+		);
+		api.post(`${item}/note`, takes({ body: NewNote }), (context) =>
+			this.#addNote(context),
+		);
 	}
 
 	#getAll(context: ProjectContext): Response {

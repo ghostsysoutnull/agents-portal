@@ -2,6 +2,7 @@ import type { Context, Hono } from "hono";
 import { z } from "zod";
 import { text } from "./fields.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 
@@ -22,7 +23,9 @@ export class ContextAddress {
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
-		api.post("/context", (context) => this.#post(context));
+		api.post("/context", takes({ body: ContextBody }), (context) =>
+			this.#post(context),
+		);
 	}
 
 	async #post(context: Context<PortalEnv>): Promise<Response> {

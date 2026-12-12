@@ -1,6 +1,7 @@
 import type { Hono } from "hono";
 import { z } from "zod";
 import { cause, sessionNumber } from "./fields.ts";
+import { takes } from "./named-input.ts";
 import type { PortalEnv } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
 import type { WorkItemChanges } from "./work-item-changes.ts";
@@ -26,13 +27,13 @@ export class CorrectionAddresses {
 	addTo(api: Hono<PortalEnv>): void {
 		const itemPath = "/projects/:project/items/:item";
 		const { claims, workItems } = this.#record;
-		api.post(`${itemPath}/release`, (context) =>
+		api.post(`${itemPath}/release`, takes({ body: Release }), (context) =>
 			this.#changes.serve(context, {
 				body: Release,
 				apply: ({ item, actor }) => claims.release(item, actor),
 			}),
 		);
-		api.post(`${itemPath}/cause`, (context) =>
+		api.post(`${itemPath}/cause`, takes({ body: NewCause }), (context) =>
 			this.#changes.serve(context, {
 				body: NewCause,
 				apply: ({ item, body, actor }) =>

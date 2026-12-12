@@ -7,6 +7,7 @@ import { ActivityAddress } from "./activity-address.ts";
 import type { AddressLines } from "./address-lines.ts";
 import { AddressesAddress, type RoutesOfApp } from "./addresses-address.ts";
 import { AllProjectsActivityAddress } from "./all-projects-activity-address.ts";
+import { API_MOUNT } from "./api-mount.ts";
 import { ArchiveAddresses } from "./archive-addresses.ts";
 import { CloneAddress } from "./clone-address.ts";
 import { CloneReader } from "./clone-reader.ts";
@@ -169,7 +170,7 @@ export function buildApp({
 	app.use(logAtTheDoor(logger));
 	app.use(requireOwnHost(allowedHosts));
 	app.use(requireJsonOnWrites);
-	app.route("/api", api);
+	app.route(API_MOUNT, api);
 	app.post("/mcp/:project", (context) =>
 		mcp.serve(context.req.raw, context.req.param("project")),
 	);

@@ -9,7 +9,6 @@ const PROJECT_PART = "{project}";
 
 // A part to fill, such as {project} or {item}.
 const PART = /(\{[^}]*\})/;
-const PARTS = new RegExp(PART.source, "g");
 
 // An address on the page of pages and API, with its parts to fill set apart:
 // a link to its answer for the chosen project when a click can open it,
@@ -44,21 +43,22 @@ export class AddressCode {
 		) {
 			return undefined;
 		}
-		return this.#filled(address);
+		return this.findOpenable(address);
 	}
 
-	#filled(address: string): string | undefined {
-		const parts = address.match(PARTS) ?? [];
-		if (parts.length === 0) {
-			return address;
-		}
-		if (
-			this.#project === undefined ||
-			parts.some((part) => part !== PROJECT_PART)
-		) {
-			return undefined;
-		}
-		return address.replaceAll(PROJECT_PART, encodeURIComponent(this.#project));
+	// The address with the chosen project's key when nothing else is left to
+	// fill, so that a click can open it.
+	findOpenable(address: string): string | undefined {
+		const filled = this.withProject(address);
+		return PART.test(filled) ? undefined : filled;
+	}
+
+	// The address with the chosen project's key in place of {project}, and
+	// every other part as it is written.
+	withProject(address: string): string {
+		return this.#project === undefined
+			? address
+			: address.replaceAll(PROJECT_PART, encodeURIComponent(this.#project));
 	}
 }
 

@@ -4,6 +4,7 @@ import type { Handoff } from "../record/handoffs.ts";
 import { answer, recordSignOfLife } from "./came-back.ts";
 import { cause, sessionNumberText, text, workItemId } from "./fields.ts";
 import { parseInput, readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import type {
 	PortalEnv,
 	ProjectContext,
@@ -45,11 +46,19 @@ export class SessionAddresses {
 		const session = "/projects/:project/sessions/:session";
 		api.get("/projects/:project/sessions", (context) => this.#getAll(context));
 		api.get(session, (context) => this.#get(context));
-		api.post(`${session}/handing-off`, (context) =>
-			this.#startHandoff(context),
+		api.post(
+			`${session}/handing-off`,
+			takes({ body: HandoffStart }),
+			(context) => this.#startHandoff(context),
 		);
-		api.post(`${session}/handoff`, (context) => this.#handOff(context));
-		api.post(`${session}/tool-call`, (context) => this.#measure(context));
+		api.post(`${session}/handoff`, takes({ body: NewHandoff }), (context) =>
+			this.#handOff(context),
+		);
+		api.post(
+			`${session}/tool-call`,
+			takes({ body: MeasuredToolCall }),
+			(context) => this.#measure(context),
+		);
 	}
 
 	// Each session with its cost and time among its own fields, so that a

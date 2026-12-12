@@ -10,6 +10,7 @@ import { answer } from "./came-back.ts";
 import { folder, sessionNumber } from "./fields.ts";
 import { FolderNotThereError } from "./folder-not-there-error.ts";
 import { readBody } from "./input.ts";
+import { takes } from "./named-input.ts";
 import { NotMainFolderError } from "./not-main-folder-error.ts";
 import type { PortalEnv, ProjectContext } from "./portal-env.ts";
 import type { PortalRecord } from "./portal-record.ts";
@@ -34,7 +35,11 @@ export class CloneAddress {
 	}
 
 	addTo(api: Hono<PortalEnv>): void {
-		api.post("/projects/:project/clone", (context) => this.#locate(context));
+		api.post(
+			"/projects/:project/clone",
+			takes({ body: CloneBody }),
+			(context) => this.#locate(context),
+		);
 	}
 
 	// The project and the session are checked before the script runs, and
