@@ -5,8 +5,9 @@ says what it is and who it is for.
 
 ## Working together
 
-- **Questions:** show them numbered, with lettered options. Put a ⭐ at the start of the
-  option you prefer, and end with an option Z that selects all your preferences.
+- **Questions:** show them numbered, with lettered options. Put a ⭐ after the letter of
+  the option you prefer, as in `A. ⭐ Yes`, and end with an option Z that selects all
+  your preferences.
 - **Samples, one at a time:** a sample of a look, on a page or on Telegram, goes to the
   human one at a time. Say in plain words what it shows and how it differs from the one
   before, and send the next only once the human has judged it.
