@@ -80,33 +80,30 @@ function mainOf(page: string): string {
 	return /<main class="wide">[\s\S]*<\/main>/.exec(page)?.[0] ?? "";
 }
 
+// The first word of each panel's heading, from top to bottom.
+function panelHeadingsOf(page: string): (string | undefined)[] {
+	return [...mainOf(page).matchAll(/<h2>([A-Z][a-z]+)/g)].map(
+		([, heading]) => heading,
+	);
+}
+
 // The panel
 
 test("the panel is the page's first, above Timeline", () => {
 	const page = pageOf(answerWith([questionOf()]));
 
-	const panels = [...mainOf(page).matchAll(/<h2>([A-Z][a-z]+)/g)].map(
-		([, heading]) => heading,
-	);
-	assert.deepEqual(panels, ["Waiting", "Timeline", "Work", "Feed"]);
+	assert.deepEqual(panelHeadingsOf(page), [
+		"Waiting",
+		"Timeline",
+		"Work",
+		"Feed",
+	]);
 });
 
-test("with no question the panel reads one muted line, without its amber or a table, and nothing beside its heading", () => {
+test("with no question the panel is not shown, and Timeline is the page's first", () => {
 	const page = pageOf(answerWith([]));
 
-	assert.equal(
-		panelOf(page),
-		'<section class="panel"><h2>Waiting for you</h2><div class="panel-body">\n<p class="muted">No session waits for you.</p>\n</div></section>',
-	);
-});
-
-test("with no project the panel reads the same muted line, above No project yet.", () => {
-	const page = pageOf(answerWith([], []));
-
-	assert.match(
-		mainOf(page),
-		/<h2>Waiting for you<\/h2><div class="panel-body">\n<p class="muted">No session waits for you.<\/p>\n<\/div><\/section>\n<section class="panel[^"]*"><h2>Timeline<\/h2><div class="panel-body">\n<p class="muted">No project yet.<\/p>/,
-	);
+	assert.deepEqual(panelHeadingsOf(page), ["Timeline", "Work", "Feed"]);
 });
 
 test("with a question the panel has its amber, and its table's four headings", () => {
@@ -423,11 +420,8 @@ test("at /activity, a question asked on a work item since finished shows the wor
 	);
 });
 
-test("at /activity with no project at all, the panel reads that no session waits", async () => {
+test("at /activity with no project at all, the panel is not shown", async () => {
 	const { text } = await new Portal().getPage("/activity");
 
-	assert.match(
-		panelOf(text),
-		/<p class="muted">No session waits for you.<\/p>/,
-	);
+	assert.deepEqual(panelHeadingsOf(text), ["Timeline", "Work", "Feed"]);
 });

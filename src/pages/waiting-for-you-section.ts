@@ -15,8 +15,7 @@ const HEADING = "Waiting for you";
 
 // The panel "Waiting for you" of the Activity page of all projects: a row for
 // each question that waits, the one asked first first, with the words that
-// open it in the page's dialog. With none it reads one muted line, without
-// its amber.
+// open it in the page's dialog. With none there is no panel.
 export class WaitingForYouSection {
 	readonly #times: TimeText;
 	readonly #chosen: TimelineChoice;
@@ -28,10 +27,7 @@ export class WaitingForYouSection {
 
 	render(questions: readonly QuestionInProject[]): Html {
 		if (questions.length === 0) {
-			return panel(
-				html`${HEADING}`,
-				html`<p class="muted">No session waits for you.</p>`,
-			);
+			return html``;
 		}
 		return panel(
 			html`${HEADING} <span class="count">${questionsText(questions.length)}</span>`,

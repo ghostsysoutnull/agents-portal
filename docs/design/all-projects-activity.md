@@ -27,7 +27,7 @@ and updates itself. From top to bottom:
 
 | Panel | What it shows |
 | --- | --- |
-| Waiting for you | Each question of a live session, of any project, that waits for its answer. |
+| Waiting for you | Each question of a live session, of any project, that waits for its answer. Shown only when there is one. |
 | Timeline | A lane for each live session, the lanes of a project together under its name, and how fast all projects and each project spend now. |
 | Work | Each work item that a session holds, of any project. |
 | Feed | The last 20 things that happened in any project. |
@@ -131,8 +131,7 @@ and updates itself. From top to bottom:
   asked, and for
   how long and since when it waits.
 - **Beside the heading:** "1 question", or "3 questions".
-- **With none,** the panel stays, without its amber, and reads one muted line: "No
-  session waits for you."
+- **With none,** the panel is not shown, and the page starts with "Timeline".
 
 **The panel "Timeline"**
 
@@ -320,7 +319,7 @@ above, they hold.
 
 **The panel**
 
-- **It is the page's first panel,** above "Timeline".
+- **It is the page's first panel,** above "Timeline", when a question waits.
 - **A row for each of `questions`,** with four cells, headed "Project", "Session",
   "Question" and "Waits":
   - the project: its key on a patch of its colour and its name, one link to the
@@ -339,10 +338,8 @@ above, they hold.
     answer's `asOf`, and under it "since 09:16:10", muted, the time of day of `askedAt`,
     with the date before it when that was not today, as the pages write a time.
 - **Beside the heading:** "1 question", or "3 questions".
-- **With none,** the panel has no table and reads one muted line, "No session waits for
-  you.", stands nothing beside its heading, and has neither the amber border nor the
-  amber heading.
-- **With no project,** the panel is shown in the same way, above "No project yet.".
+- **With none,** the panel is not shown, with no project too. It comes and goes as the
+  page updates itself.
 
 **Opening and answering a question**
 
