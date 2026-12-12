@@ -1,7 +1,7 @@
 # A choice for each question on Telegram
 
-Design part 25. Written on 2026-12-12 with AP-302, on a sample the human agreed that
-day. Not agreed as a whole yet, and not built. [The scope](../scope/scope.md),
+Design part 25. Agreed on 2026-12-12, with AP-302, on a sample the human agreed that
+day. Not built yet: "The work items" below has what builds it. [The scope](../scope/scope.md),
 "Telegram", "Questions", says what it is, and this doc says how it works. It changes
 "The options, and a message with several questions" of
 [part 11](telegram-questions.md).
@@ -135,12 +135,12 @@ say what a text with more gets.
 
 ## The work items
 
-Not created yet: they are made when this design is agreed.
+Each changes the docs it touches.
 
 | Work item | What it gives |
 | --- | --- |
-| A message with several questions has buttons for each on Telegram | The buttons from the text, the rows, the taps, Send and Z. A single question gets its letters whatever the agent passed. Checked with the real bot on a second portal. |
-| The `/lead` skill writes option lines, and the page gives each a box | The skill and its template, checked with real sessions that ask, and the dialog on the Activity page for a question asked with no options. |
+| AP-306, a message with several questions has buttons for each on Telegram | The buttons from the text, the rows, the taps, Send and Z. A single question gets its letters whatever the agent passed. Checked with the real bot on a second portal. |
+| AP-307, agents write options as lines, and the Activity page gives each a box | After AP-306. The skill and its template, checked with real sessions that ask, and the dialog on the Activity page for a question asked with no options. |
 
 ## Left out
 
