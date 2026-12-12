@@ -40,6 +40,11 @@ export const ADDRESS_LINES: AddressLines = {
 	pages: [
 		{ path: "/", name: "Projects", what: "Every project and how it stands." },
 		{
+			path: "/activity",
+			name: "Activity of all projects",
+			what: "What is happening now in every project: a timeline of the live sessions, each project's together, and how fast they spend.",
+		},
+		{
 			path: "/projects/:project",
 			name: "Project",
 			what: "Where one project stands: its sessions, its last handoff, its slices, epics and work items, and the search.",
@@ -111,6 +116,11 @@ export const ADDRESS_LINES: AddressLines = {
 					method: "GET",
 					path: "/api/standings",
 					what: "Every project with where it stands: its work items by status, its open defects, its live sessions and its last handoff.",
+				},
+				{
+					method: "GET",
+					path: "/api/activity",
+					what: "The last minutes of the live sessions of every project, and how fast all projects and each project spend now.",
 				},
 				{
 					method: "GET",

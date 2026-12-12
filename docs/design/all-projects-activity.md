@@ -1,6 +1,9 @@
 # Design part 24: the Activity page of all projects
 
-Status: agreed on 2026-12-12, with AP-297. Nothing of it is built.
+Status: agreed on 2026-12-12, with AP-297. Built so far, on 2026-12-12: the address
+with `projects` and `spending`, and the page with its head and its panel "Timeline", with
+AP-298. AP-299 builds the panel "Waiting for you", AP-300 the panels "Work" and "Feed",
+and AP-301 the link in every page's row of links.
 
 It follows the [scope](../scope/scope.md), "What is happening now in all projects". The
 look is in the sample the human agreed on 2026-12-12,
@@ -157,6 +160,132 @@ and updates itself. From top to bottom:
   after the time. The stripe at a line's left edge keeps its meaning, the kind of thing
   that happened: the project is told by its patch and by the tint behind the line.
 - **Beside the heading:** "the last 20 things, of all projects".
+
+## The page with its timeline, exactly (AP-298)
+
+The rules of AP-298, one page shows the live sessions of every project on a timeline,
+written on 2026-12-12, when it was built. Where they say more than the sections above,
+they hold.
+
+**The record**
+
+- **`Timeline.getOf` takes a time,** as its third argument: `asOf` is that time, `from`
+  is that time less the minutes, and the steps and the spending are counted from them.
+  Which sessions are live, and their runs, stay as the record has them at the clock's
+  time: the address gives the time it has just read from the clock. Left out, the time
+  is the clock's, as today (`src/record/timeline.ts`, `getOf`, which reads `this.#log.now()`).
+  The lead's failing test is in `test/record/timeline.test.ts`: "a timeline asked for at
+  a given time is as of that time, not the clock's".
+- **Nothing else of the record changes.** No event is added, and no reading keeps more.
+
+**The address**
+
+- **`GET /api/activity` reads the clock once,** and reads every project's timeline as of
+  that time, so every project has the same `asOf`, the same `from` and the same steps.
+- **Of the answer, this work item builds** `asOf`, `minutes`, `from`, `stepSeconds`,
+  `spending` and `projects`. `questions`, `work` and `feed` are no keys of the answer
+  until AP-299, the sessions that wait for you, and AP-300, the held work and one feed,
+  build them.
+- **`projects` is every project,** in the order `projects.getAll()` gives them, which is
+  the order they were created (`src/api/standings-address.ts` reads them so). No project
+  can be archived yet: AP-98, a project can be archived and brought back, is not built.
+- **A project's `colour`** is 1 for the first project of that list, 2 for the second, up
+  to 6, and 1 again for the seventh.
+- **A project's `sessions`** are what `GET /api/projects/{project}/timeline` answers in
+  its `sessions` at the same time, key for key (`src/api/timeline-address.ts`).
+- **A project's `spending`** is the `now` of its timeline's `spending`: `costUsd`,
+  `outputTokens` and `requests`. It is no key of a project of whose spending nothing is
+  known, as `spending` is no key of a session with no model request: nothing is known
+  when the project's `now.requests` is 0, its trace is empty and none of its sessions
+  has `spending`, which is what `isSpendingKnown` asks of one project
+  (`src/spending-known.ts`, which the page's largest figure asks too).
+- **The answer's `spending`:** `seconds` as on `timeline`. In `now`, each of `costUsd`,
+  `outputTokens` and `requests` is the sum of the projects' own. A project's `trace` has
+  a moment only where a model request counts (`src/record/spending-reading.ts`,
+  `#traceOf`), so the answer's `trace` has a moment for each `at` that the trace of any
+  project has, oldest first, and in it each of the three is the sum over the projects
+  that have that moment. With no project, `now` has 0 for each and `trace` is empty.
+- **`minutes`** is checked as on `timeline`, by the same check. Any other value is
+  refused with 400.
+- **Reading it adds no event, and is nobody's sign of life,** whatever its address
+  holds: a session's number says which session only inside one project, and the signs
+  of life of reads are taken only under `/projects/{project}/` (`src/api/app.ts`).
+- **What it costs:** one read of the timeline for each project, as its Activity page
+  asks for every 5 seconds today. The lead measures the answer on a copy of the real
+  record before the commit, with 30 minutes: it is to take no longer than the
+  timelines of its projects take together. Measured on 2026-12-12 on a copy of the real
+  record, with two projects and four live sessions, three times each: 0.24 to 0.41
+  seconds, against 0.23 to 0.39 and 0.01 to 0.03 for the two projects' own timelines.
+
+**The page**
+
+- **`/activity` reads `GET /api/activity`,** inside the portal, as every page reads its
+  address. A `minutes` that is no window is the default window, 2, and no refusal, and
+  `models` is read as on a project's Activity page (`src/pages/pages.ts`,
+  `serveActivity`, and `timelineChoiceOf`).
+- **The head:** the row of links of a page of no project, with no link marked, until
+  AP-301, every page links to the Activity page of all projects, adds the page's own
+  link. Then the heading, "Activity of all projects", the line that says when the page
+  last updated, and the line for a portal that does not answer, as on a project's
+  Activity page. It has no line of Telegram.
+- **It updates itself** by the script of a project's Activity page, at the same interval
+  and with the same limit (`src/pages/self-update.ts`).
+- **The switches** for the window and for the models lead to `/activity` with
+  `minutes`, and with `models=hidden` when the models are hidden, as a project's
+  switches write their own address.
+- **A project's bar:** the project's key on a patch of its colour, its name, how many of
+  its sessions are live, and its spending. The key and the name are one link, to the
+  project's Activity page with this page's window and models, written as that page's
+  switches write them.
+- **How many are live:** "1 session live", "3 sessions live", and with none "no live
+  session", muted.
+- **The bar's spending** is written as a lane's own figure is, from the project's
+  `spending`: "$0.05 a minute", muted when it is nothing, "under $0.01 a minute" for
+  less than a cent, with the lane's text under the pointer, the count of model requests
+  included. A project with no `spending` reads "no data", muted, as a lane does, with
+  "No model request of this project is in view." under the pointer.
+- **A lane** is made by the code that makes a lane of a project's Activity page, with
+  the lane's project for its links.
+- **A question that waits, in a lane's head:** the words "? waits for your answer, for
+  5 min" are plain words here, and open nothing, until AP-299, the sessions that wait
+  for you, brings the question's dialog to this page. The band and the marks of the
+  question are as on a project's page.
+- **Beside the heading "Timeline":** "2 sessions live in 2 projects, 2 sub-agents
+  running". Each of the three words is in the singular for 1: "1 session live in 1
+  project, 1 sub-agent running". The projects counted are those with a live session.
+  With projects and no live session in any: "no session live".
+- **With projects and no live session in any,** the panel still has its switches, the
+  spending, the times, the trace and each project's bar. A project's own panel has one
+  line there, "No session is live.", and nothing of the speedometer: this page differs,
+  because a session that ended in the last 60 seconds still counts in the spending.
+- **With no project,** the panel's body is one line, "No project yet.", muted, and
+  beside the heading stands nothing.
+- **The largest figure** is written as on a project's page, with "All projects spend
+  now" in place of "Spending now". Its text under the pointer, and that of the figure at
+  the right of the row "spending", say "by every session of every project and its
+  sub-agents" where a project's say "by every session of the project and its
+  sub-agents". The trace's texts under the pointer are a project's, word for word.
+- **When nothing of the spending is known,** it reads "All projects spend now: no
+  data", muted, as a project's reads "Spending now: no data". Nothing is known when no
+  project has a request in the last 60 seconds or a moment in its trace, and no live
+  session of any project has made a model request at all (`src/spending-known.ts`,
+  `isSpendingKnown`, the one rule for a project and for all projects).
+- **The legend** is the timeline's own, under the last project's block. It is shown
+  only when the page has a lane.
+- **The styles** are those at the end of the sample's styles, under "Only what the page
+  of all projects adds", less the ones of the panels this work item does not build.
+- **The panels "Waiting for you", "Work" and "Feed" are not on the page** until AP-299
+  and AP-300 build them.
+
+**The page of pages and API**
+
+- **Among the pages,** after "Projects": the name "Activity of all projects", the
+  address `/activity`, and the line "What is happening now in every project: a
+  timeline of the live sessions, each project's together, and how fast they spend."
+- **Among the addresses,** in the group "Projects", after `GET /api/standings`:
+  `GET /api/activity`, with the line "The last minutes of the live sessions of every
+  project, and how fast all projects and each project spend now." It needs nothing in
+  its address, so the page links it.
 
 ## The row of links, and the page of pages and API
 

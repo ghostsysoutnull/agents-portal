@@ -61,7 +61,7 @@ test("the page of pages and API is at /api, with its heading and the counts of t
 	assert.match(text, /<title>Pages and API<\/title>/);
 	assert.equal(
 		countsLineOf(text),
-		"14 pages, 76 addresses of the API and 3 more.",
+		"15 pages, 77 addresses of the API and 3 more.",
 	);
 });
 
@@ -221,6 +221,38 @@ test("an address that reads and needs nothing but the project, or nothing, is a 
 	assert.equal(linkOf(page, "/setup"), "/setup");
 });
 
+test("the Activity page of all projects is listed after Projects, with its line, as a link", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const page = await pageOf(portal, "/api");
+
+	const rows = bodyRowsOf(panelOf(page, "Pages"));
+	assert.deepEqual(rows[1], [
+		"Activity of all projects",
+		"/activity",
+		// The cells are as the markup writes them.
+		"What is happening now in every project: a timeline of the live sessions, each project&#39;s together, and how fast they spend.",
+	]);
+	assert.equal(linkOf(page, "/activity"), "/activity");
+});
+
+test("the activity of all projects is listed after the standings, with its line, as a link", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const page = await pageOf(portal, "/api");
+
+	const rows = bodyRowsOf(panelOf(page, "API"));
+	const standings = rows.findIndex(
+		([, address]) => address === "/api/standings",
+	);
+	assert.deepEqual(rows[standings + 1], [
+		"GET",
+		"/api/activity",
+		"The last minutes of the live sessions of every project, and how fast all projects and each project spend now.",
+	]);
+	assert.equal(linkOf(page, "/api/activity"), "/api/activity");
+});
+
 test("the Sessions page is listed after Worktrees, with its line, as a link", async () => {
 	const portal = await portalWithTwoSessions();
 
@@ -299,9 +331,9 @@ test("the panel Pages has each page with its name, its address and what it shows
 	const page = await pageOf(portal, "/api");
 
 	const pages = panelOf(page, "Pages");
-	assert.match(pages, /^<h2>Pages <span class="count">14<\/span><\/h2>/);
+	assert.match(pages, /^<h2>Pages <span class="count">15<\/span><\/h2>/);
 	const rows = bodyRowsOf(pages);
-	assert.equal(rows.length, 14);
+	assert.equal(rows.length, 15);
 	assert.deepEqual(rows[0], [
 		"Projects",
 		"/",
@@ -316,10 +348,10 @@ test("the panel API has a row for each group with its count, then the group's ad
 	const page = await pageOf(portal, "/api");
 
 	const api = panelOf(page, "API");
-	assert.match(api, /^<h2>API <span class="count">76<\/span><\/h2>/);
+	assert.match(api, /^<h2>API <span class="count">77<\/span><\/h2>/);
 	assert.match(
 		api,
-		/<tr class="group"><th colspan="3">Projects <span class="muted count">6<\/span><\/th><\/tr>/,
+		/<tr class="group"><th colspan="3">Projects <span class="muted count">7<\/span><\/th><\/tr>/,
 	);
 	assert.match(
 		api,
@@ -367,7 +399,7 @@ test("routes with no line have their panel, with the method and the address alon
 
 	assert.equal(
 		countsLineOf(page),
-		"14 pages, 74 addresses of the API and 3 more, and 2 with no line yet.",
+		"15 pages, 75 addresses of the API and 3 more, and 2 with no line yet.",
 	);
 	const noLine = panelOf(page, "With no line yet");
 	assert.match(
@@ -393,7 +425,7 @@ test("one route with no line is counted as one", async () => {
 
 	assert.equal(
 		countsLineOf(page),
-		"14 pages, 76 addresses of the API and 2 more, and 1 with no line yet.",
+		"15 pages, 77 addresses of the API and 2 more, and 1 with no line yet.",
 	);
 });
 
@@ -416,7 +448,7 @@ test("the small line ends with the link This page as JSON to /api/addresses, aft
 	const link = jsonLinkOf(await pageOf(portal, "/api"));
 
 	assert.equal(link?.href, "/api/addresses");
-	assert.equal(link?.before, "14 pages, 76 addresses of the API and 3 more. ");
+	assert.equal(link?.before, "15 pages, 77 addresses of the API and 3 more. ");
 });
 
 test("the link stands after the sentence with the routes that have no line yet", async () => {

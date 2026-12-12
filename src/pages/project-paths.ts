@@ -15,14 +15,35 @@ export function timelinePath(project: string, minutes: string): string {
 	return `${projectPath(project)}/timeline?minutes=${minutes}`;
 }
 
-// The Activity page with what the human chose on the timeline's switches. The
-// models are written into the address only when they are hidden.
+// The Activity page with what the human chose on the timeline's switches.
 export function activityPagePath(
 	project: string,
+	chosen: TimelineChoice,
+): string {
+	return withTimelineChoice(activityPath(project), chosen);
+}
+
+// The Activity page of all projects, and the address it is made from.
+export const ALL_PROJECTS_ACTIVITY_PATH = "/activity";
+
+// The REST address of the activity of all projects, for the minutes as text.
+export function allProjectsActivityPath(minutes: string): string {
+	return `${ALL_PROJECTS_ACTIVITY_PATH}?minutes=${minutes}`;
+}
+
+// The Activity page of all projects with what the human chose on the
+// timeline's switches.
+export function allProjectsActivityPagePath(chosen: TimelineChoice): string {
+	return withTimelineChoice(ALL_PROJECTS_ACTIVITY_PATH, chosen);
+}
+
+// The models are written into the address only when they are hidden.
+function withTimelineChoice(
+	path: string,
 	{ minutes, modelsHidden }: TimelineChoice,
 ): string {
-	const path = `${activityPath(project)}?minutes=${minutes}`;
-	return modelsHidden ? `${path}&models=hidden` : path;
+	const withMinutes = `${path}?minutes=${minutes}`;
+	return modelsHidden ? `${withMinutes}&models=hidden` : withMinutes;
 }
 
 // The Worktrees page, and the address it is made from.

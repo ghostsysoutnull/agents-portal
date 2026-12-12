@@ -167,6 +167,19 @@ test("the timeline is as of the clock's time, and from so many minutes before", 
 	);
 });
 
+test("a timeline asked for at a given time is as of that time, not the clock's", () => {
+	const record = recordWithSessions();
+	record.atSecond(603);
+	const asked = noon.add({ seconds: 600 });
+
+	const timeline = record.timeline.getOf("AP", 2, asked);
+
+	assert.deepEqual(
+		[timeline.asOf.toString(), timeline.from.toString()],
+		["2026-12-04T12:10:00Z", "2026-12-04T12:08:00Z"],
+	);
+});
+
 test("the live sessions each have a lane, oldest first", () => {
 	const record = recordWithSessions();
 

@@ -27,6 +27,28 @@ const SPEEDOMETER_STYLES = `
   border-bottom:2px solid var(--fg); background:linear-gradient(to top, #f2f5f822, #f2f5f822); }
 `;
 
+// The page of all projects: each project's colour, and the project's block in
+// the panel "Timeline". The human agreed its look on a sample,
+// docs/design/samples/all-projects-activity-look.html. A project's colour is
+// --proj: the first project created has --proj-1, and the seventh --proj-1
+// again.
+const ALL_PROJECTS_STYLES = `
+:root { --proj-1:#ff8fc7; --proj-2:#56d4e8; --proj-3:#ffa45c; --proj-4:#b8e05a; --proj-5:#8fa8ff; --proj-6:#e6c9a0; }
+.pkey { background:var(--proj); color:#0b0d10; font-weight:700; font-size:.78rem; letter-spacing:.03em;
+  border-radius:.35em; padding:.08em .5em; }
+a.pname { color:var(--proj); font-weight:650; white-space:nowrap; }
+.tl-group { margin:1.1rem -.7rem 0; padding:0 .7rem .2rem calc(.7rem - 6px); border-left:6px solid var(--proj);
+  border-radius:.5em; background:color-mix(in srgb, var(--proj) 8%, transparent); }
+.tl-project { display:flex; gap:.6em; align-items:baseline; padding:.5rem 0 .45rem; }
+.tl-project a.pname { font-size:1.15rem; }
+.tl-project .pkey { font-size:.85rem; }
+.tl-project .live { font-size:.85rem; }
+.tl-project .sp-rate { margin-left:auto; font-size:.85rem; white-space:nowrap; }
+.tl-project .sp-rate strong { color:var(--fg); font-weight:600; font-size:1rem; }
+.tl-project .sp-rate.sp-none strong { color:var(--muted); font-weight:400; }
+.tl-group .tl-lane { border-top-color:color-mix(in srgb, var(--proj) 35%, transparent); }
+`;
+
 // The panel "Timeline" of the Activity page: its look and its motion, as the
 // human agreed them on a sample, docs/design/samples/activity-timeline-look.html.
 export const TIMELINE_STYLES = `
@@ -115,4 +137,4 @@ export const TIMELINE_STYLES = `
   .tl-drift, .tl-plot::after, .tl-flow, .tl-head.tl-reporting, .tl-pulse.tl-reporting, .tl-cell.tl-new, .tl-ev.tl-new,
   .tl-model, .tl-wait.tl-open { animation:none; }
 }
-${SPEEDOMETER_STYLES}`;
+${SPEEDOMETER_STYLES}${ALL_PROJECTS_STYLES}`;

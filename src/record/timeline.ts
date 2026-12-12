@@ -92,8 +92,14 @@ export class Timeline {
 		this.#activityFeed = activityFeed;
 	}
 
-	getOf(project: string, minutes: number): TimelineAnswer {
-		const asOf = this.#log.now();
+	// As of the given time, which is the clock's when left out. Which sessions
+	// are live, and their runs, are as the record has them now: a caller that
+	// reads several projects at one time gives the time it has just read.
+	getOf(
+		project: string,
+		minutes: number,
+		asOf: Temporal.Instant = this.#log.now(),
+	): TimelineAnswer {
 		const from = asOf.subtract({ minutes });
 		const live = this.#sessions
 			.getAll(project)

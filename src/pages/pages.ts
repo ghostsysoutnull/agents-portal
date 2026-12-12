@@ -2,6 +2,8 @@ import type { ActivityAnswer } from "./activity-answer.ts";
 import type { ProjectIdentity } from "./activity-head.ts";
 import { ActivityView } from "./activity-view.ts";
 import type { AddressesAnswer } from "./addresses-answer.ts";
+import type { AllProjectsActivityAnswer } from "./all-projects-activity-answer.ts";
+import { AllProjectsActivityView } from "./all-projects-activity-view.ts";
 import type { EpicAnswer, EpicsAnswer } from "./epic-answer.ts";
 import { epicView } from "./epic-view.ts";
 import { EPIC, type GroupKind, SLICE } from "./group-kind.ts";
@@ -21,6 +23,7 @@ import { rowOnlyHead } from "./pages-row.ts";
 import type { ProjectAnswer } from "./project-answer.ts";
 import {
 	activityPath,
+	allProjectsActivityPath,
 	epicsPath,
 	helpPagePath,
 	itemPath,
@@ -181,6 +184,19 @@ export class Pages {
 			{ activity, timeline, chosen },
 			this.#timeZone,
 		);
+		return pageResponse(view.render(), FOUND);
+	}
+
+	// The minutes and the models are the address's, as text, read as on a
+	// project's Activity page.
+	async serveAllProjectsActivity(
+		minutes?: string,
+		models?: string,
+	): Promise<Response> {
+		const chosen = timelineChoiceOf(minutes, models);
+		const path = allProjectsActivityPath(chosen.minutes);
+		const answer = (await this.#readFound(path)) as AllProjectsActivityAnswer;
+		const view = new AllProjectsActivityView(answer, chosen, this.#timeZone);
 		return pageResponse(view.render(), FOUND);
 	}
 

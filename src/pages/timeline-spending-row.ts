@@ -1,18 +1,21 @@
 import { moneyText } from "../money-text.ts";
+import { isSpendingKnown } from "../spending-known.ts";
 import { type Html, html } from "./html.ts";
 import type { TimelineAnswer } from "./timeline-answer.ts";
 import type { TimelineGround } from "./timeline-ground.ts";
-import { isSpendingKnown, nowTitle } from "./timeline-spending-text.ts";
+import { nowTitle, type SpendingWords } from "./timeline-spending-text.ts";
 import { highestCostOf, SpendingTrace } from "./timeline-spending-trace.ts";
 
-// The row "spending", under the clock times: the project's spending over the
+// The row "spending", under the clock times: the panel's spending over the
 // window, how high it went, and its figure of now on the right.
 export class SpendingRow {
 	readonly #ground: TimelineGround;
+	readonly #words: SpendingWords;
 	readonly #trace: SpendingTrace;
 
-	constructor(ground: TimelineGround) {
+	constructor(ground: TimelineGround, words: SpendingWords) {
 		this.#ground = ground;
+		this.#words = words;
 		this.#trace = new SpendingTrace(ground);
 	}
 
@@ -29,7 +32,7 @@ export class SpendingRow {
 		return rowOf({
 			label: html`spending<span class="sp-peak">at most ${moneyText(highestCostOf(answer.spending))} a minute</span>`,
 			plot: html`<i class="sp-base"></i><div class="tl-drift">${tickLines}${this.#trace.render(answer)}</div>`,
-			last: html`<div class="tl-last sp-figure" title="${nowTitle(now)}">${nowFigure(now.costUsd)}</div>`,
+			last: html`<div class="tl-last sp-figure" title="${nowTitle(now, this.#words)}">${nowFigure(now.costUsd)}</div>`,
 		});
 	}
 }

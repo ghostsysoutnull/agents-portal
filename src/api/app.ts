@@ -6,6 +6,7 @@ import type { WorktreeScript } from "../worktrees/worktree-script.ts";
 import { ActivityAddress } from "./activity-address.ts";
 import type { AddressLines } from "./address-lines.ts";
 import { AddressesAddress, type RoutesOfApp } from "./addresses-address.ts";
+import { AllProjectsActivityAddress } from "./all-projects-activity-address.ts";
 import { ArchiveAddresses } from "./archive-addresses.ts";
 import { CloneAddress } from "./clone-address.ts";
 import { CloneReader } from "./clone-reader.ts";
@@ -67,6 +68,10 @@ export type ProjectPages = NoAddressPage & {
 		models?: string,
 	): Promise<Response>;
 	serveQuality(project: string, days?: string): Promise<Response>;
+	serveAllProjectsActivity(
+		minutes?: string,
+		models?: string,
+	): Promise<Response>;
 	serveItem(project: string, item: string): Promise<Response>;
 	serveSlice(project: string, slice: string): Promise<Response>;
 	serveEpic(project: string, epic: string): Promise<Response>;
@@ -179,6 +184,12 @@ export function buildApp({
 	app.get("/help/:page", (context) =>
 		pages.serveHelp(context.req.param("page"), noAddressRefusal(context)),
 	);
+	app.get("/activity", (context) =>
+		pages.serveAllProjectsActivity(
+			context.req.query("minutes"),
+			context.req.query("models"),
+		),
+	);
 	app.get("/projects/:project", (context) =>
 		pages.serveProject(
 			context.req.param("project"),
@@ -267,6 +278,7 @@ function buildApi({
 	new SessionAddresses(record).addTo(api);
 	new ContextAddress(record).addTo(api);
 	new StandingsAddress(record).addTo(api);
+	new AllProjectsActivityAddress(record).addTo(api);
 	new ActivityAddress({
 		record,
 		connectionFile: telegram.connectionFile,

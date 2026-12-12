@@ -1,5 +1,5 @@
 import type { ActivityAnswer } from "./activity-answer.ts";
-import { clockHtml } from "./clock-html.ts";
+import { FreshnessLines } from "./freshness-lines.ts";
 import { type Html, html } from "./html.ts";
 import { pagesRow } from "./pages-row.ts";
 import { projectPath } from "./project-paths.ts";
@@ -12,9 +12,8 @@ export type ProjectIdentity = { readonly key: string; readonly name: string };
 // of links, the project and the page, then when the page was last updated, or since when
 // the portal has not answered, and the line of Telegram.
 export class ActivityHead {
-	readonly #times: TimeText;
 	readonly #project: ProjectIdentity;
-	readonly #interval: Temporal.Duration;
+	readonly #freshnessLines: FreshnessLines;
 	readonly #telegramLine: TelegramLine;
 
 	constructor(
@@ -22,9 +21,8 @@ export class ActivityHead {
 		project: ProjectIdentity,
 		interval: Temporal.Duration,
 	) {
-		this.#times = times;
 		this.#project = project;
-		this.#interval = interval;
+		this.#freshnessLines = new FreshnessLines(times, interval);
 		this.#telegramLine = new TelegramLine(times, project.key);
 	}
 
@@ -34,22 +32,9 @@ export class ActivityHead {
 ${pagesRow({ project: key, marked: "activity" })}
 <h1><a href="${projectPath(key)}">${name}</a> <span class="key">${key}</span> <span class="sep">/</span> Activity</h1>
 <div class="status">
-${this.#liveLine(asOf)}
-${this.#notAnsweringLine()}
+${this.#freshnessLines.render(asOf)}
 ${this.#telegramLine.render(telegram)}
 </div>
 </header>`;
-	}
-
-	#liveLine(asOf: string): Html {
-		const seconds = this.#interval.total("seconds");
-		return html`<div class="freshness live" title="The page updates itself every ${seconds} seconds."><span class="dot"></span> <span class="word">Live</span> ${clockHtml(this.#times.clockTime(asOf), "time")}</div>`;
-	}
-
-	// Hidden until the script of selfUpdate() finds the portal not answering,
-	// and gives it the time of the last update it got.
-	#notAnsweringLine(): Html {
-		const seconds = this.#interval.total("seconds");
-		return html`<div class="freshness down" title="The page keeps asking every ${seconds} seconds." hidden><span class="dot"></span> The portal has not answered since <span class="clock"></span>, showing what it last got</div>`;
 	}
 }
