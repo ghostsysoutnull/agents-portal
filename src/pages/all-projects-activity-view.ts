@@ -67,7 +67,7 @@ ${new AllProjectsQuestionsData(this.#times).render(questions)}`;
 		const { asOf } = this.#answer;
 		const freshness = new FreshnessLines(this.#times, UPDATE_INTERVAL);
 		return html`<header class="page-head">
-${pagesRow({ marked: "none" })}
+${pagesRow({ marked: "all-projects-activity" })}
 <h1>${TITLE}</h1>
 <div class="status">
 ${freshness.render(asOf)}

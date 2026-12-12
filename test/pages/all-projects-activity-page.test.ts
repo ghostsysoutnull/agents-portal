@@ -38,12 +38,14 @@ test("the page is at /activity, with its title and heading, and reads the addres
 	assert.match(text, /<span class="pkey">AP<\/span> Agents Portal/);
 });
 
-test("the head has the row of links of a page of no project, with no link marked", () => {
+test("the head has the row of links of a page of no project, with the page's own link marked", () => {
 	const page = pageOf(answerOf([projectOf()]));
 
 	const row = /<nav class="pages"[^>]*>(.*?)<\/nav>/.exec(page)?.[1] ?? "";
-	assert.match(row, /^<a href="\/">All projects<\/a><a href="\/api">/);
-	assert.doesNotMatch(row, /class="here"/);
+	assert.match(
+		row,
+		/^<a href="\/">All projects<\/a><span class="here" aria-current="page">Activity of all projects<\/span><a href="\/api">/,
+	);
 });
 
 test("the head says when the page last updated, and has the line for a portal that does not answer, and no line of Telegram", () => {

@@ -30,12 +30,16 @@ function rowOf(page: string): RowLink[] {
 }
 
 const ALL_PROJECTS: RowLink = { text: "All projects", address: "/" };
+const ALL_ACTIVITY: RowLink = {
+	text: "Activity of all projects",
+	address: "/activity",
+};
 const BAR: RowLink = { text: "|" };
 const PAGES_AND_API: RowLink = { text: "Pages and API", address: "/api" };
 const HELP: RowLink = { text: "Help", address: "/help" };
 
 // The row of a page of no project.
-const ROW_OF_NO_PROJECT = [ALL_PROJECTS, PAGES_AND_API, HELP];
+const ROW_OF_NO_PROJECT = [ALL_PROJECTS, ALL_ACTIVITY, PAGES_AND_API, HELP];
 
 // The row of a page of project AP with the marked link, which has no address.
 function rowOfAp(marked: string | undefined): RowLink[] {
@@ -47,6 +51,7 @@ function rowOfAp(marked: string | undefined): RowLink[] {
 	].map((link) => (link.text === marked ? { text: link.text } : link));
 	return [
 		ALL_PROJECTS,
+		ALL_ACTIVITY,
 		BAR,
 		...links,
 		{ text: "Pages and API", address: "/api?project=AP" },
@@ -65,6 +70,7 @@ test("the Projects page has the row with All projects, marked, and Pages and API
 
 	assert.deepEqual(rowOf(page), [
 		{ text: "All projects" },
+		ALL_ACTIVITY,
 		PAGES_AND_API,
 		HELP,
 	]);
@@ -77,6 +83,7 @@ test("the Projects page of a portal with no project has the row too", async () =
 
 	assert.deepEqual(rowOf(page), [
 		{ text: "All projects" },
+		ALL_ACTIVITY,
 		PAGES_AND_API,
 		HELP,
 	]);
@@ -199,11 +206,13 @@ test("the page of pages and API marks Pages and API, with no project and with th
 
 	assert.deepEqual(rowOf(plain), [
 		ALL_PROJECTS,
+		ALL_ACTIVITY,
 		{ text: "Pages and API" },
 		HELP,
 	]);
 	assert.deepEqual(rowOf(chosen), [
 		ALL_PROJECTS,
+		ALL_ACTIVITY,
 		{ text: "Pages and API" },
 		HELP,
 	]);
@@ -216,6 +225,7 @@ test("the page of pages and API of a portal with no project marks Pages and API"
 
 	assert.deepEqual(rowOf(page), [
 		ALL_PROJECTS,
+		ALL_ACTIVITY,
 		{ text: "Pages and API" },
 		HELP,
 	]);
@@ -302,4 +312,20 @@ test("the page of a period that is none and the pages that say a project does no
 			path,
 		);
 	}
+});
+
+test("the Activity page of all projects marks Activity of all projects, whatever its minutes and models", async () => {
+	const portal = await portalWithTwoSessions();
+
+	const plain = await pageOf(portal, "/activity");
+	const chosen = await pageOf(portal, "/activity?minutes=10&models=hidden");
+
+	const expected = [
+		ALL_PROJECTS,
+		{ text: "Activity of all projects" },
+		PAGES_AND_API,
+		HELP,
+	];
+	assert.deepEqual(rowOf(plain), expected);
+	assert.deepEqual(rowOf(chosen), expected);
 });

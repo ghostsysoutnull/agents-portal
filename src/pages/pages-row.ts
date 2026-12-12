@@ -1,5 +1,6 @@
 import { type Html, html } from "./html.ts";
 import {
+	ALL_PROJECTS_ACTIVITY_PATH,
 	activityPath,
 	HELP_ADDRESS,
 	pagesAndApiPath,
@@ -11,6 +12,7 @@ import {
 // The page a row of links stands on, which is marked in it and is no link.
 export type MarkedPage =
 	| "all-projects"
+	| "all-projects-activity"
 	| "project"
 	| "activity"
 	| "quality"
@@ -41,7 +43,7 @@ export const PUBLIC_SITE_ADDRESS =
 const ABOUT = html`<a class="about" href="${PUBLIC_SITE_ADDRESS}" target="_blank" rel="noopener">About ↗</a>`;
 
 // The row of links to the other pages, the first thing in a page's head: "All
-// projects" first, and "Pages and API", "Help" and "About" last, at the row's
+// projects" first, then "Activity of all projects", and "Pages and API", "Help" and "About" last, at the row's
 // right end; on a page of a project, the project's pages between them, after a thin
 // line.
 export function pagesRow({ project, marked }: PagesRowPlace): Html {
@@ -49,6 +51,11 @@ export function pagesRow({ project, marked }: PagesRowPlace): Html {
 		page: "all-projects",
 		text: "All projects",
 		address: ALL_PROJECTS_ADDRESS,
+	});
+	const allActivity = pageLink(marked, {
+		page: "all-projects-activity",
+		text: "Activity of all projects",
+		address: ALL_PROJECTS_ACTIVITY_PATH,
 	});
 	const pagesAndApi = pageLink(marked, {
 		page: "pages-and-api",
@@ -61,10 +68,10 @@ export function pagesRow({ project, marked }: PagesRowPlace): Html {
 		address: HELP_ADDRESS,
 	});
 	if (project === undefined) {
-		return html`<nav class="pages" aria-label="Pages">${allProjects}${pagesAndApi}${help}${ABOUT}</nav>`;
+		return html`<nav class="pages" aria-label="Pages">${allProjects}${allActivity}${pagesAndApi}${help}${ABOUT}</nav>`;
 	}
 	const links = projectLinks(project).map((link) => pageLink(marked, link));
-	return html`<nav class="pages" aria-label="Pages">${allProjects}<span class="bar"></span>${links}${pagesAndApi}${help}${ABOUT}</nav>`;
+	return html`<nav class="pages" aria-label="Pages">${allProjects}${allActivity}<span class="bar"></span>${links}${pagesAndApi}${help}${ABOUT}</nav>`;
 }
 
 // A head that holds the row alone, for a page that has no head of its own.

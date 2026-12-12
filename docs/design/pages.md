@@ -123,7 +123,9 @@ then a page's one way out was the project's name in its head, and no page linked
 Projects page: [the review of the addresses](addresses-review.md) has what was found.
 The sample has the look. What it cannot show is here.
 
-- **The links, in this order:** "All projects", to `/`. Then, on a page of a project, a
+- **The links, in this order:** "All projects", to `/`. Since AP-301, on every page,
+  "Activity of all projects", to `/activity`, with nothing after a `?`. Then, on a page
+  of a project, a
   thin upright line and "Project", "Activity", "Quality" and "Worktrees", to the
   project's page and to its `/activity`, `/totals` and `/worktrees`. Each of these five
   addresses is written with nothing after a `?`.
@@ -140,8 +142,8 @@ The sample has the look. What it cannot show is here.
 - **"Help" stands between "Pages and API" and "About ↗", on every page,** since AP-288:
   [help pages](help-pages.md), "The link "Help"". It leads to `/help`, on a page of a
   project too. The three stand together at the row's right end.
-- **A page of no project has "All projects" and "Pages and API", and nothing between
-  them:** the Projects page, the page of pages and API whatever project it has chosen,
+- **A page of no project has "All projects" and "Pages and API", and since AP-301
+  "Activity of all projects" between them, and nothing else:** the Projects page, the page of pages and API whatever project it has chosen,
   the page that says a project does not exist, and since AP-244 the page for an address
   that is not there. Until AP-243 it had "All projects"
   alone.
@@ -151,6 +153,7 @@ The sample has the look. What it cannot show is here.
   | Page | Marked |
   | --- | --- |
   | Projects | All projects |
+  | Activity of all projects, whatever its `minutes` and `models`, since AP-301 | Activity of all projects |
   | Project, with a search or without | Project |
   | Activity, whatever its `minutes` and `models` | Activity |
   | Quality, whatever its `days` | Quality |
